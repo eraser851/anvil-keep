@@ -2,6 +2,8 @@
 
 Anvil Keep is a free, open-source, local-first personal finance companion. It is meant for a person or a household who wants a private, no-subscription way to see where their money goes, plan ahead, and get their paperwork in order for tax time. Your data lives on your own machine by default. It is meant to use plain language, with no accounting jargon.
 
+Anvil Keep is not affiliated with any other product or company named Anvil.
+
 > **Pre-release scaffold. Nothing is installable yet.**
 >
 > This repository holds the starting structure of the project and its documentation. There is no download, no installer and no release. Everything on this page marked "planned" is a plan, not a feature. Do not use it to keep real financial records.
