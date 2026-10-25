@@ -1,0 +1,319 @@
+<?php
+
+namespace App\Categories;
+
+use App\History\Action;
+use App\History\History;
+use App\Models\Category;
+use App\Models\CategoryGroup;
+use App\Support\KeepException;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Categories and their groups (plan decision K5, mockup question KM18).
+ *
+ * The rules:
+ * - One level of groups. Each category has its own kind, money in or money
+ *   out, which starts as its group's.
+ * - Rename changes the name everywhere, on old transactions too.
+ * - Retire a category you no longer use: it stays on its transactions and in
+ *   past totals, and can't be chosen for new ones. It can be brought back.
+ * - Delete only a category that no transaction uses.
+ * - Transfers take no category.
+ */
+final class CategoryService
+{
+    /**
+     * Add the starter set to an install that has no categories yet. Returns
+     * how many categories were added (none when some already exist).
+     */
+    public function installStarterSet(): int
+    {
+        if (CategoryGroup::query()->exists()) {
+            return 0;
+        }
+
+        return DB::transaction(function (): int {
+            $count = 0;
+
+            foreach (StarterCategories::groups() as $position => $definition) {
+                $group = $this->addGroup($definition['name'], $definition['kind'], $position + 1);
+
+                foreach ($definition['categories'] as $name) {
+                    $this->add($group, $name);
+                    $count++;
+                }
+            }
+
+            return $count;
+        });
+    }
+
+    public function addGroup(string $name, CategoryKind $kind, ?int $position = null): CategoryGroup
+    {
+        $name = $this->name($name);
+        $this->refuseTakenGroupName($name);
+
+        return DB::transaction(function () use ($name, $kind, $position): CategoryGroup {
+            $group = CategoryGroup::query()->create([
+                'name' => $name,
+                'kind' => $kind,
+                'position' => $position ?? ((int) CategoryGroup::query()->max('position') + 1),
+            ]);
+            History::record(Action::GROUP_ADDED, 'category_group', $group->id, null, ['name' => $name, 'kind' => $kind->value]);
+
+            return $group;
+        });
+    }
+
+    public function renameGroup(CategoryGroup $group, string $name): CategoryGroup
+    {
+        $name = $this->name($name);
+        $this->refuseTakenGroupName($name, $group);
+
+        return DB::transaction(function () use ($group, $name): CategoryGroup {
+            $before = ['name' => $group->name];
+            $group->name = $name;
+            $group->save();
+            History::record(Action::GROUP_EDITED, 'category_group', $group->id, $before, ['name' => $name]);
+
+            return $group;
+        });
+    }
+
+    /** Delete a group that has no categories left in it. */
+    public function deleteGroup(CategoryGroup $group): void
+    {
+        if ($group->categories()->exists()) {
+            throw new KeepException("{$group->name} still has categories in it. Move or delete them first.");
+        }
+
+        DB::transaction(function () use ($group): void {
+            $id = $group->id;
+            $before = ['name' => $group->name, 'kind' => $group->kind->value];
+            $group->delete();
+            History::record(Action::GROUP_DELETED, 'category_group', $id, $before, null);
+        });
+    }
+
+    /** Add a category to a group. Its kind starts as the group's. */
+    public function add(CategoryGroup $group, string $name, ?CategoryKind $kind = null): Category
+    {
+        $name = $this->name($name);
+        $this->refuseTakenName($group, $name);
+        $kind ??= $group->kind;
+
+        return DB::transaction(function () use ($group, $name, $kind): Category {
+            $category = Category::query()->create([
+                'category_group_id' => $group->id,
+                'name' => $name,
+                'kind' => $kind,
+                'position' => (int) Category::query()->where('category_group_id', $group->id)->max('position') + 1,
+            ]);
+            History::record(Action::CATEGORY_ADDED, 'category', $category->id, null, [
+                'group' => $group->name,
+                'name' => $name,
+                'kind' => $kind->value,
+            ]);
+
+            return $category;
+        });
+    }
+
+    public function rename(Category $category, string $name): Category
+    {
+        $name = $this->name($name);
+        $this->refuseTakenName($category->group, $name, $category);
+
+        return $this->change($category, ['name' => $name]);
+    }
+
+    /** Change whether a category counts as money in or money out. */
+    public function setKind(Category $category, CategoryKind $kind): Category
+    {
+        return $this->change($category, ['kind' => $kind]);
+    }
+
+    /** Move a category to another group. It keeps its own kind. */
+    public function move(Category $category, CategoryGroup $group): Category
+    {
+        $this->refuseTakenName($group, $category->name, $category);
+
+        return $this->change($category, ['category_group_id' => $group->id]);
+    }
+
+    public function retire(Category $category): Category
+    {
+        if ($category->isRetired()) {
+            return $category;
+        }
+
+        return DB::transaction(function () use ($category): Category {
+            $category->retired_at = now();
+            $category->save();
+            History::record(Action::CATEGORY_RETIRED, 'category', $category->id, null, [
+                'retired_at' => $category->retired_at->toIso8601String(),
+                'used_on' => $this->usage($category),
+            ]);
+
+            return $category;
+        });
+    }
+
+    /** Bring a retired category back, so it can be chosen again. */
+    public function restore(Category $category): Category
+    {
+        if (! $category->isRetired()) {
+            return $category;
+        }
+
+        return DB::transaction(function () use ($category): Category {
+            $before = ['retired_at' => $category->retired_at->toIso8601String()];
+            $category->retired_at = null;
+            $category->save();
+            History::record(Action::CATEGORY_RESTORED, 'category', $category->id, $before, null);
+
+            return $category;
+        });
+    }
+
+    /** Delete a category no transaction uses. A used one is retired instead. */
+    public function delete(Category $category): void
+    {
+        $used = $this->usage($category);
+
+        if ($used > 0) {
+            throw new KeepException(sprintf(
+                "%s is used on %d %s, so it can't be deleted. Retire it instead: it stays on them, and you can't choose it for new ones.",
+                $category->name,
+                $used,
+                $used === 1 ? 'transaction' : 'transactions',
+            ));
+        }
+
+        DB::transaction(function () use ($category): void {
+            $id = $category->id;
+            $before = ['group' => $category->group->name, 'name' => $category->name, 'kind' => $category->kind->value];
+            $category->delete();
+            History::record(Action::CATEGORY_DELETED, 'category', $id, $before, null);
+        });
+    }
+
+    /** How many transactions use a category. */
+    public function usage(Category $category): int
+    {
+        return $category->transactions()->count();
+    }
+
+    /**
+     * The categories that can be chosen for a transaction: not retired, in
+     * group order.
+     *
+     * @return Collection<int, Category>
+     */
+    public function choosable(): Collection
+    {
+        return Category::query()
+            ->with('group')
+            ->whereNull('retired_at')
+            ->join('category_groups', 'category_groups.id', '=', 'categories.category_group_id')
+            ->orderBy('category_groups.position')
+            ->orderBy('categories.position')
+            ->orderBy('categories.id')
+            ->select('categories.*')
+            ->get();
+    }
+
+    /**
+     * The category to set on a transaction, checked: it exists and is not
+     * retired. Null means no category.
+     */
+    public function forNewUse(?int $categoryId): ?Category
+    {
+        if ($categoryId === null) {
+            return null;
+        }
+
+        $category = Category::query()->with('group')->find($categoryId);
+
+        if ($category === null) {
+            throw new KeepException('That category no longer exists. Choose another.');
+        }
+
+        if ($category->isRetired()) {
+            throw new KeepException("{$category->name} is retired, so it can't be chosen. Bring it back on the Categories page first.");
+        }
+
+        return $category;
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     */
+    private function change(Category $category, array $values): Category
+    {
+        return DB::transaction(function () use ($category, $values): Category {
+            $before = [];
+            $after = [];
+
+            foreach ($values as $field => $value) {
+                $old = $category->getAttribute($field);
+                $category->setAttribute($field, $value);
+                $new = $category->getAttribute($field);
+
+                if ($old != $new) {
+                    $before[$field] = $old instanceof CategoryKind ? $old->value : $old;
+                    $after[$field] = $new instanceof CategoryKind ? $new->value : $new;
+                }
+            }
+
+            if ($after !== []) {
+                $category->save();
+                History::record(Action::CATEGORY_EDITED, 'category', $category->id, $before, $after);
+            }
+
+            return $category;
+        });
+    }
+
+    private function name(string $name): string
+    {
+        $name = trim((string) preg_replace('/\s+/u', ' ', $name));
+
+        if ($name === '') {
+            throw new KeepException('Give it a name.');
+        }
+
+        if (mb_strlen($name) > 100) {
+            throw new KeepException('Keep the name to 100 characters.');
+        }
+
+        return $name;
+    }
+
+    private function refuseTakenName(CategoryGroup $group, string $name, ?Category $except = null): void
+    {
+        $taken = Category::query()
+            ->where('category_group_id', $group->id)
+            ->when($except !== null, fn ($query) => $query->whereKeyNot($except->id))
+            ->pluck('name')
+            ->contains(fn (string $other): bool => mb_strtolower($other) === mb_strtolower($name));
+
+        if ($taken) {
+            throw new KeepException("{$group->name} already has a category called {$name}.");
+        }
+    }
+
+    private function refuseTakenGroupName(string $name, ?CategoryGroup $except = null): void
+    {
+        $taken = CategoryGroup::query()
+            ->when($except !== null, fn ($query) => $query->whereKeyNot($except->id))
+            ->pluck('name')
+            ->contains(fn (string $other): bool => mb_strtolower($other) === mb_strtolower($name));
+
+        if ($taken) {
+            throw new KeepException("There is already a group called {$name}.");
+        }
+    }
+}

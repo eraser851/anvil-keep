@@ -10,6 +10,13 @@ No version has been released yet. This file lists only what exists in the reposi
 
 ### Added
 
+- Keep's tables and the code that works with them, with no screens yet: accounts, categories in groups, transactions, transfers, imports and the activity history. Money is stored as whole cents and worked out with exact decimal math. See [docs/databases.md](docs/databases.md).
+- Balances: each account's balance at the end of any day, Home's totals (cash, credit cards, what you own less what you owe), and a month's money in and out by category, with transfers left out and refunds lowering their own category.
+- Transactions that can be added, edited and deleted, with every change kept in the history; transfers as linked pairs, with the other side found within five days or added by Keep; the starter categories, with rename, retire and delete for a category never used.
+- Importing OFX 1.x, OFX 2.x, QFX and CSV statement files: a preview first, duplicates shown for review and never dropped silently, deleted rows remembered, CSV columns and date formats guessed with the reason and saved per account, OFX accounts matched by remembered bank ids, the bank's own balance compared, and an import undone as a whole at any time.
+- Commands for a quick check until the screens exist: `keep:account:add`, `keep:import`, `keep:balances`, `keep:undo-import` and `keep:schema:fingerprint`.
+- Sample statement files for the tests, made up, in `tests/fixtures/imports/`, and a test that builds the household of the approved screen mockups and checks every balance and total to the cent. The suite has run on SQLite; it has not yet run on MySQL or MariaDB with these tables.
+
 - A Laravel application skeleton for PHP 8.3 or newer, set up as "Anvil Keep". It has no finance features yet.
 - The five destinations (Home, Spending, Budget, Plan and Taxes) plus Settings, as placeholder pages in a sidebar. Each one says what it is planned to do and is marked "Planned".
 - A Home element that tells you your data stays on your computer and shows the folder it is kept in.

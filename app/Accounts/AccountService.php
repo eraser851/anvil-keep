@@ -1,0 +1,326 @@
+<?php
+
+namespace App\Accounts;
+
+use App\Balances\Balances;
+use App\History\Action;
+use App\History\History;
+use App\Imports\Ofx\OfxAccountRef;
+use App\Models\Account;
+use App\Models\AccountOfxId;
+use App\Models\Transaction;
+use App\Money\Money;
+use App\Support\DateOnly;
+use App\Support\KeepException;
+use DateTimeInterface;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Adding, changing, archiving and deleting accounts (plan item 4).
+ *
+ * The rules:
+ * - Each account has a name, a kind and an opening balance: the balance at
+ *   the end of the opening date. Keep adds the transactions after that day.
+ * - Only the last four digits of an account number are ever kept.
+ * - An account is archived, never deleted, while it holds transactions.
+ *   Archiving one that still has a balance needs a confirmation, because that
+ *   amount then drops out of the totals (mockup question KM20).
+ */
+final class AccountService
+{
+    public function __construct(private readonly Balances $balances) {}
+
+    public function add(
+        string $name,
+        AccountKind $kind,
+        Money $openingBalance,
+        DateTimeInterface|string $openingDate,
+        ?string $institution = null,
+        ?string $lastFour = null,
+    ): Account {
+        $values = $this->checked([
+            'name' => $name,
+            'kind' => $kind,
+            'opening_balance_minor' => $openingBalance->minor(),
+            'opening_date' => DateOnly::text($openingDate),
+            'institution' => $institution,
+            'last_four' => $lastFour,
+        ]);
+
+        return DB::transaction(function () use ($values): Account {
+            $account = Account::query()->create($values);
+            History::record(Action::ACCOUNT_ADDED, 'account', $account->id, null, $this->snapshot($account), ['account_id' => $account->id]);
+
+            return $account;
+        });
+    }
+
+    /**
+     * Change an account's details.
+     *
+     * @param  array{name?: string, kind?: AccountKind, opening_balance?: Money, opening_date?: DateTimeInterface|string, institution?: string|null, last_four?: string|null}  $changes
+     */
+    public function update(Account $account, array $changes): Account
+    {
+        $values = [];
+
+        foreach (['name', 'kind', 'institution', 'last_four'] as $field) {
+            if (array_key_exists($field, $changes)) {
+                $values[$field] = $changes[$field];
+            }
+        }
+
+        if (array_key_exists('opening_balance', $changes)) {
+            $values['opening_balance_minor'] = $changes['opening_balance']->minor();
+        }
+
+        if (array_key_exists('opening_date', $changes)) {
+            $values['opening_date'] = DateOnly::text($changes['opening_date']);
+        }
+
+        $values = $this->checked($values, $account);
+
+        if (isset($values['opening_date'])) {
+            $earlier = $account->transactions()->where('date', '<=', $values['opening_date'])->count();
+
+            if ($earlier > 0) {
+                throw new KeepException(sprintf(
+                    '%d %s on or before %s. The opening balance is the balance at the end of that day, so %s would be counted twice. Choose an earlier day.',
+                    $earlier,
+                    $earlier === 1 ? 'transaction is' : 'transactions are',
+                    DateOnly::parse($values['opening_date'])->format('F j, Y'),
+                    $earlier === 1 ? 'it' : 'they',
+                ));
+            }
+        }
+
+        return DB::transaction(function () use ($account, $values): Account {
+            $before = $this->snapshot($account);
+            $account->fill($values)->save();
+            $after = $this->snapshot($account);
+            $changed = array_keys(array_diff_assoc(array_map('json_encode', $after), array_map('json_encode', $before)));
+
+            if ($changed !== []) {
+                History::record(
+                    Action::ACCOUNT_EDITED,
+                    'account',
+                    $account->id,
+                    array_intersect_key($before, array_flip($changed)),
+                    array_intersect_key($after, array_flip($changed)),
+                    ['account_id' => $account->id],
+                );
+            }
+
+            return $account;
+        });
+    }
+
+    /**
+     * The warning to show before archiving an account that still has a
+     * balance, or null when its balance is zero (mockup question KM20).
+     */
+    public function archiveWarning(Account $account): ?string
+    {
+        $balance = $this->balances->current($account);
+
+        if ($balance->isZero()) {
+            return null;
+        }
+
+        return sprintf(
+            "It still has a balance. Its balance is %s. While it's archived, that amount is left out of %s.",
+            $balance->format(),
+            $balance->isNegative() ? 'what you owe' : 'what you own',
+        );
+    }
+
+    /**
+     * Archive an account. Its transactions stay; it drops out of lists and
+     * totals until it is restored.
+     *
+     * @param  bool  $evenWithBalance  the person has seen the balance warning and confirmed
+     */
+    public function archive(Account $account, bool $evenWithBalance = false): Account
+    {
+        if ($account->isArchived()) {
+            return $account;
+        }
+
+        $warning = $this->archiveWarning($account);
+
+        if ($warning !== null && ! $evenWithBalance) {
+            throw new KeepException($warning.' Confirm to archive it anyway.');
+        }
+
+        return DB::transaction(function () use ($account): Account {
+            $account->archived_at = now();
+            $account->save();
+            History::record(Action::ACCOUNT_ARCHIVED, 'account', $account->id, null, [
+                'archived_at' => $account->archived_at->toIso8601String(),
+                'balance' => $this->balances->current($account)->toPlainString(),
+            ], ['account_id' => $account->id]);
+
+            return $account;
+        });
+    }
+
+    public function restore(Account $account): Account
+    {
+        if (! $account->isArchived()) {
+            return $account;
+        }
+
+        return DB::transaction(function () use ($account): Account {
+            $before = ['archived_at' => $account->archived_at->toIso8601String()];
+            $account->archived_at = null;
+            $account->save();
+            History::record(Action::ACCOUNT_RESTORED, 'account', $account->id, $before, null, ['account_id' => $account->id]);
+
+            return $account;
+        });
+    }
+
+    /** Delete an account that has never held a transaction. */
+    public function delete(Account $account): void
+    {
+        $count = $account->transactions()->count();
+
+        if ($count > 0) {
+            throw new KeepException(sprintf(
+                "%s holds %d %s, so it can't be deleted. Archive it instead: its transactions stay, and you can restore it at any time.",
+                $account->name,
+                $count,
+                $count === 1 ? 'transaction' : 'transactions',
+            ));
+        }
+
+        DB::transaction(function () use ($account): void {
+            $snapshot = $this->snapshot($account);
+            $id = $account->id;
+            $account->delete();
+            History::record(Action::ACCOUNT_DELETED, 'account', $id, $snapshot, null, ['account_id' => $id]);
+        });
+    }
+
+    /**
+     * Remember the bank ids of an account in an OFX or QFX file for this
+     * account, so the next file from it is matched without asking (KM11).
+     * Ids remembered for another account move to this one.
+     */
+    public function rememberOfxIds(Account $account, OfxAccountRef $ref): AccountOfxId
+    {
+        return DB::transaction(function () use ($account, $ref): AccountOfxId {
+            $existing = AccountOfxId::query()->where('account_key', $ref->key())->first();
+            $before = $existing === null ? null : ['account_id' => $existing->account_id];
+
+            $ids = $existing ?? new AccountOfxId(['account_key' => $ref->key()]);
+            $ids->fill([
+                'account_id' => $account->id,
+                'institution_id' => $ref->institutionId,
+                'institution_name' => $ref->institutionName,
+                'last_four' => $ref->lastFour(),
+                'statement_kind' => $ref->statementKind,
+                'remembered_at' => now(),
+            ])->save();
+
+            History::record(Action::ACCOUNT_IDS_REMEMBERED, 'account', $account->id, $before, [
+                'institution_id' => $ref->institutionId,
+                'last_four' => $ref->lastFour(),
+                'statement_kind' => $ref->statementKind,
+            ], ['account_id' => $account->id]);
+
+            return $ids;
+        });
+    }
+
+    /** Forget every bank id remembered for an account. Returns how many sets were forgotten. */
+    public function forgetOfxIds(Account $account): int
+    {
+        return DB::transaction(function () use ($account): int {
+            $ids = $account->ofxIds()->get();
+
+            foreach ($ids as $set) {
+                History::record(Action::ACCOUNT_IDS_FORGOTTEN, 'account', $account->id, [
+                    'institution_id' => $set->institution_id,
+                    'last_four' => $set->last_four,
+                ], null, ['account_id' => $account->id]);
+                $set->delete();
+            }
+
+            return $ids->count();
+        });
+    }
+
+    /**
+     * Check and tidy the fields, with the reason for anything refused.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    private function checked(array $values, ?Account $account = null): array
+    {
+        if (array_key_exists('name', $values)) {
+            $name = trim((string) preg_replace('/\s+/u', ' ', (string) $values['name']));
+
+            if ($name === '') {
+                throw new KeepException('Give the account a name.');
+            }
+
+            if (mb_strlen($name) > 100) {
+                throw new KeepException('Keep the name to 100 characters.');
+            }
+
+            $taken = Account::query()
+                ->when($account !== null, fn ($query) => $query->whereKeyNot($account->id))
+                ->get(['id', 'name'])
+                ->contains(fn (Account $other): bool => mb_strtolower($other->name) === mb_strtolower($name));
+
+            if ($taken) {
+                throw new KeepException("You already have an account called {$name}.");
+            }
+
+            $values['name'] = $name;
+        }
+
+        if (array_key_exists('institution', $values)) {
+            $institution = trim((string) $values['institution']);
+
+            if (mb_strlen($institution) > 100) {
+                throw new KeepException('Keep the bank or card company to 100 characters.');
+            }
+
+            $values['institution'] = $institution === '' ? null : $institution;
+        }
+
+        if (array_key_exists('last_four', $values)) {
+            $lastFour = trim((string) $values['last_four']);
+
+            if ($lastFour !== '' && preg_match('/^\d{4}$/', $lastFour) !== 1) {
+                throw new KeepException('Enter only the last four digits. Keep never asks for a full account number.');
+            }
+
+            $values['last_four'] = $lastFour === '' ? null : $lastFour;
+        }
+
+        return $values;
+    }
+
+    /** @return array<string, mixed> */
+    private function snapshot(Account $account): array
+    {
+        return [
+            'name' => $account->name,
+            'kind' => $account->kind->value,
+            'opening_balance' => $account->openingBalance()->toPlainString(),
+            'opening_date' => $account->opening_date->format('Y-m-d'),
+            'institution' => $account->institution,
+            'last_four' => $account->last_four,
+        ];
+    }
+
+    /** Whether an account has any transactions. */
+    public function isEmpty(Account $account): bool
+    {
+        return ! Transaction::query()->where('account_id', $account->id)->exists();
+    }
+}

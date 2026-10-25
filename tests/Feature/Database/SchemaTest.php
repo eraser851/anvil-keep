@@ -1,0 +1,93 @@
+<?php
+
+namespace Tests\Feature\Database;
+
+use App\Database\SchemaFingerprint;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Symfony\Component\Console\Output\BufferedOutput;
+use Tests\Concerns\RunsOnEngines;
+use Tests\TestCase;
+
+/**
+ * Keep's tables on whichever engine the suite runs on: the same layout as
+ * database/schema-fingerprint.json everywhere, written by migrations that use
+ * the schema builder only.
+ */
+class SchemaTest extends TestCase
+{
+    use RunsOnEngines;
+
+    public function test_a_fresh_migrate_matches_the_committed_fingerprint(): void
+    {
+        $expected = SchemaFingerprint::readFile((string) file_get_contents(SchemaFingerprint::path()));
+        $live = SchemaFingerprint::describe(DB::connection());
+
+        $this->assertSame([], SchemaFingerprint::differences($expected['description'], $live), "The {$this->engine()} schema differs from database/schema-fingerprint.json.");
+        $this->assertSame($expected['fingerprint'], SchemaFingerprint::hash($live));
+    }
+
+    public function test_the_committed_file_is_what_write_produces(): void
+    {
+        $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.'keep-fingerprint-'.bin2hex(random_bytes(6)).'.json';
+
+        try {
+            $output = new BufferedOutput;
+            $this->assertSame(0, Artisan::call('keep:schema:fingerprint', ['--write' => true, '--file' => $path], $output), $output->fetch());
+            $this->assertSame(
+                file_get_contents(SchemaFingerprint::path()),
+                file_get_contents($path),
+                'database/schema-fingerprint.json is out of date. Rewrite it with: php artisan keep:schema:fingerprint --write',
+            );
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    public function test_check_passes_and_names_a_change_when_there_is_one(): void
+    {
+        $output = new BufferedOutput;
+        $this->assertSame(0, Artisan::call('keep:schema:fingerprint', ['--check' => true], $output));
+        $this->assertStringContainsString('matches the expected schema', $output->fetch());
+
+        Schema::table('accounts', fn ($table) => $table->string('nickname')->nullable());
+
+        $output = new BufferedOutput;
+        $this->assertSame(1, Artisan::call('keep:schema:fingerprint', ['--check' => true], $output));
+        $this->assertStringContainsString('+ column accounts.nickname (string)', $output->fetch());
+    }
+
+    public function test_keeps_tables_are_there(): void
+    {
+        foreach (['accounts', 'account_ofx_ids', 'category_groups', 'categories', 'transactions', 'imports', 'import_statements', 'import_rows', 'csv_mappings', 'remembered_deletions', 'activity_history'] as $table) {
+            $this->assertTrue(Schema::hasTable($table), "{$table} is missing on {$this->engine()}.");
+        }
+    }
+
+    public function test_money_columns_hold_whole_cents_and_no_float_column_exists(): void
+    {
+        $description = SchemaFingerprint::describe(DB::connection());
+
+        foreach ($description['tables'] as $table) {
+            foreach ($table['columns'] as $column) {
+                $this->assertNotSame('float', $column['type'], "{$table['name']}.{$column['name']} is a float column.");
+
+                if (str_ends_with($column['name'], '_minor')) {
+                    $this->assertSame('integer', $column['type'], "{$table['name']}.{$column['name']} must hold whole cents.");
+                }
+            }
+        }
+    }
+
+    public function test_migrations_use_the_schema_builder_only(): void
+    {
+        foreach (glob(database_path('migrations/*.php')) ?: [] as $file) {
+            $code = (string) file_get_contents($file);
+
+            $this->assertDoesNotMatchRegularExpression('/(::|->)\s*(statement|unprepared|raw|selectRaw|insert)\s*\(/i', $code, basename($file).' runs SQL or writes rows. Migrations describe tables only.');
+            $this->assertDoesNotMatchRegularExpression('/getDriverName\s*\(|DB_CONNECTION|config\(\s*[\'"]database\.default/', $code, basename($file).' behaves differently per database engine.');
+            $this->assertDoesNotMatchRegularExpression('/->\s*(float|double|decimal|unsignedDecimal)\s*\(/', $code, basename($file).' declares a decimal or float column; money is whole cents in a bigInteger.');
+        }
+    }
+}

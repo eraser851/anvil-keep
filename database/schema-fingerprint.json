@@ -1,0 +1,1632 @@
+{
+  "fingerprint": "3d6dffbf6b38122d0b6f11555ebe144641896957ffd27536bb2fdcb9cc58c6ca",
+  "description": {
+    "format": 1,
+    "tables": [
+      {
+        "name": "account_ofx_ids",
+        "columns": [
+          {
+            "name": "account_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "account_key",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "institution_id",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "institution_name",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "last_four",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "remembered_at",
+            "type": "datetime",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "statement_kind",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [
+          [
+            "account_key"
+          ]
+        ],
+        "indexes": [],
+        "foreign_keys": [
+          {
+            "columns": [
+              "account_id"
+            ],
+            "references": "accounts",
+            "references_columns": [
+              "id"
+            ],
+            "on_delete": "cascade"
+          }
+        ]
+      },
+      {
+        "name": "accounts",
+        "columns": [
+          {
+            "name": "archived_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "institution",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "kind",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "last_four",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "opening_balance_minor",
+            "type": "integer",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "opening_date",
+            "type": "date",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "kind"
+          ]
+        ],
+        "foreign_keys": []
+      },
+      {
+        "name": "activity_history",
+        "columns": [
+          {
+            "name": "account_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "action",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "batch",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "happened_at",
+            "type": "datetime",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "import_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "new_values",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "old_values",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "subject_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "subject_type",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "user_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "account_id"
+          ],
+          [
+            "batch"
+          ],
+          [
+            "happened_at"
+          ],
+          [
+            "import_id"
+          ],
+          [
+            "subject_type",
+            "subject_id"
+          ]
+        ],
+        "foreign_keys": []
+      },
+      {
+        "name": "cache",
+        "columns": [
+          {
+            "name": "expiration",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "key",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "value",
+            "type": "text",
+            "nullable": false,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "key"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "expiration"
+          ]
+        ],
+        "foreign_keys": []
+      },
+      {
+        "name": "cache_locks",
+        "columns": [
+          {
+            "name": "expiration",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "key",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "owner",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "key"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "expiration"
+          ]
+        ],
+        "foreign_keys": []
+      },
+      {
+        "name": "categories",
+        "columns": [
+          {
+            "name": "category_group_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "kind",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "position",
+            "type": "integer",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "retired_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "category_group_id",
+            "position"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "category_group_id"
+            ],
+            "references": "category_groups",
+            "references_columns": [
+              "id"
+            ],
+            "on_delete": "restrict"
+          }
+        ]
+      },
+      {
+        "name": "category_groups",
+        "columns": [
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "kind",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "position",
+            "type": "integer",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [],
+        "foreign_keys": []
+      },
+      {
+        "name": "csv_mappings",
+        "columns": [
+          {
+            "name": "account_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "columns",
+            "type": "text",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "columns_key",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "mapping",
+            "type": "text",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [
+          [
+            "account_id"
+          ]
+        ],
+        "indexes": [],
+        "foreign_keys": [
+          {
+            "columns": [
+              "account_id"
+            ],
+            "references": "accounts",
+            "references_columns": [
+              "id"
+            ],
+            "on_delete": "cascade"
+          }
+        ]
+      },
+      {
+        "name": "failed_jobs",
+        "columns": [
+          {
+            "name": "connection",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "exception",
+            "type": "text",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "failed_at",
+            "type": "datetime",
+            "nullable": false,
+            "default": "CURRENT_TIMESTAMP"
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "payload",
+            "type": "text",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "queue",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "uuid",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [
+          [
+            "uuid"
+          ]
+        ],
+        "indexes": [
+          [
+            "connection",
+            "queue",
+            "failed_at"
+          ]
+        ],
+        "foreign_keys": []
+      },
+      {
+        "name": "import_rows",
+        "columns": [
+          {
+            "name": "account_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "amount_minor",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "bank_text",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "date",
+            "type": "date",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "duplicate_deletion_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "duplicate_line",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "duplicate_of",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "duplicate_transaction_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "fitid",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "import_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "import_statement_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "line",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "memo",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "raw",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "reason",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "transaction_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [
+          [
+            "import_id",
+            "line"
+          ]
+        ],
+        "indexes": [
+          [
+            "transaction_id"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "account_id"
+            ],
+            "references": "accounts",
+            "references_columns": [
+              "id"
+            ],
+            "on_delete": "set null"
+          },
+          {
+            "columns": [
+              "duplicate_deletion_id"
+            ],
+            "references": "remembered_deletions",
+            "references_columns": [
+              "id"
+            ],
+            "on_delete": "set null"
+          },
+          {
+            "columns": [
+              "duplicate_transaction_id"
+            ],
+            "references": "transactions",
+            "references_columns": [
+              "id"
+            ],
+            "on_delete": "set null"
+          },
+          {
+            "columns": [
+              "import_id"
+            ],
+            "references": "imports",
+            "references_columns": [
+              "id"
+            ],
+            "on_delete": "cascade"
+          },
+          {
+            "columns": [
+              "import_statement_id"
+            ],
+            "references": "import_statements",
+            "references_columns": [
+              "id"
+            ],
+            "on_delete": "cascade"
+          },
+          {
+            "columns": [
+              "transaction_id"
+            ],
+            "references": "transactions",
+            "references_columns": [
+              "id"
+            ],
+            "on_delete": "set null"
+          }
+        ]
+      },
+      {
+        "name": "import_statements",
+        "columns": [
+          {
+            "name": "account_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "account_key",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "account_type",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "end_date",
+            "type": "date",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "import_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "institution_id",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "last_four",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "ledger_balance_minor",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "ledger_date",
+            "type": "date",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "matched_by",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "position",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "start_date",
+            "type": "date",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "statement_kind",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "import_id",
+            "position"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "account_id"
+            ],
+            "references": "accounts",
+            "references_columns": [
+              "id"
+            ],
+            "on_delete": "set null"
+          },
+          {
+            "columns": [
+              "import_id"
+            ],
+            "references": "imports",
+            "references_columns": [
+              "id"
+            ],
+            "on_delete": "cascade"
+          }
+        ]
+      },
+      {
+        "name": "imports",
+        "columns": [
+          {
+            "name": "account_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "account_skipped_count",
+            "type": "integer",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "added_count",
+            "type": "integer",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "already_count",
+            "type": "integer",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "before_opening_count",
+            "type": "integer",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "csv_mapping",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "duplicate_count",
+            "type": "integer",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "file_hash",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "file_name",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "file_size",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "format",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "format_version",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "imported_at",
+            "type": "datetime",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "institution",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "removed_count",
+            "type": "integer",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "row_count",
+            "type": "integer",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "skipped_count",
+            "type": "integer",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "undone_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "undone_by",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "unreadable_count",
+            "type": "integer",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "user_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "file_hash"
+          ],
+          [
+            "imported_at"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "account_id"
+            ],
+            "references": "accounts",
+            "references_columns": [
+              "id"
+            ],
+            "on_delete": "set null"
+          }
+        ]
+      },
+      {
+        "name": "job_batches",
+        "columns": [
+          {
+            "name": "cancelled_at",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "failed_job_ids",
+            "type": "text",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "failed_jobs",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "finished_at",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "options",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "pending_jobs",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "total_jobs",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [],
+        "foreign_keys": []
+      },
+      {
+        "name": "jobs",
+        "columns": [
+          {
+            "name": "attempts",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "available_at",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "payload",
+            "type": "text",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "queue",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "reserved_at",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "queue"
+          ]
+        ],
+        "foreign_keys": []
+      },
+      {
+        "name": "password_reset_tokens",
+        "columns": [
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "email",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "token",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "email"
+        ],
+        "unique": [],
+        "indexes": [],
+        "foreign_keys": []
+      },
+      {
+        "name": "remembered_deletions",
+        "columns": [
+          {
+            "name": "account_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "amount_minor",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "bank_text",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "date",
+            "type": "date",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "deleted_at",
+            "type": "datetime",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "fitid",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "import_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "import_line",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "account_id",
+            "date",
+            "amount_minor"
+          ],
+          [
+            "account_id",
+            "fitid"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "account_id"
+            ],
+            "references": "accounts",
+            "references_columns": [
+              "id"
+            ],
+            "on_delete": "cascade"
+          },
+          {
+            "columns": [
+              "import_id"
+            ],
+            "references": "imports",
+            "references_columns": [
+              "id"
+            ],
+            "on_delete": "set null"
+          }
+        ]
+      },
+      {
+        "name": "sessions",
+        "columns": [
+          {
+            "name": "id",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "ip_address",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "last_activity",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "payload",
+            "type": "text",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "user_agent",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "user_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "last_activity"
+          ],
+          [
+            "user_id"
+          ]
+        ],
+        "foreign_keys": []
+      },
+      {
+        "name": "transactions",
+        "columns": [
+          {
+            "name": "account_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "amount_minor",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "bank_text",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "category_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "date",
+            "type": "date",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "fitid",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "import_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "import_line",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "memo",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "payee",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "source",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "transfer_peer_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [
+          [
+            "account_id",
+            "fitid"
+          ],
+          [
+            "transfer_peer_id"
+          ]
+        ],
+        "indexes": [
+          [
+            "account_id",
+            "date"
+          ],
+          [
+            "date"
+          ],
+          [
+            "import_id"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "account_id"
+            ],
+            "references": "accounts",
+            "references_columns": [
+              "id"
+            ],
+            "on_delete": "restrict"
+          },
+          {
+            "columns": [
+              "category_id"
+            ],
+            "references": "categories",
+            "references_columns": [
+              "id"
+            ],
+            "on_delete": "restrict"
+          },
+          {
+            "columns": [
+              "import_id"
+            ],
+            "references": "imports",
+            "references_columns": [
+              "id"
+            ],
+            "on_delete": "restrict"
+          },
+          {
+            "columns": [
+              "transfer_peer_id"
+            ],
+            "references": "transactions",
+            "references_columns": [
+              "id"
+            ],
+            "on_delete": "set null"
+          }
+        ]
+      },
+      {
+        "name": "users",
+        "columns": [
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "email",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "email_verified_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "password",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "remember_token",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [
+          [
+            "email"
+          ]
+        ],
+        "indexes": [],
+        "foreign_keys": []
+      }
+    ]
+  }
+}

@@ -15,6 +15,10 @@
 *.md diff=markdown
 *.php diff=php
 
+# Sample bank files for the tests: kept byte for byte (their CR LF line ends,
+# byte-order marks, UTF-16 and Windows-1252 text are what the tests read).
+tests/fixtures/imports/** -text
+
 # Binary files: never convert line endings, never show text diffs.
 *.png binary
 *.jpg binary
