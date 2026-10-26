@@ -1,6 +1,6 @@
 {
     "name": "anvil/ui",
-    "description": "Shared design system for the Anvil products: the theme keys now, tokens and components later.",
+    "description": "Shared design-system classes for Anvil applications.",
     "type": "library",
     "license": "AGPL-3.0-or-later",
     "version": "0.1.0",
@@ -12,6 +12,5 @@
         "psr-4": {
             "Anvil\\Ui\\": "src/"
         }
-    },
-    "minimum-stability": "stable"
+    }
 }

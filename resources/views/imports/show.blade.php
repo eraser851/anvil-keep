@@ -1,0 +1,131 @@
+@extends('anvil-ui::layouts.app')
+
+@use('App\Support\Show')
+@use('App\Imports\StatementWords')
+
+@section('title', $import->file_name)
+@section('heading', $import->isUndone() ? 'Import undone' : (session('imported') ? 'Import finished' : 'An import'))
+
+@section('eyebrow')
+    <x-crumbs :trail="['Spending' => route('spending'), 'Imports' => route('imports.index'), $import->file_name => null]" />
+@endsection
+
+@section('content')
+    @php
+        $one = $accounts->count() === 1 ? $accounts->first() : null;
+        $dates = $added->map(fn ($r) => $r->date?->format('Y-m-d'))->filter();
+        $notReadLines = $unreadable->pluck('line')->all();
+    @endphp
+
+    @if (session('imported'))
+        @include('imports.steps', ['at' => 4, 'second' => $import->format === 'csv' ? 'Match the columns' : 'Match the accounts'])
+    @endif
+
+    <div class="stack-lg">
+        @include('partials.status')
+
+        @if ($import->isUndone())
+            <div class="notice warning" role="status"><strong>This import was undone on {{ Show::moment($import->undone_at) }}@if ($undoneBy !== null) by {{ $undoneBy }}@endif.</strong>{{ Show::count($import->removed_count, 'transaction') }} it had added {{ $import->removed_count === 1 ? 'was' : 'were' }} removed. The record of what the file held stays here.</div>
+        @else
+            <div class="notice success" role="status"><strong>Imported {{ Show::count($import->added_count, 'transaction') }} into {{ $names }}{{ $import->skipped_count > 0 ? '; '.Show::count($import->skipped_count, 'possible duplicate').' skipped' : '' }}.</strong>{{ $import->unreadable_count > 0 ? Show::count($import->unreadable_count, 'row').' couldn\'t be read and '.($import->unreadable_count === 1 ? 'was' : 'were').' not imported. ' : '' }}{{ $import->skipped_count + $import->unreadable_count + $import->already_count + $import->before_opening_count > 0 ? 'Everything is listed below.' : '' }}</div>
+        @endif
+
+        <section class="stat-strip" aria-label="What the import did">
+            <div><p>Added</p><strong>{{ $import->added_count }}</strong><small>@if ($dates->isNotEmpty()){{ Show::shortDay($dates->min()) }} to {{ Show::shortDay($dates->max()) }}@else Nothing new @endif</small></div>
+            <div><p>Skipped</p><strong>{{ $import->skipped_count + $import->already_count }}</strong><small>{{ $import->already_count > 0 ? Show::count($import->already_count, 'already in Keep', 'already in Keep') : 'Possible duplicates' }}</small></div>
+            <div><p>Not read</p><strong>{{ $import->unreadable_count }}</strong><small>@if ($notReadLines === []) None @else Row{{ count($notReadLines) === 1 ? '' : 's' }} {{ implode(count($notReadLines) === 2 ? ' and ' : ', ', $notReadLines) }}@endif</small></div>
+            @if ($one !== null)
+                <div><p>{{ $one->name }}</p><strong class="amount">{{ $balances[$one->id]->format() }}</strong><small>Balance now</small></div>
+            @else
+                <div><p>Accounts</p><strong>{{ $accounts->count() }}</strong><small>{{ $names }}</small></div>
+            @endif
+        </section>
+
+        @if (! $import->isUndone() && $stillThere > 0)
+            <section class="panel" aria-labelledby="next-title">
+                <div class="panel-heading"><div><p class="eyebrow">Next</p><h2 id="next-title">Give them categories</h2></div></div>
+                <div class="stack">
+                    <p>The new transactions have no category yet. Tick several at once in Spending to give them one category together.</p>
+                    <div class="form-actions">
+                        <a class="button primary" href="{{ route('spending', array_filter(['category' => 'none', 'month' => 'all', 'account' => $one?->id])) }}">Give them categories</a>
+                        @foreach ($accounts as $account)
+                            <a class="button secondary" href="{{ route('accounts.show', $account) }}">See {{ $account->name }}</a>
+                        @endforeach
+                    </div>
+                </div>
+            </section>
+        @endif
+
+        @if ($skipped->isNotEmpty() || $kept->isNotEmpty() || $unreadable->isNotEmpty() || $beforeOpening->isNotEmpty() || $import->already_count > 0)
+        <div class="grid-2">
+            @if ($skipped->isNotEmpty() || $kept->isNotEmpty())
+                <section class="panel" aria-labelledby="skipped-title">
+                    <div class="panel-heading"><div><p class="eyebrow">Skipped</p><h2 id="skipped-title">Possible duplicates ({{ $skipped->count() + $kept->count() }})</h2></div></div>
+                    <div class="table-wrap">
+                        <table class="stack-table">
+                            <caption class="visually-hidden">Rows found as possible duplicates</caption>
+                            <thead><tr><th scope="col">Row</th><th scope="col" class="numeric">Amount</th><th scope="col"><span class="visually-hidden">Keep it</span></th></tr></thead>
+                            <tbody>
+                                @foreach ($skipped->concat($kept)->sortBy('line') as $row)
+                                    <tr>
+                                        <td><span class="payee">{{ $row->bank_text }}</span><span class="meta">{{ Show::shortDay($row->date) }} · row {{ $row->line }}</span></td>
+                                        <td class="numeric" data-label="Amount"><span class="amount">{{ $row->amount()?->formatSigned() }}</span></td>
+                                        <td class="actions-cell">
+                                            <div class="row-actions">
+                                                @if ($row->status === App\Imports\RowStatus::DUPLICATE_KEPT)
+                                                    <span class="status success">Kept</span>
+                                                @elseif (! $import->isUndone())
+                                                    <form method="post" action="{{ route('imports.rows.keep', [$import, $row]) }}">
+                                                        @csrf
+                                                        <button type="submit" class="button secondary small">Keep it after all</button>
+                                                    </form>
+                                                @endif
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            @endif
+
+            @if ($unreadable->isNotEmpty())
+                <section class="panel" aria-labelledby="notread-title">
+                    <div class="panel-heading"><div><p class="eyebrow">Not read</p><h2 id="notread-title">Rows that couldn't be read ({{ $unreadable->count() }})</h2></div></div>
+                    <ul class="stack-sm">
+                        @foreach ($unreadable as $row)
+                            <li><strong>Row {{ $row->line }}:</strong> {{ $row->reason }} <span class="meta">{{ StatementWords::row($row) }}</span></li>
+                        @endforeach
+                    </ul>
+                    <div class="form-actions"><a class="button secondary small" href="{{ route('transactions.create', array_filter(['account' => $one?->id])) }}">Add one by hand</a></div>
+                </section>
+            @endif
+
+            @if ($beforeOpening->isNotEmpty() || $import->already_count > 0)
+                <section class="panel" aria-labelledby="had-title">
+                    <div class="panel-heading"><div><p class="eyebrow">Not imported</p><h2 id="had-title">Rows Keep already had</h2></div></div>
+                    <ul class="stack-sm">
+                        @if ($import->already_count > 0)
+                            <li>{{ Show::count($import->already_count, 'row') }} had a bank id that was already in Keep: the same {{ $import->already_count === 1 ? 'transaction' : 'transactions' }}.</li>
+                        @endif
+                        @if ($beforeOpening->isNotEmpty())
+                            <li>{{ Show::count($beforeOpening->count(), 'row') }} {{ $beforeOpening->count() === 1 ? 'was' : 'were' }} on or before the opening date, so the opening balance already held {{ $beforeOpening->count() === 1 ? 'it' : 'them' }}.</li>
+                        @endif
+                    </ul>
+                </section>
+            @endif
+        </div>
+        @endif
+
+        @if ($undo !== null)
+            <section class="panel danger-zone" aria-labelledby="undo-title">
+                <div class="panel-heading"><div><p class="eyebrow">Undo</p><h2 id="undo-title">Undo this import</h2></div></div>
+                <div class="stack">
+                    <p>Removes the {{ Show::count($undo->transactionCount, 'transaction') }} this import added, all together{{ collect($undo->balances)->map(fn ($b, $i) => ($i === 0 ? ', and puts ' : ($i === count($undo->balances) - 1 ? ' and ' : ', ')).$b['account']->name.'\'s balance back to '.$b['after']->format())->implode('') }}. You can also do it later, from Imports.</p>
+                    <div class="form-actions"><a class="button danger" href="{{ route('imports.undo', $import) }}">Undo this import</a></div>
+                </div>
+            </section>
+        @endif
+    </div>
+@endsection

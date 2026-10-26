@@ -1,0 +1,146 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Balances\Balances;
+use App\Categories\CategoryService;
+use App\Http\Controllers\Concerns\RefusesPlainly;
+use App\Models\Account;
+use App\Models\Category;
+use App\Models\Transaction;
+use App\Support\Show;
+use App\Transactions\TransactionList;
+use App\Transactions\TransactionService;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+/**
+ * Spending (plan items 8 and 9): the transactions, newest first, filtered by
+ * account, category, month and search; a month's money in and out, and the
+ * same by category, with transfers left out (mockup question KM1) and refunds
+ * lowering their own category (KM17); and categorizing many at once.
+ */
+class SpendingController extends Controller
+{
+    use RefusesPlainly;
+
+    /** Transactions per page, as the mockups show them. */
+    private const PER_PAGE = 30;
+
+    public function __construct(
+        private readonly TransactionList $list,
+        private readonly Balances $balances,
+        private readonly CategoryService $categories,
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $today = now();
+        $accounts = Account::query()->orderBy('name')->get();
+        $accountId = self::id($request->query('account'));
+        $account = $accountId === null ? null : $accounts->firstWhere('id', $accountId);
+        $accountId = $account?->id;
+
+        $uncategorized = $request->boolean('uncategorized') || $request->query('category') === TransactionList::NEEDS_CATEGORY;
+        $category = $uncategorized ? TransactionList::NEEDS_CATEGORY : self::id($request->query('category'));
+
+        $months = self::months($accountId);
+        $month = AccountController::chosenMonth($request->query('month'), $months, $today);
+        [$year, $monthNumber] = $month === null ? [null, null] : array_map('intval', explode('-', $month));
+
+        $search = trim((string) $request->query('q', ''));
+        $page = max(1, (int) $request->query('page', 1));
+
+        $found = $this->list->find($year, $monthNumber, $accountId, $category, $search === '' ? null : $search, self::PER_PAGE, ($page - 1) * self::PER_PAGE);
+        $needs = $this->list->find($year, $monthNumber, $accountId, TransactionList::NEEDS_CATEGORY, $search === '' ? null : $search, 1)['total'];
+
+        return view('spending.index', [
+            'today' => $today,
+            'accounts' => $accounts,
+            'account' => $account,
+            'categories' => $this->categories->choosable(),
+            'retired' => Category::query()->with('group')->whereNotNull('retired_at')->orderBy('name')->get(),
+            'category' => $category,
+            'uncategorized' => $uncategorized,
+            'months' => $months,
+            'month' => $month,
+            'monthLabel' => $month === null ? 'All months' : CarbonImmutable::createFromFormat('!Y-m', $month, 'UTC')->format('F Y'),
+            'search' => $search,
+            'rows' => $found['rows'],
+            'total' => $found['total'],
+            'page' => $page,
+            'perPage' => self::PER_PAGE,
+            'needs' => $needs,
+            'needCategory' => $this->balances->needCategory(),
+            'spending' => $month === null ? null : $this->balances->spendingMonth($year, $monthNumber, $account),
+        ]);
+    }
+
+    /** Give the ticked transactions one category (plan item 8). */
+    public function categorize(Request $request, TransactionService $transactions): RedirectResponse
+    {
+        $back = self::back($request->input('back'));
+        $picked = array_values(array_unique(array_map('intval', array_filter((array) $request->input('picked', []), static fn (mixed $id): bool => is_scalar($id) && ctype_digit((string) $id)))));
+
+        if ($picked === []) {
+            return redirect()->to($back)->withInput()->withErrors(['picked' => 'Tick the transactions to give a category to, then choose it.']);
+        }
+
+        $categoryId = self::id($request->input('category'));
+
+        if ($categoryId === null) {
+            return redirect()->to($back)->withInput()->withErrors(['picked' => 'Choose the category to give them.']);
+        }
+
+        return $this->orBack(function () use ($transactions, $picked, $categoryId, $back): RedirectResponse {
+            $result = $transactions->categorize($picked, $categoryId);
+            $label = Category::query()->with('group')->findOrFail($categoryId)->label();
+            $detail = $result['transfers'] === 0 ? null : Show::count($result['transfers'], 'transfer').' left as '.($result['transfers'] === 1 ? 'it was' : 'they were').': a transfer takes no category.';
+
+            return redirect()->to($back)
+                ->with('status', $result['changed'] === 0 ? "They already had {$label}." : 'Set '.$label.' on '.Show::count($result['changed'], 'transaction').'.')
+                ->with('status_detail', $detail);
+        });
+    }
+
+    /**
+     * The months that have transactions in the accounts the list shows, newest
+     * first: "2026-10" => "October 2026".
+     *
+     * @return array<string, string>
+     */
+    private static function months(?int $accountId): array
+    {
+        $dates = Transaction::query()
+            ->when($accountId !== null, fn ($q) => $q->where('account_id', $accountId), fn ($q) => $q->whereIn('account_id', Account::query()->active()->select('id')))
+            ->distinct()
+            ->orderByDesc('date')
+            ->pluck('date');
+
+        $months = [];
+
+        foreach ($dates as $date) {
+            $day = CarbonImmutable::parse((string) $date);
+            $months[$day->format('Y-m')] ??= $day->format('F Y');
+        }
+
+        return $months;
+    }
+
+    private static function id(mixed $value): ?int
+    {
+        return is_scalar($value) && ctype_digit((string) $value) && (int) $value > 0 ? (int) $value : null;
+    }
+
+    /** Where to go back to after categorizing: an address of this site only. */
+    private static function back(mixed $value): string
+    {
+        $value = is_string($value) ? $value : '';
+        $base = url('/');
+
+        return $value !== '' && (Str::startsWith($value, $base.'/') || $value === $base) ? $value : route('spending');
+    }
+}

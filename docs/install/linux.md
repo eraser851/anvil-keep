@@ -1,13 +1,13 @@
 # Install on Linux
 
-Status: planned
+Status: **not released, and not yet tried for Keep.** The Linux desktop app can be built by `.github/workflows/desktop-package.yml` and checked by `.github/workflows/desktop-trial.yml` (a folder with the program beside the app, and one program with the app embedded in it), but neither has run on GitHub for Keep yet, and no package has been published.
 
-This page will explain how to install the Anvil Keep desktop app on Linux. The plan is one program that you start from your application menu: it runs on your own computer, listens only to that computer, and keeps your data in your home folder. Planned ways to get it are a plain tarball (a single compressed archive), a desktop entry (the menu icon), an optional per-user background service (a small program that starts when you log in, using systemd, and needs no administrator rights), and a package for the Arch User Repository (AUR, the community package source for Arch Linux). Nothing on this page is built yet.
+The desktop app runs on your own computer, listens only to that computer (`127.0.0.1`, port 48081), and keeps your data in `~/.local/share/anvil-keep`. It is built from the shared desktop build in [`packages/platform/desktop/`](../../packages/platform/desktop/README.md), the same as Anvil Books', with Keep's names from `product.json`: the portable package `anvil-keep-<version>-linux-x86_64.zip` holds the FrankenPHP program, the app, the runner (`anvil-keep-run`), a launcher and a menu entry, and a `README.txt`. An optional per-user service (systemd, no administrator rights) is among the templates.
+
+The first start opens the setup pages: your account, your household's name and your currency.
 
 ## Omarchy users
 
-Status: planned
-
-Omarchy is an Arch Linux based desktop setup. Because it is built on Arch, the AUR package is the planned install route for it. A planned option, "follow the Omarchy theme", would let Anvil Keep pick up your current Omarchy colors instead of its own themes. Both are only plans for now.
+Status: planned. Omarchy is an Arch Linux based desktop setup. An Arch User Repository package (a template exists in the shared build) and an option to follow the Omarchy theme are plans only.
 
 See also: [documentation index](../README.md), [upgrading](../upgrade.md), [backup and restore](../backup-restore.md), [branding and themes](../branding-theming.md).

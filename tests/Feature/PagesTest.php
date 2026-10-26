@@ -3,39 +3,72 @@
 namespace Tests\Feature;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\RunsOnEngines;
 use Tests\TestCase;
 
+/**
+ * The three destinations that stay "Planned" in 0.1 (mockup question KM6), and
+ * Settings, which leads to the shared platform's settings pages.
+ */
 class PagesTest extends TestCase
 {
+    use RunsOnEngines;
+
     /**
      * @return array<string, array{string, string, string}>
      */
-    public static function pages(): array
+    public static function planned(): array
     {
         return [
-            'Home' => ['home', '/', 'Home'],
-            'Spending' => ['spending', '/spending', 'Spending'],
             'Budget' => ['budget', '/budget', 'Budget'],
             'Plan' => ['plan', '/plan', 'Plan'],
             'Taxes' => ['taxes', '/taxes', 'Taxes'],
-            'Settings' => ['settings', '/settings', 'Settings'],
         ];
     }
 
-    #[DataProvider('pages')]
-    public function test_each_page_returns_ok_with_a_heading_and_a_planned_marker(string $route, string $path, string $heading): void
+    #[DataProvider('planned')]
+    public function test_each_planned_page_has_its_heading_and_a_planned_marker(string $route, string $path, string $heading): void
     {
         $this->assertSame($path, route($route, absolute: false));
 
         $this->get(route($route))
             ->assertOk()
             ->assertSee("<h1>{$heading}</h1>", false)
-            ->assertSee('<title>'.$heading.' - Anvil Keep</title>', false)
+            ->assertSee('<title>'.$heading.' · Anvil Keep</title>', false)
             ->assertSee('Planned');
     }
 
-    public function test_there_are_exactly_six_pages(): void
+    public function test_taxes_states_what_it_is_and_is_not(): void
     {
-        $this->assertCount(6, self::pages());
+        $this->get(route('taxes'))
+            ->assertOk()
+            ->assertSee('Anvil Keep will organize information and print forms. It is not tax advice and does not e-file.');
+    }
+
+    public function test_settings_leads_to_each_shared_settings_page(): void
+    {
+        $response = $this->get(route('settings'))->assertOk()->assertSee('<h1>Settings</h1>', false);
+
+        foreach (['appearance.edit', 'branding.edit', 'export.show'] as $name) {
+            $response->assertSee('href="'.route($name).'"', false);
+        }
+    }
+
+    public function test_the_shared_settings_pages_open_in_keeps_shell(): void
+    {
+        foreach (['appearance.edit', 'branding.edit', 'export.show'] as $name) {
+            $this->get(route($name))->assertOk()->assertSee('<nav class="main-nav" aria-label="Main">', false)->assertSee('Spending');
+        }
+
+        $this->get(route('branding.edit'))->assertSee('Household name');
+    }
+
+    public function test_signed_out_people_go_to_the_sign_in_page(): void
+    {
+        auth()->logout();
+
+        foreach (['home', 'spending', 'accounts.index', 'imports.index', 'categories.index', 'budget', 'settings'] as $name) {
+            $this->get(route($name))->assertRedirect(route('login'));
+        }
     }
 }

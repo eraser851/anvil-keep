@@ -1,0 +1,445 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Accounts\AccountKind;
+use App\Balances\Balances;
+use App\Http\Controllers\Concerns\RefusesPlainly;
+use App\Imports\Csv\CsvColumns;
+use App\Imports\Csv\CsvFile;
+use App\Imports\Csv\CsvReader;
+use App\Imports\Csv\DateFormat;
+use App\Imports\ImportHistory;
+use App\Imports\ImportPreview;
+use App\Imports\ImportService;
+use App\Imports\PendingImport;
+use App\Imports\PendingImports;
+use App\Imports\RowStatus;
+use App\Imports\StatementPreview;
+use App\Models\Account;
+use App\Models\AccountOfxId;
+use App\Models\Import;
+use App\Models\ImportRow;
+use App\Models\User;
+use App\Support\KeepException;
+use App\Support\Show;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+/**
+ * Importing a statement you downloaded (plan item 7, plan decision K6), in
+ * steps: choose a file and an account; for an OFX or QFX file, match its
+ * accounts (KM11); for a CSV file, match the columns, with a preview, when no
+ * saved columns fit it (KM7, KM8); review, with possible duplicates shown for
+ * you to keep or skip and never dropped silently (KM9, KM10); then the result,
+ * where a skipped row can be kept after all, and undo of the whole import at
+ * any time (KM13). Nothing is imported before the review's button.
+ *
+ * Every step reads the file again through ImportService::preview(), with the
+ * choices made so far; the file waits in the data folder (PendingImports).
+ */
+class ImportController extends Controller
+{
+    use RefusesPlainly;
+
+    /** The biggest statement file taken, in kilobytes. */
+    private const MAX_KB = 5120;
+
+    public function __construct(
+        private readonly ImportService $imports,
+        private readonly PendingImports $pending,
+        private readonly ImportHistory $history,
+    ) {}
+
+    // ---------------------------------------------------------------------
+    // The imports history
+
+    public function index(): View
+    {
+        $imports = Import::query()->orderByDesc('imported_at')->orderByDesc('id')->get();
+        $perStatement = ImportRow::query()
+            ->whereIn('status', [RowStatus::ADDED, RowStatus::DUPLICATE_KEPT])
+            ->whereNotNull('import_statement_id')
+            ->groupBy('import_id', 'import_statement_id')
+            ->select('import_id', 'import_statement_id', DB::raw('count(*) as total'))
+            ->orderBy('import_statement_id')
+            ->get()
+            ->groupBy('import_id');
+
+        return view('imports.index', [
+            'imports' => $imports,
+            'history' => $this->history,
+            'perStatement' => $perStatement,
+        ]);
+    }
+
+    // ---------------------------------------------------------------------
+    // 1. Choose a file
+
+    public function create(Request $request): View
+    {
+        return view('imports.create', [
+            'accounts' => Account::query()->active()->orderBy('name')->get(),
+            'selected' => old('account', $request->query('account', 'auto')),
+            'recent' => Import::query()->whereNull('undone_at')->orderByDesc('imported_at')->orderByDesc('id')->limit(3)->get(),
+            'history' => $this->history,
+            'maxKb' => self::MAX_KB,
+        ]);
+    }
+
+    public function upload(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'file' => ['required', 'file', 'max:'.self::MAX_KB],
+            'account' => ['nullable', 'string'],
+        ], [
+            'file.required' => 'Choose the statement file you downloaded.',
+            'file.uploaded' => 'The file did not arrive. Try choosing it again.',
+            'file.max' => 'The file is bigger than '.(self::MAX_KB / 1024).' MB. A bank statement is usually much smaller: check that this is the right file.',
+        ]);
+
+        $choice = (string) ($data['account'] ?? 'auto');
+        $accountId = ctype_digit($choice) ? (int) $choice : null;
+
+        if ($accountId !== null && ! Account::query()->active()->whereKey($accountId)->exists()) {
+            return back()->withInput()->withErrors(['account' => 'Choose one of your accounts, or let the file say.']);
+        }
+
+        $file = $request->file('file');
+        $bytes = (string) $file->get();
+
+        if ($bytes === '') {
+            return back()->withInput()->withErrors(['file' => 'The file is empty.']);
+        }
+
+        $pending = $this->pending->put((string) $file->getClientOriginalName(), $bytes, $accountId, self::userId());
+        $pending = $this->pending->find($pending, self::userId());
+        $preview = $this->imports->preview(PendingImports::request($pending));
+
+        if ($preview->format === 'csv' && $accountId === null) {
+            $this->pending->forget($pending);
+
+            return back()->withInput()->withErrors(['account' => 'A CSV file does not say which account it is for. Choose the account.']);
+        }
+
+        if ($preview->statements === [] && $preview->columns === null && $preview->columnsStatus === null) {
+            $this->pending->forget($pending);
+
+            return back()->withInput()->withErrors(['file' => implode(' ', $preview->problems)]);
+        }
+
+        return redirect()->to($this->nextStep($pending, $preview));
+    }
+
+    // ---------------------------------------------------------------------
+    // 2a. An OFX or QFX file: match its accounts
+
+    public function accounts(string $token): View|RedirectResponse
+    {
+        $pending = $this->found($token);
+        $preview = $this->imports->preview(PendingImports::request($pending));
+
+        if ($preview->format === 'csv') {
+            return redirect()->route('imports.pending.columns', $token);
+        }
+
+        $remembered = AccountOfxId::query()
+            ->whereIn('account_key', array_filter(array_map(static fn (StatementPreview $s): ?string => $s->ofxAccount?->key(), $preview->statements)))
+            ->pluck('remembered_at', 'account_key');
+
+        return view('imports.accounts', [
+            'pending' => $pending,
+            'preview' => $preview,
+            'accounts' => Account::query()->orderBy('name')->get(),
+            'kinds' => AccountKind::cases(),
+            'remembered' => $remembered,
+        ]);
+    }
+
+    public function saveAccounts(Request $request, string $token): RedirectResponse
+    {
+        $pending = $this->found($token);
+        $preview = $this->imports->preview(PendingImports::request($pending));
+        $accounts = [];
+        $remember = [];
+        $new = [];
+
+        foreach ($preview->statements as $statement) {
+            $position = $statement->position;
+            $choice = (string) $request->input("account.{$position}", '');
+
+            if ($choice === 'new') {
+                $kind = (string) $request->input("new_kind.{$position}", '');
+                $new[$position] = array_filter([
+                    'name' => trim((string) $request->input("new_name.{$position}", '')),
+                    'kind' => AccountKind::tryFrom($kind)?->value,
+                ]);
+            }
+
+            if ($choice === 'new' || $choice === 'skip' || (ctype_digit($choice) && Account::query()->whereKey((int) $choice)->exists())) {
+                $accounts[$position] = ctype_digit($choice) ? (int) $choice : $choice;
+            }
+
+            $remember[$position] = $request->boolean("remember.{$position}");
+        }
+
+        $pending = $this->pending->choose($pending, ['accounts' => $accounts, 'remember_ids' => $remember, 'new_accounts' => $new, 'account_id' => null]);
+        $preview = $this->imports->preview(PendingImports::request($pending));
+
+        if (! $preview->canImport()) {
+            return redirect()->route('imports.pending.accounts', $token)->withErrors(['form' => implode(' ', $preview->problems)]);
+        }
+
+        return redirect()->route('imports.pending.review', $token);
+    }
+
+    // ---------------------------------------------------------------------
+    // 2b. A CSV file: match the columns
+
+    public function columns(string $token): View|RedirectResponse
+    {
+        $pending = $this->found($token);
+        $preview = $this->imports->preview(PendingImports::request($pending));
+
+        if ($preview->format !== 'csv') {
+            return redirect()->route('imports.pending.accounts', $token);
+        }
+
+        $file = self::csv($pending);
+        $statement = $preview->statements[0] ?? null;
+
+        return view('imports.columns', [
+            'pending' => $pending,
+            'preview' => $preview,
+            'statement' => $statement,
+            'account' => Account::query()->find($pending->choices['account_id'] ?? 0),
+            'columns' => $preview->columns,
+            'names' => $file?->columnNames() ?? [],
+            'hasHeader' => $file?->headerRow() !== null,
+            'lines' => $file === null ? 0 : count($file->nonBlank()),
+            'formats' => DateFormat::cases(),
+            'rawRows' => $file === null ? [] : array_slice($file->dataRows(), 0, 5, true),
+            'readRows' => $statement === null ? [] : array_slice($statement->rows, 0, 5),
+        ]);
+    }
+
+    public function saveColumns(Request $request, string $token): RedirectResponse
+    {
+        $pending = $this->found($token);
+        $file = self::csv($pending);
+        $names = $file?->columnNames() ?? [];
+
+        $data = $request->validate([
+            'amounts' => ['required', Rule::in([CsvColumns::TWO, CsvColumns::MINUS_OUT, CsvColumns::MINUS_IN])],
+            'date' => ['required', 'string', Rule::in($names)],
+            'format' => ['required', Rule::enum(DateFormat::class)],
+            'payee' => ['required', 'string', Rule::in($names)],
+            'memo' => ['nullable', 'string', Rule::in($names)],
+            'amount' => ['nullable', 'string', Rule::in($names)],
+            'out' => ['nullable', 'string', Rule::in($names)],
+            'in' => ['nullable', 'string', Rule::in($names)],
+        ], [
+            '*.in' => 'Choose one of the file\'s columns.',
+            'amounts.required' => 'Choose how the file shows amounts.',
+        ]);
+
+        try {
+            $two = $data['amounts'] === CsvColumns::TWO;
+            $guessed = $this->imports->preview(PendingImports::request($pending))->columns;
+            $columns = new CsvColumns(
+                $names,
+                $file?->headerRow() !== null,
+                $data['date'],
+                DateFormat::from($data['format']),
+                $data['payee'],
+                ($data['memo'] ?? '') === '' ? null : $data['memo'],
+                $data['amounts'],
+                $two ? null : ($data['amount'] ?? $data['out'] ?? null),
+                $two ? ($data['out'] ?? $data['amount'] ?? null) : null,
+                $two ? ($data['in'] ?? null) : null,
+                $guessed?->decimalMark ?? '.',
+            );
+        } catch (KeepException $e) {
+            return back()->withInput()->withErrors(['form' => $e->getMessage()]);
+        }
+
+        $this->pending->choose($pending, ['columns' => $columns->toArray(), 'remember_columns' => $request->boolean('remember')]);
+
+        // "Update the preview" shows the columns step again with the new choices.
+        if ($request->input('then') === 'preview') {
+            return redirect()->route('imports.pending.columns', $token);
+        }
+
+        return redirect()->route('imports.pending.review', $token);
+    }
+
+    // ---------------------------------------------------------------------
+    // 3. Review
+
+    public function review(string $token): View|RedirectResponse
+    {
+        $pending = $this->found($token);
+        $preview = $this->imports->preview(PendingImports::request($pending));
+
+        if (! $preview->canImport()) {
+            $step = $preview->format === 'csv' ? 'imports.pending.columns' : 'imports.pending.accounts';
+
+            return redirect()->route($step, $token)->withErrors(['form' => implode(' ', $preview->problems)]);
+        }
+
+        // The transactions the possible duplicates match, with where each came from.
+        (new EloquentCollection(collect($preview->statements)->flatMap(fn (StatementPreview $s) => $s->rows)->map(fn ($row) => $row->duplicate)->filter()->values()->all()))
+            ->load(['import', 'account']);
+
+        return view('imports.review', [
+            'pending' => $pending,
+            'preview' => $preview,
+            'columnsChosen' => isset($pending->choices['columns']),
+        ]);
+    }
+
+    public function commit(Request $request, string $token): RedirectResponse
+    {
+        $pending = $this->found($token);
+        $keep = [];
+
+        foreach ((array) $request->input('duplicate', []) as $line => $choice) {
+            if ($choice === 'keep' && ctype_digit((string) $line)) {
+                $keep[] = (int) $line;
+            }
+        }
+
+        try {
+            $import = $this->imports->commit(PendingImports::request($pending, $keep));
+        } catch (KeepException $e) {
+            return redirect()->route('imports.pending.review', $token)->withErrors(['form' => $e->getMessage()]);
+        }
+
+        $this->pending->forget($pending);
+
+        return redirect()->route('imports.show', $import)->with('imported', true);
+    }
+
+    public function cancel(string $token): RedirectResponse
+    {
+        $pending = $this->pending->find($token, self::userId());
+
+        if ($pending !== null) {
+            $this->pending->forget($pending);
+        }
+
+        return redirect()->route('imports.index')->with('status', 'Cancelled the import. Nothing was imported.');
+    }
+
+    // ---------------------------------------------------------------------
+    // 4. The result, and undo
+
+    public function show(Import $import, Balances $balances): View
+    {
+        $rows = $import->rows()->get();
+        $accounts = $this->history->accountsOf($import);
+
+        return view('imports.show', [
+            'import' => $import,
+            'accounts' => $accounts,
+            'names' => $this->history->accountNames($import),
+            'balances' => $accounts->mapWithKeys(fn (Account $a): array => [$a->id => $balances->current($a)]),
+            'skipped' => $rows->where('status', RowStatus::DUPLICATE_SKIPPED)->values(),
+            'kept' => $rows->where('status', RowStatus::DUPLICATE_KEPT)->values(),
+            'unreadable' => $rows->where('status', RowStatus::UNREADABLE)->values(),
+            'beforeOpening' => $rows->where('status', RowStatus::BEFORE_OPENING)->values(),
+            'added' => $rows->whereIn('status', [RowStatus::ADDED, RowStatus::DUPLICATE_KEPT])->values(),
+            'stillThere' => $import->transactions()->count(),
+            'undoneBy' => $import->undone_by === null ? null : User::query()->whereKey($import->undone_by)->value('name'),
+            'undo' => $import->isUndone() ? null : $this->imports->undoPreview($import),
+        ]);
+    }
+
+    public function keepRow(Import $import, ImportRow $row): RedirectResponse
+    {
+        abort_unless($row->import_id === $import->id, 404);
+
+        return $this->orBack(function () use ($import, $row): RedirectResponse {
+            $transaction = $this->imports->keepAfterAll($row);
+
+            return redirect()->route('imports.show', $import)->with('status', 'Kept '.$transaction->payee.' after all.')
+                ->with('status_detail', 'It is now a transaction of this import, '.$transaction->amount()->formatSigned().' on '.Show::shortDay($transaction->date).'.');
+        });
+    }
+
+    public function confirmUndo(Import $import): View|RedirectResponse
+    {
+        if ($import->isUndone()) {
+            return redirect()->route('imports.show', $import);
+        }
+
+        $rows = $import->rows()->whereIn('status', [RowStatus::ADDED, RowStatus::DUPLICATE_KEPT])->get();
+
+        return view('imports.undo', [
+            'import' => $import,
+            'summary' => $this->imports->undoPreview($import),
+            'names' => $this->history->accountNames($import),
+            'by' => $import->user_id === null ? null : User::query()->whereKey($import->user_id)->value('name'),
+            'first' => $rows->min(fn (ImportRow $r) => $r->date?->format('Y-m-d')),
+            'last' => $rows->max(fn (ImportRow $r) => $r->date?->format('Y-m-d')),
+        ]);
+    }
+
+    public function undo(Import $import): RedirectResponse
+    {
+        return $this->orBack(function () use ($import): RedirectResponse {
+            $summary = $this->imports->undo($import);
+
+            return redirect()->route('imports.index')
+                ->with('status', 'Undid the import of '.$import->file_name.': removed '.Show::count($summary->transactionCount, 'transaction').'.')
+                ->with('status_detail', 'The change history keeps a record of the import and of the undo.');
+        });
+    }
+
+    // ---------------------------------------------------------------------
+
+    /** The step after choosing the file: matching, or straight to the review (KM8). */
+    private function nextStep(PendingImport $pending, ImportPreview $preview): string
+    {
+        if ($preview->format === 'csv') {
+            return $preview->columns === null || $preview->needsColumnStep()
+                ? route('imports.pending.columns', $pending->token)
+                : route('imports.pending.review', $pending->token);
+        }
+
+        return $preview->canImport()
+            ? route('imports.pending.review', $pending->token)
+            : route('imports.pending.accounts', $pending->token);
+    }
+
+    /** The waiting file, or "not found" when it is gone or someone else's. */
+    private function found(string $token): PendingImport
+    {
+        $pending = $this->pending->find($token, self::userId());
+
+        abort_if($pending === null, 404);
+
+        return $pending;
+    }
+
+    /** The waiting file read as CSV cells (its column names and rows), or null when it can't be. */
+    private static function csv(PendingImport $pending): ?CsvFile
+    {
+        try {
+            return (new CsvReader)->read($pending->bytes());
+        } catch (KeepException) {
+            return null;
+        }
+    }
+
+    private static function userId(): ?int
+    {
+        $id = auth()->id();
+
+        return $id === null ? null : (int) $id;
+    }
+}

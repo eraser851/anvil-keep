@@ -22,7 +22,7 @@ $ErrorActionPreference = 'Continue'
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $Root
 
-$TotalSteps = 11
+$TotalSteps = 12
 $LogTailLines = 60
 
 $script:Passed = 0
@@ -193,7 +193,14 @@ if (-not (Invoke-Step 'composer validate --strict' {
     Invoke-Cmd 'composer' @('validate', '--strict', '--no-interaction')
 })) { Stop-Run }
 
-# ---- 2. PHP syntax ------------------------------------------------------------
+# ---- 2. the shared packages ---------------------------------------------------
+# They must be the copy packages/SHARED.lock records (plan decision K1).
+if (-not (Invoke-Step 'shared packages (sync-shared --check)' {
+    $script:Tools['powershell'] = (Get-Process -Id $PID).Path
+    Invoke-Cmd 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Root 'scripts/sync-shared.ps1'), '-Check')
+})) { Stop-Run }
+
+# ---- 3. PHP syntax ------------------------------------------------------------
 if (-not (Invoke-Step 'PHP syntax (php -l)' {
     # Paths relative to the project folder, with forward slashes, in byte order.
     $files = @(foreach ($folder in @('app', 'packages', 'config', 'routes', 'database', 'tests')) {
@@ -208,12 +215,12 @@ if (-not (Invoke-Step 'PHP syntax (php -l)' {
     foreach ($file in $files) { Invoke-Cmd 'php' @('-l', $file) -Quiet }
 })) { Stop-Run }
 
-# ---- 3. code style ------------------------------------------------------------
+# ---- 4. code style ------------------------------------------------------------
 if (-not (Invoke-Step 'code style (pint --test)' {
     Invoke-Cmd 'php' @('vendor/bin/pint', '--test')
 })) { Stop-Run }
 
-# ---- 4. compiled views --------------------------------------------------------
+# ---- 5. compiled views --------------------------------------------------------
 if (-not (Invoke-Step 'compiled views (view:cache, view:clear)' {
     Invoke-Cmd 'php' @('artisan', 'view:cache')
     $failed = $script:Broken
@@ -222,28 +229,28 @@ if (-not (Invoke-Step 'compiled views (view:cache, view:clear)' {
     if ($failed) { $script:Broken = $true }
 })) { Stop-Run }
 
-# ---- 5. tests on SQLite -------------------------------------------------------
+# ---- 6. tests on SQLite -------------------------------------------------------
 if (-not (Invoke-Step 'tests on SQLite' {
     Invoke-WithEnv (Get-SqliteEnv) { Invoke-Cmd 'php' @('artisan', 'test') }
 })) { Stop-Run }
 
-# ---- 6. tests on MySQL (only when configured) ---------------------------------
+# ---- 7. tests on MySQL (only when configured) ---------------------------------
 if (-not (Invoke-ServerLeg 'MySQL' 'mysql' 'ANVIL_CI_MYSQL')) { Stop-Run }
 
-# ---- 7. tests on MariaDB (only when configured) -------------------------------
+# ---- 8. tests on MariaDB (only when configured) -------------------------------
 if (-not (Invoke-ServerLeg 'MariaDB' 'mariadb' 'ANVIL_CI_MARIADB')) { Stop-Run }
 
-# ---- 8. front-end build -------------------------------------------------------
+# ---- 9. front-end build -------------------------------------------------------
 if (-not (Invoke-Step 'front-end build (npm run build)' {
     Invoke-Cmd 'npm' @('run', 'build')
 })) { Stop-Run }
 
-# ---- 9. Markdown links --------------------------------------------------------
+# ---- 10. Markdown links --------------------------------------------------------
 if (-not (Invoke-Step 'Markdown links' {
     Invoke-Cmd 'php' @('scripts/check-links.php')
 })) { Stop-Run }
 
-# ---- 10. forbidden-content scan -----------------------------------------------
+# ---- 11. forbidden-content scan -----------------------------------------------
 if (-not (Invoke-Step 'forbidden-content scan' {
     $denylist = $env:ANVIL_DENYLIST
     if ([string]::IsNullOrWhiteSpace($denylist)) {
@@ -262,7 +269,7 @@ if (-not (Invoke-Step 'forbidden-content scan' {
     Invoke-Cmd 'powershell' $arguments
 })) { Stop-Run }
 
-# ---- 11. dependency audits ----------------------------------------------------
+# ---- 12. dependency audits ----------------------------------------------------
 if (-not (Invoke-Step 'dependency audits (composer audit, npm audit)' {
     Invoke-Cmd 'composer' @('audit', '--no-interaction')
     Invoke-Cmd 'npm' @('audit', '--audit-level=high')

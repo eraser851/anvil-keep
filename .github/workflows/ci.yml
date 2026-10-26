@@ -2,9 +2,10 @@
 #
 # It runs on every push and every pull request, and runs the same checks as
 # scripts/ci-local.ps1 and scripts/ci-local.sh, split into two jobs:
-#   checks  PHP 8.4: composer validate, PHP syntax, code style, compiled views, the tests
-#           on SQLite, the front-end build, the Markdown link check, the forbidden-content
-#           scan and the dependency audits.
+#   checks  PHP 8.4: the shared packages against packages/SHARED.lock, composer validate,
+#           PHP syntax, code style, compiled views, the tests on SQLite, the front-end
+#           build, the Markdown link check, the forbidden-content scan and the dependency
+#           audits.
 #   tests   the test suite on PHP 8.3 and 8.4, each against SQLite, MySQL 8.0 and
 #           MariaDB 11.8 (the two database servers run as service containers).
 #
@@ -37,6 +38,12 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@v4
+
+      # packages/core, packages/platform and packages/ui are a copy of Anvil Books' at the
+      # commit packages/SHARED.lock names (plan decision K1). A file that differs from the
+      # lock, is missing or is extra fails the run: the packages change in Books only.
+      - name: Shared packages match packages/SHARED.lock
+        run: bash scripts/sync-shared.sh --check
 
       - name: Set up PHP 8.4
         uses: shivammathur/setup-php@v2

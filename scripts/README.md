@@ -68,7 +68,7 @@ It reads every `.md` file in the repository, except inside `vendor`, `node_modul
 1. the file or folder exists, with exactly the same upper and lower case as on disk (GitHub's servers care about case even when Windows does not);
 2. if the link ends with an anchor, such as `docs/databases.md#schema-fingerprint` or `#license`, a heading or anchor with that name exists in the target Markdown file.
 
-Skipped: web addresses (`https:`, `mailto:` and other schemes), code blocks, code spans and HTML comments. It reads one line at a time, so a link split across two lines is not seen. Anchors in files that are not Markdown (for example a line number in a PHP file) are not checked.
+Skipped: web addresses (`https:`, `mailto:` and other schemes), code blocks, code spans and HTML comments, and the links inside the shared packages (`packages/core`, `packages/platform`, `packages/ui`), which are a copy of Anvil Books' files whose links point into Books' own documentation; Books checks them. Links from Keep's files into the packages are checked. It reads one line at a time, so a link split across two lines is not seen. Anchors in files that are not Markdown (for example a line number in a PHP file) are not checked.
 
 ### How to run it
 
@@ -99,6 +99,46 @@ When all links work it prints `PASS: N relative links and images checked in M Ma
 | 1 | One or more broken links. |
 | 2 | Setup or usage error: unknown option, the folder cannot be found, or no Markdown files were found. |
 
+## The shared packages: sync and check
+
+`sync-shared.sh` (bash) and `sync-shared.ps1` (Windows PowerShell) are two copies of the same script. They keep Anvil Keep's copy of the shared packages, `packages/core`, `packages/platform` (with its `desktop/` folder) and `packages/ui`, exactly as Anvil Books has them at one commit (plan decision K1). The packages are made and changed in Anvil Books only. **Never edit a file in them in Keep:** make the change in Anvil Books, commit it there, and then sync again.
+
+### What it does
+
+- **Sync** (`--commit REV`, or `-Commit REV` in PowerShell): reads the three packages from the Anvil Books repository at that commit, tag or branch, **from git** (`git ls-tree` and `git cat-file`, never Books' working tree, and with no line-ending or export filter, so every file is byte for byte what Books committed). It replaces Keep's three folders with them, then writes `packages/SHARED.lock`: the source, the full commit id, the number of files, and every file's SHA-256 with its path, in byte order of the path. Then it runs the check below. By default Books' repository is `../anvil-books` beside this one; `--books DIR` (`-Books DIR`) names another.
+- **Check** (`--check`, or `-Check`): compares the three packages with `packages/SHARED.lock`. A file whose SHA-256 differs is reported as `changed:`, a file the lock lists that is not there as `missing:`, and a file in the packages that the lock does not list as `extra:`. It looks at what git would commit (tracked files, and new files that are not ignored), or at every file when the folder is not a git working tree. It needs nothing but this repository, so it runs in CI.
+
+`.gitattributes` marks the three packages `-text`, so git never changes their line endings on any computer and the hashes hold everywhere.
+
+### How to run it
+
+From anywhere inside the repository:
+
+- **Check, Linux or Git Bash on Windows:** `bash scripts/sync-shared.sh --check`
+- **Check, Windows PowerShell:** `powershell -NoProfile -File scripts\sync-shared.ps1 -Check`
+- **Sync to a Books commit:** `bash scripts/sync-shared.sh --commit 71938f2` (or `-Commit 71938f2`). Review the change with `git diff --stat packages/` and run the whole suite before you commit it.
+
+The test suite does the same comparison in PHP (`tests/Feature/PackagesTest.php`), so a hand edit fails the suite too.
+
+### What you see
+
+```
+changed: packages/ui/src/Color.php
+missing: packages/platform/src/AppKey.php
+extra: packages/core/src/Extra.php
+FAIL: 3 files in packages/core, packages/platform and packages/ui differ from packages/SHARED.lock (anvil-books 71938f2): 1 changed, 1 missing, 1 extra. ...
+```
+
+A clean copy prints `PASS: 215 files in packages/core, packages/platform and packages/ui match packages/SHARED.lock (anvil-books 71938f2).`
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | The packages match the lock. |
+| 1 | One or more files differ, are missing or are extra. |
+| 2 | Setup or usage error: unknown option, no lock, a lock that cannot be read, git missing, or the commit not found in Books. |
+
 ## Local CI scripts
 
 `ci-local.ps1` (Windows PowerShell) and `ci-local.sh` (bash) are two copies of the same script. They run, on your own computer, the checks that the continuous-integration workflow in `.github/workflows/ci.yml` runs after a push, one after another. Run one before you ask for a commit. The workflow has not run on GitHub yet, so a green result here says nothing about GitHub; a green run there can be confirmed only after the first push.
@@ -120,16 +160,17 @@ It stops at the first step that fails.
 | # | Step | What it runs |
 |---|---|---|
 | 1 | composer validate --strict | `composer validate --strict` |
-| 2 | PHP syntax (php -l) | `php -l` on every `.php` file under `app/`, `packages/`, `config/`, `routes/`, `database/` and `tests/` |
-| 3 | code style (pint --test) | `vendor/bin/pint --test` |
-| 4 | compiled views (view:cache, view:clear) | `php artisan view:cache`, then `php artisan view:clear` |
-| 5 | tests on SQLite | `php artisan test` with `ANVIL_TEST_DB=sqlite` and the other database settings cleared, whatever is set in your shell |
-| 6 | tests on MySQL | the same on MySQL, only if configured (below); otherwise skipped |
-| 7 | tests on MariaDB | the same on MariaDB, only if configured (below); otherwise skipped |
-| 8 | front-end build (npm run build) | `npm run build` |
-| 9 | Markdown links | `php scripts/check-links.php` |
-| 10 | forbidden-content scan | the scan described above, with `-RequireDenylist` (`--require-denylist` in bash) only if the denylist file exists; otherwise it runs without that flag and prints a `NOTE:` line |
-| 11 | dependency audits (composer audit, npm audit) | `composer audit` and `npm audit --audit-level=high` |
+| 2 | shared packages (sync-shared --check) | `scripts/sync-shared.sh --check` (`sync-shared.ps1 -Check` in PowerShell), described above |
+| 3 | PHP syntax (php -l) | `php -l` on every `.php` file under `app/`, `packages/`, `config/`, `routes/`, `database/` and `tests/` |
+| 4 | code style (pint --test) | `vendor/bin/pint --test` |
+| 5 | compiled views (view:cache, view:clear) | `php artisan view:cache`, then `php artisan view:clear` |
+| 6 | tests on SQLite | `php artisan test` with `ANVIL_TEST_DB=sqlite` and the other database settings cleared, whatever is set in your shell |
+| 7 | tests on MySQL | the same on MySQL, only if configured (below); otherwise skipped |
+| 8 | tests on MariaDB | the same on MariaDB, only if configured (below); otherwise skipped |
+| 9 | front-end build (npm run build) | `npm run build` |
+| 10 | Markdown links | `php scripts/check-links.php` |
+| 11 | forbidden-content scan | the scan described above, with `-RequireDenylist` (`--require-denylist` in bash) only if the denylist file exists; otherwise it runs without that flag and prints a `NOTE:` line |
+| 12 | dependency audits (composer audit, npm audit) | `composer audit` and `npm audit --audit-level=high` |
 
 ### The MySQL and MariaDB legs
 
@@ -145,13 +186,13 @@ Set these environment variables to run steps 6 and 7. Without the three required
 
 The script copies them onto `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PORT` and `DB_PASSWORD`, and sets `ANVIL_TEST_DB` to `mysql` or `mariadb`, for that one run. These are the settings `tests/bootstrap.php` reads. The script also clears `DB_SOCKET` and `DB_URL`, so nothing else in your shell changes where the tests connect. It never prints a value, and there is no secret in either script.
 
-Use a database that exists only for CI and holds nothing you want to keep, because later tests are expected to create and empty tables in it. None of the current tests use the database, so today these two legs only show that the settings are accepted.
+Use a database that exists only for CI and holds nothing you want to keep: the tests that need Keep's tables run `migrate:fresh` before each test, which empties every table in it (see [docs/databases.md](../docs/databases.md)).
 
 ### How the GitHub workflow differs
 
-`.github/workflows/ci.yml` runs the same checks in two jobs. Steps 1 to 5 and 8 to 11 run in the `checks` job on PHP 8.4. Steps 5 to 7 also run in the `tests` job, which runs the suite on PHP 8.3 and 8.4 against SQLite, MySQL 8.0 and MariaDB 11.8, with the two database servers as throwaway service containers. The private denylist is not available on GitHub, so the scan there checks file names and secret patterns only. That is why the full scan, with the denylist, is something to run here before every push.
+`.github/workflows/ci.yml` runs the same checks in two jobs. Steps 1 to 6 and 9 to 12 run in the `checks` job on PHP 8.4. Steps 6 to 8 also run in the `tests` job, which runs the suite on PHP 8.3 and 8.4 against SQLite, MySQL 8.0 and MariaDB 11.8, with the two database servers as throwaway service containers. The private denylist is not available on GitHub, so the scan there checks file names and secret patterns only. That is why the full scan, with the denylist, is something to run here before every push.
 
-Two other files belong to the same piece of work. `.github/workflows/release.yml` is a placeholder that only prints the planned release stages; it builds and publishes nothing. `.github/dependabot.yml` asks for monthly update pull requests for Composer, npm and the GitHub Actions the workflows use.
+Other workflows: `.github/workflows/desktop-trial.yml` and `desktop-package.yml` are Keep's copies of Anvil Books' desktop trial and portable-package workflows; both run only when started by hand from the Actions tab, and neither has run on GitHub for Keep yet. `.github/workflows/release.yml` is a placeholder that only prints the planned release stages; it builds and publishes nothing. `.github/dependabot.yml` asks for monthly update pull requests for Composer, npm and the GitHub Actions the workflows use.
 
 ### What you see
 
@@ -159,11 +200,12 @@ One line per step, then a summary:
 
 ```
 PASS: composer validate --strict
+PASS: shared packages (sync-shared --check)
 PASS: PHP syntax (php -l)
 ...
 SKIP: MySQL leg (set ANVIL_CI_MYSQL_HOST, ANVIL_CI_MYSQL_DATABASE, ANVIL_CI_MYSQL_USERNAME)
 ...
-Summary: 9 passed, 0 failed, 2 skipped, 0 not run (11 steps).
+Summary: 10 passed, 0 failed, 2 skipped, 0 not run (12 steps).
 Result: PASS
 ```
 

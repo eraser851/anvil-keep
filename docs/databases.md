@@ -1,8 +1,8 @@
 # Databases
 
-Status: partly built. Keep's tables exist, with the code that works with them, and the test suite passes on SQLite. The MySQL 8.0 and MariaDB 11.8 runs of the new tables have not been done yet. There are no screens for them yet.
+Status: built in 0.1, a pre-release. Keep's tables, the code that works with them and the screens on top of them exist. The tables and their code have been tested on SQLite, MySQL 8.0 and MariaDB 11.8 (October 25, 2026, on a developer's computer). The whole suite, with the screens and the shared platform, has so far run on SQLite only; its MySQL and MariaDB runs are still to do. CI (`.github/workflows/ci.yml`) runs it on all three, and has not run on GitHub yet.
 
-Anvil Keep is planned to run on three databases. SQLite is the default: it is a single file on your computer and needs no server, and it suits one person or one household on one machine. MySQL 8 and MariaDB 11.8 are database servers, for people who self-host on a server, especially when several people share one install. Other databases are not part of the plan for the first full release.
+Anvil Keep runs on three databases. SQLite is the default: it is a single file in the data folder and needs no server, and it suits one person or one household on one machine. MySQL 8 and MariaDB 11.8 are database servers, for people who self-host on a server, especially when several people share one install. The setup wizard asks which one to use (the desktop app always uses SQLite). Other databases are not supported.
 
 ## Keep's tables
 
@@ -18,6 +18,9 @@ The same migrations (the scripts that build the database layout, in `database/mi
 | `csv_mappings` | The CSV columns saved for each account. |
 | `remembered_deletions` | Imported transactions you deleted, so a later import shows them as possible duplicates instead of bringing them back silently. |
 | `activity_history` | Every add, edit, delete, import and undo, with what changed from what. |
+| `anvil_schema_fingerprint` | The shared platform's own: the schema fingerprint recorded after every migration run (below). |
+
+The `users` table (the people who sign in) and Laravel's own tables (sessions, cache, jobs) come from the framework and the shared platform.
 
 Money is stored as a whole number of cents (the smallest unit of the install's one currency), in columns whose names end in `_minor`, so every database stores and adds it exactly. The code does all money math with exact decimals (brick/math). No column holds a floating-point number.
 
@@ -28,17 +31,21 @@ Money is stored as a whole number of cents (the smallest unit of the install's o
 
 ## Schema fingerprint
 
-The schema fingerprint is a check that the database has the layout the application expects. It describes every table (columns with their kind of type, whether they can be empty and their default; the primary key; the unique and plain indexes; the foreign keys) in a form that reads the same on SQLite, MySQL and MariaDB, and takes a SHA-256 hash of it. The rules that make the three agree are written at the top of `app/Database/SchemaFingerprint.php`.
+The schema fingerprint is a check that the database has the layout the application expects. It describes every table (columns with their kind of type, whether they can be empty and their default; the primary key; the unique and plain indexes; the foreign keys) in a form that reads the same on SQLite, MySQL and MariaDB, and takes a SHA-256 hash of it. It is the shared platform's (`packages/core/src/SchemaFingerprint.php`, where the rules that make the three engines agree are written), the same as Anvil Books uses. After every `php artisan migrate` the live fingerprint is recorded in the `anvil_schema_fingerprint` table.
 
 `database/schema-fingerprint.json` holds the expected description and hash. The test suite migrates a fresh database on whichever engine it runs on and compares it with that file, so a change nobody wrote down, or a layout that differs on one engine, fails the suite.
 
 | Command | What it does |
 |---|---|
-| `php artisan keep:schema:fingerprint` | Prints the fingerprint of the live database. |
-| `php artisan keep:schema:fingerprint --check` | Compares the live database with the committed file, and lists what differs. |
-| `php artisan keep:schema:fingerprint --write` | Rewrites the committed file from a fresh migrate on a scratch SQLite database in memory. Run it, and commit the file, whenever you change a migration on purpose. |
+| `php artisan anvil:schema:fingerprint` | Prints the fingerprint of the live database. |
+| `php artisan anvil:schema:fingerprint --check` | Compares the live database with the committed file, and lists what differs. |
+| `php artisan anvil:schema:fingerprint --write` | Rewrites the committed file from a fresh migrate on a scratch SQLite database in memory. Run it, and commit the file, whenever you change a migration on purpose. |
 
-Keep has its own copy of this check until the shared platform is brought into Keep from the shared packages.
+Keep's own copy of this check (`keep:schema:fingerprint`) was replaced by the shared one in 0.1. The two describe the same 19 tables; the shared one writes foreign keys in another form, so the committed file was rewritten once, and its hash changed from `3d6dffbf…c6ca` to `f5c14ab3…b546` with no change to any table.
+
+## Guard packs
+
+`database/guards/mysql/` and `database/guards/mariadb/` are for optional, engine-only safeguards (triggers and checks) applied on purpose with `php artisan anvil:guards:apply`. Keep has none yet; the folders say so.
 
 ## Running the tests on each database
 

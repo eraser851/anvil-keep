@@ -1,0 +1,27 @@
+{
+    "key": "keep",
+    "name": "Anvil Keep",
+    "id": "anvil-keep",
+    "summary": "Free, open-source personal finance that runs on your own computer.",
+    "palette": "glacier",
+    "theme": "system",
+    "accent": "#0a6d82",
+    "desktop": {
+        "data_folder": "anvil-keep",
+        "port": 48081,
+        "trial_setup": {
+            "currency": {
+                "currency": "USD"
+            }
+        }
+    },
+    "words": {
+        "data": "finances",
+        "organization": "household",
+        "organization_help": "",
+        "prerelease": "Budgets, plans and taxes come in later versions."
+    },
+    "transfer": {
+        "excluded_tables": {}
+    }
+}

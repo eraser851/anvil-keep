@@ -4,11 +4,11 @@ Anvil Keep is a free, open-source, local-first personal finance companion. It is
 
 Anvil Keep is not affiliated with any other product or company named Anvil.
 
-> **Pre-release scaffold. Nothing is installable yet.**
+> **Pre-release 0.1. No version has been released.**
 >
-> This repository holds the starting structure of the project and its documentation. There is no download, no installer and no release. Everything on this page marked "planned" is a plan, not a feature. Do not use it to keep real financial records.
+> Version 0.1 keeps track of your accounts, imports the statement files you download from your bank, sorts transactions into categories and shows your balances. It runs from a copy of this repository; the Windows and Linux desktop packages can be built but have not been tried for Keep yet, and there is no download. Everything on this page marked "planned" is a plan, not a feature. Do not use it to keep real financial records before a release.
 >
-> Version numbers will start at 0.1.0, and everything before 1.0 is pre-release: it may change without notice.
+> Everything before 1.0 is pre-release: it may change without notice.
 
 ## Who it is for
 
@@ -25,52 +25,62 @@ These are settled. They guide every decision, and the project's review rules enf
 - **All math is done in code.** Amounts and tax figures come from exact calculations in the program, never from an AI.
 - **AI is optional, and it only drafts.** It stays hidden until you turn it on. It suggests; a person confirms every step.
 - **A strict Content Security Policy.** This is a browser rule that lets the app load code and styles only from itself. There are no inline scripts or styles, and nothing comes from a CDN or any other outside website.
-- **A calm interface.** Eight themes plus Custom, each with a light and a dark mode. Anvil Keep will open in the Glacier theme.
+- **A calm interface.** Eight themes plus Custom, each with a light and a dark mode. Anvil Keep opens in the Glacier theme.
 
 ## The five destinations
 
-Anvil Keep is planned to have five places to go, plus Settings. The scaffold already has them as empty placeholder pages.
+Anvil Keep has five places to go, plus Settings.
 
-| Destination | What it is for |
-|---|---|
-| **Home** | A calm summary of where you stand, with a plain promise about where your data is stored. |
-| **Spending** | Accounts, imports, categories, rules, search and reports. |
-| **Budget** | Monthly budgets, recurring bills and subscriptions. |
-| **Plan** | Net worth, goals, cash flow, getting out of debt, and investments. |
-| **Taxes** | Deductions, documents, estimates, and forms you print. |
-| **Settings** | Households, themes, backups, privacy and AI. |
+| Destination | What it is for | In 0.1 |
+|---|---|---|
+| **Home** | A calm summary of where you stand, with a plain promise about where your data is stored. | Today's balances by kind of account, cash, credit cards, what you own less what you owe, and what needs a category. |
+| **Spending** | Accounts, imports, categories, rules, search and reports. | Transactions with filters and search, the month's money in and out by category, accounts, imports, categories, transfers, and categorizing many at once. |
+| **Budget** | Monthly budgets, recurring bills and subscriptions. | Planned. |
+| **Plan** | Net worth, goals, cash flow, getting out of debt, and investments. | Planned. |
+| **Taxes** | Deductions, documents, estimates, and forms you print. | Planned. |
+| **Settings** | Households, themes, backups, privacy and AI. | Appearance (eight themes and Custom), your household's name and logo, encrypted backups, export and updates. |
 
-## What it is meant to do
+## What 0.1 does
 
-All of this is planned. None of it is built or verified. See [features](docs/features.md) for the full list, grouped by destination.
+See [features](docs/features.md) for the full list, grouped by destination.
 
-- Accounts, and importing bank and card statements (OFX, QFX and CSV), with rules that learn how you sort things.
+- **Accounts** of every kind, each with an opening balance on a day you choose; each account's balance today and on any day. Accounts are archived, never deleted while they hold transactions.
+- **Importing statements** you download yourself: OFX, QFX and CSV. OFX accounts are matched by the bank's ids; CSV columns are matched once per account, with a preview, and remembered. Possible duplicates are shown for you to keep or skip, never dropped silently, and an import can be undone as a whole.
+- **Transactions** you can add, edit and delete, with every change kept in their history, and **transfers** between your own accounts as linked pairs that never count as spending.
+- **Categories** in groups, from a starter set, and **categorizing** one at a time or many at once.
+- **Encrypted backups, export, setup and sign-in, themes and the desktop build** from the platform Anvil Keep shares with Anvil Books. See [backup and restore](docs/backup-restore.md).
+
+## What it is meant to do later
+
+All of this is planned. None of it is built.
+
+- Rules that learn how you sort things, and tidy payee names.
 - Monthly budgets with rollover and an optional envelope mode. Recurring bills and subscriptions, with candidates to cancel, and a bill calendar.
 - Net worth and savings goals, including an emergency-fund gauge, and a 30-day cash-flow projection.
 - A get-out-of-debt planner that compares the snowball and avalanche methods, with payoff dates and interest saved.
 - Investments, including crypto, with lots and cost basis.
 - Taxes: deduction tracking, a document vault, estimated tax checks, capital gains, and a year-round 1040 estimator. It would print a return onto the IRS's own fillable PDFs for paper filing, import prior-year returns from PDF, and offer AI-assisted preparation that only drafts.
-- Reports and CSV export. Search, rules and bulk recategorizing.
+- Reports, and a CSV export of transactions.
 - Households, and local encryption.
-- A five-minute first run with sample data, that works well on a phone.
+- A first run with sample data, for a look around before you add your own.
 
 **Taxes: not tax advice, and no e-filing.** Anvil Keep will organize information and print forms. It is not tax advice and does not e-file. Read [the taxes page](docs/taxes.md) for what it plans to do and what it will not.
 
-## Install paths (all planned)
+## Install paths
 
-You cannot install Anvil Keep today. These are the paths being designed.
+There is no release and no download yet.
 
-| Path | What it will be | Status |
+| Path | What it is | Status |
 |---|---|---|
-| Desktop app | One program you click to start. Windows and Linux first, macOS later. Your data stays in a folder on your own computer. | Planned |
-| Home-server or web-host ZIP | A ZIP file for a small server at home or ordinary web hosting. You upload it, then finish setup in your browser with a setup wizard. | Planned |
+| Desktop app | A folder you start with a click, on Windows or Linux. Your data stays in a folder on your own computer, and it listens only to your computer (port 48081). | Built by a workflow from the shared desktop build; not yet run for Keep. macOS later. |
+| Home server or web host | A copy of the repository on a small server at home or ordinary web hosting, finished in your browser with the setup wizard. | Works from a checkout; a release ZIP is planned. |
 | Docker Compose | An optional file for people who already run containers. It will never be required. | Planned |
 
-Databases: SQLite is the default, for one person or one household on one computer. MySQL 8 and MariaDB 11.8 are for people who self-host on a server. All planned.
+Databases: SQLite is the default, for one person or one household on one computer. MySQL 8 and MariaDB 11.8 are for people who self-host on a server. See [databases](docs/databases.md) for what has been tested on each.
 
 ## Documentation
 
-Start with the [documentation index](docs/README.md). Every page is a stub for now and says so at the top.
+Start with the [documentation index](docs/README.md). Each page says at the top what it describes and how far it is built.
 
 - What it does: [features](docs/features.md), [taxes](docs/taxes.md), [FAQ](docs/faq.md)
 - Installing: [Windows](docs/install/windows.md), [Linux](docs/install/linux.md), [home server or web host](docs/install/home-server.md), [Docker](docs/install/docker.md), [macOS](docs/install/macos.md)
@@ -92,4 +102,4 @@ To report a security problem, follow [SECURITY.md](SECURITY.md). Please do not o
 
 ## Related project
 
-Anvil Books is a sibling project: a planned bookkeeping, invoicing and proposals app for freelancers and small businesses. It is separate, and is not part of this repository.
+Anvil Books is a sibling project: a bookkeeping, invoicing and proposals app for freelancers and small businesses, in its own repository. The two share a platform: Anvil Keep holds a pinned copy of Books' shared packages (`packages/core`, `packages/platform` and `packages/ui`), checked file by file against `packages/SHARED.lock`. See [architecture](docs/architecture.md).

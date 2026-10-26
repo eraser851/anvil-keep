@@ -1,281 +1,32 @@
-/* Self-hosted fonts, latin subset. Nothing is loaded from another site. */
+/*
+ * The application stylesheet: self-hosted fonts, then the design system
+ * (tokens, shell, components) from packages/ui, then what Keep's own screens
+ * add (keep.css). Everything is hand-written CSS on custom properties.
+ *
+ * The same five fonts as Books: Inter and Montserrat, and Source Serif 4,
+ * JetBrains Mono and Atkinson Hyperlegible Next, which Settings > Appearance
+ * and the Fern, Volt and Saffron themes name.
+ */
+
 @import '@fontsource/inter/latin-400.css';
 @import '@fontsource/inter/latin-600.css';
 @import '@fontsource/inter/latin-700.css';
 @import '@fontsource/montserrat/latin-400.css';
 @import '@fontsource/montserrat/latin-600.css';
 @import '@fontsource/montserrat/latin-700.css';
+@import '@fontsource/source-serif-4/latin-400.css';
+@import '@fontsource/source-serif-4/latin-600.css';
+@import '@fontsource/source-serif-4/latin-700.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-600.css';
+@import '@fontsource/jetbrains-mono/latin-700.css';
+@import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
+@import '@fontsource/atkinson-hyperlegible-next/latin-600.css';
+@import '@fontsource/atkinson-hyperlegible-next/latin-700.css';
 
-/*
- * Temporary shell styles for the skeleton. Only the Glacier palette is
- * defined, using its values from the Anvil themes file. Dark mode follows the
- * system setting here. The shared design system replaces this file's tokens.
- */
-:root {
-  color-scheme: light dark;
+@import '../../packages/ui/resources/css/tokens.css';
+@import '../../packages/ui/resources/css/fonts.css';
+@import '../../packages/ui/resources/css/shell.css';
+@import '../../packages/ui/resources/css/components.css';
 
-  --surface: #f5f8fa;
-  --paper: #ffffff;
-  --line: #dde6ec;
-  --ink: #0f2530;
-  --muted: #516b7a;
-  --heading: #0b3a4a;
-  --accent: #0a6d82;
-  --accent-ink: #ffffff;
-  --accent-soft: #e2f3f6;
-  --sidebar: #e9f1f5;
-  --sidebar-ink: #0f2a36;
-  --sidebar-muted: #4b6674;
-  --sidebar-active: #d3e6ee;
-  --focus-ring: rgba(10, 109, 130, 0.35);
-  --radius: 4px;
-  --radius-sm: 2px;
-  --font-body: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-heading: Inter, ui-sans-serif, system-ui, sans-serif;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --surface: #0b1418;
-    --paper: #101c21;
-    --line: #22343c;
-    --ink: #e4f1f5;
-    --muted: #93aeb9;
-    --heading: #a9e3f0;
-    --accent: #4cc9e0;
-    --accent-ink: #04232b;
-    --accent-soft: #0f2f37;
-    --sidebar: #0d181c;
-    --sidebar-ink: #e4f1f5;
-    --sidebar-muted: #8aa6b1;
-    --sidebar-active: #16303a;
-    --focus-ring: rgba(76, 201, 224, 0.35);
-  }
-}
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-html {
-  -webkit-text-size-adjust: 100%;
-}
-
-body {
-  margin: 0;
-  background: var(--surface);
-  color: var(--ink);
-  font-family: var(--font-body);
-  font-size: 1rem;
-  line-height: 1.55;
-}
-
-h1,
-h2 {
-  margin: 0;
-  color: var(--heading);
-  font-family: var(--font-heading);
-  line-height: 1.25;
-}
-
-h1 {
-  font-size: 1.75rem;
-  font-weight: 700;
-}
-
-h2 {
-  font-size: 1.125rem;
-  font-weight: 600;
-}
-
-p {
-  margin: 0;
-}
-
-a {
-  color: var(--accent);
-}
-
-:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-code {
-  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 0.9em;
-  overflow-wrap: anywhere;
-}
-
-.skip-link {
-  position: absolute;
-  left: 0.5rem;
-  top: -4rem;
-  padding: 0.5rem 0.75rem;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-}
-
-.skip-link:focus {
-  top: 0.5rem;
-}
-
-/* Shell: a sidebar and the page. */
-.shell {
-  display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr);
-  min-height: 100vh;
-}
-
-.sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  padding: 1.5rem 1rem;
-  background: var(--sidebar);
-  color: var(--sidebar-ink);
-  border-right: 1px solid var(--line);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0 0.75rem;
-  color: var(--sidebar-ink);
-  font-family: var(--font-heading);
-  font-size: 1.125rem;
-  font-weight: 700;
-}
-
-.brand img {
-  display: block;
-  max-height: 2rem;
-  width: auto;
-}
-
-.nav {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 1.5rem;
-}
-
-.nav ul {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.nav a {
-  display: block;
-  padding: 0.5rem 0.75rem;
-  border-left: 3px solid transparent;
-  border-radius: var(--radius-sm);
-  color: var(--sidebar-ink);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.nav a:hover {
-  background: var(--sidebar-active);
-}
-
-.nav a[aria-current='page'] {
-  background: var(--sidebar-active);
-  border-left-color: var(--accent);
-}
-
-.nav-secondary {
-  padding-top: 1rem;
-  border-top: 1px solid var(--line);
-}
-
-/* The page. */
-main {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  max-width: 48rem;
-  padding: 2rem;
-}
-
-main:focus {
-  outline: none;
-}
-
-.badge {
-  display: inline-block;
-  padding: 0.125rem 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.planned {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.5rem;
-}
-
-.promise {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--paper);
-}
-
-.promise p {
-  color: var(--muted);
-}
-
-.notice {
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--accent-soft);
-}
-
-@media (max-width: 48rem) {
-  .shell {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .sidebar {
-    gap: 0.75rem;
-    padding: 1rem;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .nav {
-    gap: 0.5rem;
-  }
-
-  .nav ul {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-
-  .nav-secondary {
-    padding-top: 0.5rem;
-  }
-
-  main {
-    padding: 1.25rem 1rem;
-  }
-}
+@import './keep.css';

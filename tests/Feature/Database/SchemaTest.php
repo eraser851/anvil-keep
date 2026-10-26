@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Database;
 
-use App\Database\SchemaFingerprint;
+use Anvil\Core\SchemaFingerprint;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -13,7 +13,8 @@ use Tests\TestCase;
 /**
  * Keep's tables on whichever engine the suite runs on: the same layout as
  * database/schema-fingerprint.json everywhere, written by migrations that use
- * the schema builder only.
+ * the schema builder only. The fingerprint and its command are the shared
+ * platform's (packages/core and packages/platform, plan decision K1).
  */
 class SchemaTest extends TestCase
 {
@@ -21,10 +22,10 @@ class SchemaTest extends TestCase
 
     public function test_a_fresh_migrate_matches_the_committed_fingerprint(): void
     {
-        $expected = SchemaFingerprint::readFile((string) file_get_contents(SchemaFingerprint::path()));
+        $expected = SchemaFingerprint::parseFile((string) file_get_contents(database_path('schema-fingerprint.json')));
         $live = SchemaFingerprint::describe(DB::connection());
 
-        $this->assertSame([], SchemaFingerprint::differences($expected['description'], $live), "The {$this->engine()} schema differs from database/schema-fingerprint.json.");
+        $this->assertSame([], SchemaFingerprint::diff($expected['description'], $live), "The {$this->engine()} schema differs from database/schema-fingerprint.json.");
         $this->assertSame($expected['fingerprint'], SchemaFingerprint::hash($live));
     }
 
@@ -34,11 +35,11 @@ class SchemaTest extends TestCase
 
         try {
             $output = new BufferedOutput;
-            $this->assertSame(0, Artisan::call('keep:schema:fingerprint', ['--write' => true, '--file' => $path], $output), $output->fetch());
+            $this->assertSame(0, Artisan::call('anvil:schema:fingerprint', ['--write' => true, '--file' => $path], $output), $output->fetch());
             $this->assertSame(
-                file_get_contents(SchemaFingerprint::path()),
+                file_get_contents(database_path('schema-fingerprint.json')),
                 file_get_contents($path),
-                'database/schema-fingerprint.json is out of date. Rewrite it with: php artisan keep:schema:fingerprint --write',
+                'database/schema-fingerprint.json is out of date. Rewrite it with: php artisan anvil:schema:fingerprint --write',
             );
         } finally {
             @unlink($path);
@@ -48,19 +49,19 @@ class SchemaTest extends TestCase
     public function test_check_passes_and_names_a_change_when_there_is_one(): void
     {
         $output = new BufferedOutput;
-        $this->assertSame(0, Artisan::call('keep:schema:fingerprint', ['--check' => true], $output));
-        $this->assertStringContainsString('matches the expected schema', $output->fetch());
+        $this->assertSame(0, Artisan::call('anvil:schema:fingerprint', ['--check' => true], $output));
+        $this->assertStringContainsString('Schema matches database/schema-fingerprint.json', $output->fetch());
 
         Schema::table('accounts', fn ($table) => $table->string('nickname')->nullable());
 
         $output = new BufferedOutput;
-        $this->assertSame(1, Artisan::call('keep:schema:fingerprint', ['--check' => true], $output));
-        $this->assertStringContainsString('+ column accounts.nickname (string)', $output->fetch());
+        $this->assertSame(1, Artisan::call('anvil:schema:fingerprint', ['--check' => true], $output));
+        $this->assertStringContainsString('+ column accounts.nickname: in the database', $output->fetch());
     }
 
     public function test_keeps_tables_are_there(): void
     {
-        foreach (['accounts', 'account_ofx_ids', 'category_groups', 'categories', 'transactions', 'imports', 'import_statements', 'import_rows', 'csv_mappings', 'remembered_deletions', 'activity_history'] as $table) {
+        foreach (['anvil_schema_fingerprint', 'accounts', 'account_ofx_ids', 'category_groups', 'categories', 'transactions', 'imports', 'import_statements', 'import_rows', 'csv_mappings', 'remembered_deletions', 'activity_history'] as $table) {
             $this->assertTrue(Schema::hasTable($table), "{$table} is missing on {$this->engine()}.");
         }
     }

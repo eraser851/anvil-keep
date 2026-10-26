@@ -1,5 +1,5 @@
 {
-  "fingerprint": "3d6dffbf6b38122d0b6f11555ebe144641896957ffd27536bb2fdcb9cc58c6ca",
+  "fingerprint": "f5c14ab30ccd1e097f457a95fe5730d1d72d33ef68e89590484aa322011db546",
   "description": {
     "format": 1,
     "tables": [
@@ -81,10 +81,12 @@
             "columns": [
               "account_id"
             ],
-            "references": "accounts",
-            "references_columns": [
-              "id"
-            ],
+            "references": {
+              "table": "accounts",
+              "columns": [
+                "id"
+              ]
+            },
             "on_delete": "cascade"
           }
         ]
@@ -391,10 +393,12 @@
             "columns": [
               "category_group_id"
             ],
-            "references": "category_groups",
-            "references_columns": [
-              "id"
-            ],
+            "references": {
+              "table": "category_groups",
+              "columns": [
+                "id"
+              ]
+            },
             "on_delete": "restrict"
           }
         ]
@@ -506,10 +510,12 @@
             "columns": [
               "account_id"
             ],
-            "references": "accounts",
-            "references_columns": [
-              "id"
-            ],
+            "references": {
+              "table": "accounts",
+              "columns": [
+                "id"
+              ]
+            },
             "on_delete": "cascade"
           }
         ]
@@ -720,60 +726,72 @@
             "columns": [
               "account_id"
             ],
-            "references": "accounts",
-            "references_columns": [
-              "id"
-            ],
+            "references": {
+              "table": "accounts",
+              "columns": [
+                "id"
+              ]
+            },
             "on_delete": "set null"
           },
           {
             "columns": [
               "duplicate_deletion_id"
             ],
-            "references": "remembered_deletions",
-            "references_columns": [
-              "id"
-            ],
+            "references": {
+              "table": "remembered_deletions",
+              "columns": [
+                "id"
+              ]
+            },
             "on_delete": "set null"
           },
           {
             "columns": [
               "duplicate_transaction_id"
             ],
-            "references": "transactions",
-            "references_columns": [
-              "id"
-            ],
+            "references": {
+              "table": "transactions",
+              "columns": [
+                "id"
+              ]
+            },
             "on_delete": "set null"
           },
           {
             "columns": [
               "import_id"
             ],
-            "references": "imports",
-            "references_columns": [
-              "id"
-            ],
+            "references": {
+              "table": "imports",
+              "columns": [
+                "id"
+              ]
+            },
             "on_delete": "cascade"
           },
           {
             "columns": [
               "import_statement_id"
             ],
-            "references": "import_statements",
-            "references_columns": [
-              "id"
-            ],
+            "references": {
+              "table": "import_statements",
+              "columns": [
+                "id"
+              ]
+            },
             "on_delete": "cascade"
           },
           {
             "columns": [
               "transaction_id"
             ],
-            "references": "transactions",
-            "references_columns": [
-              "id"
-            ],
+            "references": {
+              "table": "transactions",
+              "columns": [
+                "id"
+              ]
+            },
             "on_delete": "set null"
           }
         ]
@@ -893,20 +911,24 @@
             "columns": [
               "account_id"
             ],
-            "references": "accounts",
-            "references_columns": [
-              "id"
-            ],
+            "references": {
+              "table": "accounts",
+              "columns": [
+                "id"
+              ]
+            },
             "on_delete": "set null"
           },
           {
             "columns": [
               "import_id"
             ],
-            "references": "imports",
-            "references_columns": [
-              "id"
-            ],
+            "references": {
+              "table": "imports",
+              "columns": [
+                "id"
+              ]
+            },
             "on_delete": "cascade"
           }
         ]
@@ -1076,10 +1098,12 @@
             "columns": [
               "account_id"
             ],
-            "references": "accounts",
-            "references_columns": [
-              "id"
-            ],
+            "references": {
+              "table": "accounts",
+              "columns": [
+                "id"
+              ]
+            },
             "on_delete": "set null"
           }
         ]
@@ -1331,20 +1355,24 @@
             "columns": [
               "account_id"
             ],
-            "references": "accounts",
-            "references_columns": [
-              "id"
-            ],
+            "references": {
+              "table": "accounts",
+              "columns": [
+                "id"
+              ]
+            },
             "on_delete": "cascade"
           },
           {
             "columns": [
               "import_id"
             ],
-            "references": "imports",
-            "references_columns": [
-              "id"
-            ],
+            "references": {
+              "table": "imports",
+              "columns": [
+                "id"
+              ]
+            },
             "on_delete": "set null"
           }
         ]
@@ -1526,40 +1554,48 @@
             "columns": [
               "account_id"
             ],
-            "references": "accounts",
-            "references_columns": [
-              "id"
-            ],
+            "references": {
+              "table": "accounts",
+              "columns": [
+                "id"
+              ]
+            },
             "on_delete": "restrict"
           },
           {
             "columns": [
               "category_id"
             ],
-            "references": "categories",
-            "references_columns": [
-              "id"
-            ],
+            "references": {
+              "table": "categories",
+              "columns": [
+                "id"
+              ]
+            },
             "on_delete": "restrict"
           },
           {
             "columns": [
               "import_id"
             ],
-            "references": "imports",
-            "references_columns": [
-              "id"
-            ],
+            "references": {
+              "table": "imports",
+              "columns": [
+                "id"
+              ]
+            },
             "on_delete": "restrict"
           },
           {
             "columns": [
               "transfer_peer_id"
             ],
-            "references": "transactions",
-            "references_columns": [
-              "id"
-            ],
+            "references": {
+              "table": "transactions",
+              "columns": [
+                "id"
+              ]
+            },
             "on_delete": "set null"
           }
         ]

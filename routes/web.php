@@ -1,17 +1,103 @@
 <?php
 
-use App\Http\Controllers\HealthController;
+use App\Http\Controllers\AccountController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ImportController;
+use App\Http\Controllers\Install\CurrencyController;
+use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\SpendingController;
+use App\Http\Controllers\TransactionController;
+use App\Http\Controllers\TransferController;
+use App\Http\Middleware\EnsureStarterCategories;
 use Illuminate\Support\Facades\Route;
 
-// Five destinations plus Settings. Every page is a placeholder for now.
-Route::get('/', HomeController::class)->name('home');
-Route::view('/spending', 'pages.spending')->name('spending');
-Route::view('/budget', 'pages.budget')->name('budget');
-Route::view('/plan', 'pages.plan')->name('plan');
-Route::view('/taxes', 'pages.taxes')->name('taxes');
-Route::view('/settings', 'pages.settings')->name('settings');
+// Keep's own setup step, in the shared wizard (see Anvil Books' docs/shared-platform.md,
+// "The setup steps"): the currency. The rest of /install is the platform's.
+Route::prefix('install')->name('install.')->middleware(['throttle:install', 'install.step:currency'])->group(function (): void {
+    Route::get('/currency', [CurrencyController::class, 'show'])->name('currency');
+    Route::post('/currency', [CurrencyController::class, 'store'])->name('currency.store');
+});
 
-// A plain-text health check for launchers and monitors. The framework's own
-// health route is not used because its page loads assets from other sites.
-Route::get('/up', HealthController::class)->name('health');
+// Keep's own pages need a signed-in person. Setup, signing in, the health check (/up)
+// and the Settings pages for appearance, branding, export, backups and updates are the
+// shared platform's (packages/platform/routes/web.php and packages/ui/routes/web.php).
+// The first of Keep's pages a signed-in person opens adds the starter categories.
+Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): void {
+    Route::get('/', HomeController::class)->name('home');
+
+    // Spending: the transactions with filters, the month by category, and
+    // categorizing many at once. Accounts, Imports and Categories are its tabs.
+    Route::get('/spending', [SpendingController::class, 'index'])->name('spending');
+    Route::post('/spending/categorize', [SpendingController::class, 'categorize'])->name('spending.categorize');
+
+    Route::controller(AccountController::class)->prefix('accounts')->name('accounts.')->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::get('/new', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{account}', 'show')->whereNumber('account')->name('show');
+        Route::get('/{account}/edit', 'edit')->whereNumber('account')->name('edit');
+        Route::put('/{account}', 'update')->whereNumber('account')->name('update');
+        Route::post('/{account}/archive', 'archive')->whereNumber('account')->name('archive');
+        Route::post('/{account}/restore', 'restore')->whereNumber('account')->name('restore');
+        Route::delete('/{account}', 'destroy')->whereNumber('account')->name('destroy');
+        Route::post('/{account}/forget-ids', 'forgetIds')->whereNumber('account')->name('forget-ids');
+    });
+
+    Route::controller(TransactionController::class)->prefix('transactions')->name('transactions.')->group(function (): void {
+        Route::get('/new', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{transaction}', 'edit')->whereNumber('transaction')->name('edit');
+        Route::put('/{transaction}', 'update')->whereNumber('transaction')->name('update');
+        Route::get('/{transaction}/delete', 'confirmDelete')->whereNumber('transaction')->name('delete');
+        Route::delete('/{transaction}', 'destroy')->whereNumber('transaction')->name('destroy');
+    });
+
+    Route::controller(TransferController::class)->group(function (): void {
+        Route::get('/transfers/new', 'create')->name('transfers.create');
+        Route::post('/transfers', 'store')->name('transfers.store');
+        Route::get('/transactions/{transaction}/transfer', 'mark')->whereNumber('transaction')->name('transactions.transfer');
+        Route::post('/transactions/{transaction}/transfer', 'storeMark')->whereNumber('transaction')->name('transactions.transfer.store');
+        Route::post('/transactions/{transaction}/unlink', 'unlink')->whereNumber('transaction')->name('transactions.unlink');
+    });
+
+    Route::controller(CategoryController::class)->prefix('categories')->name('categories.')->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::put('/{category}', 'update')->whereNumber('category')->name('update');
+        Route::post('/{category}/retire', 'retire')->whereNumber('category')->name('retire');
+        Route::post('/{category}/restore', 'restore')->whereNumber('category')->name('restore');
+        Route::delete('/{category}', 'destroy')->whereNumber('category')->name('destroy');
+    });
+
+    // Importing a statement, in steps: the file waits in the data folder between them
+    // (App\Imports\PendingImports), under a random name that only its owner can use.
+    Route::controller(ImportController::class)->prefix('imports')->name('imports.')->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::get('/new', 'create')->name('create');
+        Route::post('/', 'upload')->name('upload');
+
+        Route::prefix('pending/{token}')->where(['token' => '[0-9a-f]{32}'])->name('pending.')->group(function (): void {
+            Route::get('/accounts', 'accounts')->name('accounts');
+            Route::post('/accounts', 'saveAccounts')->name('accounts.store');
+            Route::get('/columns', 'columns')->name('columns');
+            Route::post('/columns', 'saveColumns')->name('columns.store');
+            Route::get('/review', 'review')->name('review');
+            Route::post('/', 'commit')->name('commit');
+            Route::delete('/', 'cancel')->name('cancel');
+        });
+
+        Route::get('/{import}', 'show')->whereNumber('import')->name('show');
+        Route::post('/{import}/rows/{row}/keep', 'keepRow')->whereNumber(['import', 'row'])->name('rows.keep');
+        Route::get('/{import}/undo', 'confirmUndo')->whereNumber('import')->name('undo');
+        Route::post('/{import}/undo', 'undo')->whereNumber('import')->name('undo.store');
+    });
+
+    // Budget, Plan and Taxes stay as the scaffold's "Planned" pages in 0.1 (mockup question KM6).
+    Route::view('/budget', 'pages.budget')->name('budget');
+    Route::view('/plan', 'pages.plan')->name('plan');
+    Route::view('/taxes', 'pages.taxes')->name('taxes');
+
+    // Settings: one page that leads to each of the shared platform's settings pages.
+    Route::get('/settings', SettingsController::class)->name('settings');
+});

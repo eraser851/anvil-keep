@@ -13,7 +13,10 @@ return [
     | the code is exact decimal math. Nothing converts between currencies.
     |
     | Changing this after money has been entered would change what the stored
-    | numbers mean, so the setup wizard will be the only place that sets it.
+    | numbers mean, so the setup wizard is the only place that sets it: its
+    | currency step (App\Install\CurrencyStep) saves it in settings.json in the
+    | data folder, and App\Providers\AppServiceProvider puts it here at every
+    | start. KEEP_CURRENCY is only the default before setup.
     |
     */
 

@@ -6,6 +6,7 @@ use DOMElement;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\ParsesHtml;
+use Tests\Concerns\RunsOnEngines;
 use Tests\TestCase;
 
 /**
@@ -15,6 +16,7 @@ use Tests\TestCase;
 class ViewsAreCspReadyTest extends TestCase
 {
     use ParsesHtml;
+    use RunsOnEngines;
 
     /**
      * @return array<string, array{string}>
@@ -24,10 +26,20 @@ class ViewsAreCspReadyTest extends TestCase
         return [
             'home' => ['home'],
             'spending' => ['spending'],
+            'accounts' => ['accounts.index'],
+            'add an account' => ['accounts.create'],
+            'add a transaction' => ['transactions.create'],
+            'add a transfer' => ['transfers.create'],
+            'categories' => ['categories.index'],
+            'imports' => ['imports.index'],
+            'import a statement' => ['imports.create'],
             'budget' => ['budget'],
             'plan' => ['plan'],
             'taxes' => ['taxes'],
             'settings' => ['settings'],
+            'appearance' => ['appearance.edit'],
+            'household' => ['branding.edit'],
+            'export' => ['export.show'],
         ];
     }
 

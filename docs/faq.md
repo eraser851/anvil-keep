@@ -1,12 +1,12 @@
 # Frequently asked questions
 
-Status: planned
+Status: describes 0.1, a pre-release.
 
-This page will collect short answers to common questions. For now it answers only the questions that the project has already decided. Anything about features or install paths is a plan, not something you can use today.
+Short answers to common questions.
 
 ## Can I install Anvil Keep now?
 
-No. It is a pre-release scaffold, and nothing is installable yet.
+Not as a release: none has been made, and no package has been published. Version 0.1 runs from a copy of the repository (see [home server or web host](install/home-server.md)), and the Windows and Linux desktop packages can be built but have not been tried for Keep yet. Do not use it for real financial records before a release.
 
 ## Will it cost money?
 
@@ -18,11 +18,11 @@ On your own machine, by default. Anvil Keep is local-first. See [privacy](privac
 
 ## Does it send my data anywhere?
 
-The plan is that it does not. There is no telemetry and there are no ads. Any update check will be something you start yourself. The one exception is optional AI help, if you set it up yourself and choose a provider.
+No. There is no telemetry and there are no ads, and the app never checks for updates by itself. The one exception is optional AI help, if you set it up yourself and choose a provider.
 
 ## Who owns my data?
 
-You do. The plan includes a full export in plain formats and encrypted backups, so you can leave at any time. See [backup and restore](backup-restore.md).
+You do. Settings › Export downloads everything as one file, and encrypted backups can be restored on a new install (see the limit for transfers in 0.1). A transaction export in plain formats such as CSV is planned. See [backup and restore](backup-restore.md).
 
 ## Does it use AI?
 
@@ -34,9 +34,9 @@ It will help you get ready. Anvil Keep will organize information and print forms
 
 ## Will it connect to my bank?
 
-The planned way to bring in bank and card data is files that you download from your bank yourself (OFX, QFX and CSV). Nothing in the plan connects to your bank for you.
+No. You download a statement file from your bank's website (OFX, QFX or CSV) and import it; Keep reads only the files you choose. Nothing connects to your bank for you.
 
-## Which databases will it support?
+## Which databases does it support?
 
 SQLite (the default), MySQL 8 and MariaDB 11.8. See [databases](databases.md).
 

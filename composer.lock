@@ -12,9 +12,10 @@
             "dist": {
                 "type": "path",
                 "url": "packages/core",
-                "reference": "1a0b06bb19f0d2c8cf1ec1d7693bf264113c5082"
+                "reference": "42d515fc185474da7c4d9e880ce6ff696e81accd"
             },
             "require": {
+                "illuminate/database": "^13.0",
                 "illuminate/support": "^13.0",
                 "php": "^8.3"
             },
@@ -27,7 +28,7 @@
             "license": [
                 "AGPL-3.0-or-later"
             ],
-            "description": "Shared core for the Anvil products: product identity and, later, money, ledger and import code.",
+            "description": "Shared core classes for Anvil applications.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -39,7 +40,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/platform",
-                "reference": "bb037b03b3260c2d9652117567e7926bc3191bb0"
+                "reference": "2cc022e4316e99678a5d199343dfeea12c56663a"
             },
             "require": {
                 "illuminate/support": "^13.0",
@@ -54,7 +55,7 @@
             "license": [
                 "AGPL-3.0-or-later"
             ],
-            "description": "Shared platform layer for the Anvil products: data folder handling now, setup, backup and update code later.",
+            "description": "Shared platform classes for Anvil applications.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -66,7 +67,7 @@
             "dist": {
                 "type": "path",
                 "url": "packages/ui",
-                "reference": "cb77d571826a87e70cf0bfae81dca5a11f8ea162"
+                "reference": "eef6bfd6c5b0a56295307d29378d41dbfd9301a1"
             },
             "require": {
                 "illuminate/support": "^13.0",
@@ -81,7 +82,7 @@
             "license": [
                 "AGPL-3.0-or-later"
             ],
-            "description": "Shared design system for the Anvil products: the theme keys now, tokens and components later.",
+            "description": "Shared design-system classes for Anvil applications.",
             "transport-options": {
                 "symlink": true,
                 "relative": true

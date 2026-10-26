@@ -1,5 +1,26 @@
 <?php
 
+use Anvil\Core\ProductDefinition;
+use Anvil\Core\ReleaseFile;
+use Anvil\Platform\Install\OrganizationStep;
+use App\Install\CurrencyStep;
+
+/*
+|--------------------------------------------------------------------------
+| Anvil Keep on the shared platform
+|--------------------------------------------------------------------------
+|
+| What this product is comes from product.json (see ProductDefinition and
+| Anvil Books' docs/shared-platform.md). The platform's own settings (the data
+| folder, backups, updates, payments, the logo) and the design system's (the
+| palettes) have their defaults in packages/platform/config/anvil.php and
+| packages/ui/config/anvil.php; a key set here wins over them. Keep's own
+| settings (the currency, transfer matching) are in config/keep.php.
+|
+*/
+
+$product = ProductDefinition::load(dirname(__DIR__).DIRECTORY_SEPARATOR.'product.json');
+
 return [
 
     /*
@@ -7,92 +28,157 @@ return [
     | Product name
     |--------------------------------------------------------------------------
     |
-    | The name shown in the sidebar, page titles and `php artisan about`.
-    | Brand strings are read from here so a rename never touches the code.
+    | The name shown to people using the application. A branded install can
+    | change it with ANVIL_PRODUCT_NAME.
     |
     */
 
-    'name' => env('ANVIL_PRODUCT_NAME', 'Anvil Keep'),
+    'name' => env('ANVIL_PRODUCT_NAME', $product->name),
 
     /*
     |--------------------------------------------------------------------------
-    | Product key
+    | Product key and id
     |--------------------------------------------------------------------------
     |
-    | The short key that identifies the product to shared code. This is not a
-    | setting: the shared packages rely on it, so it is not read from the
-    | environment.
+    | "product" is a short, fixed identifier for the product, and "id" the one
+    | in file and folder names. Neither is shown to users or meant to be
+    | changed by an install.
     |
     */
 
-    'product' => 'keep',
+    'product' => $product->key,
+
+    'id' => $product->id,
+
+    'summary' => $product->summary,
 
     /*
     |--------------------------------------------------------------------------
-    | Logo
+    | Version
     |--------------------------------------------------------------------------
     |
-    | A path to a logo image, relative to the public folder. Null shows the
-    | product name as text.
+    | The version of this copy of the application, read from RELEASE.json in
+    | the application folder ({"version": "0.1.0"}), which the desktop build
+    | and the package build write. A checkout from the repository has no such
+    | file, so its version is unknown (null). Backups and exports record it, a
+    | restore refuses a backup made by another version, and the updater refuses
+    | to install anything when this install does not know its own version.
     |
     */
 
-    'logo' => null,
+    'version' => ReleaseFile::version(dirname(__DIR__).DIRECTORY_SEPARATOR.'RELEASE.json'),
 
     /*
     |--------------------------------------------------------------------------
     | Accent color
     |--------------------------------------------------------------------------
     |
-    | The install's accent color. The default is the light accent of the
-    | default palette.
+    | The one accent color, as a hex value: Glacier's.
     |
     */
 
-    'accent' => env('ANVIL_ACCENT', '#0a6d82'),
+    'accent' => env('ANVIL_ACCENT', $product->accent),
 
     /*
     |--------------------------------------------------------------------------
-    | Default palette
+    | Palette
     |--------------------------------------------------------------------------
     |
-    | The theme a new browser opens in. It must be one of `palettes` below.
+    | The palette used when a person has not chosen another: Glacier. The
+    | available ones are listed in packages/ui/config/anvil.php ("palettes").
     |
     */
 
-    'palette' => env('ANVIL_PALETTE', 'glacier'),
+    'palette' => env('ANVIL_PALETTE', $product->palette),
 
     /*
     |--------------------------------------------------------------------------
-    | Palettes
+    | Light and dark mode
     |--------------------------------------------------------------------------
     |
-    | Every theme the product offers, in display order. Each one has a light
-    | and a dark mode.
+    | The mode used until a person chooses one: "light", "dark" or "system"
+    | (follow the device).
     |
     */
 
-    'palettes' => [
-        'harbor',
-        'fern',
-        'clay',
-        'glacier',
-        'orchid',
-        'volt',
-        'saffron',
-        'lagoon',
+    'theme' => env('ANVIL_THEME', $product->theme),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Words
+    |--------------------------------------------------------------------------
+    |
+    | The product's words in the shared pages: "data" (your finances were
+    | restored), "organization" (the household setup asks the name of) and
+    | "prerelease" (a sentence on the setup page).
+    |
+    */
+
+    'words' => $product->words,
+
+    /*
+    |--------------------------------------------------------------------------
+    | The desktop app
+    |--------------------------------------------------------------------------
+    |
+    | The name of its data folder and its loopback port (48081, so Keep and
+    | Books can run on one computer). The desktop build reads them from
+    | product.json too.
+    |
+    */
+
+    'desktop' => [
+        'data_folder' => $product->dataFolder,
+        'port' => $product->port,
     ],
 
     /*
     |--------------------------------------------------------------------------
-    | Data directory
+    | Export and backups
     |--------------------------------------------------------------------------
     |
-    | The folder that holds this install's data files. The privacy promise on
-    | the Home page shows this path.
+    | "excluded_tables": tables of this product's own that an export and a
+    | backup leave out, each with the reason. Keep leaves none out: every one
+    | of its tables (accounts, categories, transactions, imports and their
+    | rows, the saved CSV columns, the remembered OFX ids and deletions, and
+    | the activity history) travels in every export and backup.
     |
     */
 
-    'data_dir' => env('ANVIL_DATA_DIR', storage_path('app')),
+    'transfer' => [
+        'excluded_tables' => $product->excludedTables,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Views of this application's own in the shared pages
+    |--------------------------------------------------------------------------
+    |
+    | "navigation": the sidebar navigation of the shared layout: the five
+    | destinations, then Settings.
+    |
+    */
+
+    'views' => [
+        'navigation' => 'partials.navigation',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Setup
+    |--------------------------------------------------------------------------
+    |
+    | "steps": the setup wizard's steps after the owner step, in order: the
+    | household, the platform's own, then the currency, Keep's own (plan
+    | decision K7).
+    |
+    */
+
+    'install' => [
+        'steps' => [
+            OrganizationStep::class,
+            CurrencyStep::class,
+        ],
+    ],
 
 ];

@@ -1,7 +1,15 @@
 # Install on Windows
 
-Status: planned
+Status: **not released, and not yet tried for Keep.** The Windows desktop app can be built by `.github/workflows/desktop-package.yml` and checked by `.github/workflows/desktop-trial.yml`, but neither has run on GitHub for Keep yet, and no package has been published.
 
-This page will explain how to install the Anvil Keep desktop app on Windows. The plan is a single program that you start with a click: it runs on your own computer, listens only to that computer (so nobody else on your network can reach it), and keeps your data in a folder inside your user profile. Two ways to get it are planned: a signed installer, and a portable ZIP that needs no installation and no administrator rights. The page will also cover starting at sign-in, updating, backing up, and removing the app while keeping your data. Nothing on this page is built yet.
+The desktop app is a folder that you start with a click: it runs on your own computer, listens only to that computer (`127.0.0.1`, port 48081, so it can run beside Anvil Books on 48080), and keeps your data in `%LOCALAPPDATA%\anvil-keep`. The folder holds the program that serves the app (the official FrankenPHP release for Windows), PHP's files, a `php.ini`, the launcher, and an `app` folder with Anvil Keep itself.
+
+It is built from the shared desktop build in [`packages/platform/desktop/`](../../packages/platform/desktop/README.md), the same as Anvil Books', with Keep's names from `product.json`. The portable ZIP is `anvil-keep-<version>-windows-x86_64.zip`: unpack it anywhere in your profile and double-click `start.cmd`. Its `README.txt` says how to start, stop and update it.
+
+What happens when it starts: the launcher prepares the data folder (the folders the app writes, an empty SQLite file, a private application key, the database brought up to date), starts the server and the app's own scheduler (for the daily backup) in the background, waits for it to answer, and opens the app in its own window. The first time, the setup pages open: they ask for your account, your household's name and your currency.
+
+What has been checked for Keep on a developer's Windows computer: the trial's "prepare" step stages Keep's app and renders the launcher, the `php.ini` and the server configuration with Keep's name, data folder and port 48081 (October 25, 2026). The launcher has not been run for Keep. What Anvil Books' trials found for the same build is in [the desktop build notes](../../packages/platform/desktop/README.md).
+
+Until releases are code-signed (planned), Windows SmartScreen is expected to warn the first time the program runs.
 
 See also: [documentation index](../README.md), [upgrading](../upgrade.md), [backup and restore](../backup-restore.md), [privacy](../privacy.md).

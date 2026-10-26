@@ -1,7 +1,33 @@
 # Architecture
 
-Status: planned
+Status: describes 0.1, a pre-release.
 
-This page will describe how the code of Anvil Keep is organized, for people who want to read or change it. The project is a Laravel application (Laravel is a popular PHP framework) with pages built from Blade templates, assets built with Vite, and hand-written CSS. The scaffold has the five destinations and Settings as empty placeholder pages. Shared code starts as three internal packages inside this repository: `packages/core` (money and the other shared building blocks), `packages/ui` (the look and the themes) and `packages/platform` (the data folder, setup and updating). The folders exist now as a scaffold, but the descriptions of what they will hold are plans. Anvil Keep is a separate project from its sibling, Anvil Books; the plan is that code the two share will later move into a shared library that both use, and until then Keep does not copy code from Books. The page will also cover the database layer, how money is calculated, and where the rules in CONTRIBUTING.md are enforced. Nothing on this page is built yet.
+Anvil Keep is a Laravel application (Laravel is a PHP framework) with pages built from Blade templates, assets built with Vite, and hand-written CSS. It runs on a shared platform that it has in common with its sibling, Anvil Books.
+
+## The shared platform: a pinned copy from Anvil Books
+
+`packages/core`, `packages/platform` (with `desktop/`) and `packages/ui` are the platform: the product definition and the schema fingerprint (core); the setup wizard, signing in, Settings › Household (branding), Export, Backups and Updates, encrypted backups, export and import, the updater, the desktop scheduler, the health check at `/up`, the secure headers and the desktop build for Windows and Linux (platform); and the design system: the eight themes and Custom, the fonts, the shell and the components, the page layouts and Settings › Appearance (ui).
+
+They are made and changed in **Anvil Books only**. Keep holds a byte-for-byte copy of them at one Books commit, recorded with every file's SHA-256 in `packages/SHARED.lock` (plan decision K1). `scripts/sync-shared.sh --commit REV` brings in a new commit; `scripts/sync-shared.sh --check` (in CI, in the local CI scripts, and as a test) fails on any file that differs, is missing or is extra. **A file in these packages is never edited in Keep.** See [scripts/README.md](../scripts/README.md#the-shared-packages-sync-and-check).
+
+How Keep is wired to it, as Books is:
+
+- `product.json` describes Keep: its name and ids (`keep`, `anvil-keep`), its theme (Glacier), its desktop data folder (`anvil-keep`) and port (48081, so Keep and Books can run on one computer), its words ("household", "finances"), the tables an export leaves out (none), and the answers the desktop trial gives Keep's own setup step. `config/anvil.php` reads it.
+- `bootstrap/providers.php` lists Keep's provider, then the design system's and the platform's; `bootstrap/app.php` hands the middleware and the exception handling to `Anvil\Platform\Wiring`.
+- `resources/css/app.css` and `resources/js/app.js` import the shared stylesheets and scripts, then Keep's own (`keep.css`, `keep.js`).
+- Keep gives the platform its home page (the `home` route), its sidebar (`resources/views/partials/navigation.blade.php`: the five destinations, then Settings), its error pages (`resources/views/errors/`, from Books) and its own setup step: the currency (`App\Install\CurrencyStep`).
+
+## Keep's own code
+
+- `app/Money`: exact amounts (brick/math), whole cents in the database, the one currency of the install, and how amounts typed or in bank files are read.
+- `app/Accounts`, `app/Categories`, `app/Transactions`, `app/Balances`, `app/Imports`, `app/History`: the domain services. Every screen goes through them; they hold the rules and the math.
+- `app/Imports/Ofx` and `app/Imports/Csv`: tolerant readers for OFX 1.x and 2.x, QFX and CSV files, each refusal with a reason in plain words. A file waits in the data folder between the steps of an import (`App\Imports\PendingImports`).
+- `app/Http/Controllers`: the screens. `app/Http/Middleware/EnsureStarterCategories.php` adds the starter categories the first time someone opens Keep, because setup must leave the database empty for a restore or an import.
+- `resources/views`: the screens, on the shared layout (`anvil-ui::layouts.app`). No view has an inline script or style.
+- `database/migrations`: Keep's tables, with the schema builder only. See [databases](databases.md).
+
+## The tests
+
+`tests/` holds Keep's suite: the domain services and the readers, the screens and flows (`tests/Feature/Screens`), the platform as Keep uses it (`tests/Feature/Platform`), and a fixture that builds the household of the approved screen mockups through the services and checks every balance and total to the cent (`tests/Support/BuildsTheHousehold.php`). The shared platform's own tests are Books'.
 
 See also: [databases](databases.md), [security model](security-model.md), [CONTRIBUTING](../CONTRIBUTING.md).

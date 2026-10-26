@@ -1,0 +1,60 @@
+{{--
+    One row of a transaction list (Spending, an account's page).
+      transaction  the transaction
+      bulk         the bulk bar's form id, for the box that ticks it
+      balance      the balance after it (an account's page), or null for the Account column
+      single       true when the list is one account's: a transfer is then its own side,
+                   with its sign and "To" or "From" the other account (mockup question KM1)
+    Across all accounts a transfer shows once, with both accounts and no sign, and takes
+    no box: a transfer takes no category.
+--}}
+@use('App\Support\Show')
+@php
+    $t = $transaction;
+    $peer = $t->peer;
+    $transfer = $t->isTransfer();
+@endphp
+<tr @class(['is-transfer' => $transfer])>
+    <td class="col-select">
+        @unless ($transfer)
+            <input type="checkbox" name="picked[]" value="{{ $t->id }}" form="{{ $bulk }}" aria-label="Select {{ $t->payee }}, {{ Show::monthDay($t->date) }}" @checked(in_array((string) $t->id, (array) old('picked', []), true))>
+        @endunless
+    </td>
+    <td class="col-date"><time datetime="{{ Show::iso($t->date) }}">{{ Show::monthDay($t->date) }}</time></td>
+    <td class="col-payee">
+        <span class="payee"><a href="{{ route('transactions.edit', $t) }}">{{ $t->payee }}</a></span>
+        @if ($transfer && $single && $peer !== null)
+            <span class="memo">{{ $t->amount()->isNegative() ? 'To' : 'From' }} {{ $peer->account->name }}</span>
+        @elseif ($t->memo !== null)
+            <span class="memo">{{ $t->memo }}</span>
+        @endif
+    </td>
+    <td class="col-category">
+        @if ($transfer)
+            <span class="status neutral">Transfer</span>
+        @elseif ($t->category !== null)
+            <span class="cat-text">{{ $t->category->label() }}</span>
+        @else
+            <span class="status warning">Needs a category</span>
+        @endif
+    </td>
+    @if ($balance === null)
+        <td class="col-account">
+            @if ($transfer && ! $single && $peer !== null)
+                {{ $t->account->name }} <span aria-hidden="true">→</span><span class="visually-hidden">to</span> {{ $peer->account->name }}
+            @else
+                {{ $t->account->name }}
+            @endif
+        </td>
+    @endif
+    <td class="col-amount">
+        @if ($transfer && ! $single)
+            <span class="amount amount-transfer">{{ $t->amount()->formatUnsigned() }}</span>
+        @else
+            <span class="amount">{{ $t->amount()->formatSigned() }}</span>
+        @endif
+    </td>
+    @if ($balance !== null)
+        <td class="col-balance"><span class="visually-hidden">Balance after: </span><span class="amount">{{ $balance->format() }}</span></td>
+    @endif
+</tr>

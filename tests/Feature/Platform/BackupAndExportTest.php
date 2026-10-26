@@ -1,0 +1,184 @@
+<?php
+
+namespace Tests\Feature\Platform;
+
+use Anvil\Platform\Backup\BackupKeyFile;
+use Anvil\Platform\Backup\KeySource;
+use Anvil\Platform\InstallState;
+use Anvil\Platform\SettingsStore;
+use Anvil\Platform\SetupCode;
+use Anvil\Platform\Transfer\Exporter;
+use Anvil\Platform\Transfer\TableCatalog;
+use App\Models\Transaction;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Symfony\Component\Console\Output\BufferedOutput;
+use Tests\Concerns\RunsOnEngines;
+use Tests\Support\BuildsTheHousehold;
+use Tests\TestCase;
+
+/**
+ * Backups and export carry Keep's tables (plan Part B item 10) through the
+ * shared platform's modules, with the same encryption and key files as Anvil
+ * Books. product.json leaves no table of Keep's out.
+ */
+class BackupAndExportTest extends TestCase
+{
+    use BuildsTheHousehold;
+    use RunsOnEngines;
+
+    private const KEEP_TABLES = [
+        'accounts', 'account_ofx_ids', 'category_groups', 'categories', 'transactions', 'imports',
+        'import_statements', 'import_rows', 'csv_mappings', 'remembered_deletions', 'activity_history',
+    ];
+
+    public function test_every_one_of_keeps_tables_travels_in_an_export_and_a_backup(): void
+    {
+        $names = TableCatalog::read(DB::connection())->names();
+
+        foreach (self::KEEP_TABLES as $table) {
+            $this->assertContains($table, $names, "{$table} is not carried by exports and backups.");
+        }
+
+        $this->assertNotContains('anvil_schema_fingerprint', $names);
+        $this->assertNotContains('migrations', $names);
+    }
+
+    public function test_the_household_without_its_transfers_comes_back_identical_from_an_export(): void
+    {
+        $this->buildTheHousehold();
+        $this->dropTheTransfers();
+        $rows = $this->snapshot();
+
+        $this->assertSame(70, count($rows['transactions']));
+
+        [$exit, $output] = $this->runCommand('anvil:import', ['file' => $this->exportThenWipe()]);
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame($rows, $this->snapshot());
+        $this->get(route('home'))->assertOk();
+    }
+
+    public function test_a_backup_of_the_household_is_made_with_the_key_file_and_checked(): void
+    {
+        $this->buildTheHousehold();
+        $this->assertTrue(BackupKeyFile::create(app(KeySource::class)->defaultKeyFilePath()));
+
+        [$exit, $output] = $this->runCommand('anvil:backup');
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertMatchesRegularExpression('/anvil-keep-backup-[0-9TZ-]+\.anvilbak/', $output);
+    }
+
+    public function test_the_household_without_its_transfers_is_backed_up_and_restored_identical(): void
+    {
+        $this->buildTheHousehold();
+        $this->dropTheTransfers();
+        $rows = $this->snapshot();
+
+        $keyPath = app(KeySource::class)->defaultKeyFilePath();
+        $this->assertTrue(BackupKeyFile::create($keyPath));
+        [$exit, $output] = $this->runCommand('anvil:backup');
+        $this->assertSame(0, $exit, $output);
+
+        $backups = glob(dirname($keyPath).DIRECTORY_SEPARATOR.'backups'.DIRECTORY_SEPARATOR.'*.anvilbak') ?: [];
+        $this->assertCount(1, $backups);
+
+        // Somewhere the wipe below does not reach: the backup file and its key.
+        $kept = sys_get_temp_dir().DIRECTORY_SEPARATOR.'keep-backup-'.bin2hex(random_bytes(6));
+        mkdir($kept, 0700, true);
+        copy($backups[0], $kept.DIRECTORY_SEPARATOR.'backup.anvilbak');
+        copy($keyPath, $kept.DIRECTORY_SEPARATOR.'backup.key');
+        $this->beforeApplicationDestroyed(static function () use ($kept): void {
+            @unlink($kept.DIRECTORY_SEPARATOR.'backup.anvilbak');
+            @unlink($kept.DIRECTORY_SEPARATOR.'backup.key');
+            @rmdir($kept);
+        });
+
+        $this->exportThenWipe();
+        [$exit, $output] = $this->runCommand('anvil:backup:restore', [
+            'file' => $kept.DIRECTORY_SEPARATOR.'backup.anvilbak',
+            '--key-file' => $kept.DIRECTORY_SEPARATOR.'backup.key',
+        ]);
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame($rows, $this->snapshot());
+    }
+
+    /**
+     * A transfer is two transactions that name each other (transfer_peer_id,
+     * plan decision K3). The shared importer inserts a table that points at
+     * itself parent rows first, and rows that point at each other go in with
+     * those links empty and get them back once both are in (Anvil Books
+     * 5183fa2; before it, this export was refused).
+     */
+    public function test_an_install_with_transfers_comes_back_from_an_export(): void
+    {
+        $this->buildTheHousehold();
+        $rows = $this->snapshot();
+        $this->assertGreaterThan(0, Transaction::query()->whereNotNull('transfer_peer_id')->count());
+
+        [$exit, $output] = $this->runCommand('anvil:import', ['file' => $this->exportThenWipe()]);
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame($rows, $this->snapshot());
+    }
+
+    // ---------------------------------------------------------------------
+
+    /** Every row of Keep's tables and users, as strings, in id order. */
+    private function snapshot(): array
+    {
+        $snapshot = [];
+
+        foreach (['users', ...self::KEEP_TABLES] as $table) {
+            $snapshot[$table] = DB::table($table)->orderBy('id')->get()
+                ->map(static fn (object $row): array => array_map(static fn (mixed $value): ?string => $value === null ? null : (string) $value, (array) $row))
+                ->all();
+        }
+
+        return $snapshot;
+    }
+
+    private function exportThenWipe(): string
+    {
+        $folder = $this->dataDirectory().DIRECTORY_SEPARATOR.'exports';
+        @mkdir($folder, 0700, true);
+        $zip = app(Exporter::class)->export($folder.DIRECTORY_SEPARATOR.'export.zip')->path;
+
+        // A new, empty install of the same version: the tables made, nothing in them, a setup code waiting.
+        $moved = sys_get_temp_dir().DIRECTORY_SEPARATOR.'keep-export-'.bin2hex(random_bytes(6)).'.zip';
+        copy($zip, $moved);
+        $this->beforeApplicationDestroyed(static fn () => @unlink($moved));
+
+        $output = new BufferedOutput;
+        $this->assertSame(0, Artisan::call('migrate:fresh', ['--force' => true], $output), $output->fetch());
+        @unlink(app(InstallState::class)->path());
+        @unlink(app(SettingsStore::class)->path());
+        app(SetupCode::class)->current();
+
+        foreach (self::KEEP_TABLES as $table) {
+            $this->assertSame(0, DB::table($table)->count());
+        }
+
+        $this->assertTrue(Schema::hasTable('transactions'));
+
+        return $moved;
+    }
+
+    /** Unlink the household's transfers, so no two rows point at each other. */
+    private function dropTheTransfers(): void
+    {
+        Transaction::query()->update(['transfer_peer_id' => null]);
+    }
+
+    /** @return array{0: int, 1: string} */
+    private function runCommand(string $command, array $parameters = []): array
+    {
+        $output = new BufferedOutput;
+        $exit = Artisan::call($command, $parameters, $output);
+
+        return [$exit, $output->fetch()];
+    }
+}

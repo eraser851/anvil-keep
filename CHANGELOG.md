@@ -4,17 +4,35 @@ All notable changes to Anvil Keep are recorded in this file.
 
 The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Version numbers will follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html), starting at 0.1.0. Everything before 1.0 is pre-release.
 
-No version has been released yet. This file lists only what exists in the repository now.
+No version has been released yet. This file lists only what exists in the repository now. 0.1.0 is a private pre-release.
 
 ## [Unreleased]
 
 ### Added
 
+- **Keep on the shared platform** (plan Part A, decision K1): `packages/core`, `packages/platform` (with `desktop/`) and `packages/ui` are now a byte-for-byte copy of Anvil Books' shared packages at Books commit `71938f2` (215 files), recorded with every file's SHA-256 in `packages/SHARED.lock`. `scripts/sync-shared.sh` (and its PowerShell twin, `sync-shared.ps1`) copies them from a named Books commit, read from git, and writes the lock; its `--check` mode fails on any file that differs, is missing or is extra, and runs in CI (`ci.yml`), in the local CI scripts and as a test. These packages are never edited in Keep. See [scripts/README.md](scripts/README.md#the-shared-packages-sync-and-check).
+- **Keep's identity on the platform:** `product.json` (Anvil Keep, `anvil-keep`, Glacier, the desktop data folder `anvil-keep` and port 48081, the words "household" and "finances"), `config/anvil.php`, the platform's providers and `Wiring` in `bootstrap/`, the shared stylesheets and scripts, Keep's sidebar (the five destinations, then Settings), Books' error pages, and the platform's `/up`, setup wizard, sign-in, Settings › Appearance, Household, Backups, Updates and Export.
+- **A setup step of Keep's own: the currency** (plan decision K7), US dollars by default, saved in `settings.json` and used from then on. The starter categories are added the first time someone opens Keep.
+- **The screens** of the approved mockups: Home (with balances, and before any account exists); Spending with filters, the month's money in and out and the same by category; Accounts and an account's page (balance today and on any day, transactions with the balance after each); adding, editing, archiving, restoring and deleting accounts; adding, editing and deleting a transaction, with its history; transfers, added or marked, and unlinked; Categories (add, rename, retire, delete one never used, bring back); categorizing many at once; the whole import flow (choose a file, match an OFX or QFX file's accounts or a CSV file's columns with a preview, review the possible duplicates, the result with "Keep it after all", the imports history and undo); and Settings.
+- **Backups and export carry Keep's tables** through the shared platform; `product.json` leaves none out.
+- **Keep's desktop workflows:** `desktop-trial.yml` and `desktop-package.yml`, Keep's copies of Books' workflows, driven by Keep's `product.json`. Neither has run on GitHub yet.
+- Feature tests for every screen and flow, including the household of the mockups shown on the screens to the cent, the markup of every screen (no inline code, every field labelled), the setup wizard with the currency step, sign-in, the secure headers, and backups and export with Keep's tables. The whole suite has run on SQLite only; the MySQL and MariaDB runs are still to do.
+
+### Changed
+
+- The schema fingerprint is now the shared platform's: `php artisan anvil:schema:fingerprint` replaces `keep:schema:fingerprint`, and the platform's `anvil_schema_fingerprint` table records it after every migration. `database/schema-fingerprint.json` was rewritten in the shared format (same 19 tables, new hash).
+- Keep's own health check (`/up`) and its `AnvilServiceProvider` are gone: the platform's take their place.
+- The Markdown link check no longer checks the links inside the shared packages (they point into Books' documentation); Books checks them.
+- The documentation describes what 0.1 does instead of plans, and says what has run only in CI or not at all.
+
+- The shared packages are synced from Anvil Books at `5183fa2`. It adds the importer's fix for rows that point at each other, so a backup or an export of an install with a transfer (two transactions that each name the other) is restored and imported whole; it was refused before. It also adds the router alias for the setup steps' guard, so Keep's own middleware aliases no longer drop it.
+- Source Serif 4, JetBrains Mono and Atkinson Hyperlegible Next are bundled (`@fontsource`, the same versions as Books), so Settings › Appearance and the Fern, Volt and Saffron themes show them instead of the computer's own fonts.
+
 - Keep's tables and the code that works with them, with no screens yet: accounts, categories in groups, transactions, transfers, imports and the activity history. Money is stored as whole cents and worked out with exact decimal math. See [docs/databases.md](docs/databases.md).
 - Balances: each account's balance at the end of any day, Home's totals (cash, credit cards, what you own less what you owe), and a month's money in and out by category, with transfers left out and refunds lowering their own category.
 - Transactions that can be added, edited and deleted, with every change kept in the history; transfers as linked pairs, with the other side found within five days or added by Keep; the starter categories, with rename, retire and delete for a category never used.
 - Importing OFX 1.x, OFX 2.x, QFX and CSV statement files: a preview first, duplicates shown for review and never dropped silently, deleted rows remembered, CSV columns and date formats guessed with the reason and saved per account, OFX accounts matched by remembered bank ids, the bank's own balance compared, and an import undone as a whole at any time.
-- Commands for a quick check until the screens exist: `keep:account:add`, `keep:import`, `keep:balances`, `keep:undo-import` and `keep:schema:fingerprint`.
+- Commands for a quick check from the command line: `keep:account:add`, `keep:import`, `keep:balances` and `keep:undo-import`.
 - Sample statement files for the tests, made up, in `tests/fixtures/imports/`, and a test that builds the household of the approved screen mockups and checks every balance and total to the cent. The suite has run on SQLite; it has not yet run on MySQL or MariaDB with these tables.
 
 - A Laravel application skeleton for PHP 8.3 or newer, set up as "Anvil Keep". It has no finance features yet.

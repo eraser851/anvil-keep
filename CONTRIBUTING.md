@@ -1,6 +1,6 @@
 # Contributing to Anvil Keep
 
-Thank you for wanting to help. Anvil Keep is a pre-release scaffold, so this is a good time to shape it. Please read this page before you open a pull request. It is short, and it explains the rules that every change must follow.
+Thank you for wanting to help. Anvil Keep is a pre-release (0.1), so this is a good time to shape it. Please read this page before you open a pull request. It is short, and it explains the rules that every change must follow.
 
 By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md). To report a security problem, use [SECURITY.md](SECURITY.md), not a public issue.
 
@@ -10,9 +10,9 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md). To
 - Keep each pull request small and about one thing.
 - Do not add a new runtime dependency (a library the app needs in order to run) without an issue that explains why.
 
-## Quick start (planned)
+## Quick start
 
-Status: planned. The project is a standard Laravel application, so the steps below are the expected developer setup. They are not yet verified or supported, and they may change. If a step fails, please say so in an issue.
+The project is a standard Laravel application. If a step fails, please say so in an issue.
 
 You will need PHP 8.3 or newer, Composer, Node.js with npm, and Git.
 
@@ -30,6 +30,12 @@ php artisan test
 On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
 
 The default database is SQLite, so you do not need to install a database server to start. The `.env.example` file lists the settings. It never holds real secrets, and you must never commit your own `.env` file.
+
+## The shared packages are changed in Anvil Books
+
+`packages/core`, `packages/platform` and `packages/ui` are a byte-for-byte copy of Anvil Books' shared packages at one commit, recorded in `packages/SHARED.lock` (setup, sign-in, backups, export, updates, the desktop build, the themes and the page layouts). **Never edit a file in them here:** CI and the test suite fail on any file that differs from the lock. A change to them is made in Anvil Books, tested there, committed, and then brought into Keep with `bash scripts/sync-shared.sh --commit <commit>`. See [scripts/README.md](scripts/README.md#the-shared-packages-sync-and-check).
+
+To change how a shared page looks in Keep only, put a view of the same name under `resources/views/vendor/anvil-ui/` or `resources/views/vendor/anvil-platform/`, and say why in the pull request.
 
 ## Tests run on three databases
 

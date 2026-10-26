@@ -1,0 +1,937 @@
+/*
+ * Anvil Keep: what Keep's own screens add to the shared design system.
+ *
+ * Everything before this file in app.css is shared, from packages/ui: the
+ * tokens of the eight themes, the font variables, the shell and the
+ * components, copied from Anvil Books and never edited here. This file holds
+ * only what Keep's screens need and Books has not: the five-destination
+ * sidebar, amounts, the transaction list, the bulk bar, filters, the import
+ * steps, duplicates, the change history and the phone layouts of tables. It
+ * comes from the approved mockups (mockups/keep-0.1, tools/src/keep.css),
+ * without the four shell fixes that the mockups found and that are now in
+ * packages/ui (grid children that shrink, a positioned .table-wrap, the phone
+ * sidebar and tabs that wrap, the file button and long paths in code).
+ *
+ * Every color is a token; nothing here names a color or a font.
+ */
+
+/* ---------- The sidebar: five destinations, then Settings apart ---------- */
+
+.main-nav {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.main-nav .nav-secondary {
+  padding-top: 12px;
+  border-top: 1px solid var(--sidebar-active);
+}
+
+/* ---------- Page pieces ---------- */
+
+/* Like the shared layout grids: a filter may shrink, so nothing in it widens the page. */
+.filters > * {
+  min-width: 0;
+}
+
+.panel-heading {
+  flex-wrap: wrap;
+}
+
+.panel-heading p.muted {
+  margin-top: 4px;
+}
+
+.subnav {
+  margin-bottom: 22px;
+}
+
+/* Where a page sits ("Spending / Accounts / Edit"), as links in the label above
+   the heading (the shared layout's eyebrow). */
+.topbar .eyebrow a {
+  color: var(--muted);
+}
+
+.topbar .eyebrow a:hover {
+  color: var(--accent);
+}
+
+.lead {
+  max-width: 46rem;
+  color: var(--ink);
+}
+
+.small {
+  font-size: 0.8rem;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.table-wrap + p,
+.table-wrap + .list-foot {
+  margin-top: 14px;
+}
+
+/* A table whose column headings are for screen readers only. */
+.quiet-head thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.page-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: 20px;
+  align-items: start;
+}
+
+.page-grid > * {
+  min-width: 0;
+}
+
+.page-grid .panel {
+  margin-bottom: 0;
+}
+
+.narrow {
+  max-width: 44rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.planned {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+/* The plain promise about where the data is kept (the scaffold's component). */
+.promise {
+  display: grid;
+  gap: 6px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.promise h2 {
+  font-size: 1rem;
+}
+
+.promise p {
+  color: var(--muted);
+}
+
+.promise code {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* A short list of facts: label, then value. */
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 18px;
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Amounts ---------- */
+
+.amount {
+  font-family: var(--font-numbers);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.amount-transfer {
+  color: var(--muted);
+}
+
+.stat-strip a {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.stat-strip strong.amount {
+  white-space: nowrap;
+}
+
+/* A money field: the currency sign sits inside the box. */
+.money-input {
+  position: relative;
+}
+
+.money-prefix {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  color: var(--muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.money-input input {
+  padding-left: 26px;
+}
+
+/* ---------- Balances by group (Home, Accounts) ---------- */
+
+.balances th[scope="rowgroup"] {
+  padding-top: 18px;
+  color: var(--heading);
+  font-size: 0.75rem;
+}
+
+.balances tbody:first-of-type th[scope="rowgroup"] {
+  padding-top: 10px;
+}
+
+.balances td.numeric,
+.balances th.numeric {
+  white-space: nowrap;
+}
+
+.account-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.balances .group-row td {
+  font-weight: 700;
+}
+
+.balances .subtotal td {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.balances .subtotal td.numeric {
+  color: var(--ink);
+}
+
+/* ---------- Filters and the bulk bar (Spending) ---------- */
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 14px 16px;
+  align-items: end;
+}
+
+.filters .wide {
+  grid-column: span 2;
+}
+
+.filter-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.bulk-bar .bulk-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.bulk-bar label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.bulk-bar select {
+  width: auto;
+  min-width: 16rem;
+}
+
+.bulk-bar a {
+  font-weight: 600;
+}
+
+.list-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 14px;
+}
+
+/* ---------- The transaction list ---------- */
+
+.txn-table td {
+  vertical-align: top;
+}
+
+.txn-table .col-select {
+  width: 2.25rem;
+  padding-right: 0;
+}
+
+.txn-table .col-date {
+  width: 5.25rem;
+  white-space: nowrap;
+}
+
+.txn-table .col-amount,
+.txn-table .col-balance {
+  width: 7.5rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.txn-table td.col-category {
+  width: 12rem;
+}
+
+.txn-table td.col-account {
+  width: 11rem;
+  overflow-wrap: anywhere;
+}
+
+.payee {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.payee a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.payee a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.memo {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.txn-table .status {
+  white-space: normal;
+}
+
+.cat-text {
+  overflow-wrap: anywhere;
+}
+
+.txn-table tr.carried td {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.txn-table tr.carried td.col-balance {
+  color: var(--ink);
+}
+
+/* ---------- Money in and out by category ---------- */
+
+.breakdown-grid {
+  align-items: start;
+}
+
+.breakdown td {
+  padding-top: 9px;
+  padding-bottom: 9px;
+  vertical-align: top;
+}
+
+.breakdown .bar {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 6px;
+}
+
+.bar-track {
+  fill: var(--line);
+}
+
+.bar-fill {
+  fill: var(--heading);
+}
+
+/* ---------- Import ---------- */
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 0 0 22px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  counter-increment: step;
+}
+
+.steps li::before {
+  content: counter(step);
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.steps li.done::before {
+  content: "\2713";
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.steps li[aria-current="step"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.steps li[aria-current="step"]::before {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.file-line {
+  overflow-wrap: anywhere;
+}
+
+/* A box a wide table can scroll sideways in, on purpose (a file's raw columns).
+   Positioned, like the shared .table-wrap, so a visually hidden label inside it
+   is clipped by the box instead of widening the page. */
+.scroll-box {
+  position: relative;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.scroll-box table {
+  min-width: 46rem;
+}
+
+.scroll-box th,
+.scroll-box td {
+  white-space: nowrap;
+}
+
+.scroll-box .map-row th {
+  padding-top: 0;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.choice-stack {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.choice .help {
+  display: block;
+}
+
+.dup-list {
+  display: grid;
+  gap: 12px;
+}
+
+.dup-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(11rem, auto);
+  gap: 12px 22px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+
+.dup-card > * {
+  min-width: 0;
+}
+
+.dup-card h3 {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.dup-card .payee {
+  display: block;
+}
+
+.dup-card fieldset {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+/* ---------- Change history ---------- */
+
+.history {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history li {
+  position: relative;
+  padding: 0 0 18px 20px;
+  border-left: 2px solid var(--line);
+}
+
+.history li:last-child {
+  padding-bottom: 0;
+}
+
+.history li::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.history .when {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.history q {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Categories ---------- */
+
+.group-list {
+  display: grid;
+  gap: 18px;
+}
+
+.group h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 6px;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.cat-wrap {
+  position: relative;
+}
+
+.cat-table {
+  table-layout: fixed;
+}
+
+.cat-table .c-name {
+  width: 38%;
+}
+
+.cat-table .c-used {
+  width: 26%;
+}
+
+.cat-table .c-act {
+  width: 36%;
+}
+
+.cat-table td {
+  padding-top: 9px;
+  padding-bottom: 9px;
+  overflow-wrap: anywhere;
+}
+
+details.inline-edit {
+  position: relative;
+  display: inline-block;
+}
+
+details.inline-edit > summary {
+  list-style: none;
+}
+
+details.inline-edit > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Opened, a rename or retire form drops down below its button, on the right. */
+.inline-form {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  display: grid;
+  gap: 10px;
+  width: 20rem;
+  padding: 14px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  text-align: left;
+}
+
+.inline-form .form-actions {
+  justify-content: flex-start;
+}
+
+/* ---------- Danger zone ---------- */
+
+.panel.danger-zone {
+  border-color: var(--danger);
+}
+
+/* ---------- Settings ---------- */
+
+.on-this-page ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.on-this-page a {
+  font-weight: 600;
+}
+
+/* ---------- Phones and narrow windows ---------- */
+
+@media (max-width: 1050px) {
+  .main-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+
+  .main-nav .nav-secondary {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .page-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  .dup-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filters .wide {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 700px) {
+  .page-wrap {
+    padding: 22px 16px 48px;
+  }
+
+  .panel {
+    padding: 16px;
+  }
+
+  /* The transaction list as stacked rows: payee and amount, then date and
+     account (or balance), then category. */
+  .txn-table thead,
+  .stack-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .txn-table,
+  .txn-table tbody {
+    display: block;
+  }
+
+  .txn-table tr {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    gap: 3px 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .txn-table td {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .txn-table td.col-select {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    width: auto;
+    padding-top: 2px;
+  }
+
+  .txn-table td.col-payee {
+    grid-column: 2 / 4;
+    grid-row: 1;
+  }
+
+  .txn-table td.col-amount {
+    grid-column: 4;
+    grid-row: 1;
+    width: auto;
+  }
+
+  .txn-table td.col-date {
+    grid-column: 2;
+    grid-row: 2;
+    width: auto;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .txn-table td.col-account,
+  .txn-table td.col-balance {
+    grid-column: 3 / 5;
+    grid-row: 2;
+    width: auto;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .txn-table td.col-balance {
+    text-align: right;
+  }
+
+  .txn-table td.col-category {
+    grid-column: 2 / 5;
+    grid-row: 3;
+    width: auto;
+    font-size: 0.85rem;
+  }
+
+  .txn-table tr.carried {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .txn-table tr.carried td {
+    grid-column: auto;
+    grid-row: auto;
+  }
+
+  .txn-table tr.carried td:empty {
+    display: none;
+  }
+
+  /* Other tables: each row a small block, each cell with its label. */
+  .stack-table,
+  .stack-table tbody,
+  .stack-table tr,
+  .stack-table td,
+  .stack-table th[scope="row"] {
+    display: block;
+  }
+
+  .stack-table tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .stack-table td,
+  .stack-table th[scope="row"] {
+    padding: 2px 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .stack-table td.numeric {
+    text-align: left;
+  }
+
+  .stack-table td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .stack-table td.actions-cell {
+    padding-top: 8px;
+  }
+
+  .stack-table td.actions-cell .row-actions {
+    justify-content: flex-start;
+  }
+
+  .stack-table td.actions-cell:empty {
+    display: none;
+  }
+
+  /* On a phone the form hangs from the right edge of the buttons, not from
+     its own button, so it stays on screen. */
+  .row-actions {
+    position: relative;
+  }
+
+  details.inline-edit {
+    position: static;
+  }
+
+  .inline-form {
+    width: min(20rem, calc(100vw - 64px));
+  }
+
+  /* A category: its name and use on the left, its buttons on the right. */
+  .cat-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+  }
+
+  .cat-table td:first-child {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .cat-table td[data-label] {
+    grid-column: 1;
+    grid-row: 2;
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .cat-table td[data-label]::before {
+    content: none;
+  }
+
+  .stack-table.cat-table td.actions-cell {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    padding-top: 0;
+  }
+
+  .stack-table tbody th[scope="rowgroup"] {
+    padding: 14px 0 4px;
+  }
+
+  .balances.stack-table .subtotal td {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .facts dd + dt {
+    margin-top: 8px;
+  }
+
+  .bulk-bar .bulk-field,
+  .bulk-bar select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .stat-strip > * {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}

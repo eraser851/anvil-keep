@@ -4,75 +4,69 @@ namespace Tests\Feature;
 
 use Anvil\Core\Product;
 use Anvil\Platform\DataDirectory;
+use Anvil\Platform\PlatformServiceProvider;
 use Anvil\Ui\Palettes;
+use Anvil\Ui\UiServiceProvider;
 use PHPUnit\Framework\Attributes\DataProvider;
-use RuntimeException;
 use Tests\TestCase;
 
+/**
+ * The shared packages (plan decision K1): a copy of Anvil Books' packages/core,
+ * packages/platform and packages/ui at the commit packages/SHARED.lock names,
+ * never edited in Keep. scripts/sync-shared.sh --check (in CI and the local CI
+ * scripts) is the check; this test does the same comparison in PHP, so the
+ * suite fails too when a file is changed by hand.
+ */
 class PackagesTest extends TestCase
 {
-    public function test_the_package_classes_autoload(): void
+    public function test_the_package_classes_autoload_and_their_providers_are_registered(): void
     {
         $this->assertTrue(class_exists(Product::class));
         $this->assertTrue(class_exists(Palettes::class));
         $this->assertTrue(class_exists(DataDirectory::class));
+        $this->assertTrue($this->app->providerIsLoaded(UiServiceProvider::class));
+        $this->assertTrue($this->app->providerIsLoaded(PlatformServiceProvider::class));
     }
 
-    public function test_the_package_classes_resolve_from_the_container(): void
+    public function test_every_file_matches_the_lock_and_none_is_missing_or_extra(): void
     {
-        $this->assertInstanceOf(Product::class, $this->app->make(Product::class));
-        $this->assertInstanceOf(Palettes::class, $this->app->make(Palettes::class));
-        $this->assertInstanceOf(DataDirectory::class, $this->app->make(DataDirectory::class));
-    }
+        $lock = (string) file_get_contents(base_path('packages/SHARED.lock'));
+        $this->assertMatchesRegularExpression('/^commit [0-9a-f]{40}$/m', $lock);
 
-    public function test_product_reads_its_name_and_key_from_config(): void
-    {
-        $product = $this->app->make(Product::class);
+        $expected = [];
+        preg_match_all('/^([0-9a-f]{64})  (packages\/(?:core|platform|ui)\/.+)$/m', $lock, $matches, PREG_SET_ORDER);
 
-        $this->assertSame('Anvil Keep', $product->name());
-        $this->assertSame('keep', $product->key());
+        foreach ($matches as $match) {
+            $expected[$match[2]] = $match[1];
+        }
 
-        config(['anvil.name' => 'Renamed', 'anvil.product' => 'other']);
+        $this->assertMatchesRegularExpression('/^files '.count($expected).'$/m', $lock);
+        $this->assertGreaterThan(200, count($expected));
 
-        $this->assertSame('Renamed', $product->name());
-        $this->assertSame('other', $product->key());
-    }
+        $actual = [];
 
-    public function test_palettes_reads_the_theme_keys_from_config(): void
-    {
-        $palettes = $this->app->make(Palettes::class);
+        foreach (['core', 'platform', 'ui'] as $package) {
+            $root = base_path('packages/'.$package);
+            $items = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS));
 
-        $this->assertCount(8, $palettes->keys());
-        $this->assertSame('glacier', $palettes->default());
-        $this->assertTrue($palettes->has('glacier'));
-        $this->assertFalse($palettes->has('slate'));
-    }
+            foreach ($items as $item) {
+                $relative = 'packages/'.$package.'/'.str_replace('\\', '/', substr($item->getPathname(), strlen($root) + 1));
 
-    public function test_data_directory_resolves_the_configured_folder(): void
-    {
-        config(['anvil.data_dir' => '/srv/anvil-test-data/']);
+                // Build output the packages' own .gitignore keeps out of git (the FrankenPHP work folders).
+                if (preg_match('#^packages/platform/desktop/frankenphp/(work|out)/|/\.toolchain-verified$#', $relative) === 1) {
+                    continue;
+                }
 
-        $directory = $this->app->make(DataDirectory::class);
+                $actual[$relative] = hash_file('sha256', $item->getPathname());
+            }
+        }
 
-        $this->assertSame('/srv/anvil-test-data', $directory->path());
-        $this->assertSame('/srv/anvil-test-data'.DIRECTORY_SEPARATOR.'backups', $directory->path('/backups/'));
-    }
+        ksort($expected, SORT_STRING);
+        ksort($actual, SORT_STRING);
 
-    public function test_data_directory_defaults_to_the_app_storage_folder(): void
-    {
-        $this->assertSame(
-            rtrim(storage_path('app'), '/\\'),
-            $this->app->make(DataDirectory::class)->path(),
-        );
-    }
-
-    public function test_data_directory_refuses_an_empty_setting(): void
-    {
-        config(['anvil.data_dir' => '']);
-
-        $this->expectException(RuntimeException::class);
-
-        $this->app->make(DataDirectory::class)->path();
+        $this->assertSame([], array_keys(array_diff_key($actual, $expected)), 'Files in the shared packages that packages/SHARED.lock does not list.');
+        $this->assertSame([], array_keys(array_diff_key($expected, $actual)), 'Files packages/SHARED.lock lists that are missing.');
+        $this->assertSame([], array_keys(array_diff_assoc($actual, $expected)), 'Files in the shared packages that differ from packages/SHARED.lock. They are changed in Anvil Books, never in Keep.');
     }
 
     /**
@@ -91,7 +85,7 @@ class PackagesTest extends TestCase
     public function test_each_package_declares_the_agreed_metadata(string $folder, string $name, string $namespace): void
     {
         $composer = json_decode(
-            file_get_contents(base_path("packages/{$folder}/composer.json")),
+            (string) file_get_contents(base_path("packages/{$folder}/composer.json")),
             true,
             flags: JSON_THROW_ON_ERROR,
         );
@@ -100,7 +94,14 @@ class PackagesTest extends TestCase
         $this->assertSame('AGPL-3.0-or-later', $composer['license']);
         $this->assertSame('0.1.0', $composer['version']);
         $this->assertSame('^8.3', $composer['require']['php']);
-        $this->assertSame('^13.0', $composer['require']['illuminate/support']);
         $this->assertSame([$namespace => 'src/'], $composer['autoload']['psr-4']);
+    }
+
+    public function test_the_data_directory_is_the_configured_folder(): void
+    {
+        config(['anvil.data_dir' => '/srv/anvil-test-data/']);
+
+        $this->assertSame('/srv/anvil-test-data', DataDirectory::path());
+        $this->assertSame('/srv/anvil-test-data'.DIRECTORY_SEPARATOR.'backups', DataDirectory::path('/backups/'));
     }
 }

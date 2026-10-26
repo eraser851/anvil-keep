@@ -1,0 +1,84 @@
+@extends('anvil-ui::layouts.app')
+
+@use('App\Support\Show')
+
+@section('title', 'Accounts')
+@section('eyebrow', 'Spending')
+@section('heading', 'Accounts')
+
+@section('actions')
+    <a class="button primary" href="{{ route('accounts.create') }}">Add an account</a>
+@endsection
+
+@section('content')
+    @include('partials.spending-tabs')
+
+    <div class="stack-lg">
+        @include('partials.status')
+
+        @if ($groups === [])
+            <section class="panel empty-state">
+                <strong>No accounts yet</strong>
+                Add the accounts you want to keep track of: checking, savings, credit cards, cash and loans.
+                <div class="form-actions"><a class="button primary" href="{{ route('accounts.create') }}">Add your first account</a></div>
+            </section>
+        @else
+            <section class="panel" aria-labelledby="list-title">
+                <div class="panel-heading"><div><p class="eyebrow">Today</p><h2 id="list-title">Your accounts by kind</h2><p class="muted small">Balances as of today, {{ Show::day($today) }}. Credit cards and loans show what you owe as a minus amount.</p></div></div>
+                <div class="table-wrap">
+                    <table class="balances stack-table">
+                        <caption class="visually-hidden">Accounts by kind, with each balance today</caption>
+                        <thead><tr><th scope="col">Account</th><th scope="col">Last import</th><th scope="col" class="numeric">Transactions</th><th scope="col" class="numeric">Balance today</th></tr></thead>
+                        @foreach ($groups as $group)
+                            <tbody>
+                                <tr class="group-row"><th scope="rowgroup" colspan="3">{{ $group->label }}</th><td class="numeric amount">{{ $group->total->format() }}</td></tr>
+                                @foreach ($group->accounts as $row)
+                                    @php $account = $row['account']; @endphp
+                                    <tr>
+                                        <td><a class="account-name" href="{{ route('accounts.show', $account) }}">{{ $account->name }}</a>@include('partials.account-meta', ['account' => $account, 'lastImport' => null])</td>
+                                        <td data-label="Last import">{{ isset($lastImports[$account->id]) ? Show::relativeMoment($lastImports[$account->id]) : 'Typed in, no imports' }}</td>
+                                        <td class="numeric" data-label="Transactions">{{ number_format($counts[$account->id] ?? 0) }}</td>
+                                        <td class="numeric amount" data-label="Balance">{{ $row['balance']->format() }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        @endforeach
+                    </table>
+                </div>
+            </section>
+        @endif
+
+        @if ($archived->isNotEmpty())
+            <details class="disclosure">
+                <summary>Archived accounts ({{ $archived->count() }})</summary>
+                <div class="stack">
+                    <p class="muted">Archived accounts keep their transactions, are left out of your totals and lists, and can be restored at any time. An account that holds transactions is archived, never deleted.</p>
+                    <div class="table-wrap">
+                        <table class="stack-table">
+                            <caption class="visually-hidden">Archived accounts</caption>
+                            <thead><tr><th scope="col">Account</th><th scope="col">Archived on</th><th scope="col" class="numeric">Transactions</th><th scope="col" class="numeric">Balance</th><th scope="col"><span class="visually-hidden">Restore</span></th></tr></thead>
+                            <tbody>
+                                @foreach ($archived as $account)
+                                    <tr>
+                                        <td><a class="account-name" href="{{ route('accounts.show', $account) }}">{{ $account->name }}</a>@include('partials.account-meta', ['account' => $account, 'lastImport' => null, 'kind' => true])</td>
+                                        <td data-label="Archived on">{{ Show::shortDay($account->archived_at) }}</td>
+                                        <td class="numeric" data-label="Transactions">{{ number_format($counts[$account->id] ?? 0) }}</td>
+                                        <td class="numeric amount" data-label="Balance">{{ $archivedBalances[$account->id]->format() }}</td>
+                                        <td class="actions-cell">
+                                            <div class="row-actions">
+                                                <form method="post" action="{{ route('accounts.restore', $account) }}">
+                                                    @csrf
+                                                    <button type="submit" class="button secondary small">Restore</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </details>
+        @endif
+    </div>
+@endsection

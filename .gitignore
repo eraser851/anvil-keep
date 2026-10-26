@@ -17,6 +17,25 @@
 *.zip
 *.log
 *.bak
+*.anvilbak
+
+# Files the app writes into the data folder. settings.json can hold a database
+# password, so it must never be committed, wherever the folder is. branding.json
+# is one install's own choice of accent color.
+settings.json
+install.json
+branding.json
+backup-runs.json
+backup-key.json
+# The backup key opens every backup. It must never be committed, wherever the data folder is.
+backup.key
+# Statement files waiting between the steps of an import, in the data folder.
+pending-imports/
+
+# The version file a build writes into its copy of the app (config/anvil.php reads it).
+/RELEASE.json
+# A key that signs update packages. A real one never belongs in any repository.
+*signing*.key
 
 # Private working folder, never committed
 /.private/

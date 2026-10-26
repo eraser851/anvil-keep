@@ -14,6 +14,11 @@ declare(strict_types=1);
  * Web addresses (https:, mailto: and so on) are not followed. Code blocks, code
  * spans and HTML comments are ignored.
  *
+ * The links in the shared packages (packages/core, packages/platform and
+ * packages/ui) are not checked here: those files are a copy of Anvil Books' (see
+ * scripts/sync-shared.sh), their links point into Books' own docs, and Books
+ * checks them. Links from Keep's own files into the packages are checked.
+ *
  * Usage:   php scripts/check-links.php [--root DIR]
  * Output:  one line per broken link, then "PASS: ..." or "FAIL: ...".
  * Exit:    0 all links work, 1 at least one broken link, 2 setup or usage error.
@@ -24,6 +29,9 @@ declare(strict_types=1);
  */
 
 const SKIPPED_DIRECTORIES = ['vendor', 'node_modules', '.git'];
+
+/** Files whose own links are not checked: the copy of Anvil Books' shared packages. */
+const SHARED_PACKAGES = ['packages/core/', 'packages/platform/', 'packages/ui/'];
 
 exit(run($argv));
 
@@ -101,6 +109,12 @@ function run(array $argv): int
     $broken = [];
 
     foreach ($parsed as $file => $info) {
+        foreach (SHARED_PACKAGES as $shared) {
+            if (str_starts_with($file, $shared)) {
+                continue 2;
+            }
+        }
+
         foreach ($info['links'] as [$line, $target]) {
             if (isExternal($target) || trim($target) === '') {
                 continue;

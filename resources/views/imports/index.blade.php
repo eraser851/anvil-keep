@@ -1,0 +1,63 @@
+@extends('anvil-ui::layouts.app')
+
+@use('App\Support\Show')
+
+@section('title', 'Imports')
+@section('eyebrow', 'Spending')
+@section('heading', 'Imports')
+
+@section('actions')
+    <a class="button primary" href="{{ route('imports.create') }}">Import a statement</a>
+@endsection
+
+@section('content')
+    @include('partials.spending-tabs')
+
+    <div class="stack-lg">
+        @include('partials.status')
+
+        <section class="panel" aria-labelledby="hist-title">
+            <div class="panel-heading"><div><p class="eyebrow">History</p><h2 id="hist-title">Every import</h2><p class="muted small">Newest first. An import is undone as a whole, at any time: undoing one removes only what it added.</p></div></div>
+            @if ($imports->isEmpty())
+                <p class="empty-state"><strong>No imports yet</strong>Import a statement you downloaded from your bank: OFX, QFX or CSV.</p>
+            @else
+                <div class="table-wrap">
+                    <table class="stack-table">
+                        <caption class="visually-hidden">Every import, newest first</caption>
+                        <thead><tr><th scope="col">When</th><th scope="col">File</th><th scope="col">Into</th><th scope="col">What happened</th><th scope="col"><span class="visually-hidden">Undo</span></th></tr></thead>
+                        <tbody>
+                            @foreach ($imports as $import)
+                                @php
+                                    $parts = [($import->isUndone() ? $import->removed_count : $import->added_count).' added'];
+                                    $split = ($perStatement[$import->id] ?? collect())->pluck('total')->map(fn ($n) => (int) $n);
+                                    if ($split->count() > 1) {
+                                        $parts[0] .= ' ('.$split->implode(' and ').')';
+                                    }
+                                    if ($import->skipped_count > 0) {
+                                        $parts[] = Show::count($import->skipped_count, 'possible duplicate').' skipped';
+                                    }
+                                    if ($import->already_count > 0) {
+                                        $parts[] = $import->already_count.' already in Keep';
+                                    }
+                                    if ($import->before_opening_count > 0) {
+                                        $parts[] = $import->before_opening_count.' before the opening date';
+                                    }
+                                    if ($import->unreadable_count > 0) {
+                                        $parts[] = $import->unreadable_count.' not read';
+                                    }
+                                @endphp
+                                <tr>
+                                    <td><strong>{{ Show::moment($import->imported_at) }}</strong></td>
+                                    <td data-label="File"><a class="file-line" href="{{ route('imports.show', $import) }}">{{ $import->file_name }}</a><span class="meta">{{ strtoupper($import->format) }}</span></td>
+                                    <td data-label="Into">{{ $history->accountNames($import) }}</td>
+                                    <td data-label="Result">{{ implode(' · ', $parts) }}@if ($import->isUndone()) <span class="status neutral">Undone {{ Show::moment($import->undone_at) }}</span>@endif</td>
+                                    <td class="actions-cell">@unless ($import->isUndone())<div class="row-actions"><a class="button secondary small" href="{{ route('imports.undo', $import) }}">Undo</a></div>@endunless</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
+    </div>
+@endsection

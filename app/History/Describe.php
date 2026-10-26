@@ -1,0 +1,164 @@
+<?php
+
+namespace App\History;
+
+use App\Models\Account;
+use App\Models\HistoryEntry;
+use App\Models\Import;
+use App\Models\User;
+use App\Money\Money;
+use App\Support\Show;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\HtmlString;
+use Throwable;
+
+/**
+ * The activity history of a transaction in plain sentences, as the edit page
+ * shows it (plan decision K4): who, when, and what changed from what.
+ * "Category set to Food › Groceries, with 11 other transactions at once."
+ *
+ * Every value from the database is escaped before it is put in a sentence.
+ */
+final class Describe
+{
+    /**
+     * @param  Collection<int, HistoryEntry>  $entries  newest first
+     * @return list<array{when: CarbonImmutable, who: string|null, text: HtmlString}>
+     */
+    public static function entries(Collection $entries): array
+    {
+        $names = User::query()->whereKey($entries->pluck('user_id')->filter()->unique())->pluck('name', 'id');
+        $accounts = [];
+        $items = [];
+
+        $accountName = static function (?int $id) use (&$accounts): string {
+            if ($id === null) {
+                return 'an account';
+            }
+
+            return $accounts[$id] ??= (string) (Account::query()->whereKey($id)->value('name') ?? 'an account that was deleted');
+        };
+
+        foreach ($entries as $entry) {
+            $items[] = [
+                'when' => $entry->happened_at,
+                'who' => $entry->user_id === null ? null : ($names[$entry->user_id] ?? 'Someone no longer here'),
+                'text' => new HtmlString(implode(' ', self::sentences($entry, $accountName))),
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
+     * @param  callable(?int): string  $accountName
+     * @return list<string> HTML sentences
+     */
+    private static function sentences(HistoryEntry $entry, callable $accountName): array
+    {
+        $old = $entry->old_values ?? [];
+        $new = $entry->new_values ?? [];
+
+        return match ($entry->action) {
+            Action::TRANSACTION_IMPORTED => [self::imported($new, $accountName)],
+            Action::TRANSACTION_ADDED => [sprintf(
+                '%s in %s: %s on %s.',
+                ($new['source'] ?? null) === 'other_side' ? 'Added by Keep as the other side of a transfer,' : 'Added by hand',
+                e($accountName($new['account_id'] ?? null)),
+                e(self::amount($new['amount'] ?? null)),
+                e(Show::day($new['date'] ?? null)),
+            )],
+            Action::TRANSACTION_EDITED => self::edited($entry, $old, $new, $accountName),
+            Action::TRANSFER_LINKED => [sprintf('Marked as a transfer with %s.', e($accountName($new['other_account_id'] ?? null)))],
+            Action::TRANSFER_UNLINKED => ['Unlinked from its transfer, so it needs a category.'],
+            Action::TRANSACTION_DELETED => ['Deleted.'],
+            default => [e(str_replace(['.', '_'], ' ', $entry->action)).'.'],
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $new
+     * @param  callable(?int): string  $accountName
+     */
+    private static function imported(array $new, callable $accountName): string
+    {
+        $import = isset($new['import_id']) ? Import::query()->find($new['import_id']) : null;
+        $file = $import === null
+            ? e((string) ($new['file_name'] ?? 'a file'))
+            : '<a href="'.e(route('imports.show', $import)).'">'.e($import->file_name).'</a>';
+
+        return sprintf(
+            'Imported from %s%s into %s: %s on %s.',
+            $file,
+            isset($new['import_line']) ? ' (row '.(int) $new['import_line'].')' : '',
+            e($accountName($new['account_id'] ?? null)),
+            e(self::amount($new['amount'] ?? null)),
+            e(Show::day($new['date'] ?? null)),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
+     * @param  callable(?int): string  $accountName
+     * @return list<string>
+     */
+    private static function edited(HistoryEntry $entry, array $old, array $new, callable $accountName): array
+    {
+        $sentences = [];
+        $quote = static fn (mixed $value): string => '<q>'.e((string) $value).'</q>';
+
+        if (array_key_exists('payee', $new)) {
+            $sentences[] = sprintf('Payee changed from %s to %s.', $quote($old['payee'] ?? ''), $quote($new['payee']));
+        }
+
+        if (array_key_exists('memo', $new)) {
+            $sentences[] = match (true) {
+                $new['memo'] === null => 'Memo removed.',
+                ($old['memo'] ?? null) === null => sprintf('Memo set to %s.', $quote($new['memo'])),
+                default => sprintf('Memo changed from %s to %s.', $quote($old['memo']), $quote($new['memo'])),
+            };
+        }
+
+        if (array_key_exists('category_id', $new) || array_key_exists('category', $new)) {
+            $label = $new['category'] ?? null;
+            $others = $entry->batch === null ? 0 : History::batchSize($entry->batch) - 1;
+            $together = $others > 0 ? ', with '.Show::count($others, 'other transaction').' at once' : '';
+
+            $sentences[] = $label === null
+                ? 'Category removed'.$together.'.'
+                : (($old['category'] ?? null) === null
+                    ? 'Category set to '.e($label).$together.'.'
+                    : 'Category changed from '.e((string) $old['category']).' to '.e($label).$together.'.');
+        }
+
+        if (array_key_exists('amount', $new)) {
+            $sentences[] = sprintf('Amount changed from %s to %s.', e(self::amount($old['amount'] ?? null)), e(self::amount($new['amount'])));
+        }
+
+        if (array_key_exists('date', $new)) {
+            $sentences[] = sprintf('Date changed from %s to %s.', e(Show::day($old['date'] ?? null)), e(Show::day($new['date'])));
+        }
+
+        if (array_key_exists('account_id', $new)) {
+            $sentences[] = sprintf('Moved from %s to %s.', e($accountName($old['account_id'] ?? null)), e($accountName($new['account_id'])));
+        }
+
+        return $sentences === [] ? ['Changed.'] : $sentences;
+    }
+
+    /** "−$213.58" from the plain amount the history keeps ("-213.58"). */
+    private static function amount(mixed $plain): string
+    {
+        if (! is_string($plain) || $plain === '') {
+            return '';
+        }
+
+        try {
+            return Money::of($plain)->formatSigned();
+        } catch (Throwable) {
+            return $plain;
+        }
+    }
+}

@@ -1,7 +1,27 @@
 # Backup and restore
 
-Status: planned
+Status: built in 0.1, from the shared platform that Anvil Books also uses. Tested in Keep's suite on SQLite. The desktop trial's backup and restore drill has not run for Keep yet.
 
-This page will explain how to keep your financial records safe and how to move them. The plan covers three things. First, encrypted backups, saved to a folder you choose, and a step-by-step restore, including how to practice a restore before you need one. Second, a full export of your data in plain, open file formats (CSV for your transactions, for example), so you are never locked in. Third, an import that refuses files from an incompatible version instead of guessing. Export and import are also how you will move between installs, for example from the desktop app to a home server. The page will explain that an encrypted backup cannot be opened without its passphrase, so you will need to keep the passphrase safe. Nothing on this page is built yet.
+Anvil Keep's backups, export and import are the shared platform's (`packages/platform`), the same code as Anvil Books', with Keep's own tables in them. Every table of Keep's travels: accounts, categories, transactions, imports and every row of each file, the saved CSV columns, the remembered OFX ids and deletions, and the activity history (`product.json` leaves none out). The people who sign in travel too, with their password hashes. The database settings and password never do.
+
+## Encrypted backups
+
+- **Settings › Backups** (for the owner only) makes a backup now, creates a key file, downloads a backup, and shows the last ones.
+- **The key.** A backup is encrypted. The simplest key is a key file made on the Backups page (`backup.key` in the data folder); a passphrase can be set in the environment instead (`ANVIL_BACKUP_PASSPHRASE`, `ANVIL_BACKUP_PASSPHRASE_FILE` or `ANVIL_BACKUP_KEY_FILE`; see `.env.example`). Without a key no backup is made, and Home tells the owner so. **Keep a copy of the key somewhere other than the computer:** a backup cannot be opened without it, by anyone.
+- **Every day,** at 02:30 by default, when the scheduler runs (a cron line running `php artisan schedule:run` every minute on a server; the desktop app runs its own). A computer that was off at that time makes up the missed backup later the same day.
+- **Checked and kept.** Each new backup is opened again and checked before it is kept, and old ones are removed by a retention rule (7 daily, 4 weekly, 12 monthly by default). The newest is always kept.
+- From the command line: `php artisan anvil:backup`, `anvil:backup:verify`, `anvil:backup:key` and `anvil:backup:prune`.
+
+## Restore
+
+A backup is restored into a new, empty install of the same version, never over your data. On the new install's setup pages, after choosing the database, follow "restore it" on the account step and give the backup file and the key file or passphrase; or run `php artisan anvil:backup:restore FILE --key-file=KEY`. Then sign in with an account from the install the backup came from.
+
+## Export and import
+
+**Settings › Export** downloads everything in the install as one ZIP file (`anvil-keep-export-….zip`); `php artisan anvil:export` does the same. It is not encrypted, and it holds the password hashes, so keep it private. A new install of the same version brings it in on its setup pages ("import it" on the account step) or with `php artisan anvil:import FILE`. An import goes only into an empty database and refuses a file from another version or another product.
+
+## Transfers
+
+A transfer is two transactions that each name the other. The shared importer puts a table that points at itself back parent rows first, and rows that point at each other go in with those links empty, then get them back once both are in, so a backup or an export with transfers comes back whole. (Before the shared packages were synced at Books' `5183fa2`, such a file was refused.) Keep's suite checks it: `tests/Feature/Platform/BackupAndExportTest.php` exports the mockups' household, transfers included, imports it into an empty install, and compares every row.
 
 See also: [upgrading](upgrade.md), [databases](databases.md), [privacy](privacy.md), [security model](security-model.md).

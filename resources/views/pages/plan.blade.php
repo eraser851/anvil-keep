@@ -1,4 +1,11 @@
-<x-layouts.app title="Plan">
-    <h1>Plan</h1>
-    <x-planned>Net worth over time, goals, cash-flow planning, a get-out-of-debt planner and investments.</x-planned>
-</x-layouts.app>
+@extends('anvil-ui::layouts.app')
+
+@section('title', 'Plan')
+@section('eyebrow', 'Plan')
+@section('heading', 'Plan')
+
+@section('content')
+    <div class="stack-lg">
+        <x-planned>Net worth over time, goals, cash-flow planning, a get-out-of-debt planner and investments.</x-planned>
+    </div>
+@endsection

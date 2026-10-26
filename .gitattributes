@@ -19,6 +19,13 @@
 # byte-order marks, UTF-16 and Windows-1252 text are what the tests read).
 tests/fixtures/imports/** -text
 
+# The shared packages are a byte-for-byte copy of Anvil Books' at one commit, and
+# scripts/sync-shared.sh --check compares every file's SHA-256 with packages/SHARED.lock,
+# so git never changes their line endings on any computer.
+/packages/core/** -text
+/packages/platform/** -text
+/packages/ui/** -text
+
 # Binary files: never convert line endings, never show text diffs.
 *.png binary
 *.jpg binary

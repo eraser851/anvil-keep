@@ -1,0 +1,362 @@
+<?php
+
+namespace Anvil\Platform;
+
+use Anvil\Platform\Install\SetupSteps;
+use InvalidArgumentException;
+use JsonException;
+
+/**
+ * The settings the setup wizard collects, kept in `settings.json` in the data
+ * folder (config('anvil.data_dir')), never in the repository.
+ *
+ * The file holds only these fields, and nothing else can be written to it:
+ *
+ *     database            (only when setup asked for the database; see
+ *                         config('anvil.database_from_environment'))
+ *                         driver (sqlite, mysql or mariadb), then
+ *                           for sqlite: file (a file name in the data folder)
+ *                           for the others: host, port, database, username, password
+ *     business            name, address (optional): the business or household
+ *     and one field for each of the product's setup steps (see SetupSteps; in
+ *     Books, chart_of_accounts: template, empty or import-later), checked by its step
+ *
+ * The database password is stored in the file, in plain text, because the
+ * application needs it to connect. That is why the file is private to its
+ * owner (mode 0600, where the platform supports it) and why it lives outside
+ * the web root. The owner's account is not in this file: it lives in the
+ * `users` table, with a hashed password.
+ *
+ * Writes are atomic: the file is either the old one or the whole new one.
+ * Setup writes the whole file once (write()); afterwards Settings > Branding
+ * can change the business name and address (updateBusiness()) without touching
+ * anything else in it.
+ */
+final class SettingsStore
+{
+    public const FILE = 'settings.json';
+
+    public const DRIVERS = ['sqlite', 'mysql', 'mariadb'];
+
+    private const SERVER_FIELDS = ['driver', 'host', 'port', 'database', 'username', 'password'];
+
+    private const DATABASE_FIELDS = [
+        'sqlite' => ['driver', 'file'],
+        'mysql' => self::SERVER_FIELDS,
+        'mariadb' => self::SERVER_FIELDS,
+    ];
+
+    private const BUSINESS_FIELDS = ['name', 'address'];
+
+    /** Where the settings file is (or will be). */
+    public function path(): string
+    {
+        return DataDirectory::path(self::FILE);
+    }
+
+    public function exists(): bool
+    {
+        return is_file($this->path());
+    }
+
+    /**
+     * What is saved, or an empty array if there is no usable file.
+     *
+     * @return array<string, mixed>
+     */
+    public function read(): array
+    {
+        $path = $this->path();
+
+        if (! is_file($path)) {
+            return [];
+        }
+
+        $json = @file_get_contents($path);
+
+        if ($json === false) {
+            return [];
+        }
+
+        try {
+            $data = json_decode($json, true, 8, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            return [];
+        }
+
+        return is_array($data) ? $data : [];
+    }
+
+    /**
+     * The saved database section, checked as write() checks it, or null when
+     * there is none or it is not usable.
+     *
+     * @return array<string, string|int>|null
+     */
+    public function database(): ?array
+    {
+        $saved = $this->read();
+
+        if (! array_key_exists('database', $saved)) {
+            return null;
+        }
+
+        try {
+            return $this->validatedDatabase($saved['database']);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+    }
+
+    /**
+     * The saved business section, or null when there is none or it is not usable.
+     *
+     * @return array{name: string, address: string|null}|null
+     */
+    public function business(): ?array
+    {
+        $saved = $this->read();
+
+        if (! array_key_exists('business', $saved)) {
+            return null;
+        }
+
+        try {
+            return $this->validatedBusiness($saved['business']);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
+    }
+
+    /**
+     * Save these settings, replacing the whole file.
+     *
+     * Anything that is not one of the fields named in the class description is
+     * refused. The exception names the field, never the value.
+     *
+     * @param  array<string, mixed>  $settings
+     *
+     * @throws InvalidArgumentException a field is unknown or has the wrong kind of value
+     * @throws StorageException the file could not be written
+     */
+    public function write(array $settings): void
+    {
+        $clean = $this->validated($settings);
+
+        AtomicFile::write($this->path(), json_encode(
+            $clean,
+            JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
+        ).PHP_EOL);
+    }
+
+    /**
+     * Check settings exactly as write() would, without saving anything, and
+     * return them in the form write() would save. An import uses this to refuse
+     * a settings file it would not be allowed to write, before it changes
+     * anything.
+     *
+     * @param  array<string, mixed>  $settings
+     * @return array<string, mixed>
+     *
+     * @throws InvalidArgumentException a field is unknown or has the wrong kind of value
+     */
+    public function check(array $settings): array
+    {
+        return $this->validated($settings);
+    }
+
+    /**
+     * Change the business name and address and nothing else.
+     *
+     * The saved file is read, only its `business` section is replaced, and the
+     * whole file is written again through write(), so every other field, the
+     * database section and its password included, comes back exactly as it was
+     * and the file is still either the old one or the whole new one. The values
+     * are checked as write() checks them; this does not loosen that check.
+     *
+     * A file that is there but cannot be read is never replaced: it may hold
+     * the only copy of the database password, and writing over it would lose
+     * that. The same goes for a file with a field write() would refuse.
+     *
+     * @param  string|null  $address  null or empty for no address
+     *
+     * @throws InvalidArgumentException the name or address is not usable, or the saved file holds something write() refuses
+     * @throws StorageException the saved file cannot be read, or the new file could not be written
+     */
+    public function updateBusiness(string $name, ?string $address): void
+    {
+        $saved = $this->readForUpdate();
+        $saved['business'] = ['name' => $name, 'address' => $address];
+
+        $this->write($saved);
+    }
+
+    /**
+     * The saved settings for read-modify-write. No file at all is the same as an
+     * empty one; a file that cannot be read as settings is an error.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws StorageException
+     */
+    private function readForUpdate(): array
+    {
+        $path = $this->path();
+
+        clearstatcache(true, $path);
+
+        if (! is_file($path)) {
+            return [];
+        }
+
+        $json = @file_get_contents($path);
+
+        try {
+            $data = $json === false ? null : json_decode($json, true, 8, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            $data = null;
+        }
+
+        if (! is_array($data)) {
+            throw new StorageException('The settings file in the data folder could not be read, so it was left as it is.');
+        }
+
+        return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $settings
+     * @return array<string, mixed>
+     */
+    private function validated(array $settings): array
+    {
+        $fields = $this->productFields();
+
+        $this->onlyKeys($settings, ['database', 'business', ...array_keys($fields)], 'settings');
+
+        $clean = [];
+
+        if (array_key_exists('database', $settings)) {
+            $clean['database'] = $this->validatedDatabase($settings['database']);
+        }
+
+        if (array_key_exists('business', $settings)) {
+            $clean['business'] = $this->validatedBusiness($settings['business']);
+        }
+
+        foreach ($fields as $field => $step) {
+            if (array_key_exists($field, $settings)) {
+                $clean[$field] = $step->checkSetting($settings[$field]);
+            }
+        }
+
+        return $clean;
+    }
+
+    /** @return array<string, string|int> */
+    private function validatedDatabase(mixed $database): array
+    {
+        if (! is_array($database) || ! in_array($database['driver'] ?? null, self::DRIVERS, true)) {
+            throw new InvalidArgumentException('The setting "database.driver" must be one of: '.implode(', ', self::DRIVERS).'.');
+        }
+
+        $fields = self::DATABASE_FIELDS[$database['driver']];
+
+        $this->onlyKeys($database, $fields, 'database');
+
+        $clean = [];
+
+        foreach ($fields as $field) {
+            // A database user may have no password; every other field is needed.
+            if (! array_key_exists($field, $database)) {
+                if ($field === 'password') {
+                    $database[$field] = '';
+                } else {
+                    throw new InvalidArgumentException("The setting \"database.{$field}\" is missing.");
+                }
+            }
+
+            $value = $database[$field];
+
+            if ($field === 'port') {
+                if (! is_int($value) || $value < 1 || $value > 65535) {
+                    throw new InvalidArgumentException('The setting "database.port" must be a whole number from 1 to 65535.');
+                }
+            } elseif (! is_string($value) || ($field !== 'password' && $value === '')) {
+                throw new InvalidArgumentException("The setting \"database.{$field}\" must be text.");
+            }
+
+            $clean[$field] = $value;
+        }
+
+        return $clean;
+    }
+
+    /**
+     * The fields an export carries from one install to another: every field but the
+     * database section, in the order they are saved.
+     *
+     * @return list<string>
+     */
+    public function carriedFields(): array
+    {
+        return ['business', ...array_keys($this->productFields())];
+    }
+
+    /**
+     * The business section, checked as write() checks it (OrganizationStep uses this).
+     *
+     * @return array{name: string, address: string|null}
+     *
+     * @throws InvalidArgumentException
+     */
+    public function checkBusiness(mixed $business): array
+    {
+        return $this->validatedBusiness($business);
+    }
+
+    /**
+     * The fields the product's setup steps save, besides "business" (the platform's own).
+     *
+     * @return array<string, Install\SetupStep>
+     */
+    private function productFields(): array
+    {
+        return array_diff_key(SetupSteps::settingFields(), ['business' => true]);
+    }
+
+    /** @return array<string, string|null> */
+    private function validatedBusiness(mixed $business): array
+    {
+        if (! is_array($business)) {
+            throw new InvalidArgumentException('The setting "business" must be a list of fields.');
+        }
+
+        $this->onlyKeys($business, self::BUSINESS_FIELDS, 'business');
+
+        if (! is_string($business['name'] ?? null) || $business['name'] === '') {
+            throw new InvalidArgumentException('The setting "business.name" must be text.');
+        }
+
+        $address = $business['address'] ?? null;
+
+        if ($address !== null && ! is_string($address)) {
+            throw new InvalidArgumentException('The setting "business.address" must be text or empty.');
+        }
+
+        return ['name' => $business['name'], 'address' => $address === '' ? null : $address];
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $values
+     * @param  list<string>  $allowed
+     */
+    private function onlyKeys(array $values, array $allowed, string $where): void
+    {
+        foreach (array_keys($values) as $key) {
+            if (! in_array($key, $allowed, true)) {
+                throw new InvalidArgumentException('The field "'.(is_string($key) ? $key : '#'.$key)."\" is not allowed in {$where}.");
+            }
+        }
+    }
+}

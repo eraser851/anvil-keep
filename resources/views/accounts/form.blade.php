@@ -1,0 +1,151 @@
+@extends('anvil-ui::layouts.app')
+
+@use('App\Support\Show')
+
+@php
+    $editing = $account !== null;
+    $title = $editing ? 'Edit '.$account->name : 'Add an account';
+@endphp
+
+@section('title', $title)
+@section('heading', $title)
+
+@section('eyebrow')
+    <x-crumbs :trail="$editing
+        ? ['Spending' => route('spending'), 'Accounts' => route('accounts.index'), $account->name => route('accounts.show', $account), 'Edit' => null]
+        : ['Spending' => route('spending'), 'Accounts' => route('accounts.index'), 'Add an account' => null]" />
+@endsection
+
+@section('content')
+    @include('partials.status')
+
+    <div class="page-grid">
+        <section class="panel" aria-label="{{ $editing ? 'The account' : 'The new account' }}">
+            <form class="stack-lg" method="post" action="{{ $editing ? route('accounts.update', $account) : route('accounts.store') }}" novalidate>
+                @csrf
+                @if ($editing)
+                    @method('PUT')
+                @endif
+
+                <div class="form-grid">
+                    <x-anvil-ui::field name="name" label="Name" :value="$values['name']" placeholder="For example, Everyday Checking" autocomplete="off" maxlength="100" required />
+                    <div class="field">
+                        <label for="field-kind">Kind</label>
+                        <select id="field-kind" name="kind" aria-describedby="field-kind-help">
+                            @foreach ($kinds as $kind)
+                                <option value="{{ $kind->value }}" @selected($values['kind'] === $kind->value)>{{ $kind->label() }}</option>
+                            @endforeach
+                        </select>
+                        <p class="help" id="field-kind-help">Credit cards and loans are money you owe.</p>
+                        @error('kind')
+                            <p class="error">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <fieldset class="stack">
+                    <legend>Opening balance</legend>
+                    <p class="help">What was in the account, or what you owed on it, at the end of a day you choose. Keep adds the transactions after that day.</p>
+                    <div class="form-grid">
+                        <x-anvil-ui::field name="opened_on" label="On" type="date" :value="$values['opened_on']" required />
+                        <div class="field">
+                            <label for="field-opening">Amount</label>
+                            <div class="money-input"><span class="money-prefix" aria-hidden="true">{{ trim(App\Money\Currency::current()->symbol) }}</span><input id="field-opening" name="opening" type="text" value="{{ $values['opening'] }}" placeholder="0.00" inputmode="decimal" autocomplete="off" @error('opening') aria-invalid="true" aria-describedby="field-opening-error" @enderror></div>
+                            @error('opening')
+                                <p class="error" id="field-opening-error">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    </div>
+                    <div class="choice-row">
+                        <label class="choice"><input type="radio" name="opening_sign" value="have" @checked($values['opening_sign'] === 'have')><span>I had this much</span></label>
+                        <label class="choice"><input type="radio" name="opening_sign" value="owe" @checked($values['opening_sign'] === 'owe')><span>I owed this much</span></label>
+                    </div>
+                </fieldset>
+
+                <div class="form-grid">
+                    <x-anvil-ui::field name="institution" label="Bank or card company" :optional="true" :value="$values['institution']" placeholder="For example, Lakeshore Bank" autocomplete="off" maxlength="100" />
+                    <x-anvil-ui::field name="last4" label="Last four digits" :optional="true" :value="$values['last4']" placeholder="1234" inputmode="numeric" maxlength="4" autocomplete="off"
+                        help="Only the last four. Keep never asks for a full account number; it uses these to tell your accounts apart and to match a bank file." />
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="button primary">{{ $editing ? 'Save changes' : 'Add account' }}</button>
+                    <a class="button secondary" href="{{ $editing ? route('accounts.show', $account) : route('accounts.index') }}">Cancel</a>
+                </div>
+            </form>
+        </section>
+
+        <div class="stack-lg">
+            @if (! $editing)
+                <section class="panel" aria-labelledby="kinds-title">
+                    <div class="panel-heading"><div><p class="eyebrow">Kinds</p><h2 id="kinds-title">Which kind?</h2></div></div>
+                    <dl class="facts">
+                        <dt>Checking, savings, cash</dt><dd>Money you have. They add up to Cash on Home.</dd>
+                        <dt>Credit card</dt><dd>Money you owe. Purchases are money out; a payment from checking is a transfer.</dd>
+                        <dt>Loan</dt><dd>Money you owe, such as a car loan or a mortgage.</dd>
+                        <dt>Other</dt><dd>Anything else you want to see, such as a health savings account.</dd>
+                    </dl>
+                </section>
+            @else
+                <section class="panel" aria-labelledby="match-title">
+                    <div class="panel-heading"><div><p class="eyebrow">Bank files</p><h2 id="match-title">Matching bank files</h2></div></div>
+                    <dl class="facts">
+                        <dt>OFX and QFX</dt>
+                        <dd>
+                            @forelse ($ofxIds as $ids)
+                                Matched by the bank's ids: {{ $ids->institution_id === null ? '' : 'institution '.$ids->institution_id.', ' }}account ending {{ $ids->last_four ?? '(no number)' }}. Remembered on {{ Show::day($ids->remembered_at) }}.@if (! $loop->last)<br>@endif
+                            @empty
+                                None yet. An OFX or QFX file for this account is matched the first time you choose it.
+                            @endforelse
+                        </dd>
+                        <dt>CSV columns</dt><dd>@include('partials.csv-columns', ['columns' => $csvColumns, 'savedAt' => $csvSavedAt])</dd>
+                    </dl>
+                    @if ($ofxIds->isNotEmpty())
+                        <form class="form-actions" method="post" action="{{ route('accounts.forget-ids', $account) }}">
+                            @csrf
+                            <button type="submit" class="button secondary small">Forget these ids</button>
+                        </form>
+                    @endif
+                </section>
+
+                @if ($account->isArchived())
+                    <section class="panel" aria-labelledby="restore-title">
+                        <div class="panel-heading"><div><p class="eyebrow">Archived</p><h2 id="restore-title">Restore this account</h2></div></div>
+                        <div class="stack">
+                            <p>{{ $account->name }} was archived on {{ Show::day($account->archived_at) }}. Restoring it brings it back into your lists and totals.</p>
+                            <form class="form-actions" method="post" action="{{ route('accounts.restore', $account) }}">
+                                @csrf
+                                <button type="submit" class="button secondary">Restore account</button>
+                            </form>
+                        </div>
+                    </section>
+                @elseif ($count === 0)
+                    <section class="panel danger-zone" aria-labelledby="delete-title">
+                        <div class="panel-heading"><div><p class="eyebrow">Delete</p><h2 id="delete-title">Delete this account</h2></div></div>
+                        <div class="stack">
+                            <p>{{ $account->name }} has no transactions, so it can be deleted. The change history keeps a record of it.</p>
+                            <form class="form-actions" method="post" action="{{ route('accounts.destroy', $account) }}">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="button danger">Delete account</button>
+                            </form>
+                        </div>
+                    </section>
+                @else
+                    <section class="panel danger-zone" aria-labelledby="archive-title">
+                        <div class="panel-heading"><div><p class="eyebrow">Archive</p><h2 id="archive-title">Archive this account</h2></div></div>
+                        <form class="stack" method="post" action="{{ route('accounts.archive', $account) }}" novalidate>
+                            @csrf
+                            <p>{{ $account->name }} holds {{ Show::count($count, 'transaction') }}, so it can't be deleted. Archiving takes it out of your lists and totals. Its transactions stay, and you can restore it at any time.</p>
+                            @if ($archiveWarning !== null)
+                                <div class="notice warning" role="note"><strong>It still has a balance</strong>{{ Illuminate\Support\Str::after($archiveWarning, 'It still has a balance. ') }} Archive it once it's paid off or closed.</div>
+                                <label class="choice"><input type="checkbox" name="confirm" value="1"><span>Archive it anyway, with its balance of {{ $balance->format() }} left out of the totals</span></label>
+                            @endif
+                            <div class="form-actions"><button type="submit" class="button danger">Archive account</button></div>
+                        </form>
+                    </section>
+                @endif
+            @endif
+        </div>
+    </div>
+@endsection

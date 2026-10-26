@@ -1,35 +1,49 @@
 <?php
 
-declare(strict_types=1);
-
 namespace Anvil\Platform;
 
-use Illuminate\Contracts\Config\Repository;
-use RuntimeException;
-
 /**
- * Resolves the folder where this install keeps its data, read from config/anvil.php.
- *
- * It only resolves a path. It does not create the folder or touch the disk.
+ * The folder where this installation keeps its data, read from config/anvil.php.
  */
 final class DataDirectory
 {
-    public function __construct(private readonly Repository $config) {}
-
     /**
-     * The data folder, or a path inside it when $relative is given.
+     * The data folder, or a path inside it.
+     *
+     * The folder is not created here; this only works out where it is.
      */
-    public function path(string $relative = ''): string
+    public static function path(string $relative = ''): string
     {
-        $base = $this->config->get('anvil.data_dir');
-
-        if (! is_string($base) || trim($base) === '') {
-            throw new RuntimeException('The anvil.data_dir setting is empty. Set ANVIL_DATA_DIR or remove it to use the default.');
-        }
-
-        $base = rtrim($base, '/\\');
+        $base = rtrim((string) config('anvil.data_dir'), '/\\');
         $relative = trim($relative, '/\\');
 
         return $relative === '' ? $base : $base.DIRECTORY_SEPARATOR.$relative;
+    }
+
+    /**
+     * Whether files can be written to the data folder. If the folder does not
+     * exist yet, this asks about the nearest folder above it that does, because
+     * that is where it would be created. Nothing is created or changed.
+     */
+    public static function isWritable(): bool
+    {
+        $folder = self::path();
+
+        if ($folder === '') {
+            return false;
+        }
+
+        while (! is_dir($folder)) {
+            $parent = dirname($folder);
+
+            // A file in the way, or no folder at all up to the root: it can never be created.
+            if (file_exists($folder) || $parent === $folder) {
+                return false;
+            }
+
+            $folder = $parent;
+        }
+
+        return is_writable($folder);
     }
 }

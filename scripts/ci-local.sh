@@ -19,7 +19,7 @@ set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)" || exit 2
 cd "$ROOT" || exit 2
 
-TOTAL_STEPS=11
+TOTAL_STEPS=12
 LOG_TAIL_LINES=60
 
 PASSED=0
@@ -99,6 +99,11 @@ present() {
 
 step_composer_validate() {
     run_cmd composer validate --strict --no-interaction
+}
+
+# The shared packages must be the copy packages/SHARED.lock records (plan decision K1).
+step_shared() {
+    run_cmd bash scripts/sync-shared.sh --check
 }
 
 step_php_syntax() {
@@ -204,6 +209,7 @@ echo "Anvil Keep local CI"
 echo ""
 
 run_step "composer validate --strict" step_composer_validate || stop_run
+run_step "shared packages (sync-shared --check)" step_shared || stop_run
 run_step "PHP syntax (php -l)" step_php_syntax || stop_run
 run_step "code style (pint --test)" step_pint || stop_run
 run_step "compiled views (view:cache, view:clear)" step_views || stop_run

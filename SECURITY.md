@@ -4,7 +4,7 @@ Anvil Keep will hold personal financial records and tax documents, so security r
 
 ## Supported versions
 
-None yet. Anvil Keep is a pre-release scaffold, and no version has been released. There is nothing to patch for users today.
+None yet. Anvil Keep is a pre-release (0.1), and no version has been released. There is nothing to patch for users today.
 
 Once releases exist, the plan is to support the latest minor release (for example, the newest 0.x or 1.x line) and to list it here. Older lines will be named as unsupported.
 

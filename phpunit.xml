@@ -22,6 +22,8 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- Error pages are rendered, not the debug page, so tests see what a visitor sees. -->
+        <env name="APP_DEBUG" value="false"/>
         <!-- A throwaway key for tests only. It protects nothing. -->
         <env name="APP_KEY" value="base64:YW52aWwta2VlcC10ZXN0LW9ubHktbm90LXNlY3JldCE="/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
@@ -32,6 +34,30 @@
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
+        <!-- Keep's own settings: the defaults, whatever a developer's .env says. -->
+        <env name="KEEP_CURRENCY" value="USD"/>
+        <!--
+            Backups: the defaults, whatever a developer's .env says, so no test depends on
+            a key, a folder or a time that happens to be set on one computer.
+        -->
+        <env name="ANVIL_BACKUP_DIR" value=""/>
+        <env name="ANVIL_BACKUP_SCHEDULE" value="true"/>
+        <env name="ANVIL_BACKUP_TIME" value="02:30"/>
+        <env name="ANVIL_BACKUP_TIMEZONE" value=""/>
+        <env name="ANVIL_BACKUP_CATCH_UP" value="true"/>
+        <env name="ANVIL_BACKUP_CATCH_UP_HOURS" value="24"/>
+        <env name="ANVIL_BACKUP_KEEP_DAILY" value="7"/>
+        <env name="ANVIL_BACKUP_KEEP_WEEKLY" value="4"/>
+        <env name="ANVIL_BACKUP_KEEP_MONTHLY" value="12"/>
+        <env name="ANVIL_BACKUP_PASSPHRASE" value=""/>
+        <env name="ANVIL_BACKUP_PASSPHRASE_FILE" value=""/>
+        <env name="ANVIL_BACKUP_KEY_FILE" value=""/>
+        <env name="ANVIL_BACKUP_KDF" value="moderate"/>
+        <env name="ANVIL_BACKUP_VERIFY" value="true"/>
+        <env name="ANVIL_BACKUP_PRUNE" value="true"/>
+        <!-- Updates: not the desktop app, whatever the environment of the person running the tests says. -->
+        <env name="ANVIL_INSTALL_DIR" value=""/>
+        <env name="ANVIL_PORT" value=""/>
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
