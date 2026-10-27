@@ -4,9 +4,13 @@ All notable changes to Anvil Keep are recorded in this file.
 
 The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Version numbers will follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html), starting at 0.1.0. Everything before 1.0 is pre-release.
 
-No version has been released yet. This file lists only what exists in the repository now. 0.1.0 is a private pre-release.
+0.1.0-preview.1 is the first version: a private pre-release, built October 27, 2026 as Windows and Linux portable packages signed with a throwaway update key. Nothing has been published.
 
 ## [Unreleased]
+
+## [0.1.0-preview.1] - 2026-10-27
+
+The skeleton (plan 0.1): accounts, transactions, categories, transfers, OFX, QFX and CSV imports with duplicates for review and undo, balances, Home and Spending, on the shared platform (setup, sign-in, appearance, backups, export, updates, the desktop packages). It passed its suite on SQLite, MySQL 8.0.36 and MariaDB 11.8.9, CI on GitHub at `ad6abf3`, the desktop trial on GitHub (the folder, embedded and Windows jobs), and the Desktop packages workflow.
 
 ### Added
 
