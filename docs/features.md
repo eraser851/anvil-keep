@@ -63,7 +63,7 @@ Built in 0.1, from the shared platform that Anvil Books also uses:
 
 - **Appearance:** light, dark or follow the device; the eight themes (Glacier by default) and Custom; heading and body fonts.
 - **Household:** the household's name (shown at the top of Home), an optional address, a logo and an accent color.
-- **Backups:** encrypted backups with a key file or a passphrase, made every day and whenever you ask, checked after they are made, kept by a retention rule, and restored on a new install's setup page. See [backup and restore](backup-restore.md) for one limit in 0.1.
+- **Backups:** encrypted backups with a key file or a passphrase, made every day and whenever you ask, checked after they are made, kept by a retention rule, and restored on a new install's setup page. See [backup and restore](backup-restore.md).
 - **Export:** everything in the install as one file, to bring into another install of the same version.
 - **Updates:** installing a newer desktop version from an update package you downloaded.
 - **Setup:** a setup wizard (with a setup code) that asks where the data is kept, makes the owner's account, asks the household's name and the install's one currency.

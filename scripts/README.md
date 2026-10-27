@@ -116,7 +116,7 @@ From anywhere inside the repository:
 
 - **Check, Linux or Git Bash on Windows:** `bash scripts/sync-shared.sh --check`
 - **Check, Windows PowerShell:** `powershell -NoProfile -File scripts\sync-shared.ps1 -Check`
-- **Sync to a Books commit:** `bash scripts/sync-shared.sh --commit 71938f2` (or `-Commit 71938f2`). Review the change with `git diff --stat packages/` and run the whole suite before you commit it.
+- **Sync to a Books commit:** `bash scripts/sync-shared.sh --commit 2437906` (or `-Commit 2437906`). Review the change with `git diff --stat packages/` and run the whole suite before you commit it.
 
 The test suite does the same comparison in PHP (`tests/Feature/PackagesTest.php`), so a hand edit fails the suite too.
 
@@ -126,10 +126,10 @@ The test suite does the same comparison in PHP (`tests/Feature/PackagesTest.php`
 changed: packages/ui/src/Color.php
 missing: packages/platform/src/AppKey.php
 extra: packages/core/src/Extra.php
-FAIL: 3 files in packages/core, packages/platform and packages/ui differ from packages/SHARED.lock (anvil-books 71938f2): 1 changed, 1 missing, 1 extra. ...
+FAIL: 3 files in packages/core, packages/platform and packages/ui differ from packages/SHARED.lock (anvil-books 2437906): 1 changed, 1 missing, 1 extra. ...
 ```
 
-A clean copy prints `PASS: 215 files in packages/core, packages/platform and packages/ui match packages/SHARED.lock (anvil-books 71938f2).`
+A clean copy prints `PASS: 226 files in packages/core, packages/platform and packages/ui match packages/SHARED.lock (anvil-books 2437906).`
 
 ### Exit codes
 
@@ -192,7 +192,7 @@ Use a database that exists only for CI and holds nothing you want to keep: the t
 
 `.github/workflows/ci.yml` runs the same checks in two jobs. Steps 1 to 6 and 9 to 12 run in the `checks` job on PHP 8.4. Steps 6 to 8 also run in the `tests` job, which runs the suite on PHP 8.3 and 8.4 against SQLite, MySQL 8.0 and MariaDB 11.8, with the two database servers as throwaway service containers. The private denylist is not available on GitHub, so the scan there checks file names and secret patterns only. That is why the full scan, with the denylist, is something to run here before every push.
 
-Other workflows: `.github/workflows/desktop-trial.yml` and `desktop-package.yml` are Keep's copies of Anvil Books' desktop trial and portable-package workflows; both run only when started by hand from the Actions tab, and neither has run on GitHub for Keep yet. `.github/workflows/release.yml` is a placeholder that only prints the planned release stages; it builds and publishes nothing. `.github/dependabot.yml` asks for monthly update pull requests for Composer, npm and the GitHub Actions the workflows use.
+Other workflows: `.github/workflows/desktop-trial.yml` and `desktop-package.yml` are Keep's copies of Anvil Books' desktop trial and portable-package workflows; both run only when started by hand from the Actions tab. The desktop trial passed on GitHub for Keep on `aefc9db` (its folder, embedded and Windows jobs); the package workflow has not run for Keep yet. `.github/workflows/release.yml` is a placeholder that only prints the planned release stages; it builds and publishes nothing. `.github/dependabot.yml` asks for monthly update pull requests for Composer, npm and the GitHub Actions the workflows use.
 
 ### What you see
 

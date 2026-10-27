@@ -22,7 +22,7 @@ No. There is no telemetry and there are no ads, and the app never checks for upd
 
 ## Who owns my data?
 
-You do. Settings › Export downloads everything as one file, and encrypted backups can be restored on a new install (see the limit for transfers in 0.1). A transaction export in plain formats such as CSV is planned. See [backup and restore](backup-restore.md).
+You do. Settings › Export downloads everything as one file, and encrypted backups can be restored on a new install, transfers included. A transaction export in plain formats such as CSV is planned. See [backup and restore](backup-restore.md).
 
 ## Does it use AI?
 

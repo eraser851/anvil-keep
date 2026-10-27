@@ -1,6 +1,6 @@
 # Backup and restore
 
-Status: built in 0.1, from the shared platform that Anvil Books also uses. Tested in Keep's suite on SQLite. The desktop trial's backup and restore drill has not run for Keep yet.
+Status: built in 0.1, from the shared platform that Anvil Books also uses. Tested in Keep's suite on SQLite, MySQL 8.0 and MariaDB 11.8, and by the backup and restore drill of Keep's desktop trial, which passed on GitHub on `aefc9db` (October 26–27, 2026) in its Linux folder, Linux embedded and Windows jobs.
 
 Anvil Keep's backups, export and import are the shared platform's (`packages/platform`), the same code as Anvil Books', with Keep's own tables in them. Every table of Keep's travels: accounts, categories, transactions, imports and every row of each file, the saved CSV columns, the remembered OFX ids and deletions, and the activity history (`product.json` leaves none out). The people who sign in travel too, with their password hashes. The database settings and password never do.
 

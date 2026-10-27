@@ -3,7 +3,7 @@
 # lists: change the packages in Anvil Books, commit there, then sync again at that commit.
 # CI runs scripts/sync-shared.sh --check, which fails on a file that differs, is missing or is extra.
 source anvil-books
-commit 5183fa2c17d24eded79e86f6532d2e4789db8e86
+commit 2437906c5f8b6e735e91d7e7e26d0f30e4fab9b6
 files 226
 fc0a1dd582b83b6db83af459225e10e0669d24059bd5c20224a70cc2157d8acc  packages/core/composer.json
 44a79aedd6e3e9b528da3e4575a796dfa600b54ffe0947e37dcff564a7857afe  packages/core/src/GuardPack.php
@@ -27,7 +27,7 @@ d08febfe1a55061719d051609e4775accdf01842b3f2c83a197ac04af75ce8e9  packages/platf
 0c2df255634043a7df6b4e3f1a0bdb83d85af22fbef1ae9ed0999f6b3893cd63  packages/platform/desktop/linux/install-omarchy.sh.template
 7bd3d65417215a638d34f9c883d906ed68aa2eb3ec2e2b3dbc687bebb00faec0  packages/platform/desktop/linux/install.sh.template
 26e49679e86f9813c20fd924f2206a1674126fd81e33117572ef2abd13a6b393  packages/platform/desktop/linux/launch.sh.template
-cb1d682df57714a3473bfcc77f761ac444dd1cf6412e1e72857618bb95a995a3  packages/platform/desktop/linux/run.sh.template
+07c2033baccf0a3a96b74c852d9a8e712525798dc1ef47daca838bbd42c16bcd  packages/platform/desktop/linux/run.sh.template
 b7d5ff9525584c5bf973fa8c0a695946de64ce6134c4f6ee2c252a5860fe7e9a  packages/platform/desktop/linux/uninstall.sh.template
 311bdb94be544050b9f7e8b62087c8fe415b0f78465d268a36a60c0f5dc71d22  packages/platform/desktop/package/aur.sh
 bb1e67676d8f0033ccd11c3f9b63e64c8221e879e7aadacf6f26db0ec78a575d  packages/platform/desktop/package/fetch-frankenphp.sh

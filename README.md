@@ -72,7 +72,7 @@ There is no release and no download yet.
 
 | Path | What it is | Status |
 |---|---|---|
-| Desktop app | A folder you start with a click, on Windows or Linux. Your data stays in a folder on your own computer, and it listens only to your computer (port 48081). | Built by a workflow from the shared desktop build; not yet run for Keep. macOS later. |
+| Desktop app | A folder you start with a click, on Windows or Linux. Your data stays in a folder on your own computer, and it listens only to your computer (port 48081). | Built by a workflow from the shared desktop build; Keep's desktop trial passed on GitHub, and no package has been published. macOS later. |
 | Home server or web host | A copy of the repository on a small server at home or ordinary web hosting, finished in your browser with the setup wizard. | Works from a checkout; a release ZIP is planned. |
 | Docker Compose | An optional file for people who already run containers. It will never be required. | Planned |
 

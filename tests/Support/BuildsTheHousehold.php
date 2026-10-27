@@ -60,7 +60,6 @@ trait BuildsTheHousehold
         $data = $this->household();
         $categories = app(CategoryService::class);
         $accounts = app(AccountService::class);
-        $imports = app(ImportService::class);
 
         // The starter categories, and one retired in August.
         $this->at('2026-08-01 09:00');
@@ -89,6 +88,21 @@ trait BuildsTheHousehold
                 $row['last_four'],
             );
         }
+
+        $this->importTheAutumn($data);
+    }
+
+    /**
+     * From September 26 to October 24, 2026: the five statement files, the
+     * categories, names and memos, the four transfers and the two
+     * transactions typed by hand, as the mockups show them. The twelve-month
+     * fixture (BuildsTheYear) takes the same steps after its own year.
+     *
+     * @param  array<string, mixed>  $data  HouseholdRows.php
+     */
+    protected function importTheAutumn(array $data): void
+    {
+        $imports = app(ImportService::class);
 
         // September 26: the card's QFX file, matched by choosing the account once (KM11).
         $this->at('2026-09-26 18:48');
