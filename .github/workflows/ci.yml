@@ -228,10 +228,12 @@ jobs:
   # their fields, linked error summaries, the skip link and landmarks, 24 px targets,
   # forced colors). The runner's own Google Chrome is used (Playwright's "chrome"
   # channel), so no browser is downloaded. The report is kept as an artifact for 14 days.
+  # The whole matrix took 45 minutes on a developer's computer (5,984 renders, 4 workers),
+  # so the limit leaves room for a slower runner.
   browser:
     name: Browser test (accessibility)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
 
     steps:
       - name: Check out the repository
