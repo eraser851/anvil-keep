@@ -2,7 +2,8 @@
 # x86_64 (plan decisions K9 and K12: a package workflow with a throwaway key, no
 # public release).
 #
-# Status: not run on GitHub yet for Keep. This is Anvil Books' package workflow:
+# Status: it built 0.1.0-preview.1 on GitHub at ad6abf3 (October 27, 2026). This is
+# Anvil Books' package workflow:
 # the build itself is the shared one in packages/platform/desktop/package, and it
 # takes every name (the id in the file names, the data folder, the port 48081)
 # from Keep's product.json.

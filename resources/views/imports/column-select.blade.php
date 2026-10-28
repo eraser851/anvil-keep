@@ -7,7 +7,7 @@
 --}}
 <div class="field">
     <label for="{{ $id }}">{{ $label }}@if ($optional ?? false) <span class="muted">(optional)</span>@endif</label>
-    <select id="{{ $id }}" name="{{ $name }}" @error($name) aria-invalid="true" @enderror>
+    <select id="{{ $id }}" name="{{ $name }}" @error($name) aria-invalid="true" aria-describedby="{{ $id }}-error" @enderror>
         @if ($optional ?? false)
             <option value="" @selected($value === '')>None</option>
         @elseif ($value === '')
@@ -18,6 +18,6 @@
         @endforeach
     </select>
     @error($name)
-        <p class="error">{{ $message }}</p>
+        <p class="error" id="{{ $id }}-error">{{ $message }}</p>
     @enderror
 </div>

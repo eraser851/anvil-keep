@@ -1,6 +1,6 @@
 # Databases
 
-Status: built in 0.1, a pre-release. Keep's tables, the code that works with them and the screens on top of them exist. The tables and their code have been tested on SQLite, MySQL 8.0 and MariaDB 11.8 (October 25, 2026, on a developer's computer). The whole suite, with the screens and the shared platform (261 tests), passed on all three on the same computer the same day. CI (`.github/workflows/ci.yml`) runs it on all three, and has not run on GitHub yet.
+Status: built in 0.1, a pre-release. Keep's tables, the code that works with them and the screens on top of them exist. The tables and their code have been tested on SQLite, MySQL 8.0 and MariaDB 11.8 (October 25, 2026, on a developer's computer). The whole suite, with the screens and the shared platform (261 tests), passed on all three on the same computer the same day. CI (`.github/workflows/ci.yml`) runs it on all three, and passed on GitHub at `ad6abf3` (October 27, 2026).
 
 Anvil Keep runs on three databases. SQLite is the default: it is a single file in the data folder and needs no server, and it suits one person or one household on one machine. MySQL 8 and MariaDB 11.8 are database servers, for people who self-host on a server, especially when several people share one install. The setup wizard asks which one to use (the desktop app always uses SQLite). Other databases are not supported.
 

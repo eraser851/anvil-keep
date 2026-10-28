@@ -1,10 +1,10 @@
 # The desktop trial of Anvil Keep, on Linux and on Windows (plan decision K9).
 #
-# Status: not run on GitHub yet for Keep. This is Anvil Books' desktop trial, with
-# the same steps: everything product-specific (the name, the id, the data folder,
-# the port 48081, the setup step answers) comes from Keep's product.json through
-# packages/platform/desktop, the shared desktop build. A green run is verified only
-# after someone starts it from the Actions tab.
+# Status: it passed on GitHub at aefc9db (October 26-27, 2026): the Linux folder,
+# Linux embedded and Windows jobs. This is Anvil Books' desktop trial, with the same
+# steps: everything product-specific (the name, the id, the data folder, the port
+# 48081, the setup step answers) comes from Keep's product.json through
+# packages/platform/desktop, the shared desktop build.
 #
 # It runs only when someone starts it by hand from the Actions tab
 # (workflow_dispatch). It publishes nothing, creates no release, uses no secret and

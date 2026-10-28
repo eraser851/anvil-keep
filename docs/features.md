@@ -77,13 +77,14 @@ Planned; the page says "Planned". Anvil Keep will organize information and print
 
 ## Settings
 
-Built in 0.1, from the shared platform that Anvil Books also uses:
+Built in 0.1, from the shared platform that Anvil Books also uses (brought up to Books `f5d4234` in 0.2):
 
-- **Appearance:** light, dark or follow the device; the eight themes (Glacier by default) and Custom; heading and body fonts.
+- **Appearance:** light, dark or follow the device; the eight themes (Glacier by default), the dark-only Terminal and Hearth, Custom, and Follow Omarchy on a Linux desktop; heading and body fonts; and, for the owner, one look for everyone.
 - **Household:** the household's name (shown at the top of Home), an optional address, a logo and an accent color.
 - **Backups:** encrypted backups with a key file or a passphrase, made every day and whenever you ask, checked after they are made, kept by a retention rule, and restored on a new install's setup page. See [backup and restore](backup-restore.md).
 - **Export:** everything in the install as one file, to bring into another install of the same version.
 - **Updates:** installing a newer desktop version from an update package you downloaded.
+- **Sign-in, setup and the sidebar:** the sign-in and setup forms beside a panel with Keep's icon and its one line (a compact header above the form on a phone); for people who manage backups, a quiet line in the sidebar that says when the last backup was made, or that one failed or is overdue, with a link to Backups.
 - **Setup:** a setup wizard (with a setup code) that asks where the data is kept, makes the owner's account, asks the household's name and the install's one currency.
 
 Planned: households with several people, local encryption of the data file, and optional AI help (hidden until set up). See [AI providers](ai-providers.md).

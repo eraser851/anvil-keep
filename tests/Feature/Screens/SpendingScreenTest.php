@@ -53,7 +53,7 @@ class SpendingScreenTest extends TestCase
         ]);
 
         // "Everyday Checking → Travel Rewards Visa", no sign, and no box: a transfer takes no category (KM1).
-        $response->assertSeeInOrder(['ATM Withdrawal Northfield CU Broadway', 'Transfer', 'Everyday Checking <span aria-hidden="true">→</span><span class="visually-hidden">to</span> Wallet cash', '<span class="amount amount-transfer">$100.00</span>'], false);
+        $response->assertSeeInOrder(['ATM Withdrawal Northfield CU Broadway', 'Transfer', 'Everyday Checking <span class="transfer-arrow" aria-hidden="true"></span><span class="visually-hidden">to</span> Wallet cash', '<span class="amount amount-transfer">$100.00</span>'], false);
 
         $xpath = $this->xpath($this->htmlDocument($response->getContent()));
         $transferRows = $xpath->query('//tr[contains(@class, "is-transfer")]');

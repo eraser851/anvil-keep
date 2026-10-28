@@ -18,9 +18,9 @@
             @include('partials.category-options', ['categories' => $categories, 'selected' => old('category')])
         </select>
     </div>
-    <button type="submit" class="button secondary" data-bulk-apply>Apply to the ticked ones</button>
+    <button type="submit" class="button secondary" data-bulk-apply @error('picked') aria-describedby="{{ $id }}-picked-error" @enderror>Apply to the ticked ones</button>
     <a href="{{ $back }}">Clear selection</a>
     @error('picked')
-        <p class="error">{{ $message }}</p>
+        <p class="error" id="{{ $id }}-picked-error">{{ $message }}</p>
     @enderror
 </form>

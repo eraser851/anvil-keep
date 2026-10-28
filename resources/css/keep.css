@@ -767,6 +767,19 @@ details.inline-edit > summary::-webkit-details-marker {
     padding-top: 2px;
   }
 
+  /* The box that ticks a row is a 24 px target on a phone (WCAG 2.5.8). The
+     heading's "select every transaction" box goes with the hidden heading row,
+     so the keyboard never stops on a box nobody can see. */
+  .txn-table td.col-select input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+    margin: 0;
+  }
+
+  .txn-table thead .col-select input[type="checkbox"] {
+    display: none;
+  }
+
   .txn-table td.col-payee {
     grid-column: 2 / 4;
     grid-row: 1;
@@ -939,20 +952,12 @@ details.inline-edit > summary::-webkit-details-marker {
 /* =========================================================================
  * Keep 0.2: budgets, bills, splits, rules, subscriptions, sample data and the
  * engraved illustrations (the approved mockups, mockups/keep-0.2). Every
- * colour is a theme token, so all eight themes, light and dark, High contrast
+ * colour is a theme token, so every theme, light and dark, High contrast
  * and Custom work. No gradient, shadow or glow. The meter is an inline SVG
  * whose width is an attribute, as the breakdown's bar, so the CSP holds.
  * ========================================================================= */
 
-/* ---------- Empty states, with an engraved illustration ---------- */
-
-.empty-state .illustration {
-  display: block;
-  width: 9rem;
-  height: auto;
-  margin: 0 auto 0.75rem;
-  color: var(--muted);
-}
+/* ---------- Empty states (the illustration is sized by the shared components.css) ---------- */
 
 .empty-state p {
   max-width: 34rem;
@@ -964,10 +969,12 @@ details.inline-edit > summary::-webkit-details-marker {
   margin-top: 1rem;
 }
 
-@media (max-width: 700px) {
-  .empty-state .illustration {
-    width: 7rem;
-  }
+/* ---------- A transfer's two accounts ---------- */
+
+/* The arrow between them is drawn by the stylesheet: it is decoration (the
+   words say "to"), and a glyph in the text would be checked as text. */
+.transfer-arrow::before {
+  content: "\2192";
 }
 
 /* ---------- Sample data ---------- */
@@ -1245,6 +1252,12 @@ details.inline-edit > summary::-webkit-details-marker {
   flex-wrap: wrap;
   gap: 4px 6px;
   margin-top: 4px;
+}
+
+/* A long flag ("Price rise: $10.99 to $11.99 on Jul 8") wraps instead of
+   widening its column, so the table keeps to its box in every font. */
+.flags .status {
+  white-space: normal;
 }
 
 /* ---------- The bill calendar ---------- */

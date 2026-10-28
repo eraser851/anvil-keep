@@ -42,19 +42,19 @@
                 <div class="form-grid">
                     <div class="field">
                         <label for="b-account">Account</label>
-                        <select id="b-account" name="account" aria-describedby="b-account-help" @error('account') aria-invalid="true" @enderror>
+                        <select id="b-account" name="account" aria-describedby="b-account-help{{ $errors->has('account') ? ' b-account-error' : '' }}" @error('account') aria-invalid="true" @enderror>
                             @include('partials.account-options', ['accounts' => $accounts, 'selected' => $values['account']])
                         </select>
                         <p class="help" id="b-account-help">Where it is paid from, or into.</p>
-                        @error('account')<p class="error">{{ $message }}</p>@enderror
+                        @error('account')<p class="error" id="b-account-error">{{ $message }}</p>@enderror
                     </div>
                     <div class="field">
                         <label for="b-transfer">Transfer to <span class="muted">(transfers only)</span></label>
-                        <select id="b-transfer" name="transfer" @error('transfer') aria-invalid="true" @enderror>
+                        <select id="b-transfer" name="transfer" @error('transfer') aria-invalid="true" aria-describedby="b-transfer-error" @enderror>
                             <option value="">Not a transfer</option>
                             @include('partials.account-options', ['accounts' => $accounts, 'selected' => $values['transfer']])
                         </select>
-                        @error('transfer')<p class="error">{{ $message }}</p>@enderror
+                        @error('transfer')<p class="error" id="b-transfer-error">{{ $message }}</p>@enderror
                     </div>
                     <div class="field">
                         <label for="b-category">Category</label>
@@ -76,8 +76,8 @@
                     </div>
                     <div class="field">
                         <label for="b-amount">Amount</label>
-                        <div class="money-input"><span class="money-prefix" aria-hidden="true">$</span><input id="b-amount" name="amount" type="text" inputmode="decimal" value="{{ $values['amount'] }}" placeholder="0.00" autocomplete="off" @error('amount') aria-invalid="true" @enderror></div>
-                        @error('amount')<p class="error">{{ $message }}</p>@enderror
+                        <div class="money-input"><span class="money-prefix" aria-hidden="true">$</span><input id="b-amount" name="amount" type="text" inputmode="decimal" value="{{ $values['amount'] }}" placeholder="0.00" autocomplete="off" @error('amount') aria-invalid="true" aria-describedby="b-amount-error" @enderror></div>
+                        @error('amount')<p class="error" id="b-amount-error">{{ $message }}</p>@enderror
                         <label class="choice"><input type="checkbox" name="about" value="1" @checked($values['about'])><span>About: the amount varies</span></label>
                     </div>
                     <x-anvil-ui::field name="next" label="Next date" type="date" :value="$values['next']" required />

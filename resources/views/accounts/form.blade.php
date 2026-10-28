@@ -31,14 +31,14 @@
                     <x-anvil-ui::field name="name" label="Name" :value="$values['name']" placeholder="Everyday Checking" autocomplete="off" maxlength="100" required />
                     <div class="field">
                         <label for="field-kind">Kind</label>
-                        <select id="field-kind" name="kind" aria-describedby="field-kind-help">
+                        <select id="field-kind" name="kind" aria-describedby="field-kind-help{{ $errors->has('kind') ? ' field-kind-error' : '' }}" @error('kind') aria-invalid="true" @enderror>
                             @foreach ($kinds as $kind)
                                 <option value="{{ $kind->value }}" @selected($values['kind'] === $kind->value)>{{ $kind->label() }}</option>
                             @endforeach
                         </select>
                         <p class="help" id="field-kind-help">Credit cards and loans are money you owe.</p>
                         @error('kind')
-                            <p class="error">{{ $message }}</p>
+                            <p class="error" id="field-kind-error">{{ $message }}</p>
                         @enderror
                     </div>
                 </div>

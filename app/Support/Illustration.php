@@ -2,24 +2,22 @@
 
 namespace App\Support;
 
+use Anvil\Ui\Illustration as SharedIllustration;
 use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
 
 /**
  * Keep's engraved illustrations for empty states (Keep 0.2, mockup question
  * VM18), from Anvil's brand set (brand/illustrations/keep, copied to
- * resources/illustrations). Each is put inline, so it takes its colour from
- * the theme (".empty-state .illustration { color: var(--muted) }") under the
- * strict Content Security Policy: no style attribute, no <style>, no image
- * request. They are decorative: aria-hidden, with nothing the words beside
- * them don't say.
+ * resources/illustrations). The shared Anvil\Ui\Illustration puts each one
+ * inline, so it takes the theme's quiet ink through currentColor under the
+ * strict Content Security Policy, and the shared stylesheet sizes it. This
+ * class only refuses a name that is not one of Keep's drawings, so a view
+ * that names the wrong one fails its test instead of showing nothing.
  */
 final class Illustration
 {
     public const NAMES = ['accounts', 'bills', 'budget', 'first-run', 'imports', 'no-results', 'proposals', 'rules', 'subscriptions'];
-
-    /** @var array<string, string> */
-    private static array $cache = [];
 
     public static function svg(string $name): HtmlString
     {
@@ -27,8 +25,6 @@ final class Illustration
             throw new InvalidArgumentException("There is no illustration called \"{$name}\".");
         }
 
-        $svg = self::$cache[$name] ??= trim((string) file_get_contents(resource_path('illustrations/'.$name.'.svg')));
-
-        return new HtmlString(preg_replace('/^<svg /', '<svg class="illustration" ', $svg, 1) ?? $svg);
+        return SharedIllustration::inline($name);
     }
 }

@@ -16,24 +16,24 @@
 <div class="form-grid">
     <div class="field">
         <label for="t-account">Account</label>
-        <select id="t-account" name="account" @error('account') aria-invalid="true" @enderror>
+        <select id="t-account" name="account" @error('account') aria-invalid="true" aria-describedby="t-account-error" @enderror>
             @include('partials.account-options', ['accounts' => $accounts, 'selected' => $values['account']])
         </select>
         @error('account')
-            <p class="error">{{ $message }}</p>
+            <p class="error" id="t-account-error">{{ $message }}</p>
         @enderror
     </div>
     <x-anvil-ui::field name="date" label="Date" type="date" :value="$values['date']" required />
 </div>
 
-<fieldset class="stack-sm">
+<fieldset class="stack-sm" @error('direction') aria-describedby="t-direction-error" @enderror>
     <legend>Money in or out</legend>
     <div class="choice-row">
         <label class="choice"><input type="radio" name="direction" value="{{ AmountEntry::OUT }}" @checked($values['direction'] === AmountEntry::OUT)><span>Money out</span></label>
         <label class="choice"><input type="radio" name="direction" value="{{ AmountEntry::IN }}" @checked($values['direction'] === AmountEntry::IN)><span>Money in</span></label>
     </div>
     @error('direction')
-        <p class="error">{{ $message }}</p>
+        <p class="error" id="t-direction-error">{{ $message }}</p>
     @enderror
 </fieldset>
 
@@ -58,13 +58,13 @@
     @else
         <div class="field">
             <label for="t-category">Category</label>
-            <select id="t-category" name="category" aria-describedby="t-category-help" @error('category') aria-invalid="true" @enderror>
+            <select id="t-category" name="category" aria-describedby="t-category-help{{ $errors->has('category') ? ' t-category-error' : '' }}" @error('category') aria-invalid="true" @enderror>
                 <option value="" @selected($values['category'] === null || $values['category'] === '')>Leave it for later</option>
                 @include('partials.category-options', ['categories' => $categories, 'selected' => $values['category'], 'current' => $current])
             </select>
             <p class="help" id="t-category-help">Left for later, it counts under Needs a category.</p>
             @error('category')
-                <p class="error">{{ $message }}</p>
+                <p class="error" id="t-category-error">{{ $message }}</p>
             @enderror
         </div>
     @endif

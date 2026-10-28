@@ -17,14 +17,14 @@
 
         <div class="field">
             <label for="field-currency">Currency</label>
-            <select id="field-currency" name="currency" aria-describedby="field-currency-help" @error('currency') aria-invalid="true" @enderror>
+            <select id="field-currency" name="currency" aria-describedby="field-currency-help{{ $errors->has('currency') ? ' field-currency-error' : '' }}" @error('currency') aria-invalid="true" @enderror>
                 @foreach ($choices as $code => $name)
                     <option value="{{ $code }}" @selected($selected === $code)>{{ CurrencyStep::label($code) }}</option>
                 @endforeach
             </select>
             <p class="help" id="field-currency-help">It can't be changed after setup, and Keep never converts between currencies.</p>
             @error('currency')
-                <p class="error">{{ $message }}</p>
+                <p class="error" id="field-currency-error">{{ $message }}</p>
             @enderror
         </div>
 

@@ -47,7 +47,7 @@
                     <form class="stack-lg" method="post" action="{{ route('transactions.transfer.store', $transaction) }}" novalidate>
                         @csrf
                         <input type="hidden" name="to" value="{{ $to->id }}">
-                        <fieldset class="stack-sm">
+                        <fieldset class="stack-sm" @error('other') aria-describedby="mk-other-error" @enderror>
                             <legend>The other side</legend>
                             <p class="help">Keep looked in {{ $to->name }} for the same amount, the other way, within {{ Show::count($days, 'day') }}.@if ($candidates->isEmpty()) It found none.@endif</p>
                             <div class="choice-stack">
@@ -68,7 +68,7 @@
                                 </label>
                             </div>
                             @error('other')
-                                <p class="error">{{ $message }}</p>
+                                <p class="error" id="mk-other-error">{{ $message }}</p>
                             @enderror
                         </fieldset>
                         <p class="muted">Both stay as they came from the bank. Linked, they move money between the two balances and aren't counted as money in or out. You can unlink them later.</p>

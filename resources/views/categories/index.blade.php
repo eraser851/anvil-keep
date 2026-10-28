@@ -39,7 +39,7 @@
                                             @php $used = $usage[$category->id] ?? 0; @endphp
                                             <tr>
                                                 <td><strong>{{ $category->name }}</strong>@if ($groupKind === null)<span class="meta">{{ $category->kind->label() }}</span>@endif</td>
-                                                <td class="numeric nowrap" data-label="Used on">{{ $used === 0 ? 'Not used yet' : Show::count($used, 'transaction') }}</td>
+                                                <td @class(['numeric', 'nowrap' => $used > 0]) data-label="Used on">{{ $used === 0 ? 'Not used yet' : Show::count($used, 'transaction') }}</td>
                                                 <td class="actions-cell">
                                                     <div class="row-actions">
                                                         <details class="inline-edit">

@@ -308,11 +308,20 @@ final class RecurringService
 
         foreach ($this->schedule($item, $from, $today->addDays(self::WINDOW)) as $date) {
             $existing = RecurringOccurrence::query()->where('recurring_item_id', $item->id)->where('due_date', $date->format('Y-m-d'))->first();
+            $stored = $existing?->transaction_id !== null ? Transaction::query()->find($existing->transaction_id) : null;
 
-            if ($existing?->transaction_id !== null && Transaction::query()->whereKey($existing->transaction_id)->exists()) {
-                $used[$existing->transaction_id] = true;
+            if ($stored !== null && $this->stillPays($item, $stored)) {
+                $used[$stored->id] = true;
 
                 continue;
+            }
+
+            // A payment that no longer pays it (a transfer unlinked, or moved to
+            // another account) is forgotten, so the date is expected again unless
+            // another transaction pays it.
+            if ($stored !== null) {
+                $existing->transaction_id = null;
+                $existing->save();
             }
 
             $paid = $this->match($item, $date, $used);
@@ -323,8 +332,9 @@ final class RecurringService
             }
         }
 
-        // A payment that is gone (its transaction deleted, or its import undone)
-        // and not found again is expected again: the next date moves back to it.
+        // A payment that is gone (its transaction deleted, its import undone, or
+        // it no longer pays the item) and not found again is expected again: the
+        // next date moves back to it.
         $next = $item->next_date;
         $lost = RecurringOccurrence::query()->where('recurring_item_id', $item->id)->whereNull('transaction_id')
             ->where('due_date', '<', $next->format('Y-m-d'))->orderBy('due_date')->first();
@@ -377,6 +387,10 @@ final class RecurringService
 
             foreach ($this->schedule($item, $from, $to) as $date) {
                 $paid = $stored[$date->format('Y-m-d')]->transaction ?? null;
+
+                if ($paid !== null && ! $this->stillPays($item, $paid)) {
+                    $paid = null;
+                }
 
                 if ($paid === null) {
                     $paid = $this->match($item, $date, $used);
@@ -502,6 +516,30 @@ final class RecurringService
     }
 
     // ---------------------------------------------------------------------
+
+    /**
+     * Whether a payment recorded for an expected date still pays it: in the
+     * item's account, the same way, and for a transfer item still a transfer to
+     * the other account (any other item's payment is no transfer). Its payee,
+     * amount and date are not checked again, so a change by hand to those
+     * leaves the date paid.
+     */
+    private function stillPays(RecurringItem $item, Transaction $transaction): bool
+    {
+        if ((int) $transaction->account_id !== (int) $item->account_id) {
+            return false;
+        }
+
+        if ($item->amount_minor < 0 ? $transaction->amount_minor >= 0 : $transaction->amount_minor <= 0) {
+            return false;
+        }
+
+        if ($item->isTransfer()) {
+            return $transaction->transfer_peer_id !== null && (int) $transaction->peer?->account_id === (int) $item->transfer_account_id;
+        }
+
+        return $transaction->transfer_peer_id === null;
+    }
 
     /** @param  array<string, mixed>  $values */
     private function create(array $values, string $added): RecurringItem

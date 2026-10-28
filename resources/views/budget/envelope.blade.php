@@ -70,8 +70,8 @@
                 </div>
                 <div class="field">
                     <label for="mv-amount">Amount</label>
-                    <div class="money-input"><span class="money-prefix" aria-hidden="true">$</span><input id="mv-amount" name="amount" type="text" inputmode="decimal" value="{{ old('amount', $over === null ? '' : $over['available']->abs()->toPlainString()) }}" placeholder="0.00" autocomplete="off"></div>
-                    @error('amount')<p class="error">{{ $message }}</p>@enderror
+                    <div class="money-input"><span class="money-prefix" aria-hidden="true">$</span><input id="mv-amount" name="amount" type="text" inputmode="decimal" value="{{ old('amount', $over === null ? '' : $over['available']->abs()->toPlainString()) }}" placeholder="0.00" autocomplete="off" @error('amount') aria-invalid="true" aria-describedby="mv-amount-error" @enderror></div>
+                    @error('amount')<p class="error" id="mv-amount-error">{{ $message }}</p>@enderror
                 </div>
                 <div class="field">
                     <label for="mv-memo">Memo <span class="muted">(optional)</span></label>

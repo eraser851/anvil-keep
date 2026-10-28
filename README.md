@@ -38,7 +38,7 @@ Anvil Keep has five places to go, plus Settings.
 | **Budget** | Monthly budgets, recurring bills and subscriptions. | Being built for 0.2: monthly budgets with rollover and envelope mode, a bill calendar, and what repeats. |
 | **Plan** | Net worth, goals, cash flow, getting out of debt, and investments. | Planned. |
 | **Taxes** | Deductions, documents, estimates, and forms you print. | Planned. |
-| **Settings** | Households, themes, backups, privacy and AI. | Appearance (eight themes and Custom), your household's name and logo, encrypted backups, export and updates. |
+| **Settings** | Households, themes, backups, privacy and AI. | Appearance (eight themes, two dark-only presets and Custom, and a look for everyone), your household's name and logo, encrypted backups, export and updates. |
 
 ## What 0.1 does
 

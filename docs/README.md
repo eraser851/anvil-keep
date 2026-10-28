@@ -24,7 +24,7 @@ This is the index of the Anvil Keep documentation. Anvil Keep is a free, open-so
 - [Backup and restore](backup-restore.md): encrypted backups, export and import, transfers included.
 - [Databases](databases.md): SQLite, MySQL 8 and MariaDB 11.8, Keep's tables, and the schema fingerprint.
 - [Configuration](configuration.md): the settings you can change, the currency and the data folder.
-- [Branding and themes](branding-theming.md): the eight themes, Custom, the fonts, and your household's name and logo.
+- [Branding and themes](branding-theming.md): the themes, Custom, the fonts, your household's name and logo, and Keep's icon.
 
 ## AI
 

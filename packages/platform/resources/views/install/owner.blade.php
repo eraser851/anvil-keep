@@ -1,4 +1,4 @@
-@extends('anvil-ui::layouts.plain')
+@extends('anvil-ui::layouts.split')
 
 @section('title', 'Your account')
 
@@ -8,7 +8,7 @@
 
         @include('anvil-platform::install.partials.heading', ['step' => 'owner', 'title' => 'Your account'])
 
-        <p class="muted">This is the owner account for {{ config('anvil.name') }}. Signing in arrives in a later version, so for now the account is only saved.</p>
+        <p class="muted">This is the owner account for {{ config('anvil.name') }}. You sign in with this email address and password once setup is done.</p>
 
         <div class="notice info">
             <strong>Moving from another install?</strong>

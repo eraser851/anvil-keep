@@ -116,7 +116,7 @@ From anywhere inside the repository:
 
 - **Check, Linux or Git Bash on Windows:** `bash scripts/sync-shared.sh --check`
 - **Check, Windows PowerShell:** `powershell -NoProfile -File scripts\sync-shared.ps1 -Check`
-- **Sync to a Books commit:** `bash scripts/sync-shared.sh --commit 2437906` (or `-Commit 2437906`). Review the change with `git diff --stat packages/` and run the whole suite before you commit it.
+- **Sync to a Books commit:** `bash scripts/sync-shared.sh --commit f5d4234` (or `-Commit f5d4234`). Review the change with `git diff --stat packages/` and run the whole suite before you commit it.
 
 The test suite does the same comparison in PHP (`tests/Feature/PackagesTest.php`), so a hand edit fails the suite too.
 
@@ -126,10 +126,10 @@ The test suite does the same comparison in PHP (`tests/Feature/PackagesTest.php`
 changed: packages/ui/src/Color.php
 missing: packages/platform/src/AppKey.php
 extra: packages/core/src/Extra.php
-FAIL: 3 files in packages/core, packages/platform and packages/ui differ from packages/SHARED.lock (anvil-books 2437906): 1 changed, 1 missing, 1 extra. ...
+FAIL: 3 files in packages/core, packages/platform and packages/ui differ from packages/SHARED.lock (anvil-books f5d4234): 1 changed, 1 missing, 1 extra. ...
 ```
 
-A clean copy prints `PASS: 226 files in packages/core, packages/platform and packages/ui match packages/SHARED.lock (anvil-books 2437906).`
+A clean copy prints `PASS: 240 files in packages/core, packages/platform and packages/ui match packages/SHARED.lock (anvil-books f5d4234).`
 
 ### Exit codes
 
@@ -141,7 +141,7 @@ A clean copy prints `PASS: 226 files in packages/core, packages/platform and pac
 
 ## Local CI scripts
 
-`ci-local.ps1` (Windows PowerShell) and `ci-local.sh` (bash) are two copies of the same script. They run, on your own computer, the checks that the continuous-integration workflow in `.github/workflows/ci.yml` runs after a push, one after another. Run one before you ask for a commit. The workflow has not run on GitHub yet, so a green result here says nothing about GitHub; a green run there can be confirmed only after the first push.
+`ci-local.ps1` (Windows PowerShell) and `ci-local.sh` (bash) are two copies of the same script. They run, on your own computer, the checks that the continuous-integration workflow in `.github/workflows/ci.yml` runs after a push, one after another. Run one before you ask for a commit. The workflow passed on GitHub at `ad6abf3` (October 27, 2026); a green result here still says nothing about a later push until it runs there.
 
 ### How to run it
 
@@ -190,9 +190,9 @@ Use a database that exists only for CI and holds nothing you want to keep: the t
 
 ### How the GitHub workflow differs
 
-`.github/workflows/ci.yml` runs the same checks in two jobs. Steps 1 to 6 and 9 to 12 run in the `checks` job on PHP 8.4. Steps 6 to 8 also run in the `tests` job, which runs the suite on PHP 8.3 and 8.4 against SQLite, MySQL 8.0 and MariaDB 11.8, with the two database servers as throwaway service containers. The private denylist is not available on GitHub, so the scan there checks file names and secret patterns only. That is why the full scan, with the denylist, is something to run here before every push.
+`.github/workflows/ci.yml` runs the same checks in two jobs, and the browser test in a third (see [The browser test](#the-browser-test)). Steps 1 to 6 and 9 to 12 run in the `checks` job on PHP 8.4. Steps 6 to 8 also run in the `tests` job, which runs the suite on PHP 8.3 and 8.4 against SQLite, MySQL 8.0 and MariaDB 11.8, with the two database servers as throwaway service containers. The private denylist is not available on GitHub, so the scan there checks file names and secret patterns only. That is why the full scan, with the denylist, is something to run here before every push.
 
-Other workflows: `.github/workflows/desktop-trial.yml` and `desktop-package.yml` are Keep's copies of Anvil Books' desktop trial and portable-package workflows; both run only when started by hand from the Actions tab. The desktop trial passed on GitHub for Keep on `aefc9db` (its folder, embedded and Windows jobs); the package workflow has not run for Keep yet. `.github/workflows/release.yml` is a placeholder that only prints the planned release stages; it builds and publishes nothing. `.github/dependabot.yml` asks for monthly update pull requests for Composer, npm and the GitHub Actions the workflows use.
+Other workflows: `.github/workflows/desktop-trial.yml` and `desktop-package.yml` are Keep's copies of Anvil Books' desktop trial and portable-package workflows; both run only when started by hand from the Actions tab. The desktop trial passed on GitHub for Keep on `aefc9db` (its folder, embedded and Windows jobs); the package workflow built `0.1.0-preview.1` at `ad6abf3` (October 27, 2026). `.github/workflows/release.yml` is a placeholder that only prints the planned release stages; it builds and publishes nothing. `.github/dependabot.yml` asks for monthly update pull requests for Composer, npm and the GitHub Actions the workflows use.
 
 ### What you see
 
@@ -221,19 +221,19 @@ A failing step prints `FAIL:` with its name, then the last 60 lines of that step
 
 ## The browser test
 
-`tests/browser/accessibility.cjs` (`npm run test:browser`) is Keep's standing browser test, adopted from Anvil Books' (`tests/browser` at Books `5b156ba`). It is not one of the scripts in this folder, but it is a check to run before a release and after a change to a screen.
+`tests/browser/accessibility.cjs` (`npm run test:browser`) is Keep's standing browser test, adopted from Anvil Books' (`tests/browser` at Books `5b156ba`, brought up to Books `f5d4234`). It is not one of the scripts in this folder, but it is a check to run before a release and after a change to a screen. CI runs it too, in its own `browser` job: the sample on pull requests and branches, the whole matrix on `main`.
 
 ### What it does
 
-It serves a throwaway install from this working tree (PHP's built-in server, SQLite, a new data folder under the system's temporary folder that is removed afterwards; never the desktop app's own folder), walks the setup wizard, signs in, opens every empty state, loads the sample household from Home's first run, and opens every screen with it: Home, Spending and its tabs, a split transaction and its rebalance step, Rules, Subscriptions, the budget (a month, setup, a category, envelope mode), the bill calendar and its list, What repeats, Settings, and the error pages. On each page, in each theme, light and dark, at each width, it runs axe-core's WCAG 2.0, 2.1 and 2.2 A and AA rules, tabs through every control for a visible focus indicator at 3:1, and checks that nothing is cut or scrolls sideways and that there are no console, script, CSP or network errors.
+It serves a throwaway install from this working tree (PHP's built-in server, SQLite, a new data folder under the system's temporary folder that is removed afterwards; never the desktop app's own folder), walks the setup wizard, signs in, opens every empty state, loads the sample household from Home's first run, and opens every screen with it: Home, Spending and its tabs, a split transaction and its rebalance step, Rules, Subscriptions, the budget (a month, setup, a category, envelope mode), the bill calendar and its list, What repeats, Settings, and the error pages. On each page, in each theme, light and dark, at each width, it runs axe-core's WCAG 2.0, 2.1 and 2.2 A and AA rules, tabs through every control for a visible focus indicator at 3:1, checks what axe cannot (errors tied to their fields, error summaries that link to them, the skip link and landmarks, targets of at least 24 px), and checks that nothing is cut or scrolls sideways and that there are no console, script, CSP or network errors. Once per page it also turns on forced colors (a Windows contrast theme) and checks the focus outline and the marks.
 
 ### How to run it
 
 It needs the front-end build (`npm run build`), PHP with `pdo_sqlite` (set `ANVIL_PHP` to its path if `php` is not on the PATH), the development packages (`npm install`: `playwright` 1.64.0, `playwright-core` 1.64.0 and `@axe-core/playwright` 4.13.0) and the installed Chrome. Nothing is downloaded.
 
-- `npm run test:browser` runs the whole matrix: ten themes (the eight, High contrast and Custom), light and dark, at 320, 390, 768 and 1280 px.
+- `npm run test:browser` runs the whole matrix: twelve themes (the eight, High contrast, Terminal and Hearth in dark only, and Custom), light and dark, at 320, 390, 768 and 1280 px.
 - `npm run test:browser -- --sample` runs Harbor, Glacier, High contrast and Custom, light and dark, at 320 and 1280 px.
-- `--pages=budget,bills`, `--themes=`, `--modes=`, `--widths=`, `--workers=4`, `--out=<folder>`, `--report-only` and `--keep` narrow or keep a run; see the top of the file.
+- `--pages=budget,bills`, `--themes=`, `--modes=`, `--widths=`, `--workers=4`, `--port=48190` (the first server's port; it refuses a port something else holds), `--out=<folder>`, `--report-only` and `--keep` narrow or keep a run; see the top of the file.
 
 ### What you see
 

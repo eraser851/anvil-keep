@@ -4,6 +4,7 @@ namespace Tests\Feature\Screens;
 
 use App\Models\RecurringDismissal;
 use App\Models\RecurringItem;
+use App\Models\Transaction;
 use App\Recurring\Rhythm;
 use Tests\Concerns\RunsOnEngines;
 use Tests\Support\LoadsTheSample;
@@ -129,6 +130,32 @@ class BillsScreensTest extends TestCase
         $this->post(route('transactions.store'), ['account' => $chk->id, 'date' => '2026-10-06', 'direction' => 'out', 'amount' => '112.07', 'payee' => 'PG&E'])->assertRedirect();
         $this->assertSame('2026-11-06', $pge->refresh()->next_date->format('Y-m-d'));
         $this->get(route('bills.index'))->assertSeeInOrder(['Not seen yet', '1', 'Riverside YMCA, due Oct 20'])->assertSee('Paid Oct 6, $112.07');
+    }
+
+    public function test_a_transfer_that_paid_a_bill_and_is_unlinked_no_longer_pays_it(): void
+    {
+        $this->loadTheSample();
+        $chk = $this->sampleAccount('Everyday Checking');
+        $loan = RecurringItem::query()->where('name', 'Car loan payment')->sole();
+        $this->assertSame('2026-11-14', $loan->next_date->format('Y-m-d'));
+        $payment = Transaction::query()->where('account_id', $chk->id)->where('date', '2026-10-14')->where('amount_minor', -38947)->sole();
+        $other = $payment->peer;
+        $this->assertSame($loan->transfer_account_id, $other->account_id);
+
+        // Unlinked: the payment stays (the loan's side, which Keep added, goes with the
+        // link), but it is no transfer now, so October's payment is not seen yet.
+        $this->post(route('transactions.unlink', $payment))->assertRedirect();
+        $this->assertNull($payment->refresh()->transfer_peer_id);
+        $this->assertFalse(Transaction::query()->whereKey($other->id)->exists());
+        $this->assertSame('2026-10-14', $loan->refresh()->next_date->format('Y-m-d'));
+        $this->get(route('bills.index', ['view' => 'list']))->assertOk()
+            ->assertSeeInOrder(['Oct 14, 2026', 'Car loan payment', 'Transfer', '$389.47', 'Not seen yet'])
+            ->assertDontSee('Paid Oct 14');
+
+        // A transfer again: paid again, and the next date moves on.
+        $this->post(route('transactions.transfer.store', $payment), ['to' => $other->account_id, 'other' => 'add'])->assertRedirect(route('transactions.edit', $payment));
+        $this->assertSame('2026-11-14', $loan->refresh()->next_date->format('Y-m-d'));
+        $this->get(route('bills.index', ['view' => 'list']))->assertSeeInOrder(['Oct 14, 2026', 'Car loan payment', 'Transfer', '$389.47', 'Paid Oct 14']);
     }
 
     public function test_the_empty_states_before_anything_repeats(): void

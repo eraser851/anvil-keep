@@ -28,24 +28,24 @@
                     <div class="form-grid">
                         <div class="field">
                             <label for="tr-from">From</label>
-                            <select id="tr-from" name="from">@include('partials.account-options', ['accounts' => $accounts, 'selected' => $values['from']])</select>
+                            <select id="tr-from" name="from" @error('from') aria-invalid="true" aria-describedby="tr-from-error" @enderror>@include('partials.account-options', ['accounts' => $accounts, 'selected' => $values['from']])</select>
                             @error('from')
-                                <p class="error">{{ $message }}</p>
+                                <p class="error" id="tr-from-error">{{ $message }}</p>
                             @enderror
                         </div>
                         <div class="field">
                             <label for="tr-to">To</label>
-                            <select id="tr-to" name="to" @error('to') aria-invalid="true" @enderror>@include('partials.account-options', ['accounts' => $accounts, 'selected' => $values['to']])</select>
+                            <select id="tr-to" name="to" @error('to') aria-invalid="true" aria-describedby="tr-to-error" @enderror>@include('partials.account-options', ['accounts' => $accounts, 'selected' => $values['to']])</select>
                             @error('to')
-                                <p class="error">{{ $message }}</p>
+                                <p class="error" id="tr-to-error">{{ $message }}</p>
                             @enderror
                         </div>
                         <x-anvil-ui::field name="date" label="Date" type="date" :value="$values['date']" required />
                         <div class="field">
                             <label for="tr-amount">Amount</label>
-                            <div class="money-input"><span class="money-prefix" aria-hidden="true">{{ trim(App\Money\Currency::current()->symbol) }}</span><input id="tr-amount" name="amount" type="text" value="{{ $values['amount'] }}" placeholder="0.00" inputmode="decimal" autocomplete="off" @error('amount') aria-invalid="true" @enderror></div>
+                            <div class="money-input"><span class="money-prefix" aria-hidden="true">{{ trim(App\Money\Currency::current()->symbol) }}</span><input id="tr-amount" name="amount" type="text" value="{{ $values['amount'] }}" placeholder="0.00" inputmode="decimal" autocomplete="off" @error('amount') aria-invalid="true" aria-describedby="tr-amount-error" @enderror></div>
                             @error('amount')
-                                <p class="error">{{ $message }}</p>
+                                <p class="error" id="tr-amount-error">{{ $message }}</p>
                             @enderror
                         </div>
                         <x-anvil-ui::field name="memo" label="Memo" :optional="true" :value="$values['memo']" autocomplete="off" maxlength="2000" />

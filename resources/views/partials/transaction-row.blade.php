@@ -44,7 +44,7 @@
     @if ($balance === null)
         <td class="col-account">
             @if ($transfer && ! $single && $peer !== null)
-                {{ $t->account->name }} <span aria-hidden="true">→</span><span class="visually-hidden">to</span> {{ $peer->account->name }}
+                {{ $t->account->name }} <span class="transfer-arrow" aria-hidden="true"></span><span class="visually-hidden">to</span> {{ $peer->account->name }}
             @else
                 {{ $t->account->name }}
             @endif

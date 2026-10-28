@@ -1,12 +1,20 @@
 # Branding and themes
 
-Status: built in 0.1, from the shared design system that Anvil Books also uses (`packages/ui`), with one gap in the fonts (below).
+Status: built, from the shared design system that Anvil Books also uses (`packages/ui`, synced at Books `f5d4234`). Keep 0.2 is being built and is not released.
 
 ## Themes
 
-Eight ready-made themes (Harbor, Fern, Clay, Glacier, Orchid, Volt, Saffron and Lagoon), each in a light and a dark version, plus Custom. Anvil Keep opens in **Glacier**: ice blue and teal with a light, frosted sidebar and sharp corners. The sidebar's Theme list and Mode button switch them at once; **Settings › Appearance** has the full choice: light, dark or follow the device, the eight themes with their light and dark colors side by side, Custom, and the fonts. The choice is kept in this browser (cookies the server reads, so the first paint is right).
+**Settings › Appearance** has two parts: **Just for you**, kept in cookies in your own browser (so the first paint is right), and **For everyone**, which only the owner can change. A person's own choices win in the browser where they made them; anyone who has not made any sees the look for everyone, and so do the sign-in and setup pages. The sidebar's Theme list and Mode button switch your own at once.
 
-**Custom** lets you pick an accent color, a sidebar color, a warm, neutral or cool tone, a heading font and the corners, and works out every other color. If a color would be hard to read, it is adjusted until the text passes the contrast checks (WCAG 2.2 level AA), and the page says so. **High contrast** is a separate accessibility choice in the Theme list. `php artisan anvil:contrast` checks every theme's text colors.
+- **Light, dark or follow the device.**
+- **Eight ready-made themes,** each in a light and a dark version: Harbor, Fern, Clay, Glacier, Orchid, Volt, Saffron and Lagoon. Anvil Keep opens in **Glacier**: ice blue and teal with a light, frosted sidebar and sharp corners. **High contrast** is a separate accessibility choice in the Theme list.
+- **Two dark-only presets: Terminal** (deep blue-black, periwinkle accent, numbers and labels in a monospaced font) **and Hearth** (warm charcoal, amber accent). Choosing one switches the mode off, and says why.
+- **Custom:** pick an accent color, a sidebar color, a warm, neutral or cool tone, a heading font and the corners, and every other color is worked out, light and dark. If a color would be hard to read, it is adjusted until the text passes the contrast checks (WCAG 2.2 level AA), and the page says so.
+- **Follow Omarchy,** on a Linux desktop install where an Omarchy theme is found: a theme worked out from Omarchy's current colors by Custom's rules, so it always passes the checks.
+- **The accent ramp:** nine shades of each theme's accent (selected rows, the row under the pointer, the focus outline), worked out from the one accent and checked like everything else.
+- **For everyone** (owner only): the install's theme, mode and fonts, or a copy of the owner's Custom colors, kept in `appearance.json` in the data folder.
+
+`php artisan anvil:contrast` checks every theme's text, focus, ramp and sidebar colors.
 
 ## Fonts
 
@@ -17,5 +25,11 @@ Fonts are bundled with the app, so nothing is loaded from the internet. Keep bun
 **Settings › Household** sets the household's name (the heading of Home) and an optional address, a logo (shown beside the name in the sidebar and on the sign-in page) and an accent color. The product name can be changed for one install with `ANVIL_PRODUCT_NAME`; see [configuration](configuration.md).
 
 Everything follows the strict Content Security Policy: custom colors are served as a normal stylesheet, never inline.
+
+## The app's icon and the illustrations
+
+Keep's icon is a keyhole in an anvil, white on a deep teal tile. The finished files are in `resources/icons` (see its [README](../resources/icons/README.md)), named in `product.json`'s `icons` and checked when the app starts. The app serves them at `/favicon.ico`, `/icons/<file>` and `/manifest.webmanifest`, also before setup, so a browser tab and an app window show the icon. The mark sits beside the name on the sign-in, setup and error pages, and the small icon beside the name in the sidebar; a household's uploaded logo takes the sidebar's place. The desktop installers and menu entries get the icon in a later step.
+
+The empty states carry Keep's engraved drawings (`resources/illustrations`), put inline in the theme's quiet ink, so they follow every theme and the strict Content Security Policy. They are decorative: the words beside them say what they show.
 
 See also: [configuration](configuration.md), [security model](security-model.md).
