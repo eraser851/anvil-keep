@@ -7,8 +7,9 @@ use Tests\Concerns\RunsOnEngines;
 use Tests\TestCase;
 
 /**
- * The three destinations that stay "Planned" in 0.1 (mockup question KM6), and
- * Settings, which leads to the shared platform's settings pages.
+ * The two destinations that stay "Planned" (mockup question KM6; Budget is
+ * real from Keep 0.2), and Settings, which leads to the shared platform's
+ * settings pages.
  */
 class PagesTest extends TestCase
 {
@@ -20,7 +21,6 @@ class PagesTest extends TestCase
     public static function planned(): array
     {
         return [
-            'Budget' => ['budget', '/budget', 'Budget'],
             'Plan' => ['plan', '/plan', 'Plan'],
             'Taxes' => ['taxes', '/taxes', 'Taxes'],
         ];
@@ -36,6 +36,18 @@ class PagesTest extends TestCase
             ->assertSee("<h1>{$heading}</h1>", false)
             ->assertSee('<title>'.$heading.' · Anvil Keep</title>', false)
             ->assertSee('Planned');
+    }
+
+    public function test_budget_is_no_longer_planned(): void
+    {
+        $this->assertSame('/budget', route('budget', absolute: false));
+
+        $this->get(route('budget'))
+            ->assertOk()
+            ->assertSee('<h1>Budget</h1>', false)
+            ->assertSee('<title>Budget · Anvil Keep</title>', false)
+            ->assertDontSee('Planned')
+            ->assertSee('No budget yet');
     }
 
     public function test_taxes_states_what_it_is_and_is_not(): void
@@ -67,7 +79,7 @@ class PagesTest extends TestCase
     {
         auth()->logout();
 
-        foreach (['home', 'spending', 'accounts.index', 'imports.index', 'categories.index', 'budget', 'settings'] as $name) {
+        foreach (['home', 'spending', 'accounts.index', 'imports.index', 'categories.index', 'budget', 'budget.setup', 'bills.index', 'recurring.index', 'rules.index', 'subscriptions', 'settings'] as $name) {
             $this->get(route($name))->assertRedirect(route('login'));
         }
     }

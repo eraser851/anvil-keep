@@ -6,6 +6,7 @@ use App\History\Action;
 use App\History\History;
 use App\Models\Category;
 use App\Models\CategoryGroup;
+use App\Models\TransactionSplit;
 use App\Support\KeepException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -200,10 +201,11 @@ final class CategoryService
         });
     }
 
-    /** How many transactions use a category. */
+    /** How many transactions use a category, as theirs or on a split line. */
     public function usage(Category $category): int
     {
-        return $category->transactions()->count();
+        return $category->transactions()->count()
+            + TransactionSplit::query()->where('category_id', $category->id)->distinct()->count('transaction_id');
     }
 
     /**

@@ -98,6 +98,22 @@ final class Show
         return number_format($count).' '.($count === 1 ? $one : ($many ?? $one.'s'));
     }
 
+    /**
+     * "A", "A and B", "A, B and C".
+     *
+     * @param  list<string>  $items
+     */
+    public static function list(array $items): string
+    {
+        $items = array_values($items);
+
+        return match (count($items)) {
+            0 => '',
+            1 => $items[0],
+            default => implode(', ', array_slice($items, 0, -1)).' and '.$items[count($items) - 1],
+        };
+    }
+
     private static function local(DateTimeInterface $moment): CarbonImmutable
     {
         return CarbonImmutable::instance($moment)->setTimezone(config('app.timezone'));

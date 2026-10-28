@@ -24,6 +24,7 @@
     @endphp
     <div class="stack-lg">
         @include('partials.status')
+        @include('partials.rule-offer')
 
         @if ($account->isArchived())
             <div class="notice warning" role="status">
@@ -127,7 +128,7 @@
             </form>
 
             @if ($rows === [])
-                <p class="empty-state"><strong>No transactions to show</strong>{{ $total === 0 && $month === null && $search === '' && ! $uncategorized ? 'Import a statement, or add a transaction by hand.' : 'Nothing matches these filters.' }}</p>
+                <x-empty-state illustration="no-results" title="No transactions to show" :plain="true">{{ $total === 0 && $month === null && $search === '' && ! $uncategorized ? 'Import a statement, or add a transaction by hand.' : 'Nothing matches these filters.' }}</x-empty-state>
             @else
                 @include('partials.bulk-bar', ['id' => 'bulk-account', 'categories' => $categories, 'back' => $back])
 

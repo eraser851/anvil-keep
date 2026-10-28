@@ -14,6 +14,7 @@ use App\Imports\ImportPreview;
 use App\Imports\ImportService;
 use App\Imports\PendingImport;
 use App\Imports\PendingImports;
+use App\Imports\ReviewNotes;
 use App\Imports\RowStatus;
 use App\Imports\StatementPreview;
 use App\Models\Account;
@@ -21,6 +22,7 @@ use App\Models\AccountOfxId;
 use App\Models\Import;
 use App\Models\ImportRow;
 use App\Models\User;
+use App\Recurring\RecurringService;
 use App\Support\KeepException;
 use App\Support\Show;
 use Illuminate\Contracts\View\View;
@@ -295,10 +297,14 @@ class ImportController extends Controller
         (new EloquentCollection(collect($preview->statements)->flatMap(fn (StatementPreview $s) => $s->rows)->map(fn ($row) => $row->duplicate)->filter()->values()->all()))
             ->load(['import', 'account']);
 
+        $notes = app(ReviewNotes::class)->for($preview);
+
         return view('imports.review', [
             'pending' => $pending,
             'preview' => $preview,
             'columnsChosen' => isset($pending->choices['columns']),
+            'notes' => $notes,
+            'ruleCounts' => ReviewNotes::counts($notes),
         ]);
     }
 
@@ -313,13 +319,23 @@ class ImportController extends Controller
             }
         }
 
+        // Suggested transfers you ticked (V7): by row, the transaction to link with.
+        $links = [];
+
+        foreach ((array) $request->input('link', []) as $line => $transactionId) {
+            if (ctype_digit((string) $line) && ctype_digit((string) $transactionId)) {
+                $links[(int) $line] = (int) $transactionId;
+            }
+        }
+
         try {
-            $import = $this->imports->commit(PendingImports::request($pending, $keep));
+            $import = $this->imports->commit(PendingImports::request($pending, $keep, $links));
         } catch (KeepException $e) {
             return redirect()->route('imports.pending.review', $token)->withErrors(['form' => $e->getMessage()]);
         }
 
         $this->pending->forget($pending);
+        app(RecurringService::class)->refreshAll(now());
 
         return redirect()->route('imports.show', $import)->with('imported', true);
     }
@@ -393,6 +409,7 @@ class ImportController extends Controller
     {
         return $this->orBack(function () use ($import): RedirectResponse {
             $summary = $this->imports->undo($import);
+            app(RecurringService::class)->refreshAll(now());
 
             return redirect()->route('imports.index')
                 ->with('status', 'Undid the import of '.$import->file_name.': removed '.Show::count($summary->transactionCount, 'transaction').'.')

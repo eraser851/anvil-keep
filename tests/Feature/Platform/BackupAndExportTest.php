@@ -9,13 +9,17 @@ use Anvil\Platform\SettingsStore;
 use Anvil\Platform\SetupCode;
 use Anvil\Platform\Transfer\Exporter;
 use Anvil\Platform\Transfer\TableCatalog;
+use App\Budget\BudgetService;
 use App\Models\Transaction;
+use App\Recurring\RecurringService;
+use App\Settings\HouseholdSettings;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\Concerns\RunsOnEngines;
 use Tests\Support\BuildsTheHousehold;
+use Tests\Support\LoadsTheSample;
 use Tests\TestCase;
 
 /**
@@ -26,11 +30,15 @@ use Tests\TestCase;
 class BackupAndExportTest extends TestCase
 {
     use BuildsTheHousehold;
+    use LoadsTheSample;
     use RunsOnEngines;
 
     private const KEEP_TABLES = [
         'accounts', 'account_ofx_ids', 'category_groups', 'categories', 'transactions', 'imports',
         'import_statements', 'import_rows', 'csv_mappings', 'remembered_deletions', 'activity_history',
+        // Keep 0.2
+        'keep_settings', 'rules', 'transaction_splits', 'budget_amounts', 'budget_rollovers', 'budget_moves',
+        'recurring_items', 'recurring_occurrences', 'recurring_dismissals', 'sample_rows',
     ];
 
     public function test_every_one_of_keeps_tables_travels_in_an_export_and_a_backup(): void
@@ -123,6 +131,30 @@ class BackupAndExportTest extends TestCase
 
         $this->assertSame(0, $exit, $output);
         $this->assertSame($rows, $this->snapshot());
+    }
+
+    /**
+     * Keep 0.2's tables, every one with rows: the sample household (splits,
+     * rules and the transactions they set, budgets, rollover, envelope moves,
+     * recurring items and their occurrences, a dismissal, the household's
+     * settings) comes back from an export exactly as it was.
+     */
+    public function test_the_sample_household_with_every_0_2_table_comes_back_from_an_export(): void
+    {
+        $this->loadTheSample();
+        app(RecurringService::class)->dismiss('Interest Paid', 'in');
+        app(HouseholdSettings::class)->setBudgetMode('envelope');
+        $rows = $this->snapshot();
+
+        foreach (array_slice(self::KEEP_TABLES, 11) as $table) {
+            $this->assertNotEmpty($rows[$table], "{$table} has rows to carry");
+        }
+
+        [$exit, $output] = $this->runCommand('anvil:import', ['file' => $this->exportThenWipe()]);
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame($rows, $this->snapshot());
+        $this->assertSame('$2,300.60', app(BudgetService::class)->envelope('2026-10')->toAssign->format());
     }
 
     // ---------------------------------------------------------------------

@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\Transaction;
 use App\Money\AmountException;
 use App\Money\AmountParser;
+use App\Recurring\RecurringService;
 use App\Transactions\TransferService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -71,6 +72,7 @@ class TransferController extends Controller
             $from = Account::query()->findOrFail($data['from']);
             $to = Account::query()->findOrFail($data['to']);
             $out = $this->transfers->add($from, $to, $data['date'], $amount, $data['memo'] ?? null);
+            app(RecurringService::class)->refreshAll(now());
 
             return redirect()->route('accounts.show', $from)->with('status', "Added a transfer of {$amount->formatUnsigned()} from {$from->name} to {$to->name}.");
         });
@@ -116,6 +118,8 @@ class TransferController extends Controller
                 $this->transfers->link($transaction, $other);
             }
 
+            app(RecurringService::class)->refreshAll(now());
+
             return redirect()->route('transactions.edit', $transaction)->with('status', "Marked as a transfer with {$to->name}.");
         });
     }
@@ -125,6 +129,7 @@ class TransferController extends Controller
         return $this->orBack(function () use ($transaction): RedirectResponse {
             $account = $transaction->account;
             $this->transfers->unlink($transaction);
+            app(RecurringService::class)->refreshAll(now());
 
             // A side Keep added only to be the other side goes with the link.
             if (! Transaction::query()->whereKey($transaction->id)->exists()) {

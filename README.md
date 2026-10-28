@@ -35,7 +35,7 @@ Anvil Keep has five places to go, plus Settings.
 |---|---|---|
 | **Home** | A calm summary of where you stand, with a plain promise about where your data is stored. | Today's balances by kind of account, cash, credit cards, what you own less what you owe, and what needs a category. |
 | **Spending** | Accounts, imports, categories, rules, search and reports. | Transactions with filters and search, the month's money in and out by category, accounts, imports, categories, transfers, and categorizing many at once. |
-| **Budget** | Monthly budgets, recurring bills and subscriptions. | Planned. |
+| **Budget** | Monthly budgets, recurring bills and subscriptions. | Being built for 0.2: monthly budgets with rollover and envelope mode, a bill calendar, and what repeats. |
 | **Plan** | Net worth, goals, cash flow, getting out of debt, and investments. | Planned. |
 | **Taxes** | Deductions, documents, estimates, and forms you print. | Planned. |
 | **Settings** | Households, themes, backups, privacy and AI. | Appearance (eight themes and Custom), your household's name and logo, encrypted backups, export and updates. |
@@ -50,19 +50,20 @@ See [features](docs/features.md) for the full list, grouped by destination.
 - **Categories** in groups, from a starter set, and **categorizing** one at a time or many at once.
 - **Encrypted backups, export, setup and sign-in, themes and the desktop build** from the platform Anvil Keep shares with Anvil Books. See [backup and restore](docs/backup-restore.md).
 
+## Being built for 0.2
+
+In this repository now, not released: split transactions, tidy payee names, rules that learn how you sort things, monthly budgets with rollover and an optional envelope mode, recurring bills and subscriptions with a bill calendar, Home's summary, and sample data for a first look. See [features](docs/features.md).
+
 ## What it is meant to do later
 
 All of this is planned. None of it is built.
 
-- Rules that learn how you sort things, and tidy payee names.
-- Monthly budgets with rollover and an optional envelope mode. Recurring bills and subscriptions, with candidates to cancel, and a bill calendar.
 - Net worth and savings goals, including an emergency-fund gauge, and a 30-day cash-flow projection.
 - A get-out-of-debt planner that compares the snowball and avalanche methods, with payoff dates and interest saved.
 - Investments, including crypto, with lots and cost basis.
 - Taxes: deduction tracking, a document vault, estimated tax checks, capital gains, and a year-round 1040 estimator. It would print a return onto the IRS's own fillable PDFs for paper filing, import prior-year returns from PDF, and offer AI-assisted preparation that only drafts.
 - Reports, and a CSV export of transactions.
 - Households, and local encryption.
-- A first run with sample data, for a look around before you add your own.
 
 **Taxes: not tax advice, and no e-filing.** Anvil Keep will organize information and print forms. It is not tax advice and does not e-file. Read [the taxes page](docs/taxes.md) for what it plans to do and what it will not.
 

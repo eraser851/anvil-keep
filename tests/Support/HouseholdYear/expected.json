@@ -6068,6 +6068,21 @@
                 }
             },
             {
+                "payee": "Interest Paid",
+                "kind": "income",
+                "category": "Income › Interest",
+                "account": "emg",
+                "rhythm": "twice-a-month",
+                "seen": 23,
+                "first": "2025-11-15",
+                "last": "2026-10-15",
+                "amount": 1092,
+                "about": true,
+                "next": "2026-10-31",
+                "not_seen_yet": false,
+                "price_change": null
+            },
+            {
                 "payee": "Maple Court Apartments",
                 "kind": "bill",
                 "category": "Home › Rent or mortgage",
@@ -6370,12 +6385,6 @@
                 "payee": "In N Out Burger",
                 "direction": "out",
                 "seen": 15,
-                "reason": "no rhythm"
-            },
-            {
-                "payee": "Interest Paid",
-                "direction": "in",
-                "seen": 23,
                 "reason": "no rhythm"
             },
             {

@@ -17,11 +17,13 @@
         @include('partials.status')
 
         @if ($groups === [])
-            <section class="panel empty-state">
-                <strong>No accounts yet</strong>
-                Add the accounts you want to keep track of: checking, savings, credit cards, cash and loans.
-                <div class="form-actions"><a class="button primary" href="{{ route('accounts.create') }}">Add your first account</a></div>
-            </section>
+            <x-empty-state illustration="accounts" title="No accounts yet">
+                Add each account you want to follow: checking, savings, a card, cash, a loan. Its balance starts from the day you choose.
+                <x-slot:actions>
+                    <a class="button primary" href="{{ route('accounts.create') }}">Add an account</a>
+                    <a href="{{ route('imports.create') }}">Import a statement instead</a>
+                </x-slot:actions>
+            </x-empty-state>
         @else
             <section class="panel" aria-labelledby="list-title">
                 <div class="panel-heading"><div><p class="eyebrow">Today</p><h2 id="list-title">Your accounts by kind</h2><p class="muted small">Balances as of today, {{ Show::day($today) }}. Credit cards and loans show what you owe as a minus amount.</p></div></div>

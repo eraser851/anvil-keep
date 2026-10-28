@@ -19,7 +19,7 @@
         "data": "finances",
         "organization": "household",
         "organization_help": "",
-        "prerelease": "Budgets, plans and taxes come in later versions."
+        "prerelease": "Plans and taxes come in later versions."
     },
     "transfer": {
         "excluded_tables": {}

@@ -2,7 +2,10 @@
 
 namespace Tests\Feature\Screens;
 
+use App\Budget\BudgetService;
 use App\Models\Import;
+use App\Models\RecurringItem;
+use App\Models\Rule;
 use App\Models\Transaction;
 use DOMElement;
 use DOMXPath;
@@ -10,6 +13,7 @@ use Illuminate\Http\UploadedFile;
 use Tests\Concerns\ParsesHtml;
 use Tests\Concerns\RunsOnEngines;
 use Tests\Support\BuildsTheHousehold;
+use Tests\Support\LoadsTheSample;
 use Tests\TestCase;
 
 /**
@@ -23,6 +27,7 @@ use Tests\TestCase;
 class ScreensMarkupTest extends TestCase
 {
     use BuildsTheHousehold;
+    use LoadsTheSample;
     use ParsesHtml;
     use RunsOnEngines;
 
@@ -78,6 +83,71 @@ class ScreensMarkupTest extends TestCase
             $this->assertMarkup((string) $response->getContent(), $label);
         }
 
+    }
+
+    /**
+     * Keep 0.2's screens, with the sample household in them: the budget (the
+     * month, setup, a category, envelope mode and a month before the first
+     * budget), the bill calendar and its list, what repeats, an item's form,
+     * Subscriptions, Rules and their form and preview, a split transaction
+     * and its rebalance step, the rule offer, the sample's removal, Home and
+     * Settings.
+     */
+    public function test_every_0_2_screen_with_the_sample_household_in_it(): void
+    {
+        $this->loadTheSample();
+
+        $costco = $this->sampleTransaction('2026-10-18', 'Costco');
+        $plain = $this->sampleTransaction('2026-10-02', 'Trader Joe S');
+        $item = RecurringItem::query()->where('name', 'Spotify')->sole();
+        $rule = Rule::query()->where('name', 'Costco')->sole();
+        $travel = $this->sampleCategory('Fun › Travel');
+
+        $pages = [
+            'home with the summary' => route('home'),
+            'budget, October' => route('budget', ['month' => '2026-10']),
+            'budget, before the first' => route('budget', ['month' => '2025-12']),
+            'set up November' => route('budget.setup', ['month' => '2026-11']),
+            'set up from the average' => route('budget.setup', ['month' => '2026-11', 'start' => 'average']),
+            'a budget category' => route('budget.category', [$travel, 'month' => '2026-10']),
+            'bills, the grid' => route('bills.index', ['month' => '2026-10']),
+            'bills, the list' => route('bills.index', ['month' => '2026-10', 'view' => 'list']),
+            'add a bill' => route('bills.create'),
+            'edit a bill' => route('bills.edit', $item),
+            'what repeats' => route('recurring.index'),
+            'subscriptions' => route('subscriptions'),
+            'rules' => route('rules.index'),
+            'add a rule' => route('rules.create'),
+            'edit a rule' => route('rules.edit', $rule),
+            'apply rules to the past' => route('rules.apply'),
+            'a split transaction' => route('transactions.edit', $costco),
+            'rebalancing a split' => route('transactions.rebalance', [$costco, 'amount' => '231.58', 'direction' => 'out']),
+            'splitting a transaction' => route('transactions.split', $plain),
+            'spending, what a rule set' => route('spending', ['rule' => $rule->id, 'month' => 'all']),
+            'spending, nothing matches' => route('spending', ['month' => '2026-09', 'q' => 'zoo']),
+            'remove the sample' => route('sample.remove'),
+            'settings' => route('settings'),
+        ];
+
+        foreach ($pages as $label => $url) {
+            $response = $this->get($url);
+            $this->assertSame(200, $response->getStatusCode(), "{$label}: HTTP {$response->getStatusCode()}");
+            $this->assertMarkup((string) $response->getContent(), $label);
+            $this->assertStringContainsString('Sample data.', (string) $response->getContent(), "{$label}: the sample banner");
+        }
+
+        // The rule offer, after a payee renamed and a category chosen by hand.
+        $sightglass = $this->sampleTransaction('2026-10-23', 'Sightglass Coffee');
+        $this->put(route('transactions.update', $sightglass), [
+            'account' => $sightglass->account_id, 'date' => '2026-10-23', 'direction' => 'out', 'amount' => '5.50',
+            'payee' => 'Sightglass', 'category' => $this->sampleCategory('Food › Dining out')->id, 'memo' => '',
+        ]);
+        $html = (string) $this->get(route('transactions.edit', $sightglass))->assertOk()->assertSee('Do this for every Sightglass Coffee?')->getContent();
+        $this->assertMarkup($html, 'the rule offer');
+
+        // Envelope mode.
+        app(BudgetService::class)->setMode('envelope');
+        $this->assertMarkup((string) $this->get(route('budget', ['month' => '2026-10']))->assertOk()->assertSee('To assign')->getContent(), 'envelope mode');
     }
 
     private function assertMarkup(string $html, string $label): void

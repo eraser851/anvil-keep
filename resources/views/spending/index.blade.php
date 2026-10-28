@@ -23,6 +23,7 @@
 
     <div class="stack-lg">
         @include('partials.status')
+        @include('partials.rule-offer')
 
         <section class="panel" aria-label="Filters">
             <form class="filters" method="get" action="{{ route('spending') }}" novalidate>
@@ -81,21 +82,43 @@
             </section>
         @endif
 
+        @if ($rule !== null)
+            <p class="notice info" role="status"><strong>What the rule {{ $rule->name }} set.</strong> <a href="{{ route('spending', ['month' => $month ?? 'all']) }}">Show every transaction</a></p>
+        @endif
+
+        @if ($rows->isEmpty())
+            @if ($accounts->isEmpty())
+                <x-empty-state illustration="accounts" title="No accounts yet">
+                    Add an account first, then import a statement or add transactions by hand.
+                    <x-slot:actions>
+                        <a class="button primary" href="{{ route('accounts.create') }}">Add an account</a>
+                        <a href="{{ route('imports.create') }}">Import a statement instead</a>
+                    </x-slot:actions>
+                </x-empty-state>
+            @elseif ($filtered || $uncategorized || $rule !== null)
+                <x-empty-state illustration="no-results" title="Nothing matches">
+                    @if ($search !== '')No transaction in {{ $monthLabel }} matches <q>{{ $search }}</q>.@else No transaction in {{ $monthLabel }} matches these filters.@endif
+                    @if ($elsewhere > 0) {{ App\Support\Show::count($elsewhere, 'transaction matches', 'transactions match') }} in other months: try All months.@endif
+                    <x-slot:actions>
+                        @if ($month !== null && $search !== '')
+                            <a class="button primary" href="{{ route('spending', array_filter(['q' => $search, 'month' => 'all', 'account' => $account?->id, 'category' => $category])) }}">Search all months</a>
+                        @endif
+                        <a href="{{ route('spending') }}">Clear the filters</a>
+                    </x-slot:actions>
+                </x-empty-state>
+            @else
+                <x-empty-state illustration="no-results" title="Nothing in {{ $monthLabel }}">
+                    Import a statement, or add a transaction by hand.
+                    <x-slot:actions>
+                        <a class="button primary" href="{{ route('imports.create') }}">Import a statement</a>
+                        <a href="{{ route('spending', ['month' => 'all']) }}">All months</a>
+                    </x-slot:actions>
+                </x-empty-state>
+            @endif
+        @else
         <section class="panel" aria-labelledby="txns-title">
             <div class="panel-heading"><div><p class="eyebrow">{{ $account?->name ?? 'All accounts' }}</p><h2 id="txns-title">{{ $monthLabel }}</h2></div></div>
 
-            @if ($rows->isEmpty())
-                <p class="empty-state">
-                    <strong>No transactions to show</strong>
-                    @if ($accounts->isEmpty())
-                        Add an account first, then import a statement or add transactions by hand.
-                    @elseif ($filtered || $month !== null)
-                        Nothing matches these filters.
-                    @else
-                        Import a statement, or add a transaction by hand.
-                    @endif
-                </p>
-            @else
                 @include('partials.bulk-bar', ['id' => 'bulk-spending', 'categories' => $categories, 'back' => $back])
 
                 <div class="table-wrap">
@@ -114,8 +137,8 @@
                     'total' => $total, 'page' => $page, 'perPage' => $perPage, 'what' => '',
                     'note' => $single ? '' : 'A transfer between your accounts shows once, with both accounts, and isn\'t counted as money in or out.',
                 ])
-            @endif
         </section>
+        @endif
 
         @if ($spending !== null && ($spending->out !== [] || $spending->in !== []))
             <section class="panel" aria-labelledby="bycat-title">

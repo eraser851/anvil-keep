@@ -4,6 +4,7 @@
 @use('App\Imports\RowStatus')
 @use('App\Imports\StatementPreview')
 @use('App\Imports\StatementWords')
+@use('App\Imports\ReviewNotes')
 
 @section('title', 'Review before importing')
 @section('heading', 'Review before importing')
@@ -139,13 +140,18 @@
                     @if ($added === [])
                         <p class="muted">No new transactions{{ $dups === [] ? '' : ' unless you keep a possible duplicate' }}.</p>
                     @else
-                        @include('imports.new-rows', ['rows' => array_slice($added, 0, 10), 'caption' => 'The first new transactions'])
+                        @php $here = ReviewNotes::counts(array_intersect_key($notes, array_flip(array_map(fn ($r) => $r->line(), $added)))); @endphp
+                        @if ($here['rows'] > 0 || $here['suggested'] > 0)
+                            <p>@if ($here['rows'] > 0)Rules set {{ Show::list(array_filter([$here['categories'] > 0 ? Show::count($here['categories'], 'category', 'categories') : null, $here['transfers'] > 0 ? Show::count($here['transfers'], 'transfer') : null, $here['names'] > 0 ? Show::count($here['names'], 'name') : null])) }} <span class="status neutral">by rule</span>.@endif @if ($here['suggested'] > 0){{ Show::count($here['suggested'], 'transfer is', 'transfers are') }} suggested, not ticked.@endif</p>
+                        @endif
+                        @include('imports.new-rows', ['rows' => array_slice($added, 0, 10), 'caption' => 'The first new transactions', 'notes' => $notes])
                         @if (count($added) > 10)
                             <details class="disclosure">
                                 <summary>Show the other {{ count($added) - 10 }}</summary>
-                                @include('imports.new-rows', ['rows' => array_slice($added, 10), 'caption' => 'The other new transactions'])
+                                @include('imports.new-rows', ['rows' => array_slice($added, 10), 'caption' => 'The other new transactions', 'notes' => $notes])
                             </details>
                         @endif
+                        <p class="muted small">Names are tidied from the bank's text, which is always kept. A rule's choice is only a starting point: change anything on the transaction afterwards, and a rule never changes what you set.</p>
                     @endif
                     @if ($statement->balanceBefore !== null && $statement->balanceAfter !== null)
                         <p>Together they change {{ $name }}'s balance by <strong class="amount">{{ $statement->change()->formatSigned() }}</strong>, from {{ $statement->balanceBefore->format() }} to <strong class="amount">{{ $statement->balanceAfter->format() }}</strong>.@if ($dups !== []) A possible duplicate you keep adds to this.@endif</p>

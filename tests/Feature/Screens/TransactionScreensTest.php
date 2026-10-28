@@ -87,7 +87,7 @@ class TransactionScreensTest extends TestCase
             ->assertSeeInOrder([
                 'Changes to this transaction',
                 'Oct 24, 2026, 10:12 AM', 'Dana Moreno', 'Memo set to <q>Groceries and a new kettle</q>.',
-                'Oct 24, 2026, 10:09 AM', 'Payee changed from <q>COSTCO WHSE #0123 SAN LEANDRO CA</q> to <q>Costco</q>.',
+                'Oct 24, 2026, 10:09 AM', 'Payee changed from <q>Costco Whse</q> to <q>Costco</q>.',
                 'Oct 24, 2026, 10:02 AM', 'Category set to Food › Groceries, with 6 other transactions at once.',
                 'Oct 24, 2026, 9:41 AM', 'Imported from', 'northfield-checking-oct-2026.csv</a> (row 35) into Everyday Checking: −$213.58 on October 18, 2026.',
             ], false)
@@ -97,7 +97,7 @@ class TransactionScreensTest extends TestCase
 
     public function test_categorizing_one_at_a_time_and_every_change_is_kept(): void
     {
-        $venmo = Transaction::query()->where('payee', 'VENMO CASHOUT PPD ID 5264681992')->sole();
+        $venmo = Transaction::query()->where('payee', 'Venmo Cashout')->sole();
         $gifts = $this->category('Income › Gifts received');
 
         $this->put(route('transactions.update', $venmo), [
@@ -112,7 +112,7 @@ class TransactionScreensTest extends TestCase
 
         $this->get(route('transactions.edit', $venmo))->assertSeeInOrder([
             'Saved the changes.',
-            'Payee changed from <q>VENMO CASHOUT PPD ID 5264681992</q> to <q>Venmo from Alex</q>.',
+            'Payee changed from <q>Venmo Cashout</q> to <q>Venmo from Alex</q>.',
             'Memo set to <q>Concert tickets back</q>.',
             'Category set to Income › Gifts received.',
         ], false);

@@ -4,14 +4,22 @@ namespace Tests\Support;
 
 use App\Accounts\AccountKind;
 use App\Accounts\AccountService;
+use App\Budget\BudgetService;
 use App\Categories\CategoryService;
 use App\Imports\ImportRequest;
 use App\Imports\ImportService;
 use App\Models\Category;
 use App\Models\CategoryGroup;
 use App\Models\Import;
+use App\Models\RecurringItem;
+use App\Models\Rule;
 use App\Models\Transaction;
 use App\Money\Money;
+use App\Recurring\RecurringService;
+use App\Recurring\Rhythm;
+use App\Rules\RuleService;
+use App\Transactions\SplitLine;
+use App\Transactions\SplitService;
 use App\Transactions\TransactionService;
 use App\Transactions\TransferService;
 use RuntimeException;
@@ -30,8 +38,11 @@ use RuntimeException;
  * HouseholdYear/expected.json, worked out without Keep's code by
  * HouseholdYear/expectations.php. Every 0.1 figure for October, and every
  * balance on September 30 and October 24, is the same as the 0.1 fixture's.
- * The 0.2 parts of year.json (splits, budgets, rules, recurring items) are
- * data only until 0.2 builds them.
+ *
+ * addTheYearsPlans() then adds the 0.2 parts of year.json through Keep 0.2's
+ * services: the splits, the budgets with their rollover categories and
+ * expected pay, envelope mode's assignments and moves, the rules, and the
+ * recurring items (confirmed from detection's proposals, or added by hand).
  */
 trait BuildsTheYear
 {
@@ -135,6 +146,129 @@ trait BuildsTheYear
             throw new RuntimeException('Not every transfer of the year was marked or linked.');
         }
         $this->at('2026-10-24 12:30');
+    }
+
+    /**
+     * Keep 0.2's parts of the year, on October 24 after the 0.1 steps: the
+     * splits, the budgets, envelope mode's assignments and moves, the rules
+     * and the recurring items. Nothing here changes a transaction's amount,
+     * date or account, so every balance stays the same.
+     */
+    protected function addTheYearsPlans(): void
+    {
+        $year = $this->year;
+        $splits = app(SplitService::class);
+        $budget = app(BudgetService::class);
+
+        // The splits: the year's, then Costco's kettle in October.
+        $this->at('2026-10-24 12:40');
+        foreach ($year['rows'] as $row) {
+            if (isset($row['split'])) {
+                $splits->split($this->transaction($row['account'], $row['date'], $row['bank'], $row['amount']), $this->lines($row['split']));
+            }
+        }
+        foreach ($year['october_splits'] as $s) {
+            $splits->split($this->transaction($s['account'], $s['date'], $s['bank'], $s['amount']), $this->lines($s['split']));
+        }
+
+        // The budgets, month by month as they were set, the rollover categories and the pay expected.
+        $this->at('2026-10-24 12:45');
+        foreach ($year['budget']['set'] as $month => $amounts) {
+            $budget->setAmounts($month, $this->byCategory($amounts));
+        }
+        foreach ($year['budget']['expected_in'] as $month => $amounts) {
+            $budget->setAmounts($month, $this->byCategory($amounts));
+        }
+        foreach ($year['budget']['rollover'] as $label) {
+            $budget->setRollover($this->category($label), true);
+        }
+
+        // Envelope mode's extra assignments (from To assign, on each month's first day) and its moves.
+        foreach ($year['envelope']['extra'] as $month => $amounts) {
+            foreach ($amounts as $label => $cents) {
+                $budget->move($month.'-01', null, $this->category($label), Money::ofMinor($cents));
+            }
+        }
+        foreach ($year['envelope']['moves'] as $move) {
+            $budget->move($move['date'], $this->category($move['from']), $this->category($move['to']), Money::ofMinor($move['amount']), $move['memo'] ?? null);
+        }
+
+        // The rules, in order.
+        $this->at('2026-10-24 12:50');
+        $ops = ['starts with' => Rule::STARTS_WITH, 'contains' => Rule::CONTAINS, 'is' => Rule::IS];
+        foreach ($year['rules'] as $r) {
+            app(RuleService::class)->add([
+                'name' => $r['name'],
+                'match_field' => $r['when']['field'] === 'bank' ? Rule::BANK : Rule::PAYEE,
+                'match_op' => $ops[$r['when']['op']],
+                'match_text' => $r['when']['text'],
+                'account_id' => isset($r['when']['account']) ? $this->accounts[$r['when']['account']]->id : null,
+                'direction' => $r['when']['direction'] ?? null,
+                'amount_max' => isset($r['when']['amount_max']) ? Money::ofMinor($r['when']['amount_max']) : null,
+                'set_payee' => $r['set']['payee'] ?? null,
+                'set_category_id' => isset($r['set']['category']) ? $this->category($r['set']['category'])->id : null,
+                'set_transfer_account_id' => isset($r['set']['transfer']) ? $this->accounts[$r['set']['transfer']]->id : null,
+                'enabled' => $r['on'],
+            ]);
+        }
+
+        // The recurring items: confirmed from detection's proposals, or added by hand.
+        $this->at('2026-10-24 12:55');
+        $recurring = app(RecurringService::class);
+        foreach ($year['recurring'] as $r) {
+            $direction = $r['amount'] < 0 ? 'out' : 'in';
+            $proposal = $r['added'] === 'confirmed' ? $recurring->proposal($r['payee'], $direction, '2026-10-24') : null;
+
+            $item = $proposal !== null
+                ? $recurring->confirm($proposal, ['name' => $r['name'], 'kind' => $r['kind'], 'category_id' => $this->category($r['category'])?->id])
+                : $recurring->add([
+                    'name' => $r['name'],
+                    'kind' => $r['kind'],
+                    'payee' => $r['payee'],
+                    'account_id' => $this->accounts[$r['account']]->id,
+                    'category_id' => $this->category($r['category'])?->id,
+                    'transfer_account_id' => isset($r['transfer_to']) ? $this->accounts[$r['transfer_to']]->id : null,
+                    'rhythm' => Rhythm::from($r['rhythm']),
+                    'amount' => Money::ofMinor($r['amount']),
+                    'about' => $r['about'],
+                    'next_date' => $r['next'] ?? $r['cancelled'],
+                ]);
+
+            if ($r['status'] === RecurringItem::CANCELLED) {
+                $recurring->cancel($item, $r['cancelled']);
+            }
+
+            if ($r['review'] ?? false) {
+                $recurring->setReview($item, true);
+            }
+        }
+
+        $this->at('2026-10-24 13:00');
+    }
+
+    /**
+     * year.json's split lines as Keep's: [category, amount, memo].
+     *
+     * @param  list<array{0: string|null, 1: int, 2?: string}>  $lines
+     * @return list<SplitLine>
+     */
+    private function lines(array $lines): array
+    {
+        return array_map(fn (array $l): SplitLine => new SplitLine($this->category($l[0])?->id, Money::ofMinor($l[1]), $l[2] ?? null), $lines);
+    }
+
+    /**
+     * @param  array<string, int>  $amounts  "Food › Groceries" => cents
+     * @return array<int, Money>
+     */
+    private function byCategory(array $amounts): array
+    {
+        $byId = [];
+        foreach ($amounts as $label => $cents) {
+            $byId[$this->category($label)->id] = Money::ofMinor($cents);
+        }
+
+        return $byId;
     }
 
     /** @param  array<string, mixed>|Category  $what */

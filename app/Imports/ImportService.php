@@ -24,9 +24,14 @@ use App\Models\RememberedDeletion;
 use App\Models\Transaction;
 use App\Money\Currency;
 use App\Money\Money;
+use App\Payees\TidyNames;
+use App\Rules\RuleDecision;
+use App\Rules\RuleService;
+use App\Settings\HouseholdSettings;
 use App\Support\DateOnly;
 use App\Support\KeepException;
 use App\Transactions\TransactionService;
+use App\Transactions\TransferService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -46,14 +51,27 @@ use Illuminate\Support\Facades\DB;
  * 3. keepAfterAll(): a skipped possible duplicate can be kept later (KM9).
  * 4. undoPreview() and undo(): an import is undone as a whole, at any time,
  *    with counts of what changed since (KM13).
+ *
+ * Keep 0.2: each new transaction's payee is the bank's text tidied (plan
+ * decision V5, unless the household turned it off; the bank's text is kept),
+ * then the rules set what they say (V6), and once every row is in, the
+ * transfers a rule asks for and the suggested ones you ticked are made (V7).
  */
 final class ImportService
 {
+    /** @var list<array{transaction: Transaction, decision: RuleDecision}> transfers the rules asked for in this import */
+    private array $ruleTransfers = [];
+
+    /** @var array<int, Transaction> the new transactions of this import, by row number */
+    private array $added = [];
+
     public function __construct(
         private readonly DuplicateFinder $duplicates,
         private readonly Balances $balances,
         private readonly AccountService $accounts,
         private readonly TransactionService $transactions,
+        private readonly RuleService $rules,
+        private readonly HouseholdSettings $settings,
     ) {}
 
     /** What importing the file would do. Nothing is saved. */
@@ -114,9 +132,14 @@ final class ImportService
                 'imported_at' => now(),
             ] + $counts);
 
+            $this->ruleTransfers = [];
+            $this->added = [];
+
             foreach ($preview->statements as $statement) {
                 $this->saveStatement($import, $statement, $request);
             }
+
+            $this->makeTransfers($request);
 
             if ($preview->columns !== null && $request->rememberColumns) {
                 $this->saveColumns($preview->statements[0]->account, $preview->columns);
@@ -209,7 +232,7 @@ final class ImportService
             $transactions->count(),
             array_values(array_map(static fn (array $b): array => ['account' => $b['account'], 'before' => $b['before'], 'after' => $b['before']->plus($b['change'])], $balances)),
             $transactions->filter(fn (Transaction $t): bool => $t->category_id !== null)->count(),
-            $transactions->filter(fn (Transaction $t): bool => $t->bank_text !== null && $t->payee !== $t->bank_text)->count(),
+            $transactions->filter(fn (Transaction $t): bool => $t->payeeSetBy() === Transaction::BY_YOU)->count(),
             $transactions->filter(fn (Transaction $t): bool => $t->isTransfer())->count(),
             $otherSides,
             $unlinked,
@@ -682,11 +705,14 @@ final class ImportService
 
     private function addTransaction(Account $account, Import $import, int $line, string $date, Money $amount, ?string $bankText, ?string $memo, ?string $fitid): Transaction
     {
+        $tidy = $bankText !== null && $this->settings->tidiesPayees() ? TidyNames::tidy($bankText) : '';
+
         $transaction = Transaction::query()->create([
             'account_id' => $account->id,
             'date' => $date,
             'amount_minor' => $amount->minor(),
-            'payee' => TransactionService::payee($bankText ?? '(no description)'),
+            'payee' => TransactionService::payee($tidy !== '' ? $tidy : ($bankText ?? '(no description)')),
+            'payee_source' => $tidy !== '' ? Transaction::BY_TIDY : Transaction::BY_BANK,
             'bank_text' => $bankText,
             'memo' => TransactionService::memo($memo),
             'source' => Transaction::IMPORTED,
@@ -699,7 +725,64 @@ final class ImportService
             'file_name' => $import->file_name,
         ], ['account_id' => $account->id, 'import_id' => $import->id]);
 
+        // The rules: the payee and the category now, a transfer once every row is in.
+        $decision = $this->rules->applyToNew($transaction);
+
+        if ($decision->transfer !== null) {
+            $this->ruleTransfers[] = ['transaction' => $transaction, 'decision' => $decision];
+        }
+
+        $this->added[$line] = $transaction;
+
         return $transaction;
+    }
+
+    /**
+     * The transfers of this import (plan decision V7): those a rule asks for
+     * (linked with the other side when it is in Keep, otherwise Keep adds it,
+     * as when you mark one), then the suggested ones you ticked.
+     */
+    private function makeTransfers(ImportRequest $request): void
+    {
+        $transfers = app(TransferService::class);
+
+        foreach ($this->ruleTransfers as ['transaction' => $transaction, 'decision' => $decision]) {
+            $transaction->refresh();
+            $rule = $decision->transfer;
+            $other = Account::query()->find($rule->set_transfer_account_id);
+
+            if ($other === null || $transaction->isTransfer() || $other->isArchived() || $transaction->date->format('Y-m-d') <= $other->opening_date->format('Y-m-d')) {
+                continue;
+            }
+
+            $candidate = $transfers->candidates($transaction, $other)->first();
+            $candidate !== null ? $transfers->link($transaction, $candidate) : $transfers->markWithNewSide($transaction, $other);
+
+            $transaction->refresh();
+            $transaction->transfer_rule_id = $rule->id;
+            $transaction->save();
+
+            History::record(Action::TRANSACTION_BY_RULE, 'transaction', $transaction->id, ['transfer_peer_id' => null], [
+                'transfer_peer_id' => $transaction->transfer_peer_id,
+                'other_account_id' => $other->id,
+                'rules' => ['transfer' => $rule->name],
+            ], ['account_id' => $transaction->account_id, 'import_id' => $transaction->import_id]);
+        }
+
+        foreach ($request->links as $line => $otherId) {
+            $transaction = $this->added[(int) $line] ?? null;
+            $other = Transaction::query()->find((int) $otherId);
+
+            if ($transaction === null || $other === null) {
+                continue;
+            }
+
+            $transaction->refresh();
+
+            if (! $transaction->isTransfer() && ! $other->isTransfer()) {
+                $transfers->link($transaction, $other);
+            }
+        }
     }
 
     /**

@@ -33,7 +33,7 @@
                 <div class="field">
                     <label for="imp-account">Into which account</label>
                     <select id="imp-account" name="account" aria-describedby="imp-account-help{{ $errors->has('account') ? ' imp-account-error' : '' }}" @error('account') aria-invalid="true" @enderror>
-                        <option value="auto" @selected((string) $selected === 'auto')>Let the file say (OFX and QFX)</option>
+                        <option value="auto" @selected((string) $selected === 'auto')>Let the file say (OFX, QFX)</option>
                         @include('partials.account-options', ['accounts' => $accounts, 'selected' => (string) $selected === 'auto' ? null : $selected])
                     </select>
                     <p class="help" id="imp-account-help">An OFX or QFX file names its account, and Keep matches it by the bank's ids. A CSV file doesn't, so choose the account.</p>

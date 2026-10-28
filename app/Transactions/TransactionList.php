@@ -17,7 +17,9 @@ use Illuminate\Support\Collection;
  * Across all accounts a transfer shows once, as the side the money left
  * (mockup question KM1); filtered to one account, each side is its own row.
  * Archived accounts are left out unless one is chosen. "Needs a category"
- * finds the transactions with no category that are not transfers.
+ * finds the transactions with no category that are not transfers, and split
+ * ones with a line that has none; a category finds split transactions by
+ * their lines too.
  */
 final class TransactionList
 {
@@ -37,8 +39,9 @@ final class TransactionList
         ?string $search = null,
         int $limit = 30,
         int $offset = 0,
+        ?int $ruleId = null,
     ): array {
-        $query = Transaction::query()->with(['account', 'category.group', 'peer.account']);
+        $query = Transaction::query()->with(['account', 'category.group', 'peer.account', 'splits.category.group']);
 
         if ($year !== null && $month !== null) {
             $query->whereBetween('date', Balances::month($year, $month));
@@ -52,9 +55,16 @@ final class TransactionList
         }
 
         if ($category === self::NEEDS_CATEGORY) {
-            $query->whereNull('category_id')->whereNull('transfer_peer_id');
+            $query->needingCategory();
         } elseif ($category !== null) {
-            $query->where('category_id', (int) $category);
+            // A split transaction is found by any of its lines' categories.
+            $id = (int) $category;
+            $query->where(fn (Builder $q) => $q->where('category_id', $id)->orWhereHas('splits', fn (Builder $lines) => $lines->where('category_id', $id)));
+        }
+
+        // What a rule set (Spending › Rules, "See them").
+        if ($ruleId !== null) {
+            $query->where(fn (Builder $q) => $q->where('payee_rule_id', $ruleId)->orWhere('category_rule_id', $ruleId)->orWhere('transfer_rule_id', $ruleId));
         }
 
         $search = trim((string) $search);

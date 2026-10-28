@@ -48,12 +48,12 @@ class SpendingScreenTest extends TestCase
         // Newest first; within a day, the one added later first (TransactionList's order).
         $response->assertSeeInOrder([
             'Grand Lake Farmers Market', 'Apples and bread', 'Food › Groceries', 'Wallet cash', "\u{2212}\$24.00",
-            'CHEVRON 0207713', 'Transportation › Fuel', 'Travel Rewards Visa', "\u{2212}\$52.04",
-            'SQ *SIGHTGLASS COFFEE SAN FRANCISCO CA', 'Needs a category', 'Everyday Cash Mastercard', "\u{2212}\$5.50",
+            'Chevron', 'Transportation › Fuel', 'Travel Rewards Visa', "\u{2212}\$52.04",
+            'Sightglass Coffee', 'Needs a category', 'Everyday Cash Mastercard', "\u{2212}\$5.50",
         ]);
 
         // "Everyday Checking → Travel Rewards Visa", no sign, and no box: a transfer takes no category (KM1).
-        $response->assertSeeInOrder(['ATM WITHDRAWAL NORTHFIELD CU 1450 BROADWAY OAKLAND', 'Transfer', 'Everyday Checking <span aria-hidden="true">→</span><span class="visually-hidden">to</span> Wallet cash', '<span class="amount amount-transfer">$100.00</span>'], false);
+        $response->assertSeeInOrder(['ATM Withdrawal Northfield CU Broadway', 'Transfer', 'Everyday Checking <span aria-hidden="true">→</span><span class="visually-hidden">to</span> Wallet cash', '<span class="amount amount-transfer">$100.00</span>'], false);
 
         $xpath = $this->xpath($this->htmlDocument($response->getContent()));
         $transferRows = $xpath->query('//tr[contains(@class, "is-transfer")]');
@@ -91,14 +91,14 @@ class SpendingScreenTest extends TestCase
         $this->get(route('spending', ['account' => $visa->id]))->assertOk()->assertSee('Showing all 14.')->assertSee('Travel Rewards Visa')
             ->assertSee('From Everyday Checking');
 
-        $this->get(route('spending', ['uncategorized' => 1]))->assertSee('Showing all 4.')->assertSee('VENMO CASHOUT PPD ID 5264681992')->assertDontSee('Grand Lake Farmers Market');
+        $this->get(route('spending', ['uncategorized' => 1]))->assertSee('Showing all 4.')->assertSee('Venmo Cashout')->assertDontSee('Grand Lake Farmers Market');
         $this->get(route('spending', ['category' => 'none', 'month' => 'all']))->assertSee('Showing all 4.')->assertSee('All months');
 
         $groceries = $this->category('Food › Groceries');
-        $this->get(route('spending', ['category' => $groceries->id]))->assertSee('Grand Lake Farmers Market')->assertDontSee('VENMO CASHOUT');
+        $this->get(route('spending', ['category' => $groceries->id]))->assertSee('Grand Lake Farmers Market')->assertDontSee('Venmo Cashout');
 
         $this->get(route('spending', ['q' => 'costco whse', 'month' => 'all']))->assertSee('Showing all 1.')->assertSee('Costco');
-        $this->get(route('spending', ['q' => '64.00']))->assertSee('PAYPAL *INSTXFER MARKETPLACE SELLER 402-935-7733 CA')->assertSee('Showing all 1.');
+        $this->get(route('spending', ['q' => '64.00']))->assertSee('Paypal')->assertSee('Showing all 1.');
 
         $this->get(route('spending', ['month' => '2026-09']))->assertOk()->assertSee('September 2026');
     }
@@ -106,8 +106,8 @@ class SpendingScreenTest extends TestCase
     public function test_categorizing_several_at_once(): void
     {
         $dining = $this->category('Food › Dining out');
-        $blue = Transaction::query()->where('payee', 'SQ *BLUE BOTTLE COFFEE OAKLAND CA 94612 0423')->sole();
-        $sight = Transaction::query()->where('payee', 'SQ *SIGHTGLASS COFFEE SAN FRANCISCO CA')->sole();
+        $blue = Transaction::query()->where('payee', 'Blue Bottle Coffee')->sole();
+        $sight = Transaction::query()->where('payee', 'Sightglass Coffee')->sole();
         $transfer = Transaction::query()->whereNotNull('transfer_peer_id')->firstOrFail();
         $back = route('spending', ['category' => 'none']);
 
@@ -129,7 +129,7 @@ class SpendingScreenTest extends TestCase
 
     public function test_categorizing_needs_ticks_and_a_category_and_refuses_a_retired_one(): void
     {
-        $blue = Transaction::query()->where('payee', 'SQ *BLUE BOTTLE COFFEE OAKLAND CA 94612 0423')->sole();
+        $blue = Transaction::query()->where('payee', 'Blue Bottle Coffee')->sole();
         $video = Category::query()->where('name', 'Video rentals')->sole();
 
         $this->post(route('spending.categorize'), ['category' => $video->id])->assertSessionHasErrors('picked');

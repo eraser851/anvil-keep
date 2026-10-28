@@ -219,13 +219,13 @@ class HouseholdFixtureTest extends TestCase
         $needs = $list->find(2026, 10, category: TransactionList::NEEDS_CATEGORY);
         $this->assertSame(4, $needs['total']);
         $this->assertEqualsCanonicalizing(
-            ['VENMO CASHOUT PPD ID 5264681992', 'SQ *BLUE BOTTLE COFFEE OAKLAND CA 94612 0423', 'PAYPAL *INSTXFER MARKETPLACE SELLER 402-935-7733 CA', 'SQ *SIGHTGLASS COFFEE SAN FRANCISCO CA'],
+            ['Venmo Cashout', 'Blue Bottle Coffee', 'Paypal', 'Sightglass Coffee'],
             $needs['rows']->pluck('payee')->all(),
         );
 
         // Search by name (the bank's text finds a renamed payee) and by amount.
         $this->assertSame(['Costco'], $list->find(search: 'costco whse')['rows']->pluck('payee')->all());
-        $this->assertSame(['PAYPAL *INSTXFER MARKETPLACE SELLER 402-935-7733 CA'], $list->find(search: '64.00')['rows']->pluck('payee')->all());
+        $this->assertSame(['Paypal'], $list->find(search: '64.00')['rows']->pluck('payee')->all());
     }
 
     public function test_the_october_csv_review_shows_the_mockups_counts_and_balances(): void
@@ -301,7 +301,8 @@ class HouseholdFixtureTest extends TestCase
             [Action::TRANSACTION_IMPORTED, '2026-10-24 09:41', null],
         ], $history->map(fn ($e) => [$e->action, $e->happened_at->format('Y-m-d H:i'), $e->action === Action::TRANSACTION_IMPORTED ? null : $e->new_values])->all());
 
-        $this->assertSame(['payee' => 'COSTCO WHSE #0123 SAN LEANDRO CA'], $history[1]->old_values);
+        // Imported with its tidy name (Keep 0.2, plan decision V5), then renamed.
+        $this->assertSame(['payee' => 'Costco Whse'], $history[1]->old_values);
         $this->assertSame(35, $history[3]->new_values['import_line']);
         $this->assertSame('northfield-checking-oct-2026.csv', $history[3]->new_values['file_name']);
 

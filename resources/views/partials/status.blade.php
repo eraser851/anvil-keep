@@ -1,8 +1,9 @@
 {{--
-    The notices at the top of a page: what the last action did (the session's
-    "status"), and why something was refused (the "form" error: a reason from
-    Keep's own rules, written to be shown as it is).
+    The notices at the top of a page: the sample data banner while it is there, what
+    the last action did (the session's "status"), and why something was refused (the
+    "form" error: a reason from Keep's own rules, written to be shown as it is).
 --}}
+@include('partials.sample-banner')
 @if (session('status'))
     <div class="notice success" role="status">
         <strong>{{ session('status') }}</strong>

@@ -218,3 +218,27 @@ A failing step prints `FAIL:` with its name, then the last 60 lines of that step
 | 0 | Every step passed or was skipped. |
 | 1 | A step failed. |
 | 2 | A required tool (`php`, `composer`, `npm` or `git`) is not on PATH. |
+
+## The browser test
+
+`tests/browser/accessibility.cjs` (`npm run test:browser`) is Keep's standing browser test, adopted from Anvil Books' (`tests/browser` at Books `5b156ba`). It is not one of the scripts in this folder, but it is a check to run before a release and after a change to a screen.
+
+### What it does
+
+It serves a throwaway install from this working tree (PHP's built-in server, SQLite, a new data folder under the system's temporary folder that is removed afterwards; never the desktop app's own folder), walks the setup wizard, signs in, opens every empty state, loads the sample household from Home's first run, and opens every screen with it: Home, Spending and its tabs, a split transaction and its rebalance step, Rules, Subscriptions, the budget (a month, setup, a category, envelope mode), the bill calendar and its list, What repeats, Settings, and the error pages. On each page, in each theme, light and dark, at each width, it runs axe-core's WCAG 2.0, 2.1 and 2.2 A and AA rules, tabs through every control for a visible focus indicator at 3:1, and checks that nothing is cut or scrolls sideways and that there are no console, script, CSP or network errors.
+
+### How to run it
+
+It needs the front-end build (`npm run build`), PHP with `pdo_sqlite` (set `ANVIL_PHP` to its path if `php` is not on the PATH), the development packages (`npm install`: `playwright` 1.64.0, `playwright-core` 1.64.0 and `@axe-core/playwright` 4.13.0) and the installed Chrome. Nothing is downloaded.
+
+- `npm run test:browser` runs the whole matrix: ten themes (the eight, High contrast and Custom), light and dark, at 320, 390, 768 and 1280 px.
+- `npm run test:browser -- --sample` runs Harbor, Glacier, High contrast and Custom, light and dark, at 320 and 1280 px.
+- `--pages=budget,bills`, `--themes=`, `--modes=`, `--widths=`, `--workers=4`, `--out=<folder>`, `--report-only` and `--keep` narrow or keep a run; see the top of the file.
+
+### What you see
+
+A summary by rule and by page, and the path of the full report (`browser-report.txt` and `.json`), which lists every finding with the element, where it shows and why. It exits 0 when there are no findings, 1 when there are, and 2 when the test itself could not run.
+
+### Screenshots
+
+`node tests/browser/shots.cjs --out=<folder>` makes the same kind of throwaway install, loads the sample household, and saves full-page screenshots of Keep's 0.2 screens (Home, the budget, envelope mode, the bill calendar, What repeats, Subscriptions, Rules, a split transaction) at 1280 and 390 px; `--widths=`, `--theme=`, `--mode=` and `--pages=` change what it takes. It is for a look by eye and for the README's framed screenshots; it checks nothing.

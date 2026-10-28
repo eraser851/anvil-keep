@@ -174,13 +174,13 @@ final class Balances
 
     /**
      * How many transactions need a category: those with none that are not
-     * transfers, in accounts that are not archived.
+     * transfers or split, and split ones with a line that has none, in
+     * accounts that are not archived.
      */
     public function needCategory(): int
     {
         return Transaction::query()
-            ->whereNull('category_id')
-            ->whereNull('transfer_peer_id')
+            ->needingCategory()
             ->whereIn('account_id', Account::query()->active()->select('id'))
             ->count();
     }
@@ -206,41 +206,21 @@ final class Balances
 
     /**
      * Spending's month: money in and out by category, transfers left out,
-     * refunds lowering their own category. Limited to one account when one
-     * is given; otherwise every account that is not archived.
+     * refunds lowering their own category, split lines each in their own
+     * category (the one summing function, App\Balances\Lines). Limited to one
+     * account when one is given; otherwise every account that is not archived.
      */
     public function spendingMonth(int $year, int $month, ?Account $account = null): SpendingMonth
     {
         [$first, $last] = self::month($year, $month);
+        $sums = app(Lines::class)->sums($first, $last, $account?->id);
 
-        $base = Transaction::query()
-            ->whereBetween('date', [$first, $last])
-            ->whereNull('transfer_peer_id')
-            ->when(
-                $account !== null,
-                fn ($query) => $query->where('account_id', $account->id),
-                fn ($query) => $query->whereIn('account_id', Account::query()->active()->select('id')),
-            );
-
-        $byCategory = (clone $base)
-            ->whereNotNull('category_id')
-            ->groupBy('category_id')
-            ->selectRaw('category_id, sum(amount_minor) as total')
-            ->pluck('total', 'category_id');
-
-        $uncategorized = (clone $base)
-            ->whereNull('category_id')
-            ->selectRaw('sum(case when amount_minor > 0 then amount_minor else 0 end) as money_in')
-            ->selectRaw('sum(case when amount_minor < 0 then amount_minor else 0 end) as money_out')
-            ->first();
-
-        $categories = Category::query()->with('group')->whereIn('id', $byCategory->keys())->get()->keyBy('id');
+        $categories = Category::query()->with('group')->whereIn('id', array_keys($sums->byCategory))->get()->keyBy('id');
         $out = [];
         $in = [];
 
-        foreach ($byCategory as $categoryId => $total) {
+        foreach ($sums->byCategory as $categoryId => $net) {
             $category = $categories[$categoryId];
-            $net = self::cents($total);
 
             if ($category->kind === CategoryKind::Out) {
                 $out[] = new CategoryTotal($category, $net->negated());
@@ -249,15 +229,12 @@ final class Balances
             }
         }
 
-        $uncategorizedOut = self::cents($uncategorized?->money_out)->negated();
-        $uncategorizedIn = self::cents($uncategorized?->money_in);
-
-        if (! $uncategorizedOut->isZero()) {
-            $out[] = new CategoryTotal(null, $uncategorizedOut);
+        if (! $sums->uncategorizedOut->isZero()) {
+            $out[] = new CategoryTotal(null, $sums->uncategorizedOut);
         }
 
-        if (! $uncategorizedIn->isZero()) {
-            $in[] = new CategoryTotal(null, $uncategorizedIn);
+        if (! $sums->uncategorizedIn->isZero()) {
+            $in[] = new CategoryTotal(null, $sums->uncategorizedIn);
         }
 
         $largestFirst = static fn (CategoryTotal $a, CategoryTotal $b): int => $b->amount->compareTo($a->amount) ?: strcmp($a->label(), $b->label());

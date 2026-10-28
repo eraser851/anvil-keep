@@ -5,11 +5,13 @@
       categories  the choosable categories
       current     the category the transaction has now (editing), or null
       transfer    true when the transaction is a side of a transfer: it takes no category
+      split       true when the category is in split lines instead (Keep 0.2): no category field
 --}}
 @use('App\Money\AmountEntry')
 @php
     $current = $current ?? null;
     $transfer = $transfer ?? false;
+    $split = $split ?? false;
 @endphp
 <div class="form-grid">
     <div class="field">
@@ -45,7 +47,9 @@
         @enderror
     </div>
     <x-anvil-ui::field name="payee" label="Payee" :value="$values['payee']" placeholder="Who you paid, or who paid you" autocomplete="off" maxlength="255" required />
-    @if ($transfer)
+    @if ($split)
+        {{-- The categories are in the split lines below. --}}
+    @elseif ($transfer)
         <div class="field">
             <p class="field-label">Category</p>
             <p><span class="status neutral">Transfer</span></p>

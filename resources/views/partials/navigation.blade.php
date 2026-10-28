@@ -13,4 +13,7 @@
                 <ul class="nav-secondary">
                     <li><a href="{{ route($navigation->settings()['route']) }}" @if (request()->routeIs(...$navigation->settings()['current'])) aria-current="page" @endif>{{ $navigation->settings()['label'] }}</a></li>
                 </ul>
+                @if (app(App\Sample\SampleHousehold::class)->shows())
+                    <p class="sample-mark"><span class="badge">Sample data</span> <a href="{{ route('sample.remove') }}">Remove it</a></p>
+                @endif
             </nav>

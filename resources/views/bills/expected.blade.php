@@ -1,0 +1,1 @@
+{{-- An item's expected amount: "about $113.41", "+$3,184.22" for money in. --}}{{ $item->about ? 'about ' : '' }}{{ $item->amount_minor > 0 ? '+' : '' }}{{ $item->amount()->abs()->formatUnsigned() }}

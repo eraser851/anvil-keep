@@ -61,7 +61,7 @@ class SchemaTest extends TestCase
 
     public function test_keeps_tables_are_there(): void
     {
-        foreach (['anvil_schema_fingerprint', 'accounts', 'account_ofx_ids', 'category_groups', 'categories', 'transactions', 'imports', 'import_statements', 'import_rows', 'csv_mappings', 'remembered_deletions', 'activity_history'] as $table) {
+        foreach (['anvil_schema_fingerprint', 'accounts', 'account_ofx_ids', 'category_groups', 'categories', 'transactions', 'imports', 'import_statements', 'import_rows', 'csv_mappings', 'remembered_deletions', 'activity_history', 'keep_settings', 'rules', 'transaction_splits', 'budget_amounts', 'budget_rollovers', 'budget_moves', 'recurring_items', 'recurring_occurrences', 'recurring_dismissals', 'sample_rows'] as $table) {
             $this->assertTrue(Schema::hasTable($table), "{$table} is missing on {$this->engine()}.");
         }
     }

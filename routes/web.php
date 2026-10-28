@@ -1,14 +1,22 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\BillsController;
+use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\Install\CurrencyController;
+use App\Http\Controllers\RecurringController;
+use App\Http\Controllers\RuleController;
+use App\Http\Controllers\SampleDataController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SpendingController;
+use App\Http\Controllers\SplitController;
+use App\Http\Controllers\SubscriptionsController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\TransferController;
+use App\Http\Middleware\AsksToRemoveSampleData;
 use App\Http\Middleware\EnsureStarterCategories;
 use Illuminate\Support\Facades\Route;
 
@@ -33,8 +41,8 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
 
     Route::controller(AccountController::class)->prefix('accounts')->name('accounts.')->group(function (): void {
         Route::get('/', 'index')->name('index');
-        Route::get('/new', 'create')->name('create');
-        Route::post('/', 'store')->name('store');
+        Route::get('/new', 'create')->middleware(AsksToRemoveSampleData::class)->name('create');
+        Route::post('/', 'store')->middleware(AsksToRemoveSampleData::class)->name('store');
         Route::get('/{account}', 'show')->whereNumber('account')->name('show');
         Route::get('/{account}/edit', 'edit')->whereNumber('account')->name('edit');
         Route::put('/{account}', 'update')->whereNumber('account')->name('update');
@@ -74,8 +82,8 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
     // (App\Imports\PendingImports), under a random name that only its owner can use.
     Route::controller(ImportController::class)->prefix('imports')->name('imports.')->group(function (): void {
         Route::get('/', 'index')->name('index');
-        Route::get('/new', 'create')->name('create');
-        Route::post('/', 'upload')->name('upload');
+        Route::get('/new', 'create')->middleware(AsksToRemoveSampleData::class)->name('create');
+        Route::post('/', 'upload')->middleware(AsksToRemoveSampleData::class)->name('upload');
 
         Route::prefix('pending/{token}')->where(['token' => '[0-9a-f]{32}'])->name('pending.')->group(function (): void {
             Route::get('/accounts', 'accounts')->name('accounts');
@@ -93,11 +101,70 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::post('/{import}/undo', 'undo')->whereNumber('import')->name('undo.store');
     });
 
-    // Budget, Plan and Taxes stay as the scaffold's "Planned" pages in 0.1 (mockup question KM6).
-    Route::view('/budget', 'pages.budget')->name('budget');
+    // Splitting a transaction into categories, and rebalancing the lines after its amount changes (Keep 0.2, V4).
+    Route::get('/transactions/{transaction}/split', [TransactionController::class, 'split'])->whereNumber('transaction')->name('transactions.split');
+    Route::controller(SplitController::class)->prefix('transactions/{transaction}')->whereNumber('transaction')->name('transactions.')->group(function (): void {
+        Route::post('/unsplit', 'destroy')->name('unsplit');
+        Route::get('/rebalance', 'rebalance')->name('rebalance');
+        Route::post('/rebalance', 'saveRebalance')->name('rebalance.store');
+    });
+
+    // Spending › Rules (Keep 0.2, V6) and Spending › Subscriptions (V9).
+    Route::controller(RuleController::class)->prefix('spending/rules')->name('rules.')->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::get('/new', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/apply', 'preview')->name('apply');
+        Route::post('/apply', 'apply')->name('apply.store');
+        Route::get('/{rule}/edit', 'edit')->whereNumber('rule')->name('edit');
+        Route::put('/{rule}', 'update')->whereNumber('rule')->name('update');
+        Route::post('/{rule}/move', 'move')->whereNumber('rule')->name('move');
+        Route::post('/{rule}/toggle', 'toggle')->whereNumber('rule')->name('toggle');
+        Route::delete('/{rule}', 'destroy')->whereNumber('rule')->name('destroy');
+    });
+    Route::get('/spending/subscriptions', SubscriptionsController::class)->name('subscriptions');
+
+    // Budget: the month, setting it up, a category's rollover, and envelope mode's moves (Keep 0.2, V1 to V3).
+    Route::controller(BudgetController::class)->prefix('budget')->group(function (): void {
+        Route::get('/', 'index')->name('budget');
+        Route::get('/setup', 'setup')->name('budget.setup');
+        Route::post('/setup', 'saveSetup')->name('budget.setup.store');
+        Route::get('/categories/{category}', 'category')->whereNumber('category')->name('budget.category');
+        Route::post('/categories/{category}/rollover', 'rollover')->whereNumber('category')->name('budget.rollover');
+        Route::post('/moves', 'move')->name('budget.moves.store');
+    });
+
+    // Budget › Bills: the calendar, what repeats, and items added by hand (Keep 0.2, V8 and V10).
+    Route::controller(BillsController::class)->prefix('budget/bills')->name('bills.')->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::get('/new', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{item}/edit', 'edit')->whereNumber('item')->name('edit');
+        Route::put('/{item}', 'update')->whereNumber('item')->name('update');
+        Route::post('/{item}/cancel', 'cancel')->whereNumber('item')->name('cancel');
+        Route::post('/{item}/review', 'review')->whereNumber('item')->name('review');
+        Route::delete('/{item}', 'destroy')->whereNumber('item')->name('destroy');
+    });
+    Route::controller(RecurringController::class)->prefix('budget/bills/repeats')->name('recurring.')->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::post('/confirm', 'confirm')->name('confirm');
+        Route::post('/dismiss', 'dismiss')->name('dismiss');
+    });
+
+    // Sample data (Keep 0.2, V11): offered on an install with no accounts, removed in one step.
+    Route::controller(SampleDataController::class)->prefix('sample')->name('sample.')->group(function (): void {
+        Route::post('/', 'store')->name('store');
+        Route::get('/remove', 'confirm')->name('remove');
+        Route::delete('/', 'destroy')->name('destroy');
+    });
+
+    // Plan and Taxes stay as the scaffold's "Planned" pages (mockup question KM6).
     Route::view('/plan', 'pages.plan')->name('plan');
     Route::view('/taxes', 'pages.taxes')->name('taxes');
 
-    // Settings: one page that leads to each of the shared platform's settings pages.
+    // Settings: one page that leads to each of the shared platform's settings pages, and
+    // Keep's own household settings (tidy payee names, V5).
     Route::get('/settings', SettingsController::class)->name('settings');
+    Route::post('/settings/payees', [SettingsController::class, 'payees'])->name('settings.payees');
+    Route::post('/settings/payees/tidy', [SettingsController::class, 'tidyExisting'])->name('settings.payees.tidy');
 });

@@ -72,6 +72,9 @@ final class Describe
             Action::TRANSACTION_EDITED => self::edited($entry, $old, $new, $accountName),
             Action::TRANSFER_LINKED => [sprintf('Marked as a transfer with %s.', e($accountName($new['other_account_id'] ?? null)))],
             Action::TRANSFER_UNLINKED => ['Unlinked from its transfer, so it needs a category.'],
+            Action::TRANSACTION_SPLIT => [self::split($old, $new)],
+            Action::TRANSACTION_UNSPLIT => [($new['category'] ?? null) === null ? 'The split was undone; it needs a category.' : 'The split was undone: the whole amount is in '.e((string) $new['category']).'.'],
+            Action::TRANSACTION_BY_RULE => [self::byRule($entry, $old, $new, $accountName)],
             Action::TRANSACTION_DELETED => ['Deleted.'],
             default => [e(str_replace(['.', '_'], ' ', $entry->action)).'.'],
         };
@@ -146,6 +149,60 @@ final class Describe
         }
 
         return $sentences === [] ? ['Changed.'] : $sentences;
+    }
+
+    /**
+     * "Split into Food › Groceries $168.59 and Shopping › Household $44.99
+     * (“Electric kettle”)."
+     *
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
+     */
+    private static function split(array $old, array $new): string
+    {
+        $lines = (array) ($new['lines'] ?? []);
+        $signs = array_unique(array_map(static fn (array $l): bool => str_starts_with((string) ($l['amount'] ?? ''), '-'), $lines));
+        $same = count($signs) <= 1;
+        $parts = array_map(static function (array $l) use ($same): string {
+            $amount = Money::of((string) ($l['amount'] ?? '0'));
+
+            return e((string) ($l['category'] ?? 'a line that needs a category')).' '.e($same ? $amount->abs()->format() : $amount->formatSigned())
+                .(($l['memo'] ?? null) !== null ? ' (<q>'.e((string) $l['memo']).'</q>)' : '');
+        }, $lines);
+
+        $list = count($parts) <= 1 ? implode('', $parts) : implode(', ', array_slice($parts, 0, -1)).' and '.$parts[count($parts) - 1];
+
+        return ((array) ($old['lines'] ?? []) === [] ? 'Split into ' : 'Split lines changed to ').$list.'.';
+    }
+
+    /**
+     * "By the rule “Costco”: payee changed from “Costco Whse” to “Costco”.
+     * Category set to Food › Groceries."
+     *
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
+     * @param  callable(?int): string  $accountName
+     */
+    private static function byRule(HistoryEntry $entry, array $old, array $new, callable $accountName): string
+    {
+        $rules = (array) ($new['rules'] ?? []);
+        $names = array_unique(array_values($rules));
+        $quote = static fn (mixed $value): string => '<q>'.e((string) $value).'</q>';
+        $said = [];
+
+        if (array_key_exists('payee', $new)) {
+            $said[] = sprintf('payee changed from %s to %s', $quote($old['payee'] ?? ''), $quote($new['payee']));
+        }
+
+        if (array_key_exists('category', $new) && $new['category'] !== null) {
+            $said[] = 'category set to '.e((string) $new['category']);
+        }
+
+        if (array_key_exists('other_account_id', $new)) {
+            $said[] = 'marked as a transfer with '.e($accountName($new['other_account_id']));
+        }
+
+        return sprintf('By the rule %s: %s.', implode(' and ', array_map($quote, $names)), $said === [] ? 'changed' : implode('; ', $said));
     }
 
     /** "−$213.58" from the plain amount the history keeps ("-213.58"). */

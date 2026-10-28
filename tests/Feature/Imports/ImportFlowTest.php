@@ -216,7 +216,8 @@ class ImportFlowTest extends TestCase
         $this->assertSame('10/32/2026', json_decode($unreadable->raw, true)['Transaction Date']);
 
         $paycheck = Transaction::query()->where('import_id', $import->id)->where('import_line', 2)->sole();
-        $this->assertSame(['BRIGHTLINE LOGISTICS PAYROLL PPD', 'BRIGHTLINE LOGISTICS PAYROLL PPD', 'Direct deposit', Transaction::IMPORTED], [$paycheck->payee, $paycheck->bank_text, $paycheck->memo, $paycheck->source]);
+        // The payee is the bank's text tidied; the bank's text is kept (Keep 0.2, plan decision V5).
+        $this->assertSame(['Brightline Logistics Payroll', 'BRIGHTLINE LOGISTICS PAYROLL PPD', 'Direct deposit', Transaction::IMPORTED, Transaction::BY_TIDY], [$paycheck->payee, $paycheck->bank_text, $paycheck->memo, $paycheck->source, $paycheck->payeeSetBy()]);
         $this->assertSame(Action::TRANSACTION_IMPORTED, History::of('transaction', $paycheck->id)->sole()->action);
         $this->assertSame(Action::IMPORT_COMMITTED, History::of('import', $import->id)->sole()->action);
     }

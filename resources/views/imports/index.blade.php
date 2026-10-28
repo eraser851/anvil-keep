@@ -16,11 +16,16 @@
     <div class="stack-lg">
         @include('partials.status')
 
-        <section class="panel" aria-labelledby="hist-title">
-            <div class="panel-heading"><div><p class="eyebrow">History</p><h2 id="hist-title">Every import</h2><p class="muted small">Newest first. An import is undone as a whole, at any time: undoing one removes only what it added.</p></div></div>
-            @if ($imports->isEmpty())
-                <p class="empty-state"><strong>No imports yet</strong>Import a statement you downloaded from your bank: OFX, QFX or CSV.</p>
-            @else
+        @if ($imports->isEmpty())
+            <x-empty-state illustration="imports" title="No imports yet">
+                Import a statement you downloaded from your bank: OFX, QFX or CSV. You see every row before anything is added, and an import can be undone.
+                <x-slot:actions>
+                    <a class="button primary" href="{{ route('imports.create') }}">Import a statement</a>
+                </x-slot:actions>
+            </x-empty-state>
+        @else
+            <section class="panel" aria-labelledby="hist-title">
+                <div class="panel-heading"><div><p class="eyebrow">History</p><h2 id="hist-title">Every import</h2><p class="muted small">Newest first. An import is undone as a whole, at any time: undoing one removes only what it added.</p></div></div>
                 <div class="table-wrap">
                     <table class="stack-table">
                         <caption class="visually-hidden">Every import, newest first</caption>
@@ -57,7 +62,7 @@
                         </tbody>
                     </table>
                 </div>
-            @endif
-        </section>
+            </section>
+        @endif
     </div>
 @endsection

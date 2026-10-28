@@ -65,14 +65,14 @@ class AccountsScreenTest extends TestCase
 
         $response = $this->get(route('accounts.show', $chk))->assertOk();
         $response->assertSeeInOrder([
-            'AMC BAY STREET 16 EMERYVILLE CA', 'Fun › Entertainment', "\u{2212}\$32.25", 'Balance after: ', '$4,218.36',
-            'WHOLE FOODS MARKET #10235 OAKLAND CA', "\u{2212}\$49.32", '$4,250.61',
-            'TARGET 00012345 OAKLAND CA RETURN', 'Returned the lamp', '+$18.99', '$4,299.93',
-            'PAYPAL *INSTXFER MARKETPLACE SELLER 402-935-7733 CA', 'Needs a category', "\u{2212}\$64.00", '$4,280.94',
+            'AMC Bay Street 16', 'Fun › Entertainment', "\u{2212}\$32.25", 'Balance after: ', '$4,218.36',
+            'Whole Foods Market', "\u{2212}\$49.32", '$4,250.61',
+            'Target', 'Returned the lamp', '+$18.99', '$4,299.93',
+            'Paypal', 'Needs a category', "\u{2212}\$64.00", '$4,280.94',
         ], false)->assertSee('Showing the latest 25 of 46 in October 2026.')->assertSee('Next 21');
 
         // Transfers show as their own side, with "To" the other account (KM1).
-        $response->assertSeeInOrder(['ATM WITHDRAWAL NORTHFIELD CU 1450 BROADWAY OAKLAND', 'To Wallet cash', 'Transfer', "\u{2212}\$100.00", '$4,383.93']);
+        $response->assertSeeInOrder(['ATM Withdrawal Northfield CU Broadway', 'To Wallet cash', 'Transfer', "\u{2212}\$100.00", '$4,383.93']);
 
         $this->get(route('accounts.show', [$chk, 'page' => 2]))->assertOk()->assertSee('Showing 26 to 46 of 46 in October 2026.')->assertSee('Previous page');
 

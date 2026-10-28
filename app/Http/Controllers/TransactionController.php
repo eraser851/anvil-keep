@@ -2,14 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Balances\Lines;
+use App\Categories\CategoryKind;
 use App\Categories\CategoryService;
 use App\History\Describe;
 use App\History\History;
 use App\Http\Controllers\Concerns\RefusesPlainly;
 use App\Models\Account;
+use App\Models\Category;
 use App\Models\Transaction;
 use App\Money\AmountEntry;
 use App\Money\AmountException;
+use App\Money\AmountParser;
+use App\Money\Money;
+use App\Recurring\RecurringService;
+use App\Support\Month;
+use App\Transactions\SplitLine;
 use App\Transactions\TransactionService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -25,6 +33,11 @@ use Illuminate\Validation\Rule;
  *
  * An amount is a "Money out" or "Money in" choice and a positive amount; a
  * typed minus sign also means money out (KM14). It is stored signed.
+ *
+ * Keep 0.2: a transaction can be split into lines on its own page (plan
+ * decision V4); changing a split transaction's amount goes to the rebalance
+ * step (SplitController). After you rename a payee or choose a category by
+ * hand, Keep offers a rule (V6, VM12): nothing becomes one until you say so.
  */
 class TransactionController extends Controller
 {
@@ -76,6 +89,7 @@ class TransactionController extends Controller
             );
 
             $status = "Added {$transaction->payee}: {$transaction->amount()->formatSigned()} in {$account->name}.";
+            app(RecurringService::class)->refreshAll(now());
 
             if ($request->boolean('again')) {
                 return redirect()->route('transactions.create', ['account' => $account->id])->with('status', $status);
@@ -85,13 +99,44 @@ class TransactionController extends Controller
         });
     }
 
-    public function edit(Transaction $transaction): View
+    public function edit(Request $request, Transaction $transaction): View
     {
-        $transaction->load(['account', 'category.group', 'peer.account', 'import']);
+        return $this->page($request, $transaction, false);
+    }
+
+    /** The same page, with the category made two lines to split it into (V4). */
+    public function split(Request $request, Transaction $transaction): View|RedirectResponse
+    {
+        if ($transaction->isTransfer()) {
+            return redirect()->route('transactions.edit', $transaction)->withErrors(['form' => 'A transfer between your accounts can\'t be split: it takes no category.']);
+        }
+
+        return $this->page($request, $transaction, true);
+    }
+
+    private function page(Request $request, Transaction $transaction, bool $splitting): View
+    {
+        $transaction->load(['account', 'category.group', 'peer.account', 'import', 'splits.category.group']);
         $amount = $transaction->amount();
+        $split = $transaction->splits->isNotEmpty();
+        $rows = [];
+
+        if ($split || $splitting) {
+            $lines = $transaction->splits->map(fn ($l): array => ['category' => $l->category_id, 'amount' => abs($l->amount_minor) * ($l->amount()->isNegative() === $amount->isNegative() ? 1 : -1), 'memo' => (string) $l->memo])->all();
+
+            if ($lines === []) {
+                $lines = [['category' => $transaction->category_id, 'amount' => $amount->abs()->minor(), 'memo' => ''], ['category' => null, 'amount' => null, 'memo' => '']];
+            }
+
+            $rows = self::splitRows($lines, max(count($lines), (int) $request->query('rows', 0), count((array) old('lines', []))));
+        }
 
         return view('transactions.edit', [
             'transaction' => $transaction,
+            'split' => $split,
+            'splitting' => $splitting && ! $split,
+            'rows' => $rows,
+            'effect' => $split ? $this->effect($transaction) : [],
             'accounts' => Account::query()->where(fn ($q) => $q->whereNull('archived_at')->orWhere('id', $transaction->account_id))->orderBy('name')->get(),
             'categories' => $this->categories->choosable(),
             'history' => Describe::entries(History::of('transaction', $transaction->id)),
@@ -109,6 +154,23 @@ class TransactionController extends Controller
 
     public function update(Request $request, Transaction $transaction): RedirectResponse
     {
+        // "Add a line" and "Remove": back to the form with what was typed, one line more or less.
+        $lineAction = (string) $request->input('line_action', '');
+
+        if ($lineAction !== '') {
+            $lines = array_values((array) $request->input('lines', []));
+
+            if (str_starts_with($lineAction, 'remove-')) {
+                unset($lines[(int) substr($lineAction, 7)]);
+                $lines = array_values($lines);
+            }
+
+            $route = $transaction->splits()->exists() ? 'transactions.edit' : 'transactions.split';
+
+            return redirect()->route($route, [$transaction, 'rows' => max(2, count($lines) + ($lineAction === 'add' ? 1 : 0))])
+                ->withInput(['lines' => $lines] + $request->except(['lines', 'line_action', '_token', '_method']));
+        }
+
         $data = $this->validated($request);
 
         try {
@@ -117,7 +179,36 @@ class TransactionController extends Controller
             return back()->withInput()->withErrors(['amount' => $e->getMessage()]);
         }
 
-        return $this->orBack(function () use ($transaction, $data, $amount): RedirectResponse {
+        $split = $transaction->splits()->exists();
+        $lines = null;
+
+        if ($request->has('lines') && ! $transaction->isTransfer()) {
+            $lines = self::linesFrom($request, $amount);
+
+            if ($lines instanceof RedirectResponse) {
+                return $lines;
+            }
+
+            // The amount changed and the lines weren't changed to it: rebalance first (VM11).
+            if ($split && ! $amount->equals($transaction->amount()) && ! Money::sum(array_map(fn (SplitLine $l): Money => $l->amount, $lines))->equals($amount)) {
+                // The other changes are saved now; the amount waits for the lines.
+                return $this->orBack(function () use ($transaction, $data, $amount): RedirectResponse {
+                    $this->transactions->edit($transaction, [
+                        'account_id' => (int) $data['account'],
+                        'date' => $data['date'],
+                        'payee' => (string) $data['payee'],
+                        'memo' => $data['memo'] ?? null,
+                    ]);
+
+                    return redirect()->route('transactions.rebalance', [$transaction, 'amount' => $amount->abs()->toPlainString(), 'direction' => $data['direction']]);
+                });
+            }
+        }
+
+        $payeeBefore = $transaction->payee;
+        $categoryBefore = $transaction->category_id;
+
+        return $this->orBack(function () use ($transaction, $data, $amount, $lines, $split, $payeeBefore, $categoryBefore): RedirectResponse {
             $changes = [
                 'account_id' => (int) $data['account'],
                 'date' => $data['date'],
@@ -126,14 +217,31 @@ class TransactionController extends Controller
                 'memo' => $data['memo'] ?? null,
             ];
 
-            // A transfer takes no category, so its form has none to change.
-            if (! $transaction->isTransfer()) {
+            // A transfer takes no category, so its form has none to change; a split one has its lines.
+            if ($lines !== null) {
+                $changes['splits'] = $lines;
+            } elseif (! $transaction->isTransfer() && ! $split) {
                 $changes['category_id'] = isset($data['category']) ? (int) $data['category'] : null;
             }
 
             $this->transactions->edit($transaction, $changes);
+            $transaction->refresh();
+            app(RecurringService::class)->refreshAll(now());
 
-            return redirect()->route('transactions.edit', $transaction)->with('status', 'Saved the changes.');
+            $payeeChanged = $transaction->payee !== $payeeBefore;
+            $categoryChanged = $lines === null && $transaction->category_id !== $categoryBefore && $transaction->category_id !== null;
+            $status = $lines !== null && ! $split ? 'Split into '.count($lines).' lines.' : 'Saved the changes.';
+            $detail = null;
+
+            if ($payeeChanged || $categoryChanged) {
+                $category = $transaction->category_id === null ? null : Category::query()->with('group')->find($transaction->category_id);
+                $detail = 'The payee is now '.$transaction->payee.($category !== null ? ', in '.$category->label() : '').'.';
+            }
+
+            return redirect()->route('transactions.edit', $transaction)
+                ->with('status', $status)
+                ->with('status_detail', $detail ?? ($lines !== null ? 'Spending, the budget and Home count each line in its own category.' : null))
+                ->with('rule_offer', ['transaction' => $transaction->id, 'payee' => $payeeChanged, 'category' => $categoryChanged]);
         });
     }
 
@@ -154,10 +262,92 @@ class TransactionController extends Controller
 
         return $this->orBack(function () use ($transaction, $account, $payee): RedirectResponse {
             $this->transactions->delete($transaction);
+            app(RecurringService::class)->refreshAll(now());
 
             return redirect()->route('accounts.show', $account)->with('status', "Deleted {$payee}.")
                 ->with('status_detail', 'The change history keeps a record of it.');
         });
+    }
+
+    /**
+     * Rows for the split lines' form: the lines, then empty ones up to the
+     * count, with what was typed when the form comes back.
+     *
+     * @param  list<array{category: int|null, amount: int|null, memo: string}>  $lines  amounts in the transaction's direction
+     * @return list<array{category: int|null, amount: string, memo: string}>
+     */
+    public static function splitRows(array $lines, int $count): array
+    {
+        $rows = [];
+
+        for ($i = 0; $i < max($count, count($lines)); $i++) {
+            $line = $lines[$i] ?? ['category' => null, 'amount' => null, 'memo' => ''];
+            $rows[] = [
+                'category' => old("lines.{$i}.category", $line['category']),
+                'amount' => old("lines.{$i}.amount", $line['amount'] === null ? '' : Money::ofMinor($line['amount'])->toPlainString()),
+                'memo' => old("lines.{$i}.memo", $line['memo']),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The split lines as the form sends them: typed in the transaction's
+     * direction (a purchase's lines as plus amounts), a line the other way
+     * as a minus amount. Empty rows are left out.
+     *
+     * @return list<SplitLine>|RedirectResponse
+     */
+    public static function linesFrom(Request $request, Money $total): array|RedirectResponse
+    {
+        $lines = [];
+
+        foreach (array_values((array) $request->input('lines', [])) as $i => $line) {
+            $text = trim((string) ($line['amount'] ?? ''));
+            $category = isset($line['category']) && ctype_digit((string) $line['category']) ? (int) $line['category'] : null;
+            $memo = trim((string) ($line['memo'] ?? ''));
+
+            if ($text === '' && $category === null && $memo === '') {
+                continue;
+            }
+
+            try {
+                $amount = AmountParser::parse($text === '' ? '0' : $text);
+            } catch (AmountException $e) {
+                return back()->withInput()->withErrors(['form' => 'Line '.($i + 1).': '.$e->getMessage()]);
+            }
+
+            $lines[] = new SplitLine($category, $total->isNegative() ? $amount->negated() : $amount, $memo === '' ? null : $memo);
+        }
+
+        return $lines;
+    }
+
+    /**
+     * What a split changes in its month (mockup transaction-split): each line's
+     * category, its total now, and what it would be with the whole amount in
+     * the largest line's category.
+     *
+     * @return list<array{category: Category, now: Money, before: Money}>
+     */
+    private function effect(Transaction $transaction): array
+    {
+        $sums = app(Lines::class)->month(Month::of($transaction->date));
+        $largest = $transaction->splits->sortByDesc(fn ($l): int => abs($l->amount_minor))->first();
+        $rows = [];
+
+        foreach ($transaction->splits->whereNotNull('category_id')->unique('category_id') as $line) {
+            $category = $line->category;
+            $mine = Money::sum($transaction->splits->where('category_id', $category->id)->map(fn ($l): Money => $l->amount())->all());
+            $whole = $largest?->category_id === $category->id ? $transaction->amount() : Money::zero();
+            $now = $sums->of($category->id);
+            $before = $now->minus($mine)->plus($whole);
+            $sign = $category->kind === CategoryKind::Out ? -1 : 1;
+            $rows[] = ['category' => $category, 'now' => $sign < 0 ? $now->negated() : $now, 'before' => $sign < 0 ? $before->negated() : $before];
+        }
+
+        return $rows;
     }
 
     /**

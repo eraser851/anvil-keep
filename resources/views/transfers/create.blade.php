@@ -14,11 +14,12 @@
         @include('transactions.kind-tabs')
 
         @if ($accounts->count() < 2)
-            <section class="panel empty-state">
-                <strong>A transfer needs two accounts</strong>
+            <x-empty-state illustration="accounts" title="A transfer needs two accounts">
                 It moves money between two of your own accounts.
-                <div class="form-actions"><a class="button primary" href="{{ route('accounts.create') }}">Add an account</a></div>
-            </section>
+                <x-slot:actions>
+                    <a class="button primary" href="{{ route('accounts.create') }}">Add an account</a>
+                </x-slot:actions>
+            </x-empty-state>
         @else
             <section class="panel" aria-label="The transfer">
                 <form class="stack-lg" method="post" action="{{ route('transfers.store') }}" novalidate>

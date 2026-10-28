@@ -56,4 +56,53 @@ final class Action
     public const IMPORT_ROW_KEPT = 'import.row_kept';
 
     public const IMPORT_UNDONE = 'import.undone';
+
+    // Keep 0.2
+
+    public const TRANSACTION_SPLIT = 'transaction.split';
+
+    public const TRANSACTION_UNSPLIT = 'transaction.unsplit';
+
+    /** A rule set a transaction's payee, category or transfer (the rule is named). */
+    public const TRANSACTION_BY_RULE = 'transaction.by_rule';
+
+    public const RULE_ADDED = 'rule.added';
+
+    public const RULE_EDITED = 'rule.edited';
+
+    public const RULE_MOVED = 'rule.moved';
+
+    public const RULE_TURNED_ON = 'rule.turned_on';
+
+    public const RULE_TURNED_OFF = 'rule.turned_off';
+
+    public const RULE_DELETED = 'rule.deleted';
+
+    public const RULE_APPLIED_TO_PAST = 'rule.applied_to_past';
+
+    public const BUDGET_SET = 'budget.set';
+
+    public const BUDGET_ROLLOVER = 'budget.rollover';
+
+    public const BUDGET_MODE = 'budget.mode';
+
+    public const BUDGET_MOVED = 'budget.moved';
+
+    public const RECURRING_CONFIRMED = 'recurring.confirmed';
+
+    public const RECURRING_ADDED = 'recurring.added';
+
+    public const RECURRING_EDITED = 'recurring.edited';
+
+    public const RECURRING_CANCELLED = 'recurring.cancelled';
+
+    public const RECURRING_DELETED = 'recurring.deleted';
+
+    public const RECURRING_DISMISSED = 'recurring.dismissed';
+
+    public const SETTING_CHANGED = 'setting.changed';
+
+    public const SAMPLE_LOADED = 'sample.loaded';
+
+    public const SAMPLE_REMOVED = 'sample.removed';
 }

@@ -1,6 +1,6 @@
 # Features
 
-Status: 0.1, a pre-release. The features marked **Built in 0.1** exist and are tested; everything else is planned for later versions and is not built. No version has been released.
+Status: 0.1, a pre-release, with 0.2 being built. The features marked **Built in 0.1** and **Built for 0.2** exist and are tested; everything else is planned for later versions and is not built. No version has been released.
 
 This page lists what Anvil Keep does and is planned to do, grouped under its five destinations (Home, Spending, Budget, Plan and Taxes) and Settings. It is written in plain language, with no accounting jargon.
 
@@ -10,15 +10,20 @@ Built in 0.1:
 
 - **Today's balances,** grouped as checking, savings and cash; credit cards; loans; and other, each group with its subtotal. Archived accounts are left out.
 - **Four tiles:** cash, what you owe on credit cards, what you own less what you owe, and how many transactions need a category, with a link to them.
-- **Before any account exists,** a short start panel instead of tiles of zeros: add your first account, import a statement, give transactions categories. There is no sample data.
 - **A plain promise** that your data stays on your computer, with the folder it is kept in.
 - For the owner, a reminder to set up backups and to keep a copy of the backup key, until it is done.
 
-Planned: upcoming bills, budget progress and a net-worth trend (0.2 and later).
+Built for 0.2:
+
+- **The month's budget:** spent of budgeted in the categories with an amount, what is left with what rolled over, and the categories over.
+- **Bills due in the next 7 days,** transfers marked, the next paycheck shown apart, and anything not seen yet.
+- **Before any account exists,** a welcome with "Add your first account" and "Import a statement", and below them **"Look around with sample data":** the Moreno household's twelve months, made up, with budgets, rules, bills and subscriptions. While it is there every page says "Sample data", and adding an account or importing asks you to remove it first. Removing it deletes exactly what it added.
+
+Planned: a net-worth trend (0.3).
 
 ## Spending
 
-Spending has four tabs: Transactions, Accounts, Imports and Categories.
+Spending has six tabs: Transactions, Accounts, Imports, Categories, Rules and Subscriptions.
 
 Built in 0.1:
 
@@ -36,14 +41,27 @@ Built in 0.1:
   - **Rows that can't be read** are listed with the reason, and nothing is imported before a review.
   - **Undo:** an import is undone as a whole, at any time, with a confirm that says what changed since.
 
-Planned: learning rules for categories and tidy payee names (0.2), reports and CSV export of transactions.
+Built for 0.2:
+
+- **Split transactions:** a transaction split into two or more lines, each with a category and an amount (a line can be money back, a return at the till), adding up exactly. Spending, the budget and Home count each line in its own category. Changing a split transaction's amount asks where the difference goes (the largest line, another line, a new line, or by hand). A transfer is never split, and imports never split.
+- **Tidy payee names:** on import the bank's text becomes a payee you can read ("COSTCO WHSE #0123 SAN LEANDRO CA" becomes "Costco Whse"); the bank's text is always kept. Settings turns it off, and tidies the payees you already have only if you ask.
+- **Rules that learn:** after you rename a payee or choose a category by hand, Keep offers "Do this for every Costco Whse?", with how many others match. Nothing becomes a rule until you say so. Rules set the payee, the category, or mark a transfer to one of your accounts; they run in order on every import, and "Apply to past" changes only what still needs a category or still shows the bank's name, after a preview. Your own choices always win, and every change a rule makes is in the history with the rule named. **Spending › Rules** lists them in order, with how many transactions each set; edit, move up or down, turn off, delete.
+- **Transfers found on import:** the review suggests linking a row with the same amount the other way in another of your accounts within five days, never ticked.
+- **Subscriptions:** each with its cost a month and a year (exact by its rhythm), the yearly total, a price rise Keep saw, and your own Review flag. Cancelled ones are listed apart and not counted.
+
+Planned: reports and CSV export of transactions.
 
 ## Budget
 
-Planned (0.2 and later); the page says "Planned":
+Budget has two tabs: Month and Bills. Built for 0.2:
 
-- Monthly budgets by category, with rollover, and an optional envelope mode.
-- Recurring bills and subscriptions, with candidates to cancel, and a bill calendar.
+- **The month's budget:** an amount per money-out category, with group subtotals and a meter under each; what was spent, counted as Spending counts it; what is left; "Not budgeted" for spending in a category with no amount; and the money in you expect against what came in.
+- **Setting a month up:** start from last month's amounts, the average of the last three months, or blank. A month you don't set copies the month before, so a budget is set once and carries on until you change it.
+- **Rollover,** a switch per category: what is left, or overspent, carries into the next month. Each category's page shows it month by month.
+- **Envelope mode,** a household setting: "To assign" is the month's money in plus what wasn't assigned last month, less what is assigned; every category rolls over; overspending shows in red until money is moved to cover it, and each move is kept in the history.
+- **Retired categories** keep their past budgets and drop out of new months. **Months before your first budget** show what you spent only.
+- **Bills:** a month grid (a list on a phone) with each bill, subscription, paycheck and regular transfer on its day, paid ones linked to the transaction that paid them, ones not seen yet marked (a payment that is deleted, or whose import is undone, is not seen yet again until it is back); and the next 30 days' totals.
+- **What repeats:** Keep looks through your history for the same payee at about the same amount on a steady rhythm (every week, every two weeks, twice a month, monthly, every three months or every year), after three sightings (two for yearly), and proposes each one for you to confirm or dismiss; a dismissed one isn't offered again. You can add one by hand too, including a regular transfer such as a card's autopay.
 
 ## Plan
 
@@ -72,7 +90,8 @@ Planned: households with several people, local encryption of the data file, and 
 
 ## Across the whole app
 
-- It works on a phone as well as on a computer: the screens were checked at 1280 and 390 pixels wide.
+- It works on a phone as well as on a computer: the screens were checked at 1280 and 390 pixels wide. From 0.2, a browser test (`npm run test:browser`) opens every page in the themes, light and dark, at 320 to 1280 pixels, and checks it with axe-core's WCAG 2.2 AA rules, the focus indicator and the layout.
+- Empty pages show a small engraved drawing in the theme's quiet ink, above what to do next.
 - All math is done in code, with exact decimal numbers; money is stored in whole cents.
 - A strict Content Security Policy: no inline script or style, nothing from another site.
 - No telemetry, no ads and no paywall. See [privacy](privacy.md).

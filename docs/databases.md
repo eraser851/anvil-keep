@@ -18,6 +18,12 @@ The same migrations (the scripts that build the database layout, in `database/mi
 | `csv_mappings` | The CSV columns saved for each account. |
 | `remembered_deletions` | Imported transactions you deleted, so a later import shows them as possible duplicates instead of bringing them back silently. |
 | `activity_history` | Every add, edit, delete, import and undo, with what changed from what. |
+| `transaction_splits` | Keep 0.2: the lines of a split transaction, each with a category (or none yet), a signed amount and a memo; they add up exactly to the transaction. |
+| `rules` | Keep 0.2: rules that learn, in order: what each looks for (the bank's text or the tidy payee; the account, money in or out, an amount or a range) and what it sets (the payee, the category, or a transfer). The `transactions` table also records who set each payee and category (the bank, tidy names, a rule or you) and the rule that did. |
+| `budget_amounts`, `budget_rollovers`, `budget_moves` | Keep 0.2: each category's budget from a month on (a month you don't set copies the month before), the categories that roll over, and envelope mode's moves. |
+| `recurring_items`, `recurring_occurrences`, `recurring_dismissals` | Keep 0.2: bills, subscriptions, income and regular transfers that repeat, the transaction that paid each expected date, and the proposals you dismissed. |
+| `keep_settings` | Keep 0.2: the household's own settings that travel with its finances: how it budgets (amounts or envelopes) and whether imported payees are tidied. |
+| `sample_rows` | Keep 0.2: every row the sample household added, so removing it deletes exactly that. |
 | `anvil_schema_fingerprint` | The shared platform's own: the schema fingerprint recorded after every migration run (below). |
 
 The `users` table (the people who sign in) and Laravel's own tables (sessions, cache, jobs) come from the framework and the shared platform.

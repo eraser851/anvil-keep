@@ -6,28 +6,49 @@ use Anvil\Platform\Backup\KeyCopy;
 use Anvil\Platform\DataDirectory;
 use Anvil\Platform\SettingsStore;
 use App\Balances\Balances;
+use App\Budget\BudgetService;
 use App\Imports\ImportHistory;
 use App\Models\Account;
+use App\Recurring\RecurringService;
+use App\Sample\SampleHousehold;
+use App\Support\Month;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 
 /**
  * Home, the first page after signing in (plan item 9): today's balances,
  * grouped, and the four tiles (cash, credit cards, what you own less what you
- * owe, what needs a category). Before any account exists it shows how to
- * start instead, with no tiles of zeros and no sample data (mockup question
- * KM4). The promise about the data folder is at the bottom once there are
- * balances (KM5).
+ * owe, what needs a category). The promise about the data folder is at the
+ * bottom once there are balances (KM5).
+ *
+ * Keep 0.2 (plan item 6, mockup question VM16): the month's budget (spent of
+ * budgeted in budgeted categories, what is left with rollovers, the
+ * categories over), bills due in the next 7 days with transfers marked and
+ * income shown apart, and anything not seen yet. Before any account exists
+ * Home welcomes you, with "Look around with sample data" below the first
+ * steps (V11, VM17).
  *
  * The owner (and no one else) is reminded here about backups until they are
  * set up, as in Anvil Books (see Anvil\Platform\Backup\KeyCopy).
  */
 class HomeController extends Controller
 {
-    public function __invoke(SettingsStore $settings, KeyCopy $copy, Balances $balances, ImportHistory $imports): View
+    public function __invoke(SettingsStore $settings, KeyCopy $copy, Balances $balances, ImportHistory $imports, BudgetService $budget, RecurringService $recurring, SampleHousehold $sample): View
     {
-        $today = now();
+        $today = now()->toImmutable();
         $started = Account::query()->active()->exists();
+        $month = Month::of($today);
+        $week = [];
+        $income = [];
+        $notSeen = [];
+
+        if ($started) {
+            foreach ($recurring->coming($today, 7)['items'] as $entry) {
+                $entry['item']->amount_minor < 0 ? $week[] = $entry : $income[] = $entry;
+            }
+
+            $notSeen = $recurring->notSeenYet($today);
+        }
 
         return view('home', [
             'household' => $settings->business(),
@@ -38,6 +59,12 @@ class HomeController extends Controller
             'lastImports' => $started ? $imports->lastByAccount() : [],
             'latest' => $started ? $imports->latest() : null,
             'imports' => $imports,
+            'month' => $month,
+            'budget' => $started ? $budget->month($month) : null,
+            'week' => $week,
+            'income' => $income,
+            'notSeen' => $notSeen,
+            'canSample' => ! $started && $sample->canLoad(),
         ]);
     }
 }

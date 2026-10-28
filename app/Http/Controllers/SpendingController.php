@@ -7,7 +7,9 @@ use App\Categories\CategoryService;
 use App\Http\Controllers\Concerns\RefusesPlainly;
 use App\Models\Account;
 use App\Models\Category;
+use App\Models\Rule;
 use App\Models\Transaction;
+use App\Rules\RuleService;
 use App\Support\Show;
 use App\Transactions\TransactionList;
 use App\Transactions\TransactionService;
@@ -54,7 +56,13 @@ class SpendingController extends Controller
         $search = trim((string) $request->query('q', ''));
         $page = max(1, (int) $request->query('page', 1));
 
-        $found = $this->list->find($year, $monthNumber, $accountId, $category, $search === '' ? null : $search, self::PER_PAGE, ($page - 1) * self::PER_PAGE);
+        $rule = self::id($request->query('rule')) === null ? null : Rule::query()->find(self::id($request->query('rule')));
+        $found = $this->list->find($year, $monthNumber, $accountId, $category, $search === '' ? null : $search, self::PER_PAGE, ($page - 1) * self::PER_PAGE, $rule?->id);
+
+        // A search that finds nothing this month: how many it finds in the other months.
+        $elsewhere = $found['total'] === 0 && $search !== '' && $month !== null
+            ? $this->list->find(null, null, $accountId, $category, $search, 1)['total']
+            : 0;
         $needs = $this->list->find($year, $monthNumber, $accountId, TransactionList::NEEDS_CATEGORY, $search === '' ? null : $search, 1)['total'];
 
         return view('spending.index', [
@@ -69,6 +77,8 @@ class SpendingController extends Controller
             'month' => $month,
             'monthLabel' => $month === null ? 'All months' : CarbonImmutable::createFromFormat('!Y-m', $month, 'UTC')->format('F Y'),
             'search' => $search,
+            'rule' => $rule,
+            'elsewhere' => $elsewhere,
             'rows' => $found['rows'],
             'total' => $found['total'],
             'page' => $page,
@@ -98,11 +108,24 @@ class SpendingController extends Controller
         return $this->orBack(function () use ($transactions, $picked, $categoryId, $back): RedirectResponse {
             $result = $transactions->categorize($picked, $categoryId);
             $label = Category::query()->with('group')->findOrFail($categoryId)->label();
-            $detail = $result['transfers'] === 0 ? null : Show::count($result['transfers'], 'transfer').' left as '.($result['transfers'] === 1 ? 'it was' : 'they were').': a transfer takes no category.';
+            $left = [];
+
+            if ($result['transfers'] > 0) {
+                $left[] = Show::count($result['transfers'], 'transfer').' left as '.($result['transfers'] === 1 ? 'it was' : 'they were').': a transfer takes no category.';
+            }
+
+            if ($result['split'] > 0) {
+                $left[] = Show::count($result['split'], 'split transaction').' left as '.($result['split'] === 1 ? 'it was' : 'they were').': each line has its own category.';
+            }
+
+            // One payee among the ticked ones: offer a rule for the rest (V6).
+            $tidy = Transaction::query()->whereKey($picked)->whereNotNull('bank_text')->whereNull('transfer_peer_id')->get()
+                ->groupBy(fn (Transaction $t): string => app(RuleService::class)->tidyOf((string) $t->bank_text));
 
             return redirect()->to($back)
                 ->with('status', $result['changed'] === 0 ? "They already had {$label}." : 'Set '.$label.' on '.Show::count($result['changed'], 'transaction').'.')
-                ->with('status_detail', $detail);
+                ->with('status_detail', $left === [] ? null : implode(' ', $left))
+                ->with('rule_offer', $result['changed'] > 0 && $tidy->count() === 1 ? ['transaction' => $tidy->first()->first()->id, 'payee' => false, 'category' => true] : null);
         });
     }
 

@@ -127,7 +127,7 @@ final class PendingImports
      *
      * @param  list<int>  $keep  the possible duplicates to keep, by row
      */
-    public static function request(PendingImport $pending, array $keep = []): ImportRequest
+    public static function request(PendingImport $pending, array $keep = [], array $links = []): ImportRequest
     {
         $choices = $pending->choices;
         $columns = isset($choices['columns']) && is_array($choices['columns']) ? CsvColumns::fromArray($choices['columns']) : null;
@@ -147,6 +147,7 @@ final class PendingImports
             array_map('boolval', array_combine(array_map('intval', array_keys((array) ($choices['remember_ids'] ?? []))), array_values((array) ($choices['remember_ids'] ?? [])))),
             array_combine(array_map('intval', array_keys((array) ($choices['new_accounts'] ?? []))), array_values((array) ($choices['new_accounts'] ?? []))),
             $keep,
+            $links,
         );
     }
 }

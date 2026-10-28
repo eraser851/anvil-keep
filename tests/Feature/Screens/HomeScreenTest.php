@@ -25,11 +25,15 @@ class HomeScreenTest extends TestCase
     {
         $response = $this->get(route('home'))->assertOk();
 
-        $response->assertSee('Add the accounts you want to keep track of')
+        // Keep 0.2 (mockup home-first-run, VM17): the welcome, the first steps, and sample data below them.
+        $response->assertSee('Welcome to Anvil Keep')
+            ->assertSee('Start with the account you use most')
             ->assertSee('href="'.route('accounts.create').'"', false)
             ->assertSee('Add your first account')
             ->assertSee('href="'.route('imports.create').'"', false)
-            ->assertSee('there is no sample data')
+            ->assertSeeInOrder(['Add your first account', 'Import a statement', 'Look around first', 'Look around with sample data'])
+            ->assertSee('action="'.route('sample.store').'"', false)
+            ->assertSee('Keep never connects to your bank.')
             ->assertDontSee('What you own less what you owe')
             ->assertSee('Your data stays on this computer.');
 

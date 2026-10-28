@@ -6,8 +6,11 @@ use App\Money\Money;
 use App\Support\DateOnly;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One transaction in one account: a signed amount (plus is money in, minus is
@@ -28,9 +31,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $import_id
  * @property int|null $import_line
  * @property string|null $fitid
+ * @property string|null $payee_source bank, tidy, rule or you (empty before 0.2: see payeeSetBy())
+ * @property string|null $category_source rule or you (empty before 0.2: see categorySetBy())
+ * @property int|null $payee_rule_id
+ * @property int|null $category_rule_id
+ * @property int|null $transfer_rule_id
  * @property-read Account $account
  * @property-read Category|null $category
  * @property-read Transaction|null $peer
+ * @property-read Collection<int, TransactionSplit> $splits
  */
 #[Unguarded]
 class Transaction extends Model
@@ -44,6 +53,15 @@ class Transaction extends Model
     /** Added by Keep as the other side of a transfer you marked. */
     public const OTHER_SIDE = 'other_side';
 
+    /** Who set a payee or a category (Keep 0.2, plan decision V6). */
+    public const BY_BANK = 'bank';
+
+    public const BY_TIDY = 'tidy';
+
+    public const BY_RULE = 'rule';
+
+    public const BY_YOU = 'you';
+
     protected function casts(): array
     {
         return [
@@ -53,6 +71,9 @@ class Transaction extends Model
             'transfer_peer_id' => 'integer',
             'import_id' => 'integer',
             'import_line' => 'integer',
+            'payee_rule_id' => 'integer',
+            'category_rule_id' => 'integer',
+            'transfer_rule_id' => 'integer',
         ];
     }
 
@@ -69,6 +90,75 @@ class Transaction extends Model
     public function isImported(): bool
     {
         return $this->source === self::IMPORTED;
+    }
+
+    /**
+     * Who set the payee: the bank (its text as it came), tidy names, a rule,
+     * or you. Transactions from before 0.2 have no record of it: a payee that
+     * is still the bank's text is the bank's, any other is yours.
+     */
+    public function payeeSetBy(): string
+    {
+        if ($this->payee_source !== null) {
+            return $this->payee_source;
+        }
+
+        return $this->bank_text !== null && $this->payee === $this->bank_text ? self::BY_BANK : self::BY_YOU;
+    }
+
+    /** Who set the category: a rule or you; null when it has none. */
+    public function categorySetBy(): ?string
+    {
+        if ($this->category_id === null) {
+            return null;
+        }
+
+        return $this->category_source ?? self::BY_YOU;
+    }
+
+    /** Whether it is split into lines (loaded with the splits relation, or asked of the database). */
+    public function isSplit(): bool
+    {
+        return $this->relationLoaded('splits') ? $this->splits->isNotEmpty() : $this->splits()->exists();
+    }
+
+    /**
+     * Transactions that need a category: not a transfer, and either not split
+     * and with no category, or split with a line that has none.
+     *
+     * @param  Builder<Transaction>  $query
+     */
+    public function scopeNeedingCategory(Builder $query): void
+    {
+        $query->whereNull('transfer_peer_id')->where(function (Builder $q): void {
+            $q->where(function (Builder $whole): void {
+                $whole->whereNull('category_id')->whereDoesntHave('splits');
+            })->orWhereHas('splits', fn (Builder $lines) => $lines->whereNull('category_id'));
+        });
+    }
+
+    /** @return HasMany<TransactionSplit, $this> */
+    public function splits(): HasMany
+    {
+        return $this->hasMany(TransactionSplit::class)->orderBy('position')->orderBy('id');
+    }
+
+    /** @return BelongsTo<Rule, $this> */
+    public function payeeRule(): BelongsTo
+    {
+        return $this->belongsTo(Rule::class, 'payee_rule_id');
+    }
+
+    /** @return BelongsTo<Rule, $this> */
+    public function categoryRule(): BelongsTo
+    {
+        return $this->belongsTo(Rule::class, 'category_rule_id');
+    }
+
+    /** @return BelongsTo<Rule, $this> */
+    public function transferRule(): BelongsTo
+    {
+        return $this->belongsTo(Rule::class, 'transfer_rule_id');
     }
 
     /** @return BelongsTo<Account, $this> */

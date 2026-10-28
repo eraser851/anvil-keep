@@ -28,7 +28,7 @@
                 @endif
 
                 <div class="form-grid">
-                    <x-anvil-ui::field name="name" label="Name" :value="$values['name']" placeholder="For example, Everyday Checking" autocomplete="off" maxlength="100" required />
+                    <x-anvil-ui::field name="name" label="Name" :value="$values['name']" placeholder="Everyday Checking" autocomplete="off" maxlength="100" required />
                     <div class="field">
                         <label for="field-kind">Kind</label>
                         <select id="field-kind" name="kind" aria-describedby="field-kind-help">

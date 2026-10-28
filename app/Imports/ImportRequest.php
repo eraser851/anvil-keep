@@ -20,6 +20,7 @@ final class ImportRequest
      * @param  array<int, bool>  $rememberIds  for an OFX file: by statement position, whether to remember the bank ids (on by default)
      * @param  array<int, array{name?: string, kind?: string}>  $newAccounts  for "new": the name and kind to use instead of Keep's suggestion
      * @param  list<int>  $keep  the rows (by row number) of possible duplicates to keep after all
+     * @param  array<int, int>  $links  suggested transfers you ticked (plan decision V7): by row number, the transaction in another account to link with
      */
     public function __construct(
         public readonly string $fileName,
@@ -31,6 +32,7 @@ final class ImportRequest
         public readonly array $rememberIds = [],
         public readonly array $newAccounts = [],
         public readonly array $keep = [],
+        public readonly array $links = [],
     ) {}
 
     public static function fromFile(string $path, ?int $accountId = null): self

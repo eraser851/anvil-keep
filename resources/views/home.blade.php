@@ -1,5 +1,6 @@
 @extends('anvil-ui::layouts.app')
 
+@use('App\Support\Month')
 @use('App\Support\Show')
 
 @section('title', 'Home')
@@ -21,20 +22,26 @@
         @include('anvil-platform::partials.backup-reminder', ['reminder' => $backupReminder])
 
         @if ($home === null)
-            <section class="panel stack" aria-labelledby="start-title">
-                <div class="stack-sm"><p class="eyebrow">Start here</p><h2 id="start-title">Add the accounts you want to keep track of</h2></div>
-                <p class="lead">Keep adds up your money from the accounts you add: checking, savings, credit cards, cash and loans. Then you bring in what happened, by importing a statement you downloaded from your bank, or by typing it in.</p>
-                <ol class="stack-sm">
-                    <li><strong>Add an account:</strong> its name, its kind, and what was in it on a day you choose.</li>
-                    <li><strong>Import a statement</strong> (OFX, QFX or CSV) from your bank's website, or add transactions by hand.</li>
-                    <li><strong>Give each transaction a category,</strong> one at a time or many at once.</li>
-                </ol>
-                <div class="form-actions">
+            <x-empty-state illustration="first-run" title="Welcome to Anvil Keep">
+                Start with the account you use most: add it, then import a statement you downloaded from your bank.@if ($canSample) Or look around first with a made-up household.@endif
+                <x-slot:actions>
                     <a class="button primary" href="{{ route('accounts.create') }}">Add your first account</a>
                     <a class="button secondary" href="{{ route('imports.create') }}">Import a statement</a>
-                </div>
-                <p class="muted small">Nothing is added for you: there is no sample data, and Keep never connects to your bank. It reads only the files you choose.</p>
-            </section>
+                </x-slot:actions>
+            </x-empty-state>
+
+            @if ($canSample)
+                <section class="panel stack" aria-labelledby="sample-title">
+                    <div class="panel-heading"><div><p class="eyebrow">Look around first</p><h2 id="sample-title">Sample data</h2></div></div>
+                    <p>Twelve months of the Moreno household: accounts, a budget with rollover, rules, bills and subscriptions. Every page says <q>Sample data</q> while it's here, and it is removed in one step. Adding an account or importing asks you to remove it first, so it never mixes with yours.</p>
+                    <form method="post" action="{{ route('sample.store') }}">
+                        @csrf
+                        <div class="form-actions"><button type="submit" class="button secondary">Look around with sample data</button></div>
+                    </form>
+                </section>
+            @endif
+
+            <p class="muted small">Keep never connects to your bank. It reads only the files you choose.</p>
 
             <x-privacy-promise :data-dir="$dataDir" />
         @else
@@ -44,6 +51,44 @@
                 <div><p>What you own less what you owe</p><strong class="amount">{{ $home->net->format() }}</strong><small>You own {{ $home->own->format() }} and owe {{ $home->owe->format() }}</small></div>
                 <div><p>Need a category</p><strong>{{ number_format($home->needCategory) }}</strong><small>@if ($home->needCategory > 0)<a href="{{ route('spending', ['category' => 'none', 'month' => 'all']) }}">Show them</a>@else All sorted @endif</small></div>
             </section>
+
+            <div class="grid-2">
+                <section class="panel" aria-labelledby="bud-title">
+                    <div class="panel-heading"><div><p class="eyebrow">{{ Month::name($month) }}</p><h2 id="bud-title">The month's budget</h2></div><a href="{{ route('budget') }}">Open the budget</a></div>
+                    @if ($budget !== null && $budget->budgeted)
+                        @php $over = $budget->over(); @endphp
+                        <p><strong class="amount">{{ $budget->totalSpent->format() }}</strong> spent of <strong class="amount">{{ $budget->totalBudgeted->format() }}</strong> budgeted<x-meter :spent="$budget->totalSpent" :available="$budget->totalBudgeted" /></p>
+                        <p class="muted small">{{ $budget->totalLeft->format() }} left, with what rolled over from {{ Month::name(Month::previous($month)) }}. Spending in categories with no amount, and what needs a category, isn't in these figures.</p>
+                        @if ($over !== [])
+                            <p>Over: @foreach ($over as $line)<a href="{{ route('budget.category', [$line->category, 'month' => $month]) }}">{{ $line->category->label() }}</a>, by {{ $line->left->abs()->format() }}{{ $loop->last ? '.' : '; ' }}@endforeach</p>
+                        @else
+                            <p>No category is over.</p>
+                        @endif
+                    @else
+                        <p class="muted">No budget for {{ Month::label($month) }} yet.</p>
+                        <p><a href="{{ route('budget.setup', ['month' => $month]) }}">Set up a budget</a></p>
+                    @endif
+                </section>
+
+                <section class="panel" aria-labelledby="due-title">
+                    <div class="panel-heading"><div><p class="eyebrow">Bills</p><h2 id="due-title">Due in the next 7 days</h2></div><a href="{{ route('bills.index') }}">All bills</a></div>
+                    @if ($week === [] && $notSeen === [])
+                        <p class="muted">Nothing due in the next 7 days.</p>
+                    @else
+                        <ul class="due-list">
+                            @foreach ($week as $entry)
+                                <li><span><time datetime="{{ Show::iso($entry['date']) }}">{{ Show::monthDay($entry['date']) }}</time> · {{ $entry['item']->name }}@if ($entry['item']->isTransfer()) <span class="meta">Transfer</span>@endif</span><span class="amount">@include('bills.expected', ['item' => $entry['item']])</span></li>
+                            @endforeach
+                            @foreach ($notSeen as $entry)
+                                <li><span><time datetime="{{ Show::iso($entry['date']) }}">{{ Show::monthDay($entry['date']) }}</time> · {{ $entry['item']->name }} <span class="bill-state late">Not seen yet</span></span><span class="amount">@include('bills.expected', ['item' => $entry['item']])</span></li>
+                            @endforeach
+                        </ul>
+                    @endif
+                    @foreach ($income as $entry)
+                        <p class="muted small">{{ $entry['item']->category?->name ?? $entry['item']->name }} expected {{ Show::monthDay($entry['date']) }}: @include('bills.expected', ['item' => $entry['item']])</p>
+                    @endforeach
+                </section>
+            </div>
 
             <section class="panel" aria-labelledby="accounts-title">
                 <div class="panel-heading"><div><p class="eyebrow">Accounts</p><h2 id="accounts-title">Your accounts</h2></div><a href="{{ route('accounts.index') }}">All accounts</a></div>

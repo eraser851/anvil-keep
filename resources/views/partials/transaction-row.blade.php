@@ -32,6 +32,9 @@
     <td class="col-category">
         @if ($transfer)
             <span class="status neutral">Transfer</span>
+        @elseif ($t->relationLoaded('splits') && $t->splits->isNotEmpty())
+            <span class="status neutral">Split</span>
+            <span class="cat-text">{{ $t->splits->map(fn ($l) => $l->category?->name ?? 'Needs a category')->unique()->implode(', ') }}</span>
         @elseif ($t->category !== null)
             <span class="cat-text">{{ $t->category->label() }}</span>
         @else

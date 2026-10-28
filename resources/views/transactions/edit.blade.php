@@ -14,10 +14,20 @@
     @php
         $peer = $transaction->peer;
         $transfer = $transaction->isTransfer();
+        $lines = $split || $splitting;
+        $who = [
+            Transaction::BY_BANK => 'The bank\'s text, as it came',
+            Transaction::BY_TIDY => 'Tidy names, from the bank\'s text',
+            Transaction::BY_YOU => 'You',
+        ];
+        $tidy = $transaction->bank_text === null ? null : App\Payees\TidyNames::tidy($transaction->bank_text);
     @endphp
     @include('partials.status')
 
-    <div class="page-grid">
+    @include('partials.rule-offer')
+
+    {{-- Split lines need the page's whole width; the history then follows below. --}}
+    <div @class(['page-grid' => ! $lines, 'stack-lg' => $lines])>
         <div class="stack-lg">
             <section class="panel" aria-label="The transaction">
                 <form class="stack-lg" method="post" action="{{ route('transactions.update', $transaction) }}" novalidate>
@@ -31,11 +41,25 @@
                         </div>
                     @endif
 
-                    @include('transactions.fields', ['values' => $values, 'accounts' => $accounts, 'categories' => $categories, 'current' => $transaction->category, 'transfer' => $transfer])
+                    @include('transactions.fields', ['values' => $values, 'accounts' => $accounts, 'categories' => $categories, 'current' => $transaction->category, 'transfer' => $transfer, 'split' => $lines])
+
+                    @if ($lines)
+                        @include('transactions.split-lines', ['rows' => $rows, 'categories' => $categories, 'total' => $transaction->amount(), 'out' => $transaction->amount()->isNegative()])
+                    @endif
 
                     <dl class="facts">
                         @if ($transaction->bank_text !== null)
                             <dt>From the bank</dt><dd>{{ $transaction->bank_text }}</dd>
+                            @if ($tidy !== null && $tidy !== '' && $tidy !== $transaction->bank_text)
+                                <dt>Tidy name</dt><dd>{{ $tidy }}</dd>
+                            @endif
+                            <dt>Payee set by</dt><dd>@if ($transaction->payeeSetBy() === Transaction::BY_RULE)The rule <q>{{ $transaction->payeeRule?->name ?? 'since deleted' }}</q>@else{{ $who[$transaction->payeeSetBy()] ?? 'You' }}@endif</dd>
+                        @endif
+                        @if ($transaction->categorySetBy() !== null)
+                            <dt>Category set by</dt><dd>@if ($transaction->categorySetBy() === Transaction::BY_RULE)The rule <q>{{ $transaction->categoryRule?->name ?? 'since deleted' }}</q>@else You @endif</dd>
+                        @endif
+                        @if ($transaction->transfer_rule_id !== null)
+                            <dt>Transfer made by</dt><dd>The rule <q>{{ $transaction->transferRule?->name }}</q></dd>
                         @endif
                         @if ($transaction->isImported() && $transaction->import !== null)
                             <dt>Imported</dt><dd>{{ Show::longMoment($transaction->import->imported_at) }}, from <a href="{{ route('imports.show', $transaction->import) }}">{{ $transaction->import->file_name }}</a>@if ($transaction->import_line !== null), row {{ $transaction->import_line }}@endif</dd>
@@ -47,33 +71,56 @@
                     </dl>
 
                     <div class="form-actions">
-                        <button type="submit" class="button primary">Save changes</button>
-                        <a class="button secondary" href="{{ route('accounts.show', $transaction->account) }}">Cancel</a>
+                        <button type="submit" class="button primary">{{ $splitting ? 'Split it' : 'Save changes' }}</button>
+                        <a class="button secondary" href="{{ $splitting ? route('transactions.edit', $transaction) : route('accounts.show', $transaction->account) }}">Cancel</a>
+                        @if ($split)
+                            <button type="submit" class="button secondary" form="unsplit-form">Undo the split</button>
+                        @endif
                     </div>
                 </form>
+                @if ($split)
+                    <form id="unsplit-form" method="post" action="{{ route('transactions.unsplit', $transaction) }}">@csrf</form>
+                @endif
             </section>
 
-            <section class="panel" aria-labelledby="more-title">
-                <div class="panel-heading"><div><p class="eyebrow">More</p><h2 id="more-title">Other changes</h2></div></div>
-                <div class="stack">
-                    @if ($transfer)
-                        <p>Unlinked, the two become ordinary transactions again, each needing a category.@if ($peer?->source === Transaction::OTHER_SIDE) The other side, which Keep added, is deleted.@endif</p>
-                        <div class="form-actions">
-                            <form method="post" action="{{ route('transactions.unlink', $transaction) }}">
-                                @csrf
-                                <button type="submit" class="button secondary">Unlink the transfer</button>
-                            </form>
-                            <a class="button danger" href="{{ route('transactions.delete', $transaction) }}">Delete this transaction</a>
-                        </div>
-                    @else
-                        <p>A payment to one of your own accounts (a card, savings, a loan) is a transfer, not spending.</p>
-                        <div class="form-actions">
-                            <a class="button secondary" href="{{ route('transactions.transfer', $transaction) }}">Mark as a transfer</a>
-                            <a class="button danger" href="{{ route('transactions.delete', $transaction) }}">Delete this transaction</a>
-                        </div>
-                    @endif
-                </div>
-            </section>
+            @if ($effect !== [])
+                <section class="panel" aria-labelledby="effect-title">
+                    <div class="panel-heading"><div><p class="eyebrow">In {{ $transaction->date->format('F') }}</p><h2 id="effect-title">What the split changes</h2></div></div>
+                    <dl class="facts">
+                        @foreach ($effect as $row)
+                            <dt>{{ $row['category']->label() }}</dt><dd><span class="amount">{{ $row['now']->format() }}</span> <span class="muted">({{ $row['before']->format() }} before)</span></dd>
+                        @endforeach
+                    </dl>
+                    <p class="muted small">Spending, the budget and Home count each line in its own category.</p>
+                </section>
+            @endif
+
+            @unless ($splitting)
+                <section class="panel" aria-labelledby="more-title">
+                    <div class="panel-heading"><div><p class="eyebrow">More</p><h2 id="more-title">Other changes</h2></div></div>
+                    <div class="stack">
+                        @if ($transfer)
+                            <p>Unlinked, the two become ordinary transactions again, each needing a category.@if ($peer?->source === Transaction::OTHER_SIDE) The other side, which Keep added, is deleted.@endif</p>
+                            <div class="form-actions">
+                                <form method="post" action="{{ route('transactions.unlink', $transaction) }}">
+                                    @csrf
+                                    <button type="submit" class="button secondary">Unlink the transfer</button>
+                                </form>
+                                <a class="button danger" href="{{ route('transactions.delete', $transaction) }}">Delete this transaction</a>
+                            </div>
+                        @else
+                            <p>A payment to one of your own accounts (a card, savings, a loan) is a transfer, not spending.@unless ($split) One that is several kinds of spending, a shop's groceries and a kettle, can be split into categories.@endunless</p>
+                            <div class="form-actions">
+                                @unless ($split)
+                                    <a class="button secondary" href="{{ route('transactions.split', $transaction) }}">Split it</a>
+                                    <a class="button secondary" href="{{ route('transactions.transfer', $transaction) }}">Mark as a transfer</a>
+                                @endunless
+                                <a class="button danger" href="{{ route('transactions.delete', $transaction) }}">Delete this transaction</a>
+                            </div>
+                        @endif
+                    </div>
+                </section>
+            @endunless
         </div>
 
         <section class="panel" aria-labelledby="history-title">

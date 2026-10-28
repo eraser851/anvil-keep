@@ -19,8 +19,8 @@ class Navigation
     {
         return [
             ['label' => 'Home', 'route' => 'home', 'current' => ['home']],
-            ['label' => 'Spending', 'route' => 'spending', 'current' => ['spending', 'spending.*', 'accounts.*', 'imports.*', 'categories.*', 'transactions.*', 'transfers.*']],
-            ['label' => 'Budget', 'route' => 'budget', 'current' => ['budget']],
+            ['label' => 'Spending', 'route' => 'spending', 'current' => ['spending', 'spending.*', 'accounts.*', 'imports.*', 'categories.*', 'transactions.*', 'transfers.*', 'rules.*', 'subscriptions']],
+            ['label' => 'Budget', 'route' => 'budget', 'current' => ['budget', 'budget.*', 'bills.*', 'recurring.*']],
             ['label' => 'Plan', 'route' => 'plan', 'current' => ['plan']],
             ['label' => 'Taxes', 'route' => 'taxes', 'current' => ['taxes']],
         ];
@@ -34,7 +34,7 @@ class Navigation
      */
     public function settings(): array
     {
-        return ['label' => 'Settings', 'route' => 'settings', 'current' => ['settings', 'appearance.*', 'branding.*', 'export.*', 'backups.*', 'updates.*']];
+        return ['label' => 'Settings', 'route' => 'settings', 'current' => ['settings', 'settings.*', 'appearance.*', 'branding.*', 'export.*', 'backups.*', 'updates.*']];
     }
 
     /**

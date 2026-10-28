@@ -57,7 +57,7 @@ class ImportFlowScreensTest extends TestCase
     {
         $this->get(route('imports.create', ['account' => $this->made['chk']->id]))->assertOk()
             ->assertSee('enctype="multipart/form-data"', false)
-            ->assertSee('Let the file say (OFX and QFX)')
+            ->assertSee('Let the file say (OFX, QFX)')
             ->assertSee('<option value="'.$this->made['chk']->id.'" selected>Everyday Checking</option>', false)
             ->assertSee('Which file to download');
     }
@@ -128,7 +128,7 @@ class ImportFlowScreensTest extends TestCase
             ->assertSeeInOrder([
                 'Possible duplicates (3)',
                 'In this file, row 2', 'BRIGHTLINE LOGISTICS PAYROLL PPD', 'October 1, 2026 · +$3,184.22',
-                'Already in Everyday Checking', 'BRIGHTLINE LOGISTICS PAYROLL PPD', 'imported Oct 24, 2026 from northfield-checking-sep-2026.csv',
+                'Already in Everyday Checking', 'Brightline Logistics Payroll', 'imported Oct 24, 2026 from northfield-checking-sep-2026.csv',
                 'name="duplicate[2]" value="skip" checked',
                 'In this file, row 3', 'In this file, row 4',
             ], false)

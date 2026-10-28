@@ -935,3 +935,459 @@ details.inline-edit > summary::-webkit-details-marker {
     border-bottom: 1px solid var(--line);
   }
 }
+
+/* =========================================================================
+ * Keep 0.2: budgets, bills, splits, rules, subscriptions, sample data and the
+ * engraved illustrations (the approved mockups, mockups/keep-0.2). Every
+ * colour is a theme token, so all eight themes, light and dark, High contrast
+ * and Custom work. No gradient, shadow or glow. The meter is an inline SVG
+ * whose width is an attribute, as the breakdown's bar, so the CSP holds.
+ * ========================================================================= */
+
+/* ---------- Empty states, with an engraved illustration ---------- */
+
+.empty-state .illustration {
+  display: block;
+  width: 9rem;
+  height: auto;
+  margin: 0 auto 0.75rem;
+  color: var(--muted);
+}
+
+.empty-state p {
+  max-width: 34rem;
+  margin: 0.25rem auto 0;
+}
+
+.empty-state .cluster {
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+@media (max-width: 700px) {
+  .empty-state .illustration {
+    width: 7rem;
+  }
+}
+
+/* ---------- Sample data ---------- */
+
+.sample-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sample-banner p {
+  margin: 0;
+}
+
+/* ---------- Month navigation ---------- */
+
+.month-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.month-nav .cluster {
+  gap: 0.75rem;
+}
+
+/* ---------- The meter: spent against available ---------- */
+
+.meter {
+  display: block;
+  width: 100%;
+  max-width: 16rem;
+  height: 6px;
+  margin-top: 6px;
+}
+
+.meter-track {
+  fill: var(--line);
+}
+
+.meter-fill {
+  fill: var(--heading);
+}
+
+.meter.over .meter-fill {
+  fill: var(--danger);
+}
+
+/* ---------- The budget table ---------- */
+
+.budget-table td,
+.budget-table th {
+  vertical-align: top;
+}
+
+.budget-table th[scope="rowgroup"] {
+  padding-top: 18px;
+  color: var(--heading);
+  font-weight: 700;
+  text-align: left;
+}
+
+.budget-table tbody:first-of-type th[scope="rowgroup"] {
+  padding-top: 8px;
+}
+
+.budget-table .subtotal td,
+.budget-table .subtotal th {
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.budget-table .cat-cell {
+  min-width: 12rem;
+}
+
+.budget-table .note {
+  display: block;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.setup-table .money-input {
+  min-width: 8.5rem;
+}
+
+.narrow-field {
+  max-width: 16rem;
+}
+
+.left-over {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.budget-table tfoot td,
+.budget-table tfoot th {
+  font-weight: 700;
+}
+
+/* ---------- Envelope mode ---------- */
+
+.to-assign {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  align-items: baseline;
+}
+
+.to-assign strong {
+  font-family: var(--font-numbers);
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.move-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem 1rem;
+  align-items: end;
+}
+
+/* ---------- Splits ---------- */
+
+.split-table td {
+  vertical-align: top;
+}
+
+.split-table td:first-child {
+  min-width: 14rem;
+}
+
+.split-table td:nth-child(2) {
+  min-width: 9rem;
+}
+
+.split-table td:nth-child(3) {
+  min-width: 11rem;
+}
+
+.split-table .field {
+  margin: 0;
+}
+
+.split-table input,
+.split-table select {
+  width: 100%;
+}
+
+.split-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  justify-content: flex-end;
+}
+
+.split-sum strong {
+  font-family: var(--font-numbers);
+  font-variant-numeric: tabular-nums;
+}
+
+.choice-stack.rebalance {
+  display: grid;
+  gap: 0.5rem;
+}
+
+/* ---------- Rules ---------- */
+
+.rule-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: rule;
+}
+
+.rule-list > li {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  align-items: start;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.rule-list > li:last-child {
+  border-bottom: 0;
+}
+
+.rule-list .rule-number {
+  color: var(--muted);
+  font-family: var(--font-numbers);
+  font-variant-numeric: tabular-nums;
+}
+
+.rule-list .rule-body > * {
+  margin: 0;
+}
+
+.rule-list .rule-body > * + * {
+  margin-top: 4px;
+}
+
+.rule-list .rule-name {
+  font-weight: 700;
+}
+
+.rule-list li.off .rule-name::after {
+  content: " (turned off)";
+  color: var(--muted);
+  font-weight: 400;
+}
+
+@media (max-width: 700px) {
+  .rule-list > li {
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+  }
+
+  .rule-list .row-actions {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}
+
+.offer {
+  display: grid;
+  gap: 0.75rem;
+}
+
+/* ---------- Recurring: proposals and subscriptions ---------- */
+
+.proposals {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proposals > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.proposals > li:last-child {
+  border-bottom: 0;
+}
+
+.proposals p {
+  margin: 0;
+}
+
+.proposals .what {
+  font-weight: 700;
+}
+
+@media (max-width: 700px) {
+  .proposals > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 4px;
+}
+
+/* ---------- The bill calendar ---------- */
+
+.calendar {
+  table-layout: fixed;
+}
+
+.calendar th {
+  text-align: left;
+}
+
+.calendar td {
+  height: 6.5rem;
+  padding: 6px;
+  border: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.calendar td.outside {
+  background: var(--surface);
+}
+
+.calendar td.today {
+  outline: 2px solid var(--heading);
+  outline-offset: -2px;
+}
+
+.calendar .day {
+  display: block;
+  color: var(--muted);
+  font-family: var(--font-numbers);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.calendar ul {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calendar li {
+  font-size: 0.76rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.calendar li .amount {
+  display: block;
+}
+
+.bill-state {
+  font-weight: 600;
+}
+
+.bill-state.paid {
+  color: var(--success);
+}
+
+.bill-state.late {
+  color: var(--danger);
+}
+
+.bill-list td,
+.bill-list th {
+  vertical-align: top;
+}
+
+/* The grid needs room: below 900 px the list shows instead. */
+.on-wide {
+  display: block;
+}
+
+.on-narrow {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .on-wide {
+    display: none;
+  }
+
+  .on-narrow {
+    display: block;
+  }
+}
+
+/* ---------- Home ---------- */
+
+.due-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.due-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.due-list li:last-child {
+  border-bottom: 0;
+}
+
+/* ---------- The sidebar's sample data mark (on the shared pages too) ---------- */
+
+.sample-mark {
+  margin: 12px 0 0;
+  font-size: 0.82rem;
+}
+
+.sample-mark .badge {
+  margin-right: 4px;
+}
+
+/* ---------- A budget category's name links to its page ---------- */
+
+.budget-table .cat-cell > a {
+  color: inherit;
+}
+
+.budget-table .cat-cell > a:hover {
+  color: var(--heading);
+}
+
+/* ---------- The bill calendar's paid link ---------- */
+
+a.bill-state.paid {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---------- A payee gets the form's whole width (long payees are common) ---------- */
+
+.form-grid > .field:has(> #field-payee) {
+  grid-column: 1 / -1;
+}

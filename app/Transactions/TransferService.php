@@ -103,6 +103,9 @@ final class TransferService
                 throw new KeepException('One of them is already part of another transfer. Unlink it first.');
             }
 
+            self::refuseSplit($first);
+            self::refuseSplit($second);
+
             $this->join($first, $second, History::batch());
 
             return $first->refresh();
@@ -126,6 +129,7 @@ final class TransferService
                 throw new KeepException('A transfer goes between two different accounts.');
             }
 
+            self::refuseSplit($transaction);
             TransactionService::checkPlacement($other, $transaction->date->format('Y-m-d'));
             $side = $this->otherSide($transaction, $other, $payee, null);
             $this->join($transaction, $side, History::batch());
@@ -168,6 +172,13 @@ final class TransferService
         });
     }
 
+    private static function refuseSplit(Transaction $transaction): void
+    {
+        if ($transaction->splits()->exists()) {
+            throw new KeepException('This transaction is split into categories, and a transfer takes none. Undo the split first.');
+        }
+    }
+
     /** Add the other side of a transaction in another account, not yet linked. */
     private function otherSide(Transaction $transaction, Account $other, ?string $payee, ?string $memo): Transaction
     {
@@ -181,6 +192,7 @@ final class TransferService
             'payee' => TransactionService::payee($payee),
             'memo' => TransactionService::memo($memo),
             'source' => Transaction::OTHER_SIDE,
+            'payee_source' => Transaction::BY_YOU,
         ]);
 
         History::record(Action::TRANSACTION_ADDED, 'transaction', $side->id, null, TransactionService::described($side), [
@@ -197,6 +209,8 @@ final class TransferService
             $before = ['transfer_peer_id' => null, 'category_id' => $side->category_id, 'category' => TransactionService::described($side)['category']];
             $side->transfer_peer_id = $other->id;
             $side->category_id = null;
+            $side->category_source = null;
+            $side->category_rule_id = null;
             $side->save();
 
             History::record(Action::TRANSFER_LINKED, 'transaction', $side->id, $before, [

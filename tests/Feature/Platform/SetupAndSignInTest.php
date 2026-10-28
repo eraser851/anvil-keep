@@ -44,7 +44,7 @@ class SetupAndSignInTest extends TestCase
     {
         $this->assertSame(['welcome', 'database', 'owner', 'business', 'currency', 'done'], Wizard::steps());
 
-        $this->get(route('install.welcome'))->assertOk()->assertSee('name your household')->assertSee('choose your currency')->assertSee('Budgets, plans and taxes come in later versions.');
+        $this->get(route('install.welcome'))->assertOk()->assertSee('name your household')->assertSee('choose your currency')->assertSee('Plans and taxes come in later versions.');
         $this->post(route('install.database.store'), ['driver' => 'sqlite', 'file' => 'keep.sqlite'])->assertRedirect(route('install.owner'));
         $this->post(route('install.owner.store'), ['name' => 'Dana Moreno', 'email' => 'dana@example.test', 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD])
             ->assertRedirect(route('install.business'));

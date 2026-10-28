@@ -50,12 +50,18 @@
  *     run's own 7- or 14-day schedule; monthly, quarterly and yearly within
  *     4, 7 and 10 days of the previous occurrence plus 1, 3 or 12 calendar
  *     months (the day kept, or the month's last day);
+ *   - twice a month (mockup question VM6, approved October 27): neighbours 8
+ *     to 22 days apart, each within 4 days of the one before the previous
+ *     plus one calendar month (an occurrence on a month's last day steps to
+ *     the next month's last day); the next date is the one before the latest
+ *     plus one month; a year is 24 of them;
  *   - proposed when the run has 3 occurrences (2 for yearly), its largest
  *     amount is at most twice its smallest, and it has not ended (two
  *     expected dates have not both passed, give or take the tolerance);
  *   - the amount is the last one when the last three are equal; otherwise
  *     "about" the average of the last three, rounded half up to the cent;
- *   - the next date is the latest occurrence plus one step;
+ *   - the next date is the latest occurrence plus one step (twice a month:
+ *     see above);
  *   - a price change is the last change between two neighbouring amounts of
  *     a run whose last three are equal;
  *   - the kind: money in is income, Fun > Subscriptions is a subscription,
@@ -378,13 +384,32 @@ $year = (static function (): array {
     $rhythms = [
         'weekly' => ['days' => 7, 'tolerance' => 1, 'least' => 3, 'factor' => 52],
         'every-two-weeks' => ['days' => 14, 'tolerance' => 1, 'least' => 3, 'factor' => 26],
+        'twice-a-month' => ['half' => true, 'tolerance' => 4, 'least' => 3, 'factor' => 24],
         'monthly' => ['months' => 1, 'tolerance' => 4, 'least' => 3, 'factor' => 12],
         'quarterly' => ['months' => 3, 'tolerance' => 7, 'least' => 3, 'factor' => 4],
         'yearly' => ['months' => 12, 'tolerance' => 10, 'least' => 2, 'factor' => 1],
     ];
     $step = static fn (string $date, array $r): string => isset($r['days']) ? $addDays($date, $r['days']) : $addMonths($date, $r['months']);
-    $run = static function (array $dates, array $r) use ($days, $step): int {
+    // Twice a month: one calendar month on from an occurrence, a month's last day to the next month's last day.
+    $monthOn = static function (string $date) use ($addMonths, $addDays): string {
+        $isLast = substr($addDays($date, 1), 8, 2) === '01';
+
+        return $isLast ? $addDays($addMonths(substr($date, 0, 8).'01', 2), -1) : $addMonths($date, 1);
+    };
+    $run = static function (array $dates, array $r) use ($days, $step, $monthOn): int {
         $n = count($dates);
+        if (isset($r['half'])) {
+            $length = 1;
+            for ($k = $n - 1; $k > 0; $k--) {
+                $gap = $days($dates[$k]) - $days($dates[$k - 1]);
+                if ($gap < 8 || $gap > 22 || ($k >= 2 && abs($days($dates[$k]) - $days($monthOn($dates[$k - 2]))) > $r['tolerance'])) {
+                    break;
+                }
+                $length++;
+            }
+
+            return $length;
+        }
         if (isset($r['days'])) {
             for ($i = 0; $i < $n; $i++) {
                 $fits = true;
@@ -445,8 +470,14 @@ $year = (static function (): array {
         $runList = array_slice($list, $count - $length);
         $abs = array_map(static fn (array $t): int => abs($t['amount']), $runList);
         $last = end($runList);
-        $next = $step($last['date'], $r);
-        $ended = $days($today) > $days($step($next, $r)) + $r['tolerance'];
+        if (isset($r['half'])) {
+            $next = $monthOn($runList[count($runList) - 2]['date']);
+            $afterNext = $monthOn($last['date']);
+        } else {
+            $next = $step($last['date'], $r);
+            $afterNext = $step($next, $r);
+        }
+        $ended = $days($today) > $days($afterNext) + $r['tolerance'];
         if (max($abs) > 2 * min($abs)) {
             $notProposed[$id] = ['payee' => $key, 'direction' => $direction, 'seen' => $count, 'reason' => 'amounts vary', 'rhythm' => $name, 'run' => $length, 'smallest' => min($abs), 'largest' => max($abs)];
 

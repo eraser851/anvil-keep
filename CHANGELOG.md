@@ -8,6 +8,26 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+### Added
+
+- **Keep 0.2, spending and budget (steps 4 to 9 of `KEEP_0.2_PLAN.md`, being built; not released):**
+  - **The tables:** seven new portable migrations on SQLite, MySQL and MariaDB: split lines; rules; who set each transaction's payee and category (the bank, tidy names, a rule or you) and the rule that did; budget amounts per month and category, rollover per category and envelope moves; recurring items, their occurrences and dismissals; the household's own settings (`keep_settings`); and the sample data's list of rows. `database/schema-fingerprint.json` is rewritten (29 tables). Backups and exports carry every new table (`product.json` still leaves none out; no two tables point at each other in a circle).
+  - **Split transactions** (V4): two or more lines adding up exactly, either direction, never on a transfer; one summing function (`App\Balances\Lines`) counts each line in its category for Spending, the budget and Home; changing a split transaction's amount goes to a rebalance step (the largest line, another, a new line, or by hand); every change is in the history.
+  - **Tidy payee names** (V5, VM14), on for new imports with the bank's text kept; Settings turns them off and tidies existing payees only on request.
+  - **Rules that learn** (V6, VM12, VM13, VM15): the offer after a change by hand, Spending › Rules (in order, Up and Down, turn off, delete, what each set), "by rule" in the import review, "Apply to past" after a preview, your own choices never overwritten, every rule change in the history.
+  - **Transfers found on import** (V7): a suggested link, never ticked; a rule can make a regular one automatic.
+  - **Budgets** (V1 to V3, VM1 to VM4, VM19): the month by group with meters, setup (last month, the three-month average, or blank), rollover per category, envelope mode with "To assign" and moves, retired categories dropping out, and months before the first budget showing actuals only.
+  - **Recurring detection** (V8, VM5 to VM8) with six rhythms, twice a month included; **What repeats** to confirm or dismiss; items added by hand, regular transfers included; **Subscriptions** (V9, VM9) with exact yearly costs; **Budget › Bills** (V10, VM10), the month grid and the list, and the next 30 days. A payment that is deleted, or whose import is undone, is expected again (not seen yet) until it is back.
+  - **Home's summary** (VM16), **sample data** (V11, VM17: the twelve-month fixture's household, loaded from Home's first run, "Sample data" on every page, removed in one step) and **Keep's engraved illustrations** on every empty state (VM18, inline in `currentColor`, under the strict CSP).
+  - **A standing browser test** (`npm run test:browser`, adopted from Anvil Books' at `5b156ba`, with the development-only packages `playwright` 1.64.0, `playwright-core` 1.64.0 and `@axe-core/playwright` 4.13.0): it sets up a throwaway install, checks every empty state, loads the sample and checks every screen with axe-core's WCAG 2.2 AA rules, the focus indicator and the layout.
+  - **Tests:** every 0.2 figure of `tests/Support/HouseholdYear/expected.json` is asserted through Keep's own code (`HouseholdYearPlansTest`): each month's budget against actual with rollover, envelope mode's "To assign", splits, detection's 14 proposals and nothing else, the subscriptions' costs ($1,540.48 a year), October's bill calendar, the next 30 days and Home's summary; the sample data has the same figures (`SampleDataTest`); and every new screen has its own tests, markup check and CSP check.
+
+### Changed
+
+- **Imported payees are tidied** (Keep 0.2, V5): a new import's payee is the bank's text cleaned ("Costco Whse"), with the bank's text kept beside it, unless the household turns it off in Settings. Payees from before stay as they are until you ask.
+- **Budget is a real page** (Keep 0.2): the "Planned" placeholder is gone, and the setup page's pre-release sentence now says "Plans and taxes come in later versions."
+- **Recurring detection has a sixth rhythm, twice a month** (mockup question VM6, approved October 27): `expectations.php` follows it, so detection now proposes 14 items in the fixture, the Emergency Fund's interest (on the 15th and the last day, about $10.92, next around October 31) among them; the mockups showed 13.
+
 ## [0.1.0-preview.1] - 2026-10-27
 
 The skeleton (plan 0.1): accounts, transactions, categories, transfers, OFX, QFX and CSV imports with duplicates for review and undo, balances, Home and Spending, on the shared platform (setup, sign-in, appearance, backups, export, updates, the desktop packages). It passed its suite on SQLite, MySQL 8.0.36 and MariaDB 11.8.9, CI on GitHub at `ad6abf3`, the desktop trial on GitHub (the folder, embedded and Windows jobs), and the Desktop packages workflow.

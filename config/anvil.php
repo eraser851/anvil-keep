@@ -140,8 +140,10 @@ return [
     | "excluded_tables": tables of this product's own that an export and a
     | backup leave out, each with the reason. Keep leaves none out: every one
     | of its tables (accounts, categories, transactions, imports and their
-    | rows, the saved CSV columns, the remembered OFX ids and deletions, and
-    | the activity history) travels in every export and backup.
+    | rows, the saved CSV columns, the remembered OFX ids and deletions, the
+    | activity history, and from 0.2 the split lines, rules, budgets, recurring
+    | items, the household's settings and the sample data's list) travels in
+    | every export and backup.
     |
     */
 

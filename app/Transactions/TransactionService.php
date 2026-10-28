@@ -62,6 +62,8 @@ final class TransactionService
                 'memo' => self::memo($memo),
                 'category_id' => $category?->id,
                 'source' => Transaction::TYPED,
+                'payee_source' => Transaction::BY_YOU,
+                'category_source' => $category === null ? null : Transaction::BY_YOU,
             ]);
 
             History::record(Action::TRANSACTION_ADDED, 'transaction', $transaction->id, null, self::described($transaction), [
@@ -76,7 +78,11 @@ final class TransactionService
      * Change a transaction. Only the fields given change; the history gets
      * what each was and became.
      *
-     * @param  array{account_id?: int, date?: DateTimeInterface|string, amount?: Money, payee?: string, memo?: string|null, category_id?: int|null}  $changes
+     * A payee or category changed here is "yours" (plan decision V6): a rule
+     * never changes it again. A split transaction's amount changes only with
+     * its lines rebalanced to it ("splits", from SplitService::rebalanced()).
+     *
+     * @param  array{account_id?: int, date?: DateTimeInterface|string, amount?: Money, payee?: string, memo?: string|null, category_id?: int|null, splits?: list<SplitLine>}  $changes
      */
     public function edit(Transaction $transaction, array $changes, ?string $batch = null): Transaction
     {
@@ -105,7 +111,14 @@ final class TransactionService
 
             if (array_key_exists('payee', $changes)) {
                 $transaction->payee = self::payee($changes['payee']);
+
+                if ($transaction->isDirty('payee')) {
+                    $transaction->payee_source = Transaction::BY_YOU;
+                    $transaction->payee_rule_id = null;
+                }
             }
+
+            $split = $transaction->splits()->exists();
 
             if (array_key_exists('memo', $changes)) {
                 $transaction->memo = self::memo($changes['memo']);
@@ -116,13 +129,23 @@ final class TransactionService
                     throw new KeepException('This is a transfer between your accounts, so it takes no category. Unlink it first to give it one.');
                 }
 
+                if ($split && $changes['category_id'] !== null) {
+                    throw new KeepException('This transaction is split into lines, each with its own category. Undo the split to give it one category.');
+                }
+
                 $transaction->category_id = $this->categories->forNewUse($changes['category_id'])?->id;
+                $transaction->category_source = $transaction->category_id === null ? null : Transaction::BY_YOU;
+                $transaction->category_rule_id = null;
             }
 
             $peerChange = null;
 
             if (array_key_exists('amount', $changes) && $changes['amount']->minor() !== $transaction->amount_minor) {
                 self::checkAmount($changes['amount']);
+
+                if ($split && ! isset($changes['splits'])) {
+                    throw new KeepException('This transaction is split into lines. Choose where the difference goes, so the lines add up to the new amount, before saving it.');
+                }
 
                 if ($peer !== null) {
                     if ($peer->source === Transaction::IMPORTED && $transaction->source === Transaction::IMPORTED) {
@@ -140,11 +163,19 @@ final class TransactionService
             }
 
             if (! $transaction->isDirty()) {
+                if (isset($changes['splits'])) {
+                    app(SplitService::class)->split($transaction, $changes['splits'], $batch);
+                }
+
                 return $transaction;
             }
 
             $transaction->save();
             self::recordEdit($transaction, $before, $batch);
+
+            if (isset($changes['splits'])) {
+                app(SplitService::class)->split($transaction, $changes['splits'], $batch);
+            }
 
             if ($peer !== null && $peerChange !== null) {
                 $peerBefore = self::described($peer);
@@ -159,10 +190,11 @@ final class TransactionService
 
     /**
      * Give many transactions one category at once (plan item 8). Transfers
-     * take no category, so ticked transfers are left as they are and counted.
+     * take no category and split transactions have one per line, so ticked
+     * ones are left as they are and counted.
      *
      * @param  list<int>  $ids
-     * @return array{changed: int, transfers: int, batch: string}
+     * @return array{changed: int, transfers: int, split: int, batch: string}
      */
     public function categorize(array $ids, ?int $categoryId): array
     {
@@ -172,10 +204,17 @@ final class TransactionService
         return DB::transaction(function () use ($ids, $category, $batch): array {
             $changed = 0;
             $transfers = 0;
+            $split = 0;
 
-            foreach (Transaction::query()->whereKey($ids)->orderBy('id')->get() as $transaction) {
+            foreach (Transaction::query()->withExists('splits')->whereKey($ids)->orderBy('id')->get() as $transaction) {
                 if ($transaction->isTransfer()) {
                     $transfers++;
+
+                    continue;
+                }
+
+                if ($transaction->splits_exists) {
+                    $split++;
 
                     continue;
                 }
@@ -186,12 +225,14 @@ final class TransactionService
 
                 $before = self::described($transaction);
                 $transaction->category_id = $category?->id;
+                $transaction->category_source = $category === null ? null : Transaction::BY_YOU;
+                $transaction->category_rule_id = null;
                 $transaction->save();
                 self::recordEdit($transaction, $before, $batch);
                 $changed++;
             }
 
-            return ['changed' => $changed, 'transfers' => $transfers, 'batch' => $batch];
+            return ['changed' => $changed, 'transfers' => $transfers, 'split' => $split, 'batch' => $batch];
         });
     }
 

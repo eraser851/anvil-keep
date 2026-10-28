@@ -14,11 +14,12 @@
         @include('transactions.kind-tabs')
 
         @if ($accounts->isEmpty())
-            <section class="panel empty-state">
-                <strong>Add an account first</strong>
+            <x-empty-state illustration="accounts" title="Add an account first">
                 A transaction belongs to one of your accounts.
-                <div class="form-actions"><a class="button primary" href="{{ route('accounts.create') }}">Add an account</a></div>
-            </section>
+                <x-slot:actions>
+                    <a class="button primary" href="{{ route('accounts.create') }}">Add an account</a>
+                </x-slot:actions>
+            </x-empty-state>
         @else
             <section class="panel" aria-label="The transaction">
                 <form class="stack-lg" method="post" action="{{ route('transactions.store') }}" novalidate>
