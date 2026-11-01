@@ -236,7 +236,7 @@ jobs:
 
       - name: Upload the logs (3 days)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: folder-logs
           path: ${{ runner.temp }}/anvil-trial/logs
@@ -364,7 +364,7 @@ jobs:
 
       - name: Upload the logs (3 days)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: embedded-logs
           path: ${{ runner.temp }}/anvil-trial/logs
@@ -507,7 +507,7 @@ jobs:
 
       - name: Upload the logs (3 days)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: windows-logs
           path: ${{ runner.temp }}/anvil-trial/logs
