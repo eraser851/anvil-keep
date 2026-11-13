@@ -1,0 +1,54 @@
+!Type:Bank
+D09/01/2025
+T-1,650.00
+PLinden Court Apartments
+MSeptember rent
+LHousing:Rent
+^
+D09/02/2025
+T2,840.15
+PCorvid Analytics
+LSalary
+^
+D09/05/2025
+T-72.18
+PTrader Joe's
+LGroceries
+^
+D09/08/2025
+T-96.40
+PPG&E
+LUtilities:Electric
+^
+D09/12/2025
+T-158.37
+PCostco
+MBulk run
+LGroceries
+SGroceries
+$-121.88
+SHousehold
+EPaper towels and soap
+$-36.49
+^
+D9/15'25
+T-300.00
+PTransfer to savings
+L[Rainy Day Savings]
+^
+D09/19/2025
+T-18.75
+PBlue Door Cafe
+MLunch, "the usual"
+LDining
+^
+D09/26/2025
+T-42.10
+PCorner Hardware
+LHome Repair
+^
+D09/30/2025
+T0.62
+PNorthfield Credit Union
+LInterest Inc
+^

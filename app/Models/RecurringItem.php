@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $amount_minor
  * @property bool $about
  * @property CarbonImmutable|null $next_date
+ * @property int|null $anchor_day the day of the month it falls on (Keep 0.3); a short month uses its last day
  * @property string $status active or cancelled
  * @property CarbonImmutable|null $cancelled_on
  * @property bool $review
@@ -64,6 +65,7 @@ class RecurringItem extends Model
             'amount_minor' => 'integer',
             'about' => 'boolean',
             'next_date' => DateOnly::class,
+            'anchor_day' => 'integer',
             'cancelled_on' => DateOnly::class,
             'review' => 'boolean',
         ];
@@ -142,6 +144,7 @@ class RecurringItem extends Model
             'amount' => $this->amount()->toPlainString(),
             'about' => $this->about,
             'next_date' => $this->next_date?->format('Y-m-d'),
+            'anchor_day' => $this->anchor_day,
             'status' => $this->status,
             'cancelled_on' => $this->cancelled_on?->format('Y-m-d'),
             'review' => $this->review,

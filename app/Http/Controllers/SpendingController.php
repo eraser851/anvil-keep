@@ -137,17 +137,13 @@ class SpendingController extends Controller
      */
     private static function months(?int $accountId): array
     {
-        $dates = Transaction::query()
-            ->when($accountId !== null, fn ($q) => $q->where('account_id', $accountId), fn ($q) => $q->whereIn('account_id', Account::query()->active()->select('id')))
-            ->distinct()
-            ->orderByDesc('date')
-            ->pluck('date');
-
+        // One grouped query, not every date (Keep 0.3, W5).
+        $query = Transaction::query()->when($accountId !== null, fn ($q) => $q->where('account_id', $accountId));
+        $month = 'substr('.$query->getQuery()->getGrammar()->wrap('date').', 1, 7)';
         $months = [];
 
-        foreach ($dates as $date) {
-            $day = CarbonImmutable::parse((string) $date);
-            $months[$day->format('Y-m')] ??= $day->format('F Y');
+        foreach ($query->selectRaw($month.' as month_key')->groupByRaw($month)->orderByRaw($month.' desc')->pluck('month_key') as $key) {
+            $months[(string) $key] = CarbonImmutable::createFromFormat('!Y-m', (string) $key, 'UTC')->format('F Y');
         }
 
         return $months;

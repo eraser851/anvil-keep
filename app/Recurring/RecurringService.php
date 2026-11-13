@@ -29,7 +29,9 @@ use Illuminate\Support\Facades\DB;
  *   including a regular transfer (a card's autopay, a loan payment), which
  *   is shown as a transfer and never counted as spending (VM5).
  * - An item's expected dates run from its next date by its rhythm, both
- *   ways. A transaction that matches an expected date (its payee, or for a
+ *   ways. A monthly, three-monthly or yearly item keeps its day of the month
+ *   (Keep 0.3): a short month uses its last day, and the month after goes
+ *   back to the item's day. A transaction that matches an expected date (its payee, or for a
  *   transfer item a transfer to its other account; within 5 days; within 20%
  *   of the amount, 50% when it is "about") marks that occurrence paid, and the
  *   next date moves on. A date that has passed with nothing seen is "Not seen
@@ -51,9 +53,10 @@ final class RecurringService
      * Detection's proposals that are not confirmed (an item with the same
      * payee, the same way, exists) or dismissed.
      *
+     * @param  array{proposals: list<Proposal>}|null  $analysis  detection's verdict when the caller has it already
      * @return list<Proposal>
      */
-    public function proposals(DateTimeInterface|string $today): array
+    public function proposals(DateTimeInterface|string $today, ?array $analysis = null): array
     {
         $known = [];
 
@@ -65,7 +68,7 @@ final class RecurringService
             $known[$dismissal->payee.'|'.$dismissal->direction] = true;
         }
 
-        return array_values(array_filter($this->detector->analyze($today)['proposals'], static fn (Proposal $p): bool => ! isset($known[$p->key()])));
+        return array_values(array_filter(($analysis ?? $this->detector->analyze($today))['proposals'], static fn (Proposal $p): bool => ! isset($known[$p->key()])));
     }
 
     /** The proposal for one payee and direction, if detection still makes it. */
@@ -99,6 +102,7 @@ final class RecurringService
             'amount' => $proposal->amount,
             'about' => $proposal->about,
             'next_date' => $proposal->next->format('Y-m-d'),
+            'anchor_day' => $proposal->anchorDay,
         ], RecurringItem::CONFIRMED);
     }
 
@@ -225,11 +229,11 @@ final class RecurringService
 
         do {
             $k++;
-            $date = $item->rhythm->step($item->next_date, -$k);
+            $date = $item->rhythm->step($item->next_date, -$k, $item->anchor_day);
         } while ($date->format('Y-m-d') >= $from);
 
         for ($k--; ; $k--) {
-            $date = $item->rhythm->step($item->next_date, -$k);
+            $date = $k === 0 ? $item->next_date : $item->rhythm->step($item->next_date, -$k, $item->anchor_day);
 
             if ($date->format('Y-m-d') > $to) {
                 break;
@@ -606,6 +610,19 @@ final class RecurringService
         }
 
         $payee = trim((string) ($values['payee'] ?? ''));
+        $nextText = DateOnly::text($next);
+
+        // The day of the month it falls on (Keep 0.3): as given, or kept while the
+        // next date is the one it already had, or else the next date's day.
+        $anchor = $values['anchor_day'] ?? null;
+
+        if ($rhythm->months() === null) {
+            $anchor = null;
+        } elseif ($anchor === null) {
+            $anchor = $item->exists && $item->anchor_day !== null && $item->next_date?->format('Y-m-d') === $nextText && $item->rhythm === $rhythm
+                ? $item->anchor_day
+                : (int) DateOnly::parse($nextText)->format('j');
+        }
 
         $item->fill([
             'name' => mb_substr($name, 0, 100),
@@ -618,7 +635,8 @@ final class RecurringService
             'month_days' => $rhythm === Rhythm::TwiceAMonth ? ($values['month_days'] ?? null) ?: self::defaultMonthDays(DateOnly::parse($next)) : null,
             'amount_minor' => $amount->minor(),
             'about' => (bool) ($values['about'] ?? false),
-            'next_date' => DateOnly::text($next),
+            'next_date' => $nextText,
+            'anchor_day' => $anchor === null ? null : max(1, min(31, (int) $anchor)),
         ]);
     }
 

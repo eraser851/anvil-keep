@@ -1,7 +1,9 @@
 {{--
     New transactions in the review (Keep 0.2, mockup questions VM14 and VM15): the tidy
     name with the bank's text under it, "by rule" beside what a rule sets, and a
-    suggested transfer as a box that is never ticked.
+    suggested transfer as a box that is never ticked. Keep 0.3: "The bank reused this id",
+    "Looks like one you typed" as a box that is never ticked (W4), and why a rule's
+    transfer can't be made (fix A.7).
       rows     list of App\Imports\PreviewRow
       caption  the table's caption
       notes    App\Imports\ReviewNotes::for(), by row number
@@ -20,9 +22,17 @@
                         <span class="payee">{{ $note['payee'] ?? $row->row->bankText }}@if (($note['payee_rule'] ?? null) !== null) <span class="status neutral">by rule</span>@endif</span>
                         @if (($note['payee'] ?? null) !== $row->row->bankText)<span class="memo">{{ $row->row->bankText }}</span>@endif
                         @if ($row->row->memo !== null)<span class="memo">{{ $row->row->memo }}</span>@endif
+                        @if ($row->reason !== null)<span class="help">{{ $row->reason }}</span>@endif
+                        @if ($row->typed !== null)
+                            @php $t = $row->typed; @endphp
+                            <label class="choice"><input type="checkbox" name="match[{{ $row->line() }}]" value="{{ $t->id }}" @checked((string) old('match.'.$row->line()) === (string) $t->id)><span>Looks like one you typed: {{ $t->payee }}, {{ $t->amount()->formatSigned() }} on {{ Show::monthDay($t->date) }} <span class="help">Tick to match them: yours keeps its payee, category and memo, and takes the bank's text and id. Nothing new is added.</span></span></label>
+                        @endif
                     </td>
                     <td data-label="Category">
-                        @if (($note['transfer'] ?? null) !== null)
+                        @if (($note['transfer'] ?? null) !== null && ($note['transfer_problem'] ?? null) !== null)
+                            <span class="muted">Needs a category</span>
+                            <span class="help">The rule's transfer to {{ $note['transfer']->name }} isn't made: {{ $note['transfer_problem'] }}. The row is imported as it is.</span>
+                        @elseif (($note['transfer'] ?? null) !== null)
                             Transfer to {{ $note['transfer']->name }} <span class="status neutral">by rule</span>
                         @elseif (($note['category'] ?? null) !== null)
                             {{ $note['category']->label() }} <span class="status neutral">by rule</span>

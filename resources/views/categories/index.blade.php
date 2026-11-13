@@ -54,7 +54,7 @@
                                                                 <div class="form-actions"><button type="submit" class="button secondary small">Save name</button></div>
                                                             </form>
                                                         </details>
-                                                        @if ($used === 0)
+                                                        @if ($used === 0 && ! isset($budgeted[$category->id]))
                                                             <details class="inline-edit">
                                                                 <summary class="button secondary small">Delete</summary>
                                                                 <form class="inline-form" method="post" action="{{ route('categories.destroy', $category) }}" novalidate>
@@ -69,7 +69,7 @@
                                                                 <summary class="button secondary small">Retire</summary>
                                                                 <form class="inline-form" method="post" action="{{ route('categories.retire', $category) }}" novalidate>
                                                                     @csrf
-                                                                    <p>{{ $category->name }} stays on its {{ Show::count($used, 'transaction') }}, and you can't choose it for new ones. You can bring it back later.</p>
+                                                                    <p>{{ $category->name }} stays on its {{ $used === 0 ? 'budget history' : Show::count($used, 'transaction') }}, and you can't choose it for new ones. You can bring it back later.</p>
                                                                     <div class="form-actions"><button type="submit" class="button danger small">Retire {{ $category->name }}</button></div>
                                                                 </form>
                                                             </details>

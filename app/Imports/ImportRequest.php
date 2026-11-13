@@ -21,6 +21,8 @@ final class ImportRequest
      * @param  array<int, array{name?: string, kind?: string}>  $newAccounts  for "new": the name and kind to use instead of Keep's suggestion
      * @param  list<int>  $keep  the rows (by row number) of possible duplicates to keep after all
      * @param  array<int, int>  $links  suggested transfers you ticked (plan decision V7): by row number, the transaction in another account to link with
+     * @param  array<int, int>  $matches  "Looks like one you typed" ticked (Keep 0.3, W4): by row number, the transaction typed by hand it is
+     * @param  string|null  $pendingToken  the waiting file's name, which the import claims so it is imported once (Keep 0.3)
      */
     public function __construct(
         public readonly string $fileName,
@@ -33,6 +35,8 @@ final class ImportRequest
         public readonly array $newAccounts = [],
         public readonly array $keep = [],
         public readonly array $links = [],
+        public readonly array $matches = [],
+        public readonly ?string $pendingToken = null,
     ) {}
 
     public static function fromFile(string $path, ?int $accountId = null): self

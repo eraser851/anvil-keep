@@ -51,14 +51,14 @@
                     <p class="muted">No active subscriptions.</p>
                 @else
                     <div class="table-wrap">
-                        <table class="stack-table quiet-head">
+                        <table class="stack-table">
                             <caption class="visually-hidden">Active subscriptions with their monthly and yearly cost</caption>
                             <thead><tr><th scope="col">Subscription</th><th scope="col">Rhythm</th><th scope="col" class="numeric">Amount</th><th scope="col" class="numeric">A month</th><th scope="col" class="numeric">A year</th><th scope="col">Next</th></tr></thead>
                             <tbody>
                                 @foreach ($active as $s)
                                     @php $item = $s['item']; @endphp
                                     <tr>
-                                        <th scope="row" data-label="Subscription">
+                                        <th scope="row" class="row-name" data-label="Subscription">
                                             <a href="{{ route('bills.edit', $item) }}">{{ $item->name }}</a>
                                             @if ($s['rise'] !== null || $item->review || $s['not_seen_yet'])
                                                 <div class="flags">

@@ -39,7 +39,7 @@
                 </x-slot:actions>
             </x-empty-state>
         @else
-            <p class="lead">Keep looked through {{ number_format($looked) }} transactions for the same payee, at about the same amount, at a steady rhythm. Nothing is added until you confirm it; a dismissed one is not offered again.</p>
+            <p class="lead">Keep looked through {{ number_format($looked) }} transactions of the last 25 months for the same payee, at about the same amount, at a steady rhythm. Nothing is added until you confirm it; a dismissed one is not offered again.</p>
 
             <section class="panel" aria-labelledby="found-title">
                 <div class="panel-heading"><div><p class="eyebrow">Found in your history</p><h2 id="found-title">{{ count($proposals) === 0 ? 'Nothing new that repeats' : Show::count(count($proposals), 'that repeats', 'that repeat') }}</h2></div></div>

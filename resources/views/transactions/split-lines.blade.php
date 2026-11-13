@@ -20,6 +20,7 @@
     }
     $whole = $total->abs();
     $left = $whole->minus($sum);
+    $currency = App\Money\Currency::current();
 @endphp
 <fieldset class="stack" data-split>
     <legend>Split into categories</legend>
@@ -32,7 +33,7 @@
                 @foreach ($rows as $i => $row)
                     <tr>
                         <td data-label="Category"><div class="field"><label for="sl-cat-{{ $i }}" class="visually-hidden">Line {{ $i + 1 }} category</label><select id="sl-cat-{{ $i }}" name="lines[{{ $i }}][category]"><option value="">Needs a category</option>@include('partials.category-options', ['categories' => $categories, 'selected' => $row['category']])</select></div></td>
-                        <td data-label="Amount"><div class="field"><label for="sl-amt-{{ $i }}" class="visually-hidden">Line {{ $i + 1 }} amount</label><div class="money-input"><span class="money-prefix" aria-hidden="true">$</span><input id="sl-amt-{{ $i }}" name="lines[{{ $i }}][amount]" type="text" inputmode="decimal" value="{{ $row['amount'] }}" placeholder="0.00" autocomplete="off" data-split-amount></div></div></td>
+                        <td data-label="Amount"><div class="field"><label for="sl-amt-{{ $i }}" class="visually-hidden">Line {{ $i + 1 }} amount</label><div class="money-input"><span class="money-prefix" aria-hidden="true">{{ trim($currency->symbol) }}</span><input id="sl-amt-{{ $i }}" name="lines[{{ $i }}][amount]" type="text" inputmode="decimal" value="{{ $row['amount'] }}" placeholder="0.00" autocomplete="off" data-split-amount></div></div></td>
                         <td data-label="Memo"><div class="field"><label for="sl-memo-{{ $i }}" class="visually-hidden">Line {{ $i + 1 }} memo</label><input id="sl-memo-{{ $i }}" name="lines[{{ $i }}][memo]" type="text" value="{{ $row['memo'] }}" placeholder="Optional" autocomplete="off" maxlength="2000"></div></td>
                         @unless ($fixed)
                             <td class="actions-cell"><div class="row-actions"><button type="submit" name="line_action" value="remove-{{ $i }}" class="button secondary small" formnovalidate>Remove<span class="visually-hidden"> line {{ $i + 1 }}</span></button></div></td>
@@ -45,9 +46,9 @@
     @unless ($fixed)
         <div class="cluster"><button type="submit" name="line_action" value="add" class="button secondary" formnovalidate>Add a line</button></div>
     @endunless
-    <div class="split-sum" aria-live="polite" data-split-sum data-total="{{ $whole->toPlainString() }}">
+    <div class="split-sum" aria-live="polite" data-split-sum data-total="{{ $whole->toPlainString() }}" data-currency-symbol="{{ $currency->symbol }}" data-currency-digits="{{ $currency->digits }}">
         <span>Lines: <strong data-split-lines>{{ $sum->formatUnsigned() }}</strong></span>
         <span>Transaction: <strong>{{ $whole->formatUnsigned() }}</strong></span>
-        <span data-split-left>@if ($left->isZero())Left to split: <strong>$0.00</strong>@else<span class="left-over">{{ $left->isPositive() ? 'Short' : 'Over' }} by {{ $left->abs()->formatUnsigned() }}</span>@endif</span>
+        <span data-split-left>@if ($left->isZero())Left to split: <strong>{{ App\Money\Money::zero()->formatUnsigned() }}</strong>@else<span class="left-over">{{ $left->isPositive() ? 'Short' : 'Over' }} by {{ $left->abs()->formatUnsigned() }}</span>@endif</span>
     </div>
 </fieldset>

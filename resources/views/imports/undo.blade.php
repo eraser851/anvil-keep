@@ -46,7 +46,7 @@
                 </div>
             @endif
 
-            <p class="muted">The change history keeps a record of the import and of the undo. Transactions you typed in yourself are not touched.</p>
+            <p class="muted">The change history keeps a record of the import and of the undo. Transactions you typed in yourself are not touched{{ $matched > 0 ? ', except that the '.($matched === 1 ? 'one' : $matched).' this import matched with the bank\'s rows '.($matched === 1 ? 'gives' : 'give').' back the bank\'s text and id' : '' }}.</p>
 
             <form class="form-actions" method="post" action="{{ route('imports.undo.store', $import) }}" novalidate>
                 @csrf

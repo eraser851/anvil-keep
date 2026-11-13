@@ -30,8 +30,11 @@ use InvalidArgumentException;
  * balance on any day and its transactions with the balance after each
  * (plan item 9, mockup question KM21), and adding, editing, archiving,
  * restoring and deleting. An account is archived, never deleted, while it
- * holds transactions; archiving one with a balance needs a confirmation that
- * names the amount (KM20).
+ * holds transactions; archiving one with a balance asks for the day it
+ * closed (KM20, as Keep 0.3's plan decision W3 changed it).
+ *
+ * The account's page reads only the page of transactions it shows, with
+ * the filters in the database (Keep 0.3, plan decision W5).
  */
 class AccountController extends Controller
 {
@@ -104,8 +107,7 @@ class AccountController extends Controller
     {
         $today = now();
         $on = self::day($request->query('on'));
-        $all = $this->balances->running($account);
-        $months = self::months($all);
+        $months = self::monthsOf($account);
         $month = self::chosenMonth($request->query('month'), $months, $today);
         $search = trim((string) $request->query('q', ''));
         $uncategorized = $request->boolean('uncategorized');
@@ -116,36 +118,31 @@ class AccountController extends Controller
             $amount = null;
         }
 
-        $rows = array_values(array_filter($all, static function (array $row) use ($month, $search, $amount, $uncategorized): bool {
-            /** @var Transaction $t */
-            $t = $row['transaction'];
-
-            if ($month !== null && $t->date->format('Y-m') !== $month) {
-                return false;
-            }
-
-            if ($uncategorized && ($t->category_id !== null || $t->isTransfer())) {
-                return false;
-            }
-
-            if ($search === '') {
-                return true;
-            }
-
+        $inMonth = static fn ($q) => $month === null ? $q : $q->whereBetween('date', [$month.'-01', CarbonImmutable::createFromFormat('!Y-m', $month, 'UTC')->endOfMonth()->format('Y-m-d')]);
+        $filtered = $inMonth(Transaction::query()->where('account_id', $account->id))
+            ->when($uncategorized, fn ($q) => $q->whereNull('category_id')->whereNull('transfer_peer_id'))
             // Part of the payee, the bank's text or the memo, or the amount ("64.00"), as Spending's search.
-            $text = mb_strtolower($t->payee.' '.$t->bank_text.' '.$t->memo);
+            ->when($search !== '', function ($q) use ($search, $amount): void {
+                $q->where(function ($q) use ($search, $amount): void {
+                    $like = '%'.mb_strtolower($search).'%';
+                    $q->whereRaw('lower(payee) like ?', [$like])
+                        ->orWhereRaw('lower(coalesce(bank_text, \'\')) like ?', [$like])
+                        ->orWhereRaw('lower(coalesce(memo, \'\')) like ?', [$like]);
 
-            return str_contains($text, mb_strtolower($search)) || ($amount !== null && ! $amount->isZero() && abs($t->amount_minor) === $amount->abs()->minor());
-        }));
+                    if ($amount !== null && ! $amount->isZero()) {
+                        $q->orWhereIn('amount_minor', [$amount->abs()->minor(), -$amount->abs()->minor()]);
+                    }
+                });
+            });
 
         $page = max(1, (int) $request->query('page', 1));
-        $total = count($rows);
-        $shown = array_slice($rows, ($page - 1) * self::PER_PAGE, self::PER_PAGE);
+        $total = (clone $filtered)->count();
+        $shown = $this->balances->runningFor($account, (clone $filtered)->orderByDesc('date')->orderByDesc('id')->offset(($page - 1) * self::PER_PAGE)->limit(self::PER_PAGE)->get());
         $monthStart = $month !== null ? CarbonImmutable::createFromFormat('!Y-m', $month, 'UTC') : $today;
         $flow = $this->balances->accountMonth($account, (int) $monthStart->format('Y'), (int) $monthStart->format('n'));
         $last = $this->imports->lastFor($account);
 
-        $needCategory = count(array_filter($all, static fn (array $r): bool => ($month === null || $r['transaction']->date->format('Y-m') === $month) && $r['transaction']->category_id === null && ! $r['transaction']->isTransfer()));
+        $needCategory = $inMonth(Transaction::query()->where('account_id', $account->id))->whereNull('category_id')->whereNull('transfer_peer_id')->count();
 
         (new EloquentCollection(array_column($shown, 'transaction')))->load(['category.group', 'peer.account']);
 
@@ -220,12 +217,14 @@ class AccountController extends Controller
 
     public function archive(Request $request, Account $account): RedirectResponse
     {
-        return $this->orBack(function () use ($request, $account): RedirectResponse {
-            $this->accounts->archive($account, $request->boolean('confirm'));
+        $data = $request->validate(['closed_on' => ['nullable', 'date_format:Y-m-d']], ['closed_on.date_format' => 'Enter the day it closed.']);
+
+        return $this->orBack(function () use ($data, $account): RedirectResponse {
+            $this->accounts->archive($account, $data['closed_on'] ?? null);
 
             return redirect()->route('accounts.index')->with('status', "Archived {$account->name}.")
-                ->with('status_detail', 'Its transactions stay, and you can restore it at any time from the archived accounts below.');
-        });
+                ->with('status_detail', 'Its transactions stay and still count in the months they happened. You can restore it at any time from the archived accounts below.');
+        }, 'closed_on');
     }
 
     public function restore(Account $account): RedirectResponse
@@ -301,21 +300,20 @@ class AccountController extends Controller
     }
 
     /**
-     * The months that have transactions, newest first: "2026-10" => "October 2026".
+     * The months an account has transactions in, newest first: "2026-10" =>
+     * "October 2026", from one grouped query.
      *
-     * @param  list<array{transaction: Transaction}>  $rows
      * @return array<string, string>
      */
-    public static function months(array $rows): array
+    public static function monthsOf(Account $account): array
     {
+        $query = Transaction::query()->where('account_id', $account->id);
+        $month = 'substr('.$query->getQuery()->getGrammar()->wrap('date').', 1, 7)';
         $months = [];
 
-        foreach ($rows as $row) {
-            $key = $row['transaction']->date->format('Y-m');
-            $months[$key] ??= $row['transaction']->date->format('F Y');
+        foreach ($query->selectRaw($month.' as month_key')->groupByRaw($month)->orderByRaw($month.' desc')->pluck('month_key') as $key) {
+            $months[(string) $key] = CarbonImmutable::createFromFormat('!Y-m', (string) $key, 'UTC')->format('F Y');
         }
-
-        krsort($months);
 
         return $months;
     }

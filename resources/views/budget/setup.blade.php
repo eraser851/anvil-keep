@@ -71,7 +71,7 @@
                                         <td class="numeric" data-label="{{ Month::name($previous) }}">@isset($before[$category->id])<span class="amount">{{ $before[$category->id]->format() }}</span>@else<span class="muted">—</span>@endisset</td>
                                         <td class="numeric" data-label="Average, {{ $short }}"><span class="amount">{{ ($average[$category->id] ?? App\Money\Money::zero())->format() }}</span></td>
                                         <td data-label="{{ Month::name($month) }}">
-                                            <div class="money-input"><span class="money-prefix" aria-hidden="true">$</span><input id="{{ $id }}" name="amount[{{ $category->id }}]" type="text" inputmode="decimal" value="{{ $values[$category->id] }}" placeholder="0.00" autocomplete="off" @error('amount.'.$category->id) aria-invalid="true" aria-describedby="{{ $id }}-error" @enderror></div>
+                                            <div class="money-input"><span class="money-prefix" aria-hidden="true">{{ trim(App\Money\Currency::current()->symbol) }}</span><input id="{{ $id }}" name="amount[{{ $category->id }}]" type="text" inputmode="decimal" value="{{ $values[$category->id] }}" placeholder="0.00" autocomplete="off" @error('amount.'.$category->id) aria-invalid="true" aria-describedby="{{ $id }}-error" @enderror></div>
                                             @error('amount.'.$category->id)<p class="error" id="{{ $id }}-error">{{ $message }}</p>@enderror
                                         </td>
                                         <td data-label="Rolls over"><label class="choice"><input type="checkbox" name="rollover[]" value="{{ $category->id }}" @checked(isset($rollover[$category->id]))><span class="visually-hidden">{{ $category->name }} </span><span>Rolls over</span></label></td>
@@ -90,7 +90,7 @@
                     @foreach ($in as $category)
                         <div class="field narrow-field">
                             <label for="exp-{{ $category->id }}">{{ $category->name }}, {{ Month::name($month) }}</label>
-                            <div class="money-input"><span class="money-prefix" aria-hidden="true">$</span><input id="exp-{{ $category->id }}" name="amount[{{ $category->id }}]" type="text" inputmode="decimal" value="{{ old('amount.'.$category->id, isset($expected[$category->id]) ? $expected[$category->id]->toPlainString() : '') }}" placeholder="0.00" autocomplete="off" aria-describedby="exp-{{ $category->id }}-help"></div>
+                            <div class="money-input"><span class="money-prefix" aria-hidden="true">{{ trim(App\Money\Currency::current()->symbol) }}</span><input id="exp-{{ $category->id }}" name="amount[{{ $category->id }}]" type="text" inputmode="decimal" value="{{ old('amount.'.$category->id, isset($expected[$category->id]) ? $expected[$category->id]->toPlainString() : '') }}" placeholder="0.00" autocomplete="off" aria-describedby="exp-{{ $category->id }}-help"></div>
                             <p class="help" id="exp-{{ $category->id }}-help">Optional.@if ($category->name === 'Paycheck' && $paydays !== null) {{ $paydays }}@endif</p>
                         </div>
                     @endforeach

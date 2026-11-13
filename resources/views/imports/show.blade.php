@@ -56,7 +56,7 @@
             </section>
         @endif
 
-        @if ($skipped->isNotEmpty() || $kept->isNotEmpty() || $unreadable->isNotEmpty() || $beforeOpening->isNotEmpty() || $import->already_count > 0)
+        @if ($skipped->isNotEmpty() || $kept->isNotEmpty() || $unreadable->isNotEmpty() || $beforeOpening->isNotEmpty() || $alreadyRows->isNotEmpty() || $matched->isNotEmpty())
         <div class="grid-2">
             @if ($skipped->isNotEmpty() || $kept->isNotEmpty())
                 <section class="panel" aria-labelledby="skipped-title">
@@ -64,7 +64,7 @@
                     <div class="table-wrap">
                         <table class="stack-table">
                             <caption class="visually-hidden">Rows found as possible duplicates</caption>
-                            <thead><tr><th scope="col">Row</th><th scope="col" class="numeric">Amount</th><th scope="col"><span class="visually-hidden">Keep it</span></th></tr></thead>
+                            <thead><tr><th scope="col">Row</th><th scope="col" class="numeric">Amount</th><th scope="col"><span class="visually-hidden">Import it anyway</span></th></tr></thead>
                             <tbody>
                                 @foreach ($skipped->concat($kept)->sortBy('line') as $row)
                                     <tr>
@@ -77,7 +77,7 @@
                                                 @elseif (! $import->isUndone())
                                                     <form method="post" action="{{ route('imports.rows.keep', [$import, $row]) }}">
                                                         @csrf
-                                                        <button type="submit" class="button secondary small">Keep it after all</button>
+                                                        <button type="submit" class="button secondary small">Import anyway<span class="visually-hidden">: {{ $row->bank_text }}, row {{ $row->line }}</span></button>
                                                     </form>
                                                 @endif
                                             </div>
@@ -102,16 +102,56 @@
                 </section>
             @endif
 
-            @if ($beforeOpening->isNotEmpty() || $import->already_count > 0)
+            @if ($beforeOpening->isNotEmpty() || $alreadyRows->isNotEmpty())
                 <section class="panel" aria-labelledby="had-title">
                     <div class="panel-heading"><div><p class="eyebrow">Not imported</p><h2 id="had-title">Rows Keep already had</h2></div></div>
+                    <div class="stack">
+                        <ul class="stack-sm">
+                            @if ($alreadyRows->isNotEmpty())
+                                <li>{{ Show::count($alreadyRows->count(), 'row') }} had a bank id, a date and an amount that were already in Keep: the same {{ $alreadyRows->count() === 1 ? 'transaction' : 'transactions' }}.</li>
+                            @endif
+                            @if ($beforeOpening->isNotEmpty())
+                                <li>{{ Show::count($beforeOpening->count(), 'row') }} {{ $beforeOpening->count() === 1 ? 'was' : 'were' }} on or before the opening date, so the opening balance already held {{ $beforeOpening->count() === 1 ? 'it' : 'them' }}.</li>
+                            @endif
+                        </ul>
+                        @if ($alreadyRows->isNotEmpty() && ! $import->isUndone())
+                            <details class="disclosure">
+                                <summary>The {{ Show::count($alreadyRows->count(), 'row') }} already in Keep</summary>
+                                <div class="table-wrap">
+                                    <table class="stack-table">
+                                        <caption class="visually-hidden">Rows whose bank id, date and amount were already in Keep</caption>
+                                        <thead><tr><th scope="col">Row</th><th scope="col" class="numeric">Amount</th><th scope="col"><span class="visually-hidden">Import it anyway</span></th></tr></thead>
+                                        <tbody>
+                                            @foreach ($alreadyRows as $row)
+                                                <tr>
+                                                    <td><span class="payee">{{ $row->bank_text }}</span><span class="meta">{{ Show::shortDay($row->date) }} · row {{ $row->line }}</span></td>
+                                                    <td class="numeric" data-label="Amount"><span class="amount">{{ $row->amount()?->formatSigned() }}</span></td>
+                                                    <td class="actions-cell">
+                                                        <div class="row-actions">
+                                                            <form method="post" action="{{ route('imports.rows.keep', [$import, $row]) }}">
+                                                                @csrf
+                                                                <button type="submit" class="button secondary small">Import anyway<span class="visually-hidden">: {{ $row->bank_text }}, row {{ $row->line }}</span></button>
+                                                            </form>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </details>
+                        @endif
+                    </div>
+                </section>
+            @endif
+
+            @if ($matched->isNotEmpty())
+                <section class="panel" aria-labelledby="matched-title">
+                    <div class="panel-heading"><div><p class="eyebrow">Matched</p><h2 id="matched-title">Ones you typed ({{ $matched->count() }})</h2></div></div>
                     <ul class="stack-sm">
-                        @if ($import->already_count > 0)
-                            <li>{{ Show::count($import->already_count, 'row') }} had a bank id that was already in Keep: the same {{ $import->already_count === 1 ? 'transaction' : 'transactions' }}.</li>
-                        @endif
-                        @if ($beforeOpening->isNotEmpty())
-                            <li>{{ Show::count($beforeOpening->count(), 'row') }} {{ $beforeOpening->count() === 1 ? 'was' : 'were' }} on or before the opening date, so the opening balance already held {{ $beforeOpening->count() === 1 ? 'it' : 'them' }}.</li>
-                        @endif
+                        @foreach ($matched as $row)
+                            <li>Row {{ $row->line }}, <span class="payee">{{ $row->bank_text }}</span>, {{ $row->amount()?->formatSigned() }}: @if ($row->transaction_id !== null)<a href="{{ route('transactions.edit', $row->transaction_id) }}">the one you typed</a>@else the one you typed, since deleted,@endif took the bank's text and id, and kept your payee, category and memo.</li>
+                        @endforeach
                     </ul>
                 </section>
             @endif

@@ -47,8 +47,11 @@ final class OfxParser
         $unclosed = 0;
         $stray = 0;
 
-        // Comments and processing instructions carry nothing Keep reads.
-        $body = (string) preg_replace('/<!--.*?-->|<\?.*?\?>|<!\[CDATA\[.*?\]\]>/s', '', $body);
+        // Comments and processing instructions carry nothing Keep reads. A CDATA
+        // section is text: kept, escaped so the reader sees it as a value
+        // ("<NAME><![CDATA[BAKER & SONS]]></NAME>"; Keep 0.3, fix A.10).
+        $body = (string) preg_replace('/<!--.*?-->|<\?.*?\?>/s', '', $body);
+        $body = (string) preg_replace_callback('/<!\[CDATA\[(.*?)\]\]>/s', static fn (array $m): string => htmlspecialchars($m[1], ENT_NOQUOTES | ENT_XML1, 'UTF-8'), $body);
         preg_match_all('/<(\/?)\s*([A-Za-z0-9_.]+)(?:\s[^>]*?)?\s*(\/?)>|([^<]+)/s', $body, $tokens, PREG_SET_ORDER);
 
         $justOpened = null;

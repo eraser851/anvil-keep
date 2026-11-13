@@ -328,9 +328,27 @@ class ImportController extends Controller
             }
         }
 
+        // "Looks like one you typed" ticked (Keep 0.3, W4): by row, the transaction typed by hand.
+        $matches = [];
+
+        foreach ((array) $request->input('match', []) as $line => $transactionId) {
+            if (ctype_digit((string) $line) && ctype_digit((string) $transactionId)) {
+                $matches[(int) $line] = (int) $transactionId;
+            }
+        }
+
         try {
-            $import = $this->imports->commit(PendingImports::request($pending, $keep, $links));
+            $import = $this->imports->commit(PendingImports::request($pending, $keep, $links, $matches));
         } catch (KeepException $e) {
+            // A second submit of the same review (Keep 0.3): the first one imported it.
+            $done = Import::query()->where('pending_token', $token)->first();
+
+            if ($done !== null) {
+                $this->pending->forget($pending);
+
+                return redirect()->route('imports.show', $done)->with('status', $e->getMessage());
+            }
+
             return redirect()->route('imports.pending.review', $token)->withErrors(['form' => $e->getMessage()]);
         }
 
@@ -366,6 +384,8 @@ class ImportController extends Controller
             'balances' => $accounts->mapWithKeys(fn (Account $a): array => [$a->id => $balances->current($a)]),
             'skipped' => $rows->where('status', RowStatus::DUPLICATE_SKIPPED)->values(),
             'kept' => $rows->where('status', RowStatus::DUPLICATE_KEPT)->values(),
+            'alreadyRows' => $rows->where('status', RowStatus::ALREADY)->values(),
+            'matched' => $rows->where('status', RowStatus::MATCHED)->values(),
             'unreadable' => $rows->where('status', RowStatus::UNREADABLE)->values(),
             'beforeOpening' => $rows->where('status', RowStatus::BEFORE_OPENING)->values(),
             'added' => $rows->whereIn('status', [RowStatus::ADDED, RowStatus::DUPLICATE_KEPT])->values(),
@@ -382,7 +402,7 @@ class ImportController extends Controller
         return $this->orBack(function () use ($import, $row): RedirectResponse {
             $transaction = $this->imports->keepAfterAll($row);
 
-            return redirect()->route('imports.show', $import)->with('status', 'Kept '.$transaction->payee.' after all.')
+            return redirect()->route('imports.show', $import)->with('status', 'Imported '.$transaction->payee.' anyway.')
                 ->with('status_detail', 'It is now a transaction of this import, '.$transaction->amount()->formatSigned().' on '.Show::shortDay($transaction->date).'.');
         });
     }
@@ -402,6 +422,7 @@ class ImportController extends Controller
             'by' => $import->user_id === null ? null : User::query()->whereKey($import->user_id)->value('name'),
             'first' => $rows->min(fn (ImportRow $r) => $r->date?->format('Y-m-d')),
             'last' => $rows->max(fn (ImportRow $r) => $r->date?->format('Y-m-d')),
+            'matched' => $import->rows()->where('status', RowStatus::MATCHED)->count(),
         ]);
     }
 

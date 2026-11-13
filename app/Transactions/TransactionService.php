@@ -98,6 +98,20 @@ final class TransactionService
                     throw new KeepException('The two sides of a transfer must be in different accounts.');
                 }
 
+                // A bank id is the bank's name for one transaction in one account (Keep 0.3, fix A.10).
+                $same = $transaction->fitid === null ? null : Transaction::query()->where('account_id', $account->id)
+                    ->where(DB::raw('lower(fitid)'), mb_strtolower($transaction->fitid))->first();
+
+                if ($same !== null) {
+                    throw new KeepException(sprintf(
+                        '%s already has a transaction with the same bank id: %s, %s on %s. It may be this same one, imported into both accounts. Delete the one that is in the wrong account instead of moving it.',
+                        $account->name,
+                        $same->payee,
+                        $same->amount()->formatSigned(),
+                        $same->date->format('M j, Y'),
+                    ));
+                }
+
                 $transaction->account_id = $account->id;
             }
 

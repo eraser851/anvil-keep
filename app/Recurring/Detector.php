@@ -14,7 +14,8 @@ use DateTimeInterface;
 
 /**
  * Recurring detection (Keep 0.2, plan decision V8; mockup questions VM5 to
- * VM8). Over every transaction that is not a transfer, up to today:
+ * VM8). Over every transaction that is not a transfer, from 25 months ago
+ * to today (Keep 0.3, plan decision W5):
  *
  * - grouped by payee and direction: the payee a person (or a rule) set, or
  *   else the bank's text tidied;
@@ -42,6 +43,9 @@ use DateTimeInterface;
  */
 final class Detector
 {
+    /** How many months back detection reads (plan decision W5). */
+    public const MONTHS = 25;
+
     /** @var array<string, string> */
     private array $tidy = [];
 
@@ -58,7 +62,7 @@ final class Detector
         $transactions = Transaction::query()
             ->with(['category.group', 'splits.category.group'])
             ->whereNull('transfer_peer_id')
-            ->where('date', '<=', $today->format('Y-m-d'))
+            ->whereBetween('date', [$today->subMonthsNoOverflow(self::MONTHS)->format('Y-m-d'), $today->format('Y-m-d')])
             ->whereIn('account_id', Account::query()->active()->select('id'))
             ->orderBy('date')
             ->orderBy('id')
@@ -73,7 +77,9 @@ final class Detector
         $notProposed = [];
 
         foreach ($groups as $id => $list) {
-            [$payee, $direction] = explode('|', $id);
+            // The direction is after the last bar: a payee may have one of its own ("Pine|Oak Gym").
+            $payee = substr($id, 0, (int) strrpos($id, '|'));
+            $direction = substr($id, (int) strrpos($id, '|') + 1);
             $dates = array_map(static fn (Transaction $t): CarbonImmutable => $t->date, $list);
             $best = null;
 
@@ -100,12 +106,15 @@ final class Detector
             $sizes = array_map(static fn (Transaction $t): int => abs($t->amount_minor), $run);
             $last = $run[count($run) - 1];
 
+            $anchor = null;
+
             if ($rhythm === Rhythm::TwiceAMonth) {
                 $next = Rhythm::monthOn($run[count($run) - 2]->date);
                 $afterNext = Rhythm::monthOn($last->date);
             } else {
-                $next = $rhythm->step($last->date);
-                $afterNext = $rhythm->step($next);
+                $anchor = $rhythm->months() === null ? null : self::anchorOf($run);
+                $next = $rhythm->step($last->date, 1, $anchor);
+                $afterNext = $rhythm->step($next, 1, $anchor);
             }
 
             if (max($sizes) > 2 * min($sizes)) {
@@ -155,6 +164,7 @@ final class Detector
                 $change,
                 $rhythm === Rhythm::TwiceAMonth ? self::monthDays($run[count($run) - 2]->date, $last->date) : null,
                 array_map(static fn (Transaction $t): int => $t->id, $run),
+                $rhythm === Rhythm::TwiceAMonth ? null : $anchor,
             );
         }
 
@@ -176,6 +186,25 @@ final class Detector
         }
 
         return $cache[$transaction->bank_text] ??= TidyNames::tidy($transaction->bank_text);
+    }
+
+    /**
+     * The day of the month a monthly run falls on (Keep 0.3): its last
+     * occurrence's day, or, when that is a month's last day, the latest day
+     * among the last three, so a bill on the 31st seen on February 28 is
+     * expected on March 31.
+     *
+     * @param  list<Transaction>  $run
+     */
+    private static function anchorOf(array $run): int
+    {
+        $last = $run[count($run) - 1]->date;
+
+        if (! $last->isLastOfMonth()) {
+            return (int) $last->format('j');
+        }
+
+        return max(array_map(static fn (Transaction $t): int => (int) $t->date->format('j'), array_slice($run, -3)));
     }
 
     /** A split transaction's category is its largest line's. */

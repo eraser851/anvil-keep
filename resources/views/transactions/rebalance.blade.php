@@ -36,7 +36,7 @@
                 <input type="hidden" name="direction" value="{{ $new->isNegative() ? AmountEntry::OUT : AmountEntry::IN }}">
                 <div class="field narrow-field">
                     <label for="t-amount">Amount, {{ $new->isNegative() ? 'money out' : 'money in' }}</label>
-                    <div class="money-input"><span class="money-prefix" aria-hidden="true">$</span><input id="t-amount" name="amount" type="text" inputmode="decimal" value="{{ old('amount', $now->toPlainString()) }}" autocomplete="off" aria-describedby="t-amount-was{{ $errors->has('amount') ? ' t-amount-error' : '' }}" @error('amount') aria-invalid="true" @enderror></div>
+                    <div class="money-input"><span class="money-prefix" aria-hidden="true">{{ trim(App\Money\Currency::current()->symbol) }}</span><input id="t-amount" name="amount" type="text" inputmode="decimal" value="{{ old('amount', $now->toPlainString()) }}" autocomplete="off" aria-describedby="t-amount-was{{ $errors->has('amount') ? ' t-amount-error' : '' }}" @error('amount') aria-invalid="true" @enderror></div>
                     <p class="help" id="t-amount-was">Was {{ $was->format() }}.</p>
                     @error('amount')<p class="error" id="t-amount-error">{{ $message }}</p>@enderror
                 </div>

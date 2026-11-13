@@ -16,6 +16,7 @@ final class Proposal
      * @param  string  $kind  bill, subscription or income
      * @param  array{from: Money, to: Money, date: CarbonImmutable}|null  $priceChange  the last change between neighbouring amounts, when the last three are equal
      * @param  list<int>  $transactionIds  the run's transactions, oldest first
+     * @param  int|null  $anchorDay  for the monthly rhythms: the day of the month it falls on (Keep 0.3)
      */
     public function __construct(
         public readonly string $payee,
@@ -34,6 +35,7 @@ final class Proposal
         public readonly ?array $priceChange,
         public readonly ?string $monthDays,
         public readonly array $transactionIds,
+        public readonly ?int $anchorDay = null,
     ) {}
 
     /** "Interest Paid|in": what a dismissal and a confirmed item are matched by. */

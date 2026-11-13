@@ -1,5 +1,5 @@
 {
-  "fingerprint": "18e70150fd2d1c7ba07e0f8c48cb6197058d129ea81fd4844f3e42c273823a80",
+  "fingerprint": "c596d84e3f13686ca8d479c46a0764a0988fe4ae2f6d3b97ec8d03bbed0db602",
   "description": {
     "format": 1,
     "tables": [
@@ -97,6 +97,12 @@
           {
             "name": "archived_at",
             "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "closed_on",
+            "type": "date",
             "nullable": true,
             "default": null
           },
@@ -1248,6 +1254,12 @@
             "default": null
           },
           {
+            "name": "pending_token",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
             "name": "removed_count",
             "type": "integer",
             "nullable": false,
@@ -1299,7 +1311,11 @@
         "primary_key": [
           "id"
         ],
-        "unique": [],
+        "unique": [
+          [
+            "pending_token"
+          ]
+        ],
         "indexes": [
           [
             "file_hash"
@@ -1614,6 +1630,12 @@
             "name": "amount_minor",
             "type": "integer",
             "nullable": false,
+            "default": null
+          },
+          {
+            "name": "anchor_day",
+            "type": "integer",
+            "nullable": true,
             "default": null
           },
           {

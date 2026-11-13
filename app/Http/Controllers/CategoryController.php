@@ -38,6 +38,7 @@ class CategoryController extends Controller
             'groups' => $groups,
             'retired' => Category::query()->with('group')->whereNotNull('retired_at')->orderBy('retired_at')->orderBy('id')->get(),
             'usage' => $usage,
+            'budgeted' => CategoryService::withBudgetHistory(),
             'values' => [
                 'name' => old('name', ''),
                 'group' => old('group', (string) ($groups->firstWhere('kind', CategoryKind::Out)?->id ?? $groups->first()?->id ?? 'new')),

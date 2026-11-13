@@ -136,10 +136,10 @@
                         <div class="panel-heading"><div><p class="eyebrow">Archive</p><h2 id="archive-title">Archive this account</h2></div></div>
                         <form class="stack" method="post" action="{{ route('accounts.archive', $account) }}" novalidate>
                             @csrf
-                            <p>{{ $account->name }} holds {{ Show::count($count, 'transaction') }}, so it can't be deleted. Archiving takes it out of your lists and totals. Its transactions stay, and you can restore it at any time.</p>
+                            <p>{{ $account->name }} holds {{ Show::count($count, 'transaction') }}, so it can't be deleted. Archiving takes it out of your lists and of today's totals. Its transactions stay and still count in the months they happened, and you can restore it at any time.</p>
                             @if ($archiveWarning !== null)
-                                <div class="notice warning" role="note"><strong>It still has a balance</strong>{{ Illuminate\Support\Str::after($archiveWarning, 'It still has a balance. ') }} Archive it once it's paid off or closed.</div>
-                                <label class="choice"><input type="checkbox" name="confirm" value="1"><span>Archive it anyway, with its balance of {{ $balance->format() }} left out of the totals</span></label>
+                                <div class="notice warning" role="note"><strong>It still has a balance</strong>{{ Illuminate\Support\Str::after($archiveWarning, 'It still has a balance. ') }}</div>
+                                <x-anvil-ui::field name="closed_on" label="The day it closed" type="date" :value="old('closed_on', '')" help="On or after its last transaction, and no later than today." />
                             @endif
                             <div class="form-actions"><button type="submit" class="button danger">Archive account</button></div>
                         </form>

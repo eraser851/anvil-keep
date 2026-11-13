@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string|null $institution
  * @property string|null $last_four
  * @property CarbonImmutable|null $archived_at
+ * @property CarbonImmutable|null $closed_on the day an archived account closed (Keep 0.3, W3)
  */
 #[Unguarded]
 class Account extends Model
@@ -36,6 +37,7 @@ class Account extends Model
             'opening_balance_minor' => 'integer',
             'opening_date' => DateOnly::class,
             'archived_at' => 'immutable_datetime',
+            'closed_on' => DateOnly::class,
         ];
     }
 
@@ -47,6 +49,31 @@ class Account extends Model
     public function isArchived(): bool
     {
         return $this->archived_at !== null;
+    }
+
+    /**
+     * The first day an archived account no longer counts in the totals: the
+     * day it closed, or for one archived with nothing in it, the day it was
+     * archived. Null while it is open (Keep 0.3, plan decision W3).
+     */
+    public function closedFrom(): ?string
+    {
+        if ($this->archived_at === null) {
+            return null;
+        }
+
+        return $this->closed_on?->format('Y-m-d') ?? $this->archived_at->format('Y-m-d');
+    }
+
+    /**
+     * Whether the account counts in the totals of a day: it is open, or it
+     * was archived and had not closed yet on that day.
+     */
+    public function countsOn(string $day): bool
+    {
+        $closed = $this->closedFrom();
+
+        return $closed === null || $day < $closed;
     }
 
     /** @return HasMany<Transaction, $this> */

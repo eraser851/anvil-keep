@@ -11,6 +11,7 @@ use App\Money\AmountParser;
 use App\Recurring\RecurringService;
 use App\Recurring\Rhythm;
 use App\Support\Month;
+use App\Support\MonthRange;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -36,7 +37,7 @@ class BillsController extends Controller
     public function index(Request $request): View
     {
         $today = now()->toImmutable();
-        $month = Month::isValid((string) $request->query('month', '')) ? (string) $request->query('month') : Month::of($today);
+        $month = Month::isValid((string) $request->query('month', '')) ? MonthRange::orNotFound((string) $request->query('month')) : Month::of($today);
         $view = $request->query('view') === 'list' ? 'list' : 'grid';
         $items = $this->recurring->active();
         $calendar = $this->recurring->calendar(Month::first($month), Month::last($month), $today);

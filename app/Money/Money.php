@@ -89,7 +89,11 @@ final class Money implements JsonSerializable, Stringable
     /** The whole number of the smallest unit: what the database stores. */
     public function minor(): int
     {
-        return $this->value->getUnscaledValue()->toInt();
+        try {
+            return $this->value->getUnscaledValue()->toInt();
+        } catch (MathException $e) {
+            throw new AmountException('The amount '.$this->plain().' is too large.', 0, $e);
+        }
     }
 
     public function decimal(): BigDecimal

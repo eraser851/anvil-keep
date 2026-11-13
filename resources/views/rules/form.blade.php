@@ -69,12 +69,12 @@
                         </div>
                         <div class="field">
                             <label for="r-min">Amount from <span class="muted">(optional)</span></label>
-                            <div class="money-input"><span class="money-prefix" aria-hidden="true">$</span><input id="r-min" name="amount_min" type="text" inputmode="decimal" value="{{ $values['amount_min'] }}" placeholder="0.00" autocomplete="off" @error('amount_min') aria-invalid="true" aria-describedby="r-min-error" @enderror></div>
+                            <div class="money-input"><span class="money-prefix" aria-hidden="true">{{ trim(App\Money\Currency::current()->symbol) }}</span><input id="r-min" name="amount_min" type="text" inputmode="decimal" value="{{ $values['amount_min'] }}" placeholder="0.00" autocomplete="off" @error('amount_min') aria-invalid="true" aria-describedby="r-min-error" @enderror></div>
                             @error('amount_min')<p class="error" id="r-min-error">{{ $message }}</p>@enderror
                         </div>
                         <div class="field">
                             <label for="r-max">Amount up to <span class="muted">(optional)</span></label>
-                            <div class="money-input"><span class="money-prefix" aria-hidden="true">$</span><input id="r-max" name="amount_max" type="text" inputmode="decimal" value="{{ $values['amount_max'] }}" placeholder="0.00" autocomplete="off" @error('amount_max') aria-invalid="true" aria-describedby="r-max-error" @enderror></div>
+                            <div class="money-input"><span class="money-prefix" aria-hidden="true">{{ trim(App\Money\Currency::current()->symbol) }}</span><input id="r-max" name="amount_max" type="text" inputmode="decimal" value="{{ $values['amount_max'] }}" placeholder="0.00" autocomplete="off" @error('amount_max') aria-invalid="true" aria-describedby="r-max-error" @enderror></div>
                             @error('amount_max')<p class="error" id="r-max-error">{{ $message }}</p>@enderror
                         </div>
                     </div>

@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $institution
  * @property int|null $account_id
  * @property string|null $csv_mapping
+ * @property string|null $pending_token the waiting file it came from (Keep 0.3), so it is imported once
  * @property int $row_count
  * @property int $added_count
  * @property int $duplicate_count

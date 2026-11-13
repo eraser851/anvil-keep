@@ -32,6 +32,7 @@ use App\Support\DateOnly;
 use App\Support\KeepException;
 use App\Transactions\TransactionService;
 use App\Transactions\TransferService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -102,6 +103,8 @@ final class ImportService
     public function commit(ImportRequest $request): Import
     {
         return DB::transaction(function () use ($request): Import {
+            // Claimed first (Keep 0.3): a second submit of the same review finds it taken.
+            $import = $this->claim($request);
             $preview = $this->preview($request);
 
             if (! $preview->canImport()) {
@@ -119,7 +122,7 @@ final class ImportService
                 'account_skipped_count' => $preview->count(RowStatus::ACCOUNT_SKIPPED),
             ];
 
-            $import = Import::query()->create([
+            $import->fill([
                 'file_name' => mb_substr($request->fileName, 0, 255),
                 'file_hash' => $preview->fileHash,
                 'file_size' => $preview->fileSize,
@@ -128,9 +131,7 @@ final class ImportService
                 'institution' => $preview->institution === null ? null : mb_substr($preview->institution, 0, 100),
                 'account_id' => $preview->format === 'csv' ? $preview->statements[0]->account?->id : null,
                 'csv_mapping' => $preview->columns === null ? null : json_encode($preview->columns->toArray(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-                'user_id' => auth()->id(),
-                'imported_at' => now(),
-            ] + $counts);
+            ] + $counts)->save();
 
             $this->ruleTransfers = [];
             $this->added = [];
@@ -149,6 +150,7 @@ final class ImportService
                 'file_name' => $import->file_name,
                 'format' => $import->format,
                 'accounts' => array_values(array_filter(array_map(static fn (ImportStatement $s): ?int => $s->account_id, $import->statements()->get()->all()))),
+                'matched_count' => $preview->count(RowStatus::MATCHED),
             ] + $counts, ['import_id' => $import->id, 'account_id' => $import->account_id]);
 
             return $import->refresh();
@@ -156,8 +158,49 @@ final class ImportService
     }
 
     /**
-     * Keep a skipped possible duplicate after all (KM9): it becomes a
-     * transaction of the same import.
+     * The import's own row, made before anything else is saved (Keep 0.3,
+     * fix A.8). With the waiting file's name it can be made once only: the
+     * column is unique, so a second submit of the same review, even one
+     * running at the same moment on MySQL or MariaDB, is refused here and
+     * inserts nothing.
+     *
+     * @throws KeepException when that file was already imported
+     */
+    private function claim(ImportRequest $request): Import
+    {
+        $token = $request->pendingToken;
+        $done = $token === null ? null : Import::query()->where('pending_token', $token)->first();
+
+        if ($done !== null) {
+            throw self::alreadyImported($done);
+        }
+
+        try {
+            return Import::query()->create([
+                'file_name' => mb_substr($request->fileName, 0, 255),
+                'file_hash' => hash('sha256', $request->bytes),
+                'file_size' => strlen($request->bytes),
+                'format' => $this->isOfx($request->bytes, $request->fileName) ? 'ofx' : 'csv',
+                'pending_token' => $token,
+                'user_id' => auth()->id(),
+                'imported_at' => now(),
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            throw self::alreadyImported(Import::query()->where('pending_token', $token)->first());
+        }
+    }
+
+    private static function alreadyImported(?Import $import): KeepException
+    {
+        return new KeepException($import === null
+            ? 'This file was already imported. Nothing was imported twice.'
+            : sprintf('This file was already imported, on %s. Nothing was imported twice.', $import->imported_at->format('M j, Y')));
+    }
+
+    /**
+     * Import a skipped row anyway (KM9; Keep 0.3, W2): a possible duplicate,
+     * or a row whose bank id was already in Keep. It becomes a transaction of
+     * the same import.
      */
     public function keepAfterAll(ImportRow $row): Transaction
     {
@@ -169,9 +212,11 @@ final class ImportService
                 throw new KeepException('This import was undone, so its rows can no longer be kept. Import the file again instead.');
             }
 
-            if ($row->status !== RowStatus::DUPLICATE_SKIPPED) {
-                throw new KeepException('Only a skipped possible duplicate can be kept after all.');
+            if (! in_array($row->status, [RowStatus::DUPLICATE_SKIPPED, RowStatus::ALREADY], true)) {
+                throw new KeepException('Only a row that was skipped can be imported anyway.');
             }
+
+            $was = $row->status;
 
             $account = $row->account ?? throw new KeepException('The account this row was for no longer exists.');
             TransactionService::checkPlacement($account, $row->date->format('Y-m-d'));
@@ -185,11 +230,16 @@ final class ImportService
                 RememberedDeletion::query()->whereKey($row->duplicate_deletion_id)->delete();
             }
 
-            $import->skipped_count = max(0, $import->skipped_count - 1);
+            if ($was === RowStatus::ALREADY) {
+                $import->already_count = max(0, $import->already_count - 1);
+            } else {
+                $import->skipped_count = max(0, $import->skipped_count - 1);
+            }
+
             $import->added_count++;
             $import->save();
 
-            History::record(Action::IMPORT_ROW_KEPT, 'import', $import->id, ['status' => RowStatus::DUPLICATE_SKIPPED, 'line' => $row->line], [
+            History::record(Action::IMPORT_ROW_KEPT, 'import', $import->id, ['status' => $was, 'line' => $row->line], [
                 'status' => RowStatus::DUPLICATE_KEPT,
                 'line' => $row->line,
                 'transaction_id' => $transaction->id,
@@ -284,6 +334,9 @@ final class ImportService
                 $removed[] = TransactionService::described($transaction) + ['id' => $transaction->id];
             }
 
+            // Transactions typed by hand that this import matched (W4) go back to how you typed them.
+            $unmatched = $this->unmatch($import, $batch);
+
             // Both sides of a transfer can belong to this import: unlink first, then delete.
             $import->transactions()->update(['transfer_peer_id' => null]);
             $import->transactions()->delete();
@@ -300,10 +353,45 @@ final class ImportService
                 'transfers' => $summary->transfers,
                 'other_sides_removed' => count($summary->otherSidesRemoved),
                 'other_sides_unlinked' => count($summary->otherSidesUnlinked),
+                'unmatched' => $unmatched,
             ], ['import_id' => $import->id, 'account_id' => $import->account_id, 'batch' => $batch]);
 
             return $summary;
         });
+    }
+
+    /**
+     * Undo the matches an import made with transactions typed by hand: each
+     * loses the bank's text and id it took, unless they were changed since.
+     * Returns how many went back.
+     */
+    private function unmatch(Import $import, string $batch): int
+    {
+        $count = 0;
+
+        foreach ($import->rows()->where('status', RowStatus::MATCHED)->whereNotNull('transaction_id')->orderBy('line')->get() as $row) {
+            $transaction = Transaction::query()->find($row->transaction_id);
+
+            if ($transaction === null || $transaction->bank_text !== $row->bank_text) {
+                continue;
+            }
+
+            $before = ['bank_text' => $transaction->bank_text, 'fitid' => $transaction->fitid];
+            $transaction->bank_text = null;
+            $transaction->fitid = null;
+            $transaction->save();
+            $count++;
+
+            History::record(Action::TRANSACTION_UNMATCHED, 'transaction', $transaction->id, $before, [
+                'bank_text' => null,
+                'fitid' => null,
+                'import_id' => $import->id,
+                'import_line' => $row->line,
+                'file_name' => $import->file_name,
+            ], ['account_id' => $transaction->account_id, 'import_id' => $import->id, 'batch' => $batch]);
+        }
+
+        return $count;
     }
 
     // ---------------------------------------------------------------------
@@ -400,7 +488,7 @@ final class ImportService
         }
 
         $isNew = ! $account->exists;
-        $rows = $this->duplicates->classify($account, $statement->rows, $request->keep, $isNew);
+        $rows = $this->duplicates->classify($account, $statement->rows, $request->keep, $isNew, $request->matches);
 
         return $this->statementPreview($statement->position, $match, $account, $ref, $statement->startDate, $statement->endDate, $rows, $statement->ledgerBalance, $statement->ledgerDate, $statement->notes, $isNew);
     }
@@ -602,7 +690,7 @@ final class ImportService
             $problems[] = "{$account->name} is archived. Restore it, or choose another account.";
         }
 
-        $rows = $this->duplicates->classify($account, CsvRows::read($file, $columns), $request->keep);
+        $rows = $this->duplicates->classify($account, CsvRows::read($file, $columns), $request->keep, false, $request->matches);
         $dates = array_values(array_filter(array_map(static fn (PreviewRow $r): ?string => $r->row->date, $rows)));
         $statement = $this->statementPreview(1, StatementPreview::CSV, $account, null, $dates === [] ? null : min($dates), $dates === [] ? null : max($dates), $rows, null, null, [], false);
 
@@ -679,6 +767,10 @@ final class ImportService
                 if ($preview->deletion !== null) {
                     $preview->deletion->delete();
                 }
+            } elseif ($preview->status === RowStatus::MATCHED && $preview->typed !== null && $account !== null) {
+                $fitid = $this->freeFitid($account, $row->fitid, $used);
+                $used[] = $fitid;
+                $transaction = $this->match($preview->typed, $import, $row->line, $row->bankText, $fitid);
             }
 
             ImportRow::query()->create([
@@ -701,6 +793,31 @@ final class ImportService
                 'transaction_id' => $transaction?->id,
             ]);
         }
+    }
+
+    /**
+     * Match a row with a transaction typed by hand (W4): it keeps your payee,
+     * category, memo and date, and takes the bank's text and id, so the next
+     * download of the same row is already in Keep. It stays yours: undoing
+     * the import takes the bank's text and id off again and leaves it.
+     */
+    private function match(Transaction $typed, Import $import, int $line, ?string $bankText, ?string $fitid): Transaction
+    {
+        $typed->refresh();
+        $before = ['bank_text' => $typed->bank_text, 'fitid' => $typed->fitid];
+        $typed->bank_text = $bankText;
+        $typed->fitid = $fitid;
+        $typed->save();
+
+        History::record(Action::TRANSACTION_MATCHED, 'transaction', $typed->id, $before, [
+            'bank_text' => $bankText,
+            'fitid' => $fitid,
+            'import_id' => $import->id,
+            'import_line' => $line,
+            'file_name' => $import->file_name,
+        ], ['account_id' => $typed->account_id, 'import_id' => $import->id]);
+
+        return $typed;
     }
 
     private function addTransaction(Account $account, Import $import, int $line, string $date, Money $amount, ?string $bankText, ?string $memo, ?string $fitid): Transaction
@@ -751,12 +868,23 @@ final class ImportService
             $rule = $decision->transfer;
             $other = Account::query()->find($rule->set_transfer_account_id);
 
-            if ($other === null || $transaction->isTransfer() || $other->isArchived() || $transaction->date->format('Y-m-d') <= $other->opening_date->format('Y-m-d')) {
+            if ($other === null || $transaction->isTransfer()) {
                 continue;
             }
 
-            $candidate = $transfers->candidates($transaction, $other)->first();
-            $candidate !== null ? $transfers->link($transaction, $candidate) : $transfers->markWithNewSide($transaction, $other);
+            // What can't be a transfer is skipped, and the row stays imported as it is
+            // (Keep 0.3, fix A.7); the review said why (ReviewNotes).
+            $plan = $transfers->forRule($transaction->account_id, $transaction->date->format('Y-m-d'), $transaction->amount_minor, $other);
+
+            if ($plan['problem'] !== null) {
+                continue;
+            }
+
+            try {
+                $plan['candidate'] !== null ? $transfers->link($transaction, $plan['candidate']) : $transfers->markWithNewSide($transaction, $other);
+            } catch (KeepException) {
+                continue;
+            }
 
             $transaction->refresh();
             $transaction->transfer_rule_id = $rule->id;
@@ -779,8 +907,12 @@ final class ImportService
 
             $transaction->refresh();
 
-            if (! $transaction->isTransfer() && ! $other->isTransfer()) {
-                $transfers->link($transaction, $other);
+            if (! $transaction->isTransfer() && ! $other->isTransfer() && ! $other->isSplit()) {
+                try {
+                    $transfers->link($transaction, $other);
+                } catch (KeepException) {
+                    continue;
+                }
             }
         }
     }
@@ -799,7 +931,10 @@ final class ImportService
 
         $candidate = $fitid;
 
-        for ($n = 2; in_array($candidate, $used, true) || Transaction::query()->where('account_id', $account->id)->where('fitid', $candidate)->exists(); $n++) {
+        // Compared whatever the letter case, as MySQL and MariaDB compare, so the unique key takes it on all three.
+        $taken = array_map(DuplicateFinder::idKey(...), array_values(array_filter($used, static fn (?string $u): bool => $u !== null)));
+
+        for ($n = 2; in_array(DuplicateFinder::idKey($candidate), $taken, true) || Transaction::query()->where('account_id', $account->id)->where(DB::raw('lower(fitid)'), DuplicateFinder::idKey($candidate))->exists(); $n++) {
             $candidate = "{$fitid}#{$n}";
         }
 

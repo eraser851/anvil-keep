@@ -105,4 +105,12 @@ final class Action
     public const SAMPLE_LOADED = 'sample.loaded';
 
     public const SAMPLE_REMOVED = 'sample.removed';
+
+    // Keep 0.3
+
+    /** An imported row matched with a transaction typed by hand: it took the bank's text and id (W4). */
+    public const TRANSACTION_MATCHED = 'transaction.matched';
+
+    /** That match undone with its import. */
+    public const TRANSACTION_UNMATCHED = 'transaction.unmatched';
 }

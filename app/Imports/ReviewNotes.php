@@ -10,6 +10,7 @@ use App\Rules\RuleService;
 use App\Rules\RuleSubject;
 use App\Settings\HouseholdSettings;
 use App\Support\DateOnly;
+use App\Transactions\TransferService;
 use Illuminate\Support\Collection;
 
 /**
@@ -18,7 +19,9 @@ use Illuminate\Support\Collection;
  * bank's text under it, "by rule" beside what a rule will set (a payee, a
  * category, a transfer), and a suggested transfer when the row mirrors a
  * transaction in another of your accounts (the opposite amount within 5
- * days, not linked yet), never ticked.
+ * days, not linked yet), never ticked. Keep 0.3: a rule's transfer that
+ * can't be made (the other side is split, say) says why, and the row is
+ * imported as it is (fix A.7).
  */
 final class ReviewNotes
 {
@@ -28,7 +31,7 @@ final class ReviewNotes
     ) {}
 
     /**
-     * @return array<int, array{payee: string, payee_rule: string|null, category: Category|null, category_rule: string|null, transfer: Account|null, transfer_rule: string|null, suggestion: Transaction|null}> by row number
+     * @return array<int, array{payee: string, payee_rule: string|null, category: Category|null, category_rule: string|null, transfer: Account|null, transfer_rule: string|null, transfer_problem: string|null, suggestion: Transaction|null}> by row number
      */
     public function for(ImportPreview $preview): array
     {
@@ -56,6 +59,9 @@ final class ReviewNotes
                 $name = $bank === null ? '(no description)' : ($tidy ? TidyNames::tidy($bank) : $bank);
                 $decision = $this->rules->decide(RuleSubject::row($bank, (int) $account->id, $row->row->amount), $rules);
                 $suggestion = null;
+                $transfer = $decision->transfer === null ? null : ($accounts[$decision->transfer->set_transfer_account_id] ?? null);
+                $problem = $transfer === null || ! $account->exists ? null
+                    : app(TransferService::class)->forRule((int) $account->id, (string) $row->row->date, $row->row->amount->minor(), $transfer)['problem'];
 
                 if ($decision->transfer === null && $account->exists) {
                     $date = DateOnly::parse($row->row->date);
@@ -64,6 +70,7 @@ final class ReviewNotes
                         ->whereIn('account_id', Account::query()->active()->select('id'))
                         ->where('amount_minor', -$row->row->amount->minor())
                         ->whereNull('transfer_peer_id')
+                        ->whereDoesntHave('splits')
                         ->whereBetween('date', [$date->subDays($days)->format('Y-m-d'), $date->addDays($days)->format('Y-m-d')])
                         ->whereNotIn('id', $suggested)
                         ->with('account')
@@ -81,8 +88,9 @@ final class ReviewNotes
                     'payee_rule' => $decision->payee?->name,
                     'category' => $decision->category === null ? null : ($categories[$decision->category->set_category_id] ?? null),
                     'category_rule' => $decision->category?->name,
-                    'transfer' => $decision->transfer === null ? null : ($accounts[$decision->transfer->set_transfer_account_id] ?? null),
+                    'transfer' => $transfer,
                     'transfer_rule' => $decision->transfer?->name,
+                    'transfer_problem' => $problem,
                     'suggestion' => $suggestion,
                 ];
             }
@@ -103,9 +111,9 @@ final class ReviewNotes
 
         return [
             'categories' => $c->whereNotNull('category_rule')->count(),
-            'transfers' => $c->whereNotNull('transfer_rule')->count(),
+            'transfers' => $c->filter(fn (array $n): bool => $n['transfer_rule'] !== null && $n['transfer_problem'] === null)->count(),
             'names' => $c->whereNotNull('payee_rule')->count(),
-            'rows' => $c->filter(fn (array $n): bool => $n['category_rule'] !== null || $n['transfer_rule'] !== null || $n['payee_rule'] !== null)->count(),
+            'rows' => $c->filter(fn (array $n): bool => $n['category_rule'] !== null || ($n['transfer_rule'] !== null && $n['transfer_problem'] === null) || $n['payee_rule'] !== null)->count(),
             'suggested' => $c->whereNotNull('suggestion')->count(),
         ];
     }

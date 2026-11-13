@@ -74,10 +74,62 @@ final class TransferService
             ->where('account_id', $other->id)
             ->where('amount_minor', -$transaction->amount_minor)
             ->whereNull('transfer_peer_id')
+            // A split transaction can't be a transfer: it has categories (Keep 0.3, fix A.7).
+            ->whereDoesntHave('splits')
             ->whereBetween('date', [$date->subDays($days)->format('Y-m-d'), $date->addDays($days)->format('Y-m-d')])
             ->get()
             ->sortBy(fn (Transaction $c): array => [abs($c->date->diffInDays($date)), $c->id])
             ->values();
+    }
+
+    /**
+     * What a rule's transfer would do with a row or transaction (Keep 0.3, fix
+     * A.7): link it with the closest other side that can be one, or add the
+     * other side; or nothing, with the reason in plain words, when it can't
+     * be a transfer. The import review shows the reason, and the import skips
+     * the transfer and keeps the row.
+     *
+     * @return array{candidate: Transaction|null, problem: string|null}
+     */
+    public function forRule(int $accountId, string $date, int $amountMinor, Account $other): array
+    {
+        if ($other->id === $accountId) {
+            return ['candidate' => null, 'problem' => 'a transfer goes between two different accounts'];
+        }
+
+        if ($other->isArchived()) {
+            return ['candidate' => null, 'problem' => "{$other->name} is archived"];
+        }
+
+        if ($date <= $other->opening_date->format('Y-m-d')) {
+            return ['candidate' => null, 'problem' => sprintf("%s's opening balance, on %s, already holds that day", $other->name, $other->opening_date->format('M j, Y'))];
+        }
+
+        $days = (int) config('keep.transfer_match_days', 5);
+        $day = DateOnly::parse($date);
+        $sides = Transaction::query()
+            ->withExists('splits')
+            ->where('account_id', $other->id)
+            ->where('amount_minor', -$amountMinor)
+            ->whereNull('transfer_peer_id')
+            ->whereBetween('date', [$day->subDays($days)->format('Y-m-d'), $day->addDays($days)->format('Y-m-d')])
+            ->get()
+            ->sortBy(fn (Transaction $c): array => [abs($c->date->diffInDays($day)), $c->id])
+            ->values();
+
+        $free = $sides->first(fn (Transaction $c): bool => ! $c->splits_exists);
+
+        if ($free !== null) {
+            return ['candidate' => $free, 'problem' => null];
+        }
+
+        $split = $sides->first();
+
+        if ($split !== null) {
+            return ['candidate' => null, 'problem' => sprintf("%s's %s on %s is split into categories, and a transfer takes none", $other->name, $split->amount()->formatSigned(), $split->date->format('M j'))];
+        }
+
+        return ['candidate' => null, 'problem' => null];
     }
 
     /** Link two existing transactions as the two sides of one transfer. */

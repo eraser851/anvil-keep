@@ -10,18 +10,18 @@ The same migrations (the scripts that build the database layout, in `database/mi
 
 | Table | What it holds |
 |---|---|
-| `accounts` | Your accounts: name, kind (checking, savings, credit card, cash, loan or other), the opening balance and its date, the bank, the last four digits, and whether it is archived. |
+| `accounts` | Your accounts: name, kind (checking, savings, credit card, cash, loan or other), the opening balance and its date, the bank, the last four digits, whether it is archived, and (Keep 0.3) the day an archived one closed. |
 | `account_ofx_ids` | The bank ids an OFX or QFX file names an account by, remembered for one of your accounts. The bank's account number is kept only as a hash. |
 | `category_groups`, `categories` | Categories in one level of groups. Each category is money in or money out, and can be retired. |
 | `transactions` | Each transaction: account, date, amount, payee, the bank's own text, memo, category, the other side of a transfer, and where it came from (typed, imported, or added by Keep as the other side of a transfer). |
-| `imports`, `import_statements`, `import_rows` | Every file you import, each account in it, and what happened to every row: added, a possible duplicate skipped or kept, already in Keep, before the opening date, or not read, with the reason. |
+| `imports`, `import_statements`, `import_rows` | Every file you import, each account in it, and what happened to every row: added, a possible duplicate skipped or kept, already in Keep, matched with one you typed (Keep 0.3), before the opening date, or not read, with the reason. An import also keeps the name of the waiting file it came from, which the database takes once, so a review submitted twice imports once. |
 | `csv_mappings` | The CSV columns saved for each account. |
 | `remembered_deletions` | Imported transactions you deleted, so a later import shows them as possible duplicates instead of bringing them back silently. |
 | `activity_history` | Every add, edit, delete, import and undo, with what changed from what. |
 | `transaction_splits` | Keep 0.2: the lines of a split transaction, each with a category (or none yet), a signed amount and a memo; they add up exactly to the transaction. |
 | `rules` | Keep 0.2: rules that learn, in order: what each looks for (the bank's text or the tidy payee; the account, money in or out, an amount or a range) and what it sets (the payee, the category, or a transfer). The `transactions` table also records who set each payee and category (the bank, tidy names, a rule or you) and the rule that did. |
 | `budget_amounts`, `budget_rollovers`, `budget_moves` | Keep 0.2: each category's budget from a month on (a month you don't set copies the month before), the categories that roll over, and envelope mode's moves. |
-| `recurring_items`, `recurring_occurrences`, `recurring_dismissals` | Keep 0.2: bills, subscriptions, income and regular transfers that repeat, the transaction that paid each expected date, and the proposals you dismissed. |
+| `recurring_items`, `recurring_occurrences`, `recurring_dismissals` | Keep 0.2: bills, subscriptions, income and regular transfers that repeat, the transaction that paid each expected date, and the proposals you dismissed. Keep 0.3 adds each item's day of the month, so a short month doesn't move it for good. |
 | `keep_settings` | Keep 0.2: the household's own settings that travel with its finances: how it budgets (amounts or envelopes) and whether imported payees are tidied. |
 | `sample_rows` | Keep 0.2: every row the sample household added, so removing it deletes exactly that. |
 | `anvil_schema_fingerprint` | The shared platform's own: the schema fingerprint recorded after every migration run (below). |

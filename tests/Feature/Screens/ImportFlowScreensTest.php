@@ -29,7 +29,7 @@ use Tests\TestCase;
  * 19): choose a file; match an OFX or QFX file's accounts (KM11, KM12) or a
  * CSV file's columns, with a preview, remembered per account (KM7, KM8);
  * review, with possible duplicates shown for review and never dropped
- * silently (KM9, KM10); the result, with "Keep it after all"; and undo of the
+ * silently (KM9, KM10); the result, with "Import anyway"; and undo of the
  * whole import (KM13).
  */
 class ImportFlowScreensTest extends TestCase
@@ -146,11 +146,11 @@ class ImportFlowScreensTest extends TestCase
         $result = $this->get(route('imports.show', $import))->assertOk()
             ->assertSee('Imported 43 transactions into Everyday Checking; 2 possible duplicates skipped.')
             ->assertSee('2 rows couldn&#039;t be read and were not imported.', false)
-            ->assertSeeInOrder(['Possible duplicates (3)', 'BRIGHTLINE LOGISTICS PAYROLL PPD', 'Keep it after all', 'MAPLE COURT APTS WEB PMT', 'Keep it after all', 'TRADER JOE S #552 OAKLAND CA', 'Kept'])
+            ->assertSeeInOrder(['Possible duplicates (3)', 'BRIGHTLINE LOGISTICS PAYROLL PPD', 'Import anyway', 'MAPLE COURT APTS WEB PMT', 'Import anyway', 'TRADER JOE S #552 OAKLAND CA', 'Kept'])
             ->assertSee('Rows 24 and 38')
             ->assertSee('Row 24:</strong> The date 10/32/2026 is not a real date.', false);
 
-        // "Keep it after all" (KM9).
+        // "Import anyway" (KM9; Keep 0.3, W2).
         $row = ImportRow::query()->where('import_id', $import->id)->where('line', 2)->sole();
         $this->post(route('imports.rows.keep', [$import, $row]))->assertRedirect(route('imports.show', $import));
         $this->assertSame(RowStatus::DUPLICATE_KEPT, $row->refresh()->status);
@@ -169,7 +169,7 @@ class ImportFlowScreensTest extends TestCase
         $this->get(route('imports.index'))->assertOk()
             ->assertSee('Undid the import of northfield-checking-oct-2026.csv: removed 44 transactions.')
             ->assertSee('Undone Oct 24, 2026');
-        $this->get(route('imports.show', $import))->assertSee('This import was undone on')->assertDontSee('Keep it after all');
+        $this->get(route('imports.show', $import))->assertSee('This import was undone on')->assertDontSee('Import anyway');
     }
 
     public function test_saved_columns_that_fit_go_straight_to_the_review(): void

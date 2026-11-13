@@ -23,8 +23,11 @@ use Illuminate\Support\Facades\DB;
  *   the end of the opening date. Keep adds the transactions after that day.
  * - Only the last four digits of an account number are ever kept.
  * - An account is archived, never deleted, while it holds transactions.
- *   Archiving one that still has a balance needs a confirmation, because that
- *   amount then drops out of the totals (mockup question KM20).
+ *   Archived, it is hidden from pickers and lists, and it still counts in
+ *   every past total (Keep 0.3, plan decision W3). One that still has a
+ *   balance needs the day it closed: it counts in the totals of the days
+ *   before, and not from that day (mockup question KM20 asked for a
+ *   confirmation; W3 asks for the day instead).
  */
 final class AccountService
 {
@@ -128,35 +131,56 @@ final class AccountService
         }
 
         return sprintf(
-            "It still has a balance. Its balance is %s. While it's archived, that amount is left out of %s.",
+            'It still has a balance. Its balance is %s. Enter the day it closed: it counts in %s up to that day, and is left out from then on.',
             $balance->format(),
             $balance->isNegative() ? 'what you owe' : 'what you own',
         );
     }
 
     /**
-     * Archive an account. Its transactions stay; it drops out of lists and
-     * totals until it is restored.
-     *
-     * @param  bool  $evenWithBalance  the person has seen the balance warning and confirmed
+     * Archive an account (Keep 0.3, plan decision W3). Its transactions stay
+     * and still count in every past total; it leaves the pickers and lists
+     * until it is restored. One with a balance needs the day it closed, on or
+     * after its last transaction and no later than today; one with none can
+     * be given that day too.
      */
-    public function archive(Account $account, bool $evenWithBalance = false): Account
+    public function archive(Account $account, DateTimeInterface|string|null $closedOn = null): Account
     {
         if ($account->isArchived()) {
             return $account;
         }
 
         $warning = $this->archiveWarning($account);
+        $closed = $closedOn === null || $closedOn === '' ? null : DateOnly::text($closedOn);
 
-        if ($warning !== null && ! $evenWithBalance) {
-            throw new KeepException($warning.' Confirm to archive it anyway.');
+        if ($warning !== null && $closed === null) {
+            throw new KeepException($warning);
         }
 
-        return DB::transaction(function () use ($account): Account {
+        if ($closed !== null) {
+            $last = Transaction::query()->where('account_id', $account->id)->max('date');
+            $last = $last === null ? null : DateOnly::text((string) $last);
+
+            if ($closed <= $account->opening_date->format('Y-m-d') || ($last !== null && $closed < $last)) {
+                throw new KeepException(sprintf(
+                    'Enter a day on or after %s, %s.',
+                    DateOnly::parse($last ?? $account->opening_date->addDay())->format('F j, Y'),
+                    $last === null ? 'the day after its opening date' : 'its last transaction',
+                ));
+            }
+
+            if ($closed > now()->format('Y-m-d')) {
+                throw new KeepException('Enter the day it closed: today or earlier.');
+            }
+        }
+
+        return DB::transaction(function () use ($account, $closed): Account {
             $account->archived_at = now();
+            $account->closed_on = $closed;
             $account->save();
             History::record(Action::ACCOUNT_ARCHIVED, 'account', $account->id, null, [
                 'archived_at' => $account->archived_at->toIso8601String(),
+                'closed_on' => $closed,
                 'balance' => $this->balances->current($account)->toPlainString(),
             ], ['account_id' => $account->id]);
 
@@ -171,8 +195,9 @@ final class AccountService
         }
 
         return DB::transaction(function () use ($account): Account {
-            $before = ['archived_at' => $account->archived_at->toIso8601String()];
+            $before = ['archived_at' => $account->archived_at->toIso8601String(), 'closed_on' => $account->closed_on?->format('Y-m-d')];
             $account->archived_at = null;
+            $account->closed_on = null;
             $account->save();
             History::record(Action::ACCOUNT_RESTORED, 'account', $account->id, $before, null, ['account_id' => $account->id]);
 

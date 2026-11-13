@@ -33,6 +33,11 @@
                 <form class="stack-lg" method="post" action="{{ route('transactions.update', $transaction) }}" novalidate>
                     @csrf
                     @method('PUT')
+                    @if ($lines)
+                        {{-- Enter in a field presses the form's first submit button. This one saves, so a line's
+                             "Remove" never can; it is out of the tab order and hidden, as the real button follows (Keep 0.3). --}}
+                        <div class="visually-hidden" aria-hidden="true"><button type="submit" tabindex="-1">{{ $splitting ? 'Split it' : 'Save changes' }}</button></div>
+                    @endif
 
                     @if ($transfer && $peer !== null)
                         <div class="notice info" role="note">

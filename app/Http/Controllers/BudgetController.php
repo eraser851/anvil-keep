@@ -18,6 +18,7 @@ use App\Money\Money;
 use App\Recurring\RecurringService;
 use App\Settings\HouseholdSettings;
 use App\Support\Month;
+use App\Support\MonthRange;
 use App\Support\Show;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -167,13 +168,16 @@ class BudgetController extends Controller
     public function category(Request $request, Category $category): View
     {
         $month = $this->month($request);
-        $view = $this->budget->month($month);
         $first = $this->budget->firstMonth();
         $history = [];
 
+        // Every month from the first budget in one pass (Keep 0.3, W5), not each month worked out again.
+        $months = $this->budget->months($first === null ? $month : min($first, $month), max($first ?? $month, $month));
+        $view = $months[$month];
+
         if ($first !== null) {
-            foreach (Month::range($first, max($first, $month)) as $m) {
-                $line = $this->budget->month($m)->line($category->label());
+            foreach ($months as $m => $budgetMonth) {
+                $line = $m >= $first ? $budgetMonth->line($category->label()) : null;
 
                 if ($line !== null) {
                     $history[$m] = $line;
@@ -239,11 +243,12 @@ class BudgetController extends Controller
 
     // ---------------------------------------------------------------------
 
+    /** The month asked for, within the months Keep shows (W5), or the default when none is. */
     private function month(Request $request, ?string $default = null): string
     {
         $month = (string) $request->input('month', '');
 
-        return Month::isValid($month) ? $month : ($default ?? Month::of(now()));
+        return Month::isValid($month) ? MonthRange::orNotFound($month) : ($default ?? Month::of(now()));
     }
 
     /**

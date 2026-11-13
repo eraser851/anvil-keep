@@ -28,6 +28,13 @@ final class RowStatus
     /** Its account was skipped, or its statement can't be imported. */
     public const ACCOUNT_SKIPPED = 'account_skipped';
 
+    /**
+     * Matched with a transaction typed by hand (Keep 0.3, plan decision W4):
+     * that transaction keeps your payee, category and memo and takes the
+     * bank's text and id. Nothing new is added.
+     */
+    public const MATCHED = 'matched';
+
     /** Whether a row with this status becomes a transaction. */
     public static function adds(string $status): bool
     {

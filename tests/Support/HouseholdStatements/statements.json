@@ -1,0 +1,94 @@
+{
+    "about": "Keep 0.3's additions to the Moreno household (KEEP_0.3_PLAN.md, step 3): the bank's side of twelve monthly statements for Everyday Checking and the Travel Rewards Visa, the import scenarios for W2 and W4, the export sample and the files from other apps. Read by expectations.php with tests/Support/HouseholdYear/year.json and tests/Support/HouseholdRows.php; nothing here changes those. Amounts in cents; money out is minus, as in Keep (a card's balance owed is minus). Everything is invented; the sample files under samples/ are written by hand to each format's publicly documented shape, not taken from anyone's real export.",
+    "accounts": {
+        "chk": {"name": "Everyday Checking", "institution": "Northfield Credit Union", "closing_day": 20, "why": "Northfield's statement ends on the 20th."},
+        "visa": {"name": "Travel Rewards Visa", "institution": "Lakeshore Bank", "closing_day": 18, "why": "Lakeshore's card statement closes on the 18th; the payment from checking (the 12th to the 16th) lands before it."}
+    },
+    "months": ["2025-11", "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10"],
+    "starting_point": {
+        "date": "2025-10-31",
+        "why": "Keep's opening balances (October 31, 2025) are the reconciled starting point: the first statements' opening balances are Keep's, and their lists start on November 1."
+    },
+    "timing": {
+        "why": "A statement lists a row on the day it posts. Northfield's download gives two dates and Keep keeps the first (the day of the sale); Lakeshore's download dates a purchase by the day of the sale too. So a purchase made in the last day or two of a statement period can post in the next one. The generated files show both dates equal; when 0.3's tests write these posted dates into them, Keep's dates stay the sale dates.",
+        "posted_later": [
+            {"account": "chk", "date": "2025-11-19", "bank": "KAISER PERMANENTE COPAY OAKLAND CA", "amount": -3000, "posted": "2025-11-21"},
+            {"account": "chk", "date": "2025-12-20", "bank": "AMC BAY STREET 16 EMERYVILLE CA", "amount": -4380, "posted": "2025-12-22"},
+            {"account": "chk", "date": "2025-12-20", "bank": "TARGET 00012345 OAKLAND CA", "amount": -4677, "posted": "2025-12-21"},
+            {"account": "chk", "date": "2026-01-20", "bank": "IN N OUT BURGER #312 OAKLAND CA", "amount": -1695, "posted": "2026-01-21"},
+            {"account": "chk", "date": "2026-03-19", "bank": "SHELL OIL 57442 OAKLAND CA", "amount": -4230, "posted": "2026-03-21"},
+            {"account": "chk", "date": "2026-04-20", "bank": "AMAZON.COM*2K4L91AB3 AMZN.COM/BILL WA", "amount": -1490, "posted": "2026-04-22"},
+            {"account": "chk", "date": "2026-04-20", "bank": "STARBUCKS STORE 08812 OAKLAND CA", "amount": -548, "posted": "2026-04-21"},
+            {"account": "chk", "date": "2026-06-20", "bank": "TRADER JOE S #552 OAKLAND CA", "amount": -8699, "posted": "2026-06-22"},
+            {"account": "chk", "date": "2026-07-20", "bank": "STARBUCKS STORE 08812 OAKLAND CA", "amount": -726, "posted": "2026-07-21"},
+            {"account": "chk", "date": "2026-07-20", "bank": "TRADER JOE S #552 OAKLAND CA", "amount": -3392, "posted": "2026-07-21"},
+            {"account": "chk", "date": "2026-08-20", "bank": "PEETS COFFEE 0412 OAKLAND CA", "amount": -537, "posted": "2026-08-21"},
+            {"account": "chk", "date": "2026-08-20", "bank": "WALGREENS #3321 OAKLAND CA", "amount": -3798, "posted": "2026-08-22"},
+            {"account": "chk", "date": "2026-09-20", "bank": "SQ *BLUE BOTTLE COFFEE OAKLAND CA 94612 0423", "amount": -584, "posted": "2026-09-22"},
+            {"account": "chk", "date": "2026-10-20", "bank": "STARBUCKS STORE 08812 OAKLAND CA", "amount": -715, "posted": "2026-10-21"},
+            {"account": "visa", "date": "2025-11-18", "bank": "AMAZON MKTPL*1A2B3C4D5", "amount": -6343, "posted": "2025-11-19"},
+            {"account": "visa", "date": "2025-12-18", "bank": "STARBUCKS STORE 05532", "amount": -483, "posted": "2025-12-19"},
+            {"account": "visa", "date": "2026-01-17", "bank": "REI #61 BERKELEY", "amount": -8995, "posted": "2026-01-19"},
+            {"account": "visa", "date": "2026-02-18", "bank": "AMAZON MKTPL*7Q20K18M3", "amount": -4108, "posted": "2026-02-20"},
+            {"account": "visa", "date": "2026-05-17", "bank": "UBER *TRIP HELP.UBER.COM", "amount": -2083, "posted": "2026-05-19"},
+            {"account": "visa", "date": "2026-05-18", "bank": "AMAZON MKTPL*2B7Q43KL0", "amount": -4194, "posted": "2026-05-19"},
+            {"account": "visa", "date": "2026-06-17", "bank": "SQ *HOMEROOM OAKLAND", "amount": -7206, "posted": "2026-06-19"},
+            {"account": "visa", "date": "2026-07-18", "bank": "PRIME VIDEO *2X4KL19M2", "amount": -599, "posted": "2026-07-19"},
+            {"account": "visa", "date": "2026-08-17", "bank": "CHEVRON 0207713", "amount": -5712, "posted": "2026-08-19"},
+            {"account": "visa", "date": "2026-08-18", "bank": "AMAZON MKTPL*1A2B3C4D5", "amount": -6422, "posted": "2026-08-20"},
+            {"account": "visa", "date": "2026-10-18", "bank": "THE HOME DEPOT #0628", "amount": -12633, "posted": "2026-10-19"}
+        ],
+        "typed_clears": [
+            {"account": "chk", "date": "2026-10-19", "payee": "Riverside Piano Studio", "amount": -12000, "bank": "CHECK 1043", "posted": "2026-10-24", "why": "Check 1043, typed by hand on October 19 (the 0.1 fixture), clears on October 24: outstanding on the October statement, and the row the next import matches (W4)."}
+        ]
+    },
+    "bank_only": [
+        {"account": "chk", "posted": "2026-10-20", "bank": "PAPER STATEMENT FEE", "amount": -200, "why": "A fee charged on the statement date. Northfield's download leaves statement-cycle charges out (the fixture's October file has no fee row), so the October statement is where the owner first sees it. (The 0.1 October file's Balance column, which Keep doesn't read, was written before this scenario and leaves the fee out too.)", "added_in_keep": {"date": "2026-10-20", "payee": "Northfield Credit Union", "category": null, "memo": "Paper statement fee"}}
+    ],
+    "scenarios": {
+        "duplicate": {
+            "account": "visa",
+            "month": "2026-03",
+            "typed": {"date": "2026-03-15", "payee": "Fentons Creamery", "amount": -2723, "category": "Food › Dining out", "memo": "Birthday sundaes"},
+            "same_as": {"date": "2026-03-16", "bank": "SQ *FENTONS CREAMERY", "amount": -2723},
+            "why": "Before the March statement the owner had typed the receipt by hand, and the March download brought the same purchase (Keep 0.2 had no matching). Ticking every listed row leaves a difference of $27.23; the help names the pair; deleting the typed one reconciles. Afterwards the ledger is the fixture's again."
+        },
+        "transposed": {
+            "account": "chk",
+            "month": "2026-06",
+            "why": "The owner types the June statement's closing balance with the last two digits of the dollars swapped. The difference divides by 9, and the help says two figures may be swapped. Typing it right reconciles."
+        }
+    },
+    "imports": {
+        "w4_typed_match": {
+            "file": "samples/northfield-checking-2026-10-27.csv",
+            "account": "chk",
+            "imported_at": "2026-10-27 19:30",
+            "why": "The next Northfield download (October 24 to 27): check 1043 posted October 24, 5 days after the typed row (the edge of W4's 5 days, which counts it), offered as \"Looks like one you typed\", not ticked. Matching keeps the typed category, payee and memo and takes the bank's text."
+        },
+        "w2_reused_ids": {
+            "files": ["samples/pinecrest-2026-10-25.qfx", "samples/pinecrest-2026-10-27.qfx"],
+            "account": "mc",
+            "imported_at": ["2026-10-25 08:10", "2026-10-27 19:45"],
+            "why": "Pinecrest numbers the rows of each download from 1, newest first, so an id means a different purchase in each file. The second file's ids 1 and 2 were used by the first file for other purchases: same id, different date and amount, so they are new, with \"The bank reused this id\". Its ids 3 and 4 are the first file's two purchases again (same date, amount and text): already in Keep, each with \"Import anyway\"."
+        }
+    },
+    "export": {
+        "month": "2026-10",
+        "memo_change": {"account": "chk", "date": "2026-10-12", "bank": "OAKLAND ZOO TICKETS OAKLAND CA", "amount": -5400, "memo": "=54.00 for three, Sunday", "why": "A memo beginning with \"=\", written by the owner before exporting; it changes no figure."}
+    },
+    "other_apps": {
+        "about": "Small files written by hand for Keep 0.3's tests, to the shape each app documents publicly for its export (the column names and the QIF field letters). They are not real exports and no real person's data; the formats were not checked against a live export. The household is invented: Jordan Avila's checking account in September 2025, before the Morenos' year starts.",
+        "rule": "A source category is suggested when its last part (after ':' in YNAB and QIF) equals one of Keep's starter category names, ignoring case; the others are chosen by the person in the mapping step (the choices below). A row the source marks as a transfer (YNAB's payee 'Transfer : <account>', Mint's and Monarch's category 'Transfer', QIF's category '[<account>]') imports with no category and is offered as a transfer to the account of that name.",
+        "files": {
+            "ynab": {"file": "samples/ynab-register.csv", "preset": "YNAB register export", "date_format": "MM/DD/YYYY", "money": "Outflow and Inflow columns, with $ and thousands commas", "category_column": "Category Group/Category",
+                "choices": {"Monthly Bills: Rent": "Home › Rent or mortgage", "Inflow: Ready to Assign": "Income › Paycheck", "Monthly Bills: Electric": "Bills › Utilities", "Everyday Expenses: Home Maintenance": "Home › Home improvement"}},
+            "mint": {"file": "samples/mint-transactions.csv", "preset": "Mint/Monarch transactions export (Mint's columns)", "date_format": "M/DD/YYYY", "money": "Amount always plus; Transaction Type debit or credit", "category_column": "Category",
+                "choices": {"Mortgage & Rent": "Home › Rent or mortgage", "Restaurants": "Food › Dining out", "Interest Income": "Income › Interest"}},
+            "monarch": {"file": "samples/monarch-transactions.csv", "preset": "Mint/Monarch transactions export (Monarch's columns)", "date_format": "YYYY-MM-DD", "money": "Amount signed, money out minus", "category_column": "Category",
+                "choices": {"Rent": "Home › Rent or mortgage", "Paychecks": "Income › Paycheck", "Gas & Electric": "Bills › Utilities", "Restaurants & Bars": "Food › Dining out"}},
+            "qif": {"file": "samples/checking.qif", "preset": "QIF (Quicken and many banks)", "date_format": "MM/DD/YYYY, and Quicken's M/D'YY", "money": "T signed, thousands commas; S/E/$ lines are a split", "category_column": "L",
+                "choices": {"Housing:Rent": "Home › Rent or mortgage", "Salary": "Income › Paycheck", "Utilities:Electric": "Bills › Utilities", "Dining": "Food › Dining out", "Home Repair": "Home › Home improvement", "Interest Inc": "Income › Interest"}}
+        }
+    }
+}

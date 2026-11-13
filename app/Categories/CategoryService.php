@@ -4,6 +4,9 @@ namespace App\Categories;
 
 use App\History\Action;
 use App\History\History;
+use App\Models\BudgetAmount;
+use App\Models\BudgetMove;
+use App\Models\BudgetRollover;
 use App\Models\Category;
 use App\Models\CategoryGroup;
 use App\Models\TransactionSplit;
@@ -179,10 +182,22 @@ final class CategoryService
         });
     }
 
-    /** Delete a category no transaction uses. A used one is retired instead. */
+    /**
+     * Delete a category nothing uses: no transaction, no split line and no
+     * budget history. A used one is retired instead, so what it was used for
+     * stays (Keep 0.3, fix A.2: deleting it removed its budget amounts,
+     * rollover and moves with it).
+     */
     public function delete(Category $category): void
     {
         $used = $this->usage($category);
+
+        if ($used === 0 && $this->hasBudgetHistory($category)) {
+            throw new KeepException(sprintf(
+                "%s has a budget history (amounts, a rollover or money moved), so it can't be deleted. Retire it instead: its budget history stays, and you can't choose it for new transactions.",
+                $category->name,
+            ));
+        }
 
         if ($used > 0) {
             throw new KeepException(sprintf(
@@ -199,6 +214,31 @@ final class CategoryService
             $category->delete();
             History::record(Action::CATEGORY_DELETED, 'category', $id, $before, null);
         });
+    }
+
+    /** Whether a category has any budget history: an amount, a rollover, or money moved to or from it. */
+    public function hasBudgetHistory(Category $category): bool
+    {
+        return BudgetAmount::query()->where('category_id', $category->id)->exists()
+            || BudgetRollover::query()->where('category_id', $category->id)->exists()
+            || BudgetMove::query()->where('from_category_id', $category->id)->orWhere('to_category_id', $category->id)->exists();
+    }
+
+    /**
+     * The categories with any budget history, by id, for the Categories page.
+     *
+     * @return array<int, true>
+     */
+    public static function withBudgetHistory(): array
+    {
+        $ids = [
+            ...BudgetAmount::query()->distinct()->pluck('category_id')->all(),
+            ...BudgetRollover::query()->pluck('category_id')->all(),
+            ...BudgetMove::query()->whereNotNull('from_category_id')->distinct()->pluck('from_category_id')->all(),
+            ...BudgetMove::query()->distinct()->pluck('to_category_id')->all(),
+        ];
+
+        return array_fill_keys(array_map('intval', $ids), true);
     }
 
     /** How many transactions use a category, as theirs or on a split line. */

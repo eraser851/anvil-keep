@@ -76,7 +76,7 @@
                     </div>
                     <div class="field">
                         <label for="b-amount">Amount</label>
-                        <div class="money-input"><span class="money-prefix" aria-hidden="true">$</span><input id="b-amount" name="amount" type="text" inputmode="decimal" value="{{ $values['amount'] }}" placeholder="0.00" autocomplete="off" @error('amount') aria-invalid="true" aria-describedby="b-amount-error" @enderror></div>
+                        <div class="money-input"><span class="money-prefix" aria-hidden="true">{{ trim(App\Money\Currency::current()->symbol) }}</span><input id="b-amount" name="amount" type="text" inputmode="decimal" value="{{ $values['amount'] }}" placeholder="0.00" autocomplete="off" @error('amount') aria-invalid="true" aria-describedby="b-amount-error" @enderror></div>
                         @error('amount')<p class="error" id="b-amount-error">{{ $message }}</p>@enderror
                         <label class="choice"><input type="checkbox" name="about" value="1" @checked($values['about'])><span>About: the amount varies</span></label>
                     </div>

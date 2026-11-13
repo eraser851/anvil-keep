@@ -76,6 +76,18 @@
   margin-top: 14px;
 }
 
+/*
+ * A row's own name in a table (Subscriptions): the strongest text of the row,
+ * in ordinary letters, not the small capitals of a column heading (Keep 0.3).
+ */
+th.row-name {
+  color: var(--ink);
+  font-size: inherit;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
 /* A table whose column headings are for screen readers only. */
 .quiet-head thead {
   position: absolute;

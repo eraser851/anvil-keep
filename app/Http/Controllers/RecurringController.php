@@ -30,10 +30,10 @@ class RecurringController extends Controller
         $analysis = $this->detector->analyze($today);
 
         return view('bills.repeats', [
-            'proposals' => $this->recurring->proposals($today),
+            'proposals' => $this->recurring->proposals($today, $analysis),
             'notProposed' => $analysis['not_proposed'],
             'confirmed' => RecurringItem::query()->orderBy('name')->get(),
-            'looked' => Transaction::query()->where('date', '<=', $today->format('Y-m-d'))->count(),
+            'looked' => Transaction::query()->whereBetween('date', [$today->subMonthsNoOverflow(Detector::MONTHS)->format('Y-m-d'), $today->format('Y-m-d')])->count(),
         ]);
     }
 

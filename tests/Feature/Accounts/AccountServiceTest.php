@@ -83,28 +83,30 @@ class AccountServiceTest extends TestCase
         $this->accounts()->update($account, ['opening_date' => '2026-10-05']);
     }
 
-    public function test_archiving_an_account_with_a_balance_warns_and_needs_a_confirmation(): void
+    public function test_archiving_an_account_with_a_balance_asks_for_the_day_it_closed(): void
     {
-        // KM20: "Its balance is −$1,284.57. While it's archived, that amount is left out of what you owe."
+        // KM20, as Keep 0.3's plan decision W3 changed it: the day it closed instead of a confirmation.
         $card = $this->accounts()->add('Travel Rewards Visa', AccountKind::Credit, Money::of('-1284.57'), '2026-09-30');
 
-        $this->assertSame("It still has a balance. Its balance is \u{2212}\$1,284.57. While it's archived, that amount is left out of what you owe.", $this->accounts()->archiveWarning($card));
+        $this->assertSame("It still has a balance. Its balance is \u{2212}\$1,284.57. Enter the day it closed: it counts in what you owe up to that day, and is left out from then on.", $this->accounts()->archiveWarning($card));
 
         try {
             $this->accounts()->archive($card);
-            $this->fail('An account with a balance was archived without a confirmation.');
+            $this->fail('An account with a balance was archived without the day it closed.');
         } catch (KeepException $e) {
-            $this->assertStringContainsString('Confirm to archive it anyway.', $e->getMessage());
+            $this->assertStringContainsString('Enter the day it closed', $e->getMessage());
         }
 
         $this->assertSame('$1,284.57', app(Balances::class)->home('2026-10-24')->owe->format());
 
-        $this->accounts()->archive($card, evenWithBalance: true);
+        $this->accounts()->archive($card, '2026-10-20');
         $this->assertTrue($card->refresh()->isArchived());
         $this->assertSame('$0.00', app(Balances::class)->home('2026-10-24')->owe->format());
+        $this->assertSame('$1,284.57', app(Balances::class)->home('2026-10-19')->owe->format());
 
         $this->accounts()->restore($card);
         $this->assertFalse($card->refresh()->isArchived());
+        $this->assertNull($card->closed_on);
         $this->assertSame([Action::ACCOUNT_RESTORED, Action::ACCOUNT_ARCHIVED], History::of('account', $card->id)->take(2)->pluck('action')->all());
     }
 

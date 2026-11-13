@@ -75,9 +75,25 @@ final class Describe
             Action::TRANSACTION_SPLIT => [self::split($old, $new)],
             Action::TRANSACTION_UNSPLIT => [($new['category'] ?? null) === null ? 'The split was undone; it needs a category.' : 'The split was undone: the whole amount is in '.e((string) $new['category']).'.'],
             Action::TRANSACTION_BY_RULE => [self::byRule($entry, $old, $new, $accountName)],
+            Action::TRANSACTION_MATCHED => [sprintf('Matched with row %d of %s: it took the bank\'s text, <q>%s</q>, and its id. The payee, category and memo stayed yours.', (int) ($new['import_line'] ?? 0), self::file($new), e((string) ($new['bank_text'] ?? '')))],
+            Action::TRANSACTION_UNMATCHED => [sprintf('The match with row %d of %s was undone with that import: the bank\'s text and id were taken off.', (int) ($new['import_line'] ?? 0), self::file($new))],
             Action::TRANSACTION_DELETED => ['Deleted.'],
             default => [e(str_replace(['.', '_'], ' ', $entry->action)).'.'],
         };
+    }
+
+    /**
+     * The file an entry names: a link to its import, or its name when the import is gone.
+     *
+     * @param  array<string, mixed>  $new
+     */
+    private static function file(array $new): string
+    {
+        $import = isset($new['import_id']) ? Import::query()->find($new['import_id']) : null;
+
+        return $import === null
+            ? e((string) ($new['file_name'] ?? 'a file'))
+            : '<a href="'.e(route('imports.show', $import)).'">'.e($import->file_name).'</a>';
     }
 
     /**

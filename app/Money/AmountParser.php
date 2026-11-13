@@ -19,9 +19,14 @@ namespace App\Money;
  *   thousand two hundred and thirty-four.
  *
  * Nothing is rounded: "12.345" in US dollars is refused, with the reason.
+ * Nor is an amount of a trillion or more (Keep 0.3): a 20-digit number is a
+ * typing slip, and the database keeps whole cents in a 64-bit number.
  */
 final class AmountParser
 {
+    /** The smallest amount refused as too large: one trillion. */
+    public const LIMIT = '1000000000000';
+
     /**
      * @param  string|null  $decimalMark  "." or ",", or null to work it out from the text
      *
@@ -105,6 +110,10 @@ final class AmountParser
                 $currency->digits,
                 $currency->digits === 1 ? 'digit' : 'digits',
             ));
+        }
+
+        if ($money->decimal()->abs()->isGreaterThanOrEqualTo(self::LIMIT)) {
+            throw new AmountException(sprintf('"%s" is too large. Keep takes amounts under %s1,000,000,000,000.', $original, trim($currency->symbol) === $currency->code ? $currency->code.' ' : $currency->symbol));
         }
 
         return $negative ? $money->negated() : $money;

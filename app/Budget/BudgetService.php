@@ -7,7 +7,6 @@ use App\Balances\LineSums;
 use App\Categories\CategoryKind;
 use App\History\Action;
 use App\History\History;
-use App\Models\Account;
 use App\Models\BudgetAmount;
 use App\Models\BudgetMove;
 use App\Models\BudgetRollover;
@@ -42,6 +41,11 @@ use Illuminate\Support\Facades\DB;
  *   money moved between categories, or assigned from To assign for one month,
  *   is recorded with its history. A retired category's money goes back to To
  *   assign in the month it drops out.
+ * - Keep 0.3 (plan decision W5): the months' sums come from grouped queries
+ *   over the whole stretch at once (App\Balances\Lines::byMonth), and the
+ *   rollover is carried in one pass. A rollover category with money carried
+ *   in stays in a month whose amount is $0.00: it starts from what it
+ *   carried, and what is spent comes off it (fix A.10).
  */
 final class BudgetService
 {
@@ -50,6 +54,9 @@ final class BudgetService
 
     /** @var Collection<int, Category>|null every category, in group order */
     private ?Collection $categories = null;
+
+    /** @var list<array{month: string, category_id: int, amount_minor: int}>|null every amount set, oldest month first */
+    private ?array $amountRows = null;
 
     public function __construct(
         private readonly Lines $lines,
@@ -74,8 +81,12 @@ final class BudgetService
     {
         $latest = [];
 
-        foreach (BudgetAmount::query()->where('month', '<=', $month)->orderBy('month')->get() as $row) {
-            $latest[$row->category_id] = $row->amount_minor;
+        foreach ($this->amountRows() as $row) {
+            if ($row['month'] > $month) {
+                break;
+            }
+
+            $latest[$row['category_id']] = $row['amount_minor'];
         }
 
         $amounts = [];
@@ -100,11 +111,76 @@ final class BudgetService
     /** A month's budget, classic (with rollover where it is on). */
     public function month(string $month): BudgetMonth
     {
-        Month::check($month);
-        $first = $this->firstMonth();
-        $sums = $this->sums($month);
-        $categories = $this->categories();
+        return $this->months($month, $month)[$month];
+    }
 
+    /**
+     * Each month's budget from one month to another, both included, in one
+     * pass from the first budget: the rollover is carried month by month
+     * once, whatever the number of months (Keep 0.3, W5). The count of what
+     * needs a category is worked out for the last month only.
+     *
+     * @return array<string, BudgetMonth>
+     */
+    public function months(string $from, string $to): array
+    {
+        Month::check($from);
+        Month::check($to);
+        $first = $this->firstMonth();
+        $categories = $this->categories();
+        $start = $first === null ? $from : min($first, $from);
+        $this->prefetch($start, $to);
+        $rollover = array_flip($this->rolloverIds());
+        $carry = [];
+        $result = [];
+
+        foreach (Month::range($start, $to) as $month) {
+            $sums = $this->sums($month);
+            $wanted = $month >= $from;
+            $budgeted = $first !== null && $month >= $first;
+
+            if (! $wanted && ! $budgeted) {
+                continue;
+            }
+
+            $amounts = $budgeted ? $this->amounts($month) : [];
+            $lines = [];
+
+            if ($budgeted) {
+                foreach ($categories as $id => $category) {
+                    $rolls = isset($rollover[$id]);
+                    $carriedIn = $rolls ? ($carry[$id] ?? Money::zero()) : Money::zero();
+
+                    // A category is in the month with an amount, or rolling over with money carried in.
+                    if (! isset($amounts[$id]) && ($carriedIn->isZero() || $category->kind !== CategoryKind::Out || ! self::inMonth($category, $month))) {
+                        continue;
+                    }
+
+                    $amount = $amounts[$id] ?? Money::zero();
+                    $available = $amount->plus($carriedIn);
+                    $spent = $sums->spent($id);
+                    $lines[] = new BudgetLine($category, $amount, $rolls, $carriedIn, $available, $spent, $available->minus($spent));
+
+                    if ($rolls) {
+                        $carry[$id] = $available->minus($spent);
+                    }
+                }
+            }
+
+            if ($wanted) {
+                $result[$month] = $this->budgetMonth($month, $budgeted, $lines, $sums, $month === $to);
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  list<BudgetLine>  $lines
+     */
+    private function budgetMonth(string $month, bool $budgeted, array $lines, LineSums $sums, bool $countNeeds): BudgetMonth
+    {
+        $categories = $this->categories();
         $actualsOut = [];
 
         foreach ($sums->byCategory as $id => $net) {
@@ -117,38 +193,10 @@ final class BudgetService
 
         usort($actualsOut, static fn (array $a, array $b): int => $b['spent']->compareTo($a['spent']) ?: strcmp($a['category']->label(), $b['category']->label()));
         $totalOut = Money::sum(array_map(static fn (array $a): Money => $a['spent'], $actualsOut))->plus($sums->uncategorizedOut);
-        $needsCount = $this->needsCategoryCount($month);
+        $needsCount = $countNeeds ? $this->needsCategoryCount($month) : 0;
 
-        if ($first === null || $month < $first) {
+        if (! $budgeted) {
             return new BudgetMonth($month, false, [], [], $sums->uncategorizedOut, $needsCount, [], $totalOut, $actualsOut);
-        }
-
-        // Rollover: carry each rollover category's leftover month by month from the first budget.
-        $rollover = array_flip($this->rolloverIds());
-        $carry = [];
-
-        foreach (Month::range($first, Month::previous($month)) as $earlier) {
-            if ($earlier < $first) {
-                continue;
-            }
-
-            $earlierSums = $this->sums($earlier);
-
-            foreach ($this->amounts($earlier) as $id => $amount) {
-                if (isset($rollover[$id])) {
-                    $carry[$id] = $amount->plus($carry[$id] ?? Money::zero())->minus($earlierSums->spent($id));
-                }
-            }
-        }
-
-        $lines = [];
-
-        foreach ($this->amounts($month) as $id => $amount) {
-            $rolls = isset($rollover[$id]);
-            $carriedIn = $rolls ? ($carry[$id] ?? Money::zero()) : Money::zero();
-            $available = $amount->plus($carriedIn);
-            $spent = $sums->spent($id);
-            $lines[] = new BudgetLine($categories[$id], $amount, $rolls, $carriedIn, $available, $spent, $available->minus($spent));
         }
 
         $budgetedIds = array_flip(array_map(static fn (BudgetLine $l): int => $l->category->id, $lines));
@@ -181,13 +229,18 @@ final class BudgetService
         /** @var array<int, Money> $available */
         $available = [];
         $result = null;
+        $this->prefetch($first, $month);
+        $allMoves = BudgetMove::query()->with(['from.group', 'to.group'])
+            ->whereBetween('date', [Month::first($first)->format('Y-m-d'), Month::last($month)->format('Y-m-d')])
+            ->orderBy('date')->orderBy('id')->get()
+            ->groupBy(fn (BudgetMove $move): string => $move->date->format('Y-m'));
 
         foreach (Month::range($first, $month) as $m) {
             $sums = $this->sums($m);
             $moneyIn = $this->moneyIn($sums);
             $amounts = $this->amounts($m);
             $assign = $amounts;
-            $moves = BudgetMove::query()->with(['from.group', 'to.group'])->whereBetween('date', [Month::first($m)->format('Y-m-d'), Month::last($m)->format('Y-m-d')])->orderBy('date')->orderBy('id')->get();
+            $moves = $allMoves[$m] ?? new Collection;
             $moved = [];
 
             foreach ($moves as $move) {
@@ -330,6 +383,7 @@ final class BudgetService
             }
 
             $this->sums = [];
+            $this->amountRows = null;
 
             return count($after);
         });
@@ -430,6 +484,24 @@ final class BudgetService
         return $this->sums[$month] ??= $this->lines->month($month);
     }
 
+    /** The sums of a stretch of months, from grouped queries, kept for this request's work. */
+    private function prefetch(string $from, string $to): void
+    {
+        $missing = array_filter(Month::range($from, $to), fn (string $m): bool => ! isset($this->sums[$m]));
+
+        if (count($missing) > 1) {
+            $this->sums = $this->lines->byMonth(min($missing), max($missing)) + $this->sums;
+        }
+    }
+
+    /** @return list<array{month: string, category_id: int, amount_minor: int}> */
+    private function amountRows(): array
+    {
+        return $this->amountRows ??= BudgetAmount::query()->orderBy('month')->orderBy('id')->get(['month', 'category_id', 'amount_minor'])
+            ->map(fn (BudgetAmount $row): array => ['month' => (string) $row->month, 'category_id' => (int) $row->category_id, 'amount_minor' => (int) $row->amount_minor])
+            ->all();
+    }
+
     /** The month's categorized money in (VM3: money that needs a category isn't counted). */
     private function moneyIn(LineSums $sums): Money
     {
@@ -450,7 +522,6 @@ final class BudgetService
         return Transaction::query()
             ->needingCategory()
             ->whereBetween('date', [Month::first($month)->format('Y-m-d'), Month::last($month)->format('Y-m-d')])
-            ->whereIn('account_id', Account::query()->active()->select('id'))
             ->count();
     }
 

@@ -142,17 +142,18 @@ class AccountsScreenTest extends TestCase
         $this->assertSame(0, AccountOfxId::query()->where('account_id', $visa->id)->count());
     }
 
-    public function test_archiving_an_account_with_a_balance_needs_a_confirm_that_names_it(): void
+    public function test_archiving_an_account_with_a_balance_asks_for_the_day_it_closed(): void
     {
         $this->buildTheHousehold();
         $visa = $this->accounts['visa'];
 
-        $this->get(route('accounts.edit', $visa))->assertSee("Its balance is \u{2212}\$1,284.57. While it's archived, that amount is left out of what you owe.");
+        $this->get(route('accounts.edit', $visa))->assertSee("Its balance is \u{2212}\$1,284.57. Enter the day it closed: it counts in what you owe up to that day, and is left out from then on.")
+            ->assertSee('name="closed_on"', false);
 
-        $this->post(route('accounts.archive', $visa))->assertSessionHasErrors('form');
+        $this->post(route('accounts.archive', $visa))->assertSessionHasErrors('closed_on');
         $this->assertFalse($visa->refresh()->isArchived());
 
-        $this->post(route('accounts.archive', $visa), ['confirm' => '1'])->assertRedirect(route('accounts.index'));
+        $this->post(route('accounts.archive', $visa), ['closed_on' => now()->format('Y-m-d')])->assertRedirect(route('accounts.index'));
         $this->assertTrue($visa->refresh()->isArchived());
         $this->get(route('accounts.index'))->assertSee('Archived Travel Rewards Visa.')->assertSee('Archived accounts (3)');
         $this->get(route('home'))->assertSee("\u{2212}\$318.40")->assertDontSee('Travel Rewards Visa');

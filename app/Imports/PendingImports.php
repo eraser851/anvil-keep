@@ -126,8 +126,10 @@ final class PendingImports
      * The request a waiting file and its choices make, for a preview or the import.
      *
      * @param  list<int>  $keep  the possible duplicates to keep, by row
+     * @param  array<int, int>  $links  suggested transfers ticked, by row
+     * @param  array<int, int>  $matches  transactions typed by hand ticked as the same, by row
      */
-    public static function request(PendingImport $pending, array $keep = [], array $links = []): ImportRequest
+    public static function request(PendingImport $pending, array $keep = [], array $links = [], array $matches = []): ImportRequest
     {
         $choices = $pending->choices;
         $columns = isset($choices['columns']) && is_array($choices['columns']) ? CsvColumns::fromArray($choices['columns']) : null;
@@ -148,6 +150,8 @@ final class PendingImports
             array_combine(array_map('intval', array_keys((array) ($choices['new_accounts'] ?? []))), array_values((array) ($choices['new_accounts'] ?? []))),
             $keep,
             $links,
+            $matches,
+            $pending->token,
         );
     }
 }

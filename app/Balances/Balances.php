@@ -22,9 +22,11 @@ use Illuminate\Support\Collection;
  *   transaction up to and including that day: "on a date" runs to the end of
  *   the day (mockup question KM21). Before the opening date there is no
  *   balance to give, so the answer is null.
- * - Home adds up the accounts that are not archived: cash is checking,
- *   savings and cash; credit cards are the cards; what you own less what you
- *   owe is every plus balance less every minus balance.
+ * - Home adds up the accounts that count on its day: those not archived,
+ *   and an archived one before the day it closed (Keep 0.3, plan decision
+ *   W3; today that is only the ones not archived). Cash is checking, savings
+ *   and cash; credit cards are the cards; what you own less what you owe is
+ *   every plus balance less every minus balance.
  * - A month's money in and out by category leaves transfers out (mockup
  *   question KM1) and counts a refund against its own category: a plus amount
  *   in a money-out category lowers that category's money out instead of
@@ -88,10 +90,14 @@ final class Balances
         return $balances;
     }
 
-    /** Home's figures on a day (normally today), for the accounts that are not archived. */
+    /**
+     * Home's figures on a day (normally today), for the accounts that count
+     * on it: not archived, or archived and not yet closed on that day.
+     */
     public function home(DateTimeInterface|string $day): HomeTotals
     {
-        $accounts = Account::query()->active()->orderBy('id')->get();
+        $text = DateOnly::text($day);
+        $accounts = Account::query()->orderBy('id')->get()->filter(fn (Account $a): bool => $a->countsOn($text))->values();
         $balances = $this->allOn($accounts, $day);
 
         $groups = [
@@ -174,14 +180,13 @@ final class Balances
 
     /**
      * How many transactions need a category: those with none that are not
-     * transfers or split, and split ones with a line that has none, in
-     * accounts that are not archived.
+     * transfers or split, and split ones with a line that has none, in every
+     * account, archived ones too: they count in the totals (Keep 0.3, W3).
      */
     public function needCategory(): int
     {
         return Transaction::query()
             ->needingCategory()
-            ->whereIn('account_id', Account::query()->active()->select('id'))
             ->count();
     }
 
@@ -208,7 +213,8 @@ final class Balances
      * Spending's month: money in and out by category, transfers left out,
      * refunds lowering their own category, split lines each in their own
      * category (the one summing function, App\Balances\Lines). Limited to one
-     * account when one is given; otherwise every account that is not archived.
+     * account when one is given; otherwise every account, archived ones too
+     * (Keep 0.3, plan decision W3).
      */
     public function spendingMonth(int $year, int $month, ?Account $account = null): SpendingMonth
     {
@@ -268,6 +274,64 @@ final class Balances
         }
 
         return $rows;
+    }
+
+    /**
+     * The balance after each of some of an account's transactions (a page
+     * of its list, newest first), as running() gives it, without loading the
+     * account's whole history (Keep 0.3, plan decision W5): one sum of what
+     * is newer than the page, then the amounts between its first and last
+     * row.
+     *
+     * @param  iterable<Transaction>  $page  newest first, as the list orders them (date, then id)
+     * @return list<array{transaction: Transaction, balance: Money}>
+     */
+    public function runningFor(Account $account, iterable $page): array
+    {
+        $rows = array_values(is_array($page) ? $page : iterator_to_array($page, false));
+
+        if ($rows === []) {
+            return [];
+        }
+
+        $newest = $rows[0];
+        $oldest = $rows[count($rows) - 1];
+        $newestDay = $newest->date->format('Y-m-d');
+
+        $newer = Transaction::query()
+            ->where('account_id', $account->id)
+            ->where(fn ($q) => $q->where('date', '>', $newestDay)->orWhere(fn ($same) => $same->where('date', $newestDay)->where('id', '>', $newest->id)))
+            ->sum('amount_minor');
+
+        $balance = $this->current($account)->minus(self::cents($newer));
+        $span = Transaction::query()->toBase()
+            ->where('account_id', $account->id)
+            ->whereBetween('date', [$oldest->date->format('Y-m-d'), $newestDay])
+            ->orderByDesc('date')
+            ->orderByDesc('id')
+            ->get(['id', 'amount_minor']);
+
+        $after = [];
+        $started = false;
+
+        foreach ($span as $row) {
+            $id = (int) $row->id;
+
+            // Same-day rows added after the page's first are already in "newer".
+            if (! $started && $id !== $newest->id) {
+                continue;
+            }
+
+            $started = true;
+            $after[$id] = $balance;
+            $balance = $balance->minus(Money::ofMinor((int) $row->amount_minor));
+
+            if ($id === $oldest->id) {
+                break;
+            }
+        }
+
+        return array_map(static fn (Transaction $t): array => ['transaction' => $t, 'balance' => $after[$t->id]], $rows);
     }
 
     /**

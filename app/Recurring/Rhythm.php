@@ -94,18 +94,27 @@ enum Rhythm: string
 
     /**
      * One step on (or back, with a minus count) from a date: days for the
-     * weekly rhythms, calendar months for the others (the day kept, or the
-     * month's last day). Twice a month has no single step; see monthOn().
+     * weekly rhythms, calendar months for the others. A month step lands on
+     * the anchor day (Keep 0.3): the item's own day of the month, or the
+     * month's last day when the month is shorter, so a bill on the 31st is on
+     * February 28 and then March 31 again. Without an anchor the date's own
+     * day is kept. Twice a month has no single step; see monthOn().
      */
-    public function step(DateTimeInterface|string $date, int $count = 1): CarbonImmutable
+    public function step(DateTimeInterface|string $date, int $count = 1, ?int $anchor = null): CarbonImmutable
     {
         $day = DateOnly::parse($date);
 
         return match ($this) {
             self::Weekly, self::EveryTwoWeeks => $day->addDays($count * (int) $this->days()),
             self::TwiceAMonth => self::monthOn($day, $count),
-            default => $day->addMonthsNoOverflow($count * (int) $this->months()),
+            default => self::onDay($day->startOfMonth()->addMonthsNoOverflow($count * (int) $this->months()), $anchor ?? (int) $day->format('j')),
         };
+    }
+
+    /** A day of a month: the anchor day, or the month's last day when the month is shorter. */
+    public static function onDay(CarbonImmutable $month, int $anchor): CarbonImmutable
+    {
+        return $month->startOfMonth()->setDay(min(max(1, $anchor), (int) $month->daysInMonth));
     }
 
     /**

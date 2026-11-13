@@ -54,7 +54,7 @@
             <details class="disclosure">
                 <summary>Archived accounts ({{ $archived->count() }})</summary>
                 <div class="stack">
-                    <p class="muted">Archived accounts keep their transactions, are left out of your totals and lists, and can be restored at any time. An account that holds transactions is archived, never deleted.</p>
+                    <p class="muted">Archived accounts keep their transactions, which still count in the months they happened. They are left out of your lists and of today's totals, and can be restored at any time. An account that holds transactions is archived, never deleted.</p>
                     <div class="table-wrap">
                         <table class="stack-table">
                             <caption class="visually-hidden">Archived accounts</caption>

@@ -16,7 +16,11 @@ use Illuminate\Support\Collection;
  *
  * Across all accounts a transfer shows once, as the side the money left
  * (mockup question KM1); filtered to one account, each side is its own row.
- * Archived accounts are left out unless one is chosen. "Needs a category"
+ * Archived accounts' transactions are listed too, so a month's list adds up
+ * to its totals (Keep 0.3, plan decision W3).
+ *
+ * A search matches letters whatever their case, accented ones too, on every
+ * engine (on SQLite through Keep's own lower(); see AppServiceProvider). "Needs a category"
  * finds the transactions with no category that are not transfers, and split
  * ones with a line that has none; a category finds split transactions by
  * their lines too.
@@ -50,7 +54,6 @@ final class TransactionList
         if ($accountId !== null) {
             $query->where('account_id', $accountId);
         } else {
-            $query->whereIn('account_id', Account::query()->active()->select('id'));
             $query->where(fn (Builder $q) => $q->whereNull('transfer_peer_id')->orWhere('amount_minor', '<', 0));
         }
 

@@ -16,6 +16,7 @@ final class PreviewRow
      * @param  string  $status  a RowStatus
      * @param  string|null  $reason  why it can't be read, or why it is a possible duplicate
      * @param  string|null  $duplicateOf  transaction, deletion or row
+     * @param  Transaction|null  $typed  a transaction typed by hand that looks like this row (Keep 0.3, W4): offered, not ticked
      */
     public function __construct(
         public readonly StatementRow $row,
@@ -25,6 +26,7 @@ final class PreviewRow
         public readonly ?Transaction $duplicate = null,
         public readonly ?RememberedDeletion $deletion = null,
         public readonly ?int $duplicateLine = null,
+        public readonly ?Transaction $typed = null,
     ) {}
 
     public function line(): int

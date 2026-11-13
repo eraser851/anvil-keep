@@ -90,7 +90,7 @@
                                     </div>
                                     <fieldset><legend class="visually-hidden">Row {{ $dup->line() }}: skip or keep</legend>
                                         <label class="choice"><input type="radio" name="duplicate[{{ $dup->line() }}]" value="skip" @checked($choice !== 'keep')><span>Skip it</span></label>
-                                        <label class="choice"><input type="radio" name="duplicate[{{ $dup->line() }}]" value="keep" @checked($choice === 'keep')><span>Keep it as a new one</span></label>
+                                        <label class="choice"><input type="radio" name="duplicate[{{ $dup->line() }}]" value="keep" @checked($choice === 'keep')><span>Import anyway</span></label>
                                     </fieldset>
                                 </div>
                             @endforeach
@@ -123,14 +123,36 @@
             @if ($early !== [] || $here > 0)
                 <section class="panel" aria-labelledby="skip-title-{{ $statement->position }}">
                     <div class="panel-heading"><div><p class="eyebrow">Not imported</p><h2 id="skip-title-{{ $statement->position }}">Rows Keep already has</h2></div></div>
-                    <ul class="stack-sm">
+                    <div class="stack">
+                        <ul class="stack-sm">
+                            @if ($here > 0)
+                                <li>{{ Show::count($here, 'row') }} {{ $here === 1 ? 'has' : 'have' }} a bank id, a date and an amount that are already in Keep: the same {{ $here === 1 ? 'transaction' : 'transactions' }}, skipped. Tick one to import it anyway.</li>
+                            @endif
+                            @if ($early !== [])
+                                <li>{{ Show::count(count($early), 'row') }} {{ count($early) === 1 ? 'is' : 'are' }} on or before {{ $name }}'s opening date ({{ Show::day($account?->opening_date) }}), so the opening balance already holds {{ count($early) === 1 ? 'it' : 'them' }}.</li>
+                            @endif
+                        </ul>
                         @if ($here > 0)
-                            <li>{{ Show::count($here, 'row') }} {{ $here === 1 ? 'has' : 'have' }} a bank id that is already in Keep: the same {{ $here === 1 ? 'transaction' : 'transactions' }}, skipped.</li>
+                            <details class="disclosure" @if ($here <= 5) open @endif>
+                                <summary>The {{ Show::count($here, 'row') }} already in Keep</summary>
+                                <div class="table-wrap">
+                                    <table class="stack-table">
+                                        <caption class="visually-hidden">Rows already in Keep, each with Import anyway</caption>
+                                        <thead><tr><th scope="col">In this file</th><th scope="col">Already in {{ $name }}</th><th scope="col"><span class="visually-hidden">Import it anyway</span></th></tr></thead>
+                                        <tbody>
+                                            @foreach ($statement->rowsWith(RowStatus::ALREADY) as $same)
+                                                <tr>
+                                                    <td><span class="payee">{{ $same->row->bankText }}</span><span class="meta">{{ Show::shortDay($same->row->date) }} · {{ $same->row->amount?->formatSigned() }} · row {{ $same->line() }}</span></td>
+                                                    <td data-label="Already in {{ $name }}">@if ($same->duplicate !== null)<span class="payee">{{ $same->duplicate->payee }}</span><span class="meta">{{ Show::shortDay($same->duplicate->date) }} · {{ $same->duplicate->amount()->formatSigned() }}</span>@endif</td>
+                                                    <td class="actions-cell"><label class="choice"><input type="checkbox" name="duplicate[{{ $same->line() }}]" value="keep" @checked(old('duplicate.'.$same->line()) === 'keep')><span>Import anyway<span class="visually-hidden">: row {{ $same->line() }}</span></span></label></td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </details>
                         @endif
-                        @if ($early !== [])
-                            <li>{{ Show::count(count($early), 'row') }} {{ count($early) === 1 ? 'is' : 'are' }} on or before {{ $name }}'s opening date ({{ Show::day($account?->opening_date) }}), so the opening balance already holds {{ count($early) === 1 ? 'it' : 'them' }}.</li>
-                        @endif
-                    </ul>
+                    </div>
                 </section>
             @endif
 
