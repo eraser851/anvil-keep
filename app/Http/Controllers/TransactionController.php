@@ -179,6 +179,17 @@ class TransactionController extends Controller
             return back()->withInput()->withErrors(['amount' => $e->getMessage()]);
         }
 
+        // A reconciled transaction asks before its amount, date or account changes (Keep 0.3, WM7).
+        $touchesStatement = $transaction->isReconciled() && (
+            (int) $data['account'] !== $transaction->account_id
+            || $data['date'] !== $transaction->date->format('Y-m-d')
+            || ! $amount->equals($transaction->amount())
+        );
+
+        if ($touchesStatement && ! $request->boolean('reconciled_ok')) {
+            return redirect()->route('transactions.edit', $transaction)->withInput($request->except(['_token', '_method']))->with('reconciled_ask', true);
+        }
+
         $split = $transaction->splits()->exists();
         $lines = null;
 
@@ -252,21 +263,37 @@ class TransactionController extends Controller
         return view('transactions.delete', [
             'transaction' => $transaction,
             'preview' => $this->transactions->deletePreview($transaction),
+            'back' => self::back(request()->query('back')),
         ]);
     }
 
-    public function destroy(Transaction $transaction): RedirectResponse
+    public function destroy(Request $request, Transaction $transaction): RedirectResponse
     {
         $account = $transaction->account;
         $payee = $transaction->payee;
+        $back = self::back($request->input('back'));
 
-        return $this->orBack(function () use ($transaction, $account, $payee): RedirectResponse {
+        // A reconciled transaction is deleted only from the page that asked first (Keep 0.3, WM7).
+        if ($transaction->isReconciled() && ! $request->boolean('reconciled_ok')) {
+            return redirect()->route('transactions.delete', array_filter([$transaction, 'back' => $back]));
+        }
+
+        return $this->orBack(function () use ($transaction, $account, $payee, $back): RedirectResponse {
             $this->transactions->delete($transaction);
             app(RecurringService::class)->refreshAll(now());
 
-            return redirect()->route('accounts.show', $account)->with('status', "Deleted {$payee}.")
+            return redirect()->to($back ?? route('accounts.show', $account))->with('status', "Deleted {$payee}.")
                 ->with('status_detail', 'The change history keeps a record of it.');
         });
+    }
+
+    /** Where to go after a delete started elsewhere (a reconciliation's help): an address of this site only. */
+    private static function back(mixed $value): ?string
+    {
+        $value = is_string($value) ? $value : '';
+        $base = url('/');
+
+        return $value !== '' && str_starts_with($value, $base.'/') ? $value : null;
     }
 
     /**

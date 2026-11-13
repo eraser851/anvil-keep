@@ -36,6 +36,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $payee_rule_id
  * @property int|null $category_rule_id
  * @property int|null $transfer_rule_id
+ * @property int|null $reconciliation_id the statement it is ticked on (Keep 0.3, W6)
+ * @property CarbonImmutable|null $reconciled_on that statement's end date, once it is finished
  * @property-read Account $account
  * @property-read Category|null $category
  * @property-read Transaction|null $peer
@@ -74,6 +76,8 @@ class Transaction extends Model
             'payee_rule_id' => 'integer',
             'category_rule_id' => 'integer',
             'transfer_rule_id' => 'integer',
+            'reconciliation_id' => 'integer',
+            'reconciled_on' => DateOnly::class,
         ];
     }
 
@@ -114,6 +118,12 @@ class Transaction extends Model
         }
 
         return $this->category_source ?? self::BY_YOU;
+    }
+
+    /** Whether it is on a finished reconciliation: its statement matched to the cent (Keep 0.3, W6). */
+    public function isReconciled(): bool
+    {
+        return $this->reconciled_on !== null;
     }
 
     /** Whether it is split into lines (loaded with the splits relation, or asked of the database). */
@@ -177,6 +187,12 @@ class Transaction extends Model
     public function peer(): BelongsTo
     {
         return $this->belongsTo(Transaction::class, 'transfer_peer_id');
+    }
+
+    /** @return BelongsTo<Reconciliation, $this> */
+    public function reconciliation(): BelongsTo
+    {
+        return $this->belongsTo(Reconciliation::class);
     }
 
     /** @return BelongsTo<Import, $this> */

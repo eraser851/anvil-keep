@@ -8,6 +8,7 @@ use App\History\History;
 use App\Imports\Ofx\OfxAccountRef;
 use App\Models\Account;
 use App\Models\AccountOfxId;
+use App\Models\Reconciliation;
 use App\Models\Transaction;
 use App\Money\Money;
 use App\Support\DateOnly;
@@ -222,6 +223,8 @@ final class AccountService
         DB::transaction(function () use ($account): void {
             $snapshot = $this->snapshot($account);
             $id = $account->id;
+            // A reconciliation started on an account with nothing in it goes with it (Keep 0.3).
+            Reconciliation::query()->where('account_id', $id)->delete();
             $account->delete();
             History::record(Action::ACCOUNT_DELETED, 'account', $id, $snapshot, null, ['account_id' => $id]);
         });

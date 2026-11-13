@@ -1,6 +1,6 @@
 # Features
 
-Status: 0.1, a pre-release, with 0.2 built and 0.3 being built. The features marked **Built in 0.1** and **Built for 0.2** exist and are tested, with the fixes of 0.3's first step (marked "Keep 0.3"); everything else is planned for later versions and is not built. No version has been released.
+Status: 0.1, a pre-release, with 0.2 built and 0.3 being built. The features marked **Built in 0.1**, **Built for 0.2** and **Built for 0.3** exist and are tested, with the fixes of 0.3's first step (marked "Keep 0.3"); everything else is planned for later versions and is not built. No version has been released.
 
 This page lists what Anvil Keep does and is planned to do, grouped under its five destinations (Home, Spending, Budget, Plan and Taxes) and Settings. It is written in plain language, with no accounting jargon.
 
@@ -18,6 +18,10 @@ Built for 0.2:
 - **The month's budget:** spent of budgeted in the categories with an amount, what is left with what rolled over, and the categories over.
 - **Bills due in the next 7 days,** transfers marked, the next paycheck shown apart, and anything not seen yet.
 - **Before any account exists,** a welcome with "Add your first account" and "Import a statement", and below them **"Look around with sample data":** the Moreno household's twelve months, made up, with budgets, rules, bills and subscriptions. While it is there every page says "Sample data", and adding an account or importing asks you to remove it first. Removing it deletes exactly what it added.
+
+Built for 0.3:
+
+- **What needs doing,** above the figures, when a reconciliation isn't finished: one line for each, with a link to resume it. The rest of that list (what needs a category, bills not seen, categories over) is planned for 0.3.
 
 Planned: a net-worth trend (0.3).
 
@@ -51,7 +55,22 @@ Built for 0.2:
 - **Transfers found on import:** the review suggests linking a row with the same amount the other way in another of your accounts within five days, never ticked. A rule's transfer that can't be made (the other side is split into categories, say) is skipped: the row is imported as it is, and the review says why (Keep 0.3).
 - **Subscriptions:** each with its cost a month and a year (exact by its rhythm), the yearly total, a price rise Keep saw, and your own Review flag; every column has its heading, and the name is the row's strongest text. Cancelled ones are listed apart and not counted.
 
-Planned: reports and CSV export of transactions.
+Built for 0.3:
+
+- **Reconciling an account against a statement:** from the account's page, **Reconcile**. Type the statement's end date and its closing balance as the statement prints it (for a card or a loan, what you owe as a plus amount: Keep turns it into its own minus and says so). When your last OFX or QFX import carried the bank's balance, Keep offers it as a link that fills the form; it is never filled in by itself, and it says it is the bank file's balance on its day, not a statement.
+  - **The list** holds every transaction of the account not yet reconciled and dated on or before the end date, oldest first, as plain check boxes; **Save my ticks** keeps them, and the three figures above it (what the statement says, the ticked balance, and the difference) are worked out again. The ticked balance starts from the last statement's closing balance, or the account's opening balance for the first one.
+  - **Finishing** needs a difference of exactly $0.00. The ticked transactions are then reconciled, with the statement's end date; what isn't ticked stays for the next statement.
+  - **Help with a difference,** shown once everything but the last days is ticked (or on asking), in this order: rows whose amount is the difference (to tick, or ticked by mistake); two ticked rows with the same amount within five days, with **Delete the one I typed** when one was typed by hand; when the difference divides by 9, "two figures may be swapped", with the balance you typed (and the balance it may be) and the rows where two neighbouring digits swapped would close it; and rows not ticked in the statement's last five days, which may be on the next statement.
+  - **What the statement has and Keep doesn't** (a fee, interest) can be typed on that screen and is added and ticked. Keep never adds a transaction by itself to make a statement match.
+  - **An unfinished reconciliation** is kept: the account's page says so, with **Resume** and **Start again**, and Home lists it. One per account. The statement's date and balance can be typed again while it is open.
+  - **Afterwards,** changing a reconciled transaction's amount, date or account, or deleting it, asks first ("Change it anyway" or "Keep it as reconciled"); a category, payee or memo changes freely. A change made anyway marks the statement **Changed since**, and the account's page says by how much it no longer adds up, with **Reconcile it again**. Undoing an import with reconciled rows marks it too.
+  - **The account's page** lists the statements reconciled, newest first, with each one's closing balance and count, and the history of reconciling it. Every step (started, ticks saved, a transaction added, finished, started again, changed since) is in the history with who did it.
+- **Export** (Spending › Transactions, **Export**): a CSV file of the transactions the list shows with its filters (account, category, month, search), or of every transaction; one row per split line (each with the transaction's id and the line's number, so the lines can be put back together) or one per transaction; also **budgets by month** (budgeted, carried in, spent, left) and **categories** (group, name, money in or out, rolls over, retired). The columns: Date, Account, Payee, Bank text, Category, Memo, Amount (a plain decimal with a minus for money out), Currency, Transfer account, Reconciled (the statement's date), Transaction id, Split line, Bank id. The file is UTF-8 with a byte-order mark and Windows line ends, so spreadsheets read it right, and a text cell that begins with =, +, -, @ or a tab is written with an apostrophe in front so a spreadsheet shows it as text and never runs it. A transfer is in both of its accounts.
+- **Importing it back:** Keep recognizes its own export by its columns, so the mapped import reads it into one account at a time (the file's account is chosen), with its categories, its split lines put back together and its transfers offered. Tested with the fixture's October: the same transactions, money in, money out and spending by category.
+- **Coming from another app:** the import page asks where the file comes from: your bank or card, **YNAB** (the register export), **Mint or Monarch** (the transactions export; one choice, told apart by their columns), or **QIF** (from Quicken and many banks; recognized by its name or what it holds). The columns are set for you, and a step before the review matches the file's categories to Keep's: suggested only when the name is the same (the last part after a ":"), the others chosen by you, starting at "Choose a category". A QIF file's split lines become a split transaction; its dates are month first unless you say day first, and Quicken's short form (9/15'25) is read too. A row the other app marks as a transfer comes in with no category, and the review offers to mark it as a transfer when one of your accounts has that name. A file that holds several accounts is imported one account at a time.
+  - **What was tested:** these presets and the QIF reader were tested against small sample files written by hand to each format's published description (`tests/Support/HouseholdStatements/samples`), not against files exported from those apps. If yours looks different, import it as a bank's CSV and choose its columns one by one. A YNAB split, which its register export writes as separate rows, comes in as separate transactions.
+
+Planned: reports (0.3).
 
 ## Budget
 

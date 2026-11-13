@@ -2,6 +2,7 @@
 
 namespace App\Imports;
 
+use App\Imports\Apps\AppFile;
 use App\Imports\Csv\CsvColumns;
 use App\Models\Import;
 
@@ -26,7 +27,7 @@ final class ImportPreview
     public const COLUMNS_CHOSEN = 'chosen';
 
     /**
-     * @param  string  $format  csv, ofx or qfx
+     * @param  string  $format  csv, ofx, qfx or qif
      * @param  list<StatementPreview>  $statements
      * @param  list<string>  $problems  what must be settled before importing
      * @param  list<string>  $notes  what Keep noticed and handled, in plain words
@@ -49,7 +50,14 @@ final class ImportPreview
         public readonly ?string $dateReason = null,
         public readonly ?string $amountReason = null,
         public readonly ?string $encoding = null,
+        public readonly ?AppFile $app = null,
     ) {}
+
+    /** Whether the file comes from another app (Keep 0.3, W10): its categories are matched before the review. */
+    public function isFromApp(): bool
+    {
+        return $this->app !== null;
+    }
 
     public function canImport(): bool
     {

@@ -4,9 +4,11 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\BillsController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ExportController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\Install\CurrencyController;
+use App\Http\Controllers\ReconciliationController;
 use App\Http\Controllers\RecurringController;
 use App\Http\Controllers\RuleController;
 use App\Http\Controllers\SampleDataController;
@@ -52,6 +54,25 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::post('/{account}/forget-ids', 'forgetIds')->whereNumber('account')->name('forget-ids');
     });
 
+    // Reconciling an account against a statement (Keep 0.3, W6): start, tick, finish.
+    Route::controller(ReconciliationController::class)->group(function (): void {
+        Route::get('/reconcile', 'create')->name('reconcile.create');
+        Route::post('/reconcile', 'store')->name('reconcile.store');
+        Route::prefix('reconciliations/{reconciliation}')->whereNumber('reconciliation')->name('reconciliations.')->group(function (): void {
+            Route::get('/', 'show')->name('show');
+            Route::post('/ticks', 'ticks')->name('ticks');
+            Route::post('/finish', 'finish')->name('finish');
+            Route::post('/missing', 'missing')->name('missing');
+            Route::post('/statement', 'statement')->name('statement');
+            Route::post('/restart', 'restart')->name('restart');
+            Route::post('/reopen', 'reopen')->name('reopen');
+        });
+    });
+
+    // Getting your data out (Keep 0.3, W7): transactions, budgets and categories as CSV.
+    Route::get('/spending/export', [ExportController::class, 'create'])->name('spending.export');
+    Route::get('/spending/export/file', [ExportController::class, 'download'])->name('spending.export.file');
+
     Route::controller(TransactionController::class)->prefix('transactions')->name('transactions.')->group(function (): void {
         Route::get('/new', 'create')->name('create');
         Route::post('/', 'store')->name('store');
@@ -90,6 +111,8 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
             Route::post('/accounts', 'saveAccounts')->name('accounts.store');
             Route::get('/columns', 'columns')->name('columns');
             Route::post('/columns', 'saveColumns')->name('columns.store');
+            Route::get('/categories', 'categories')->name('categories');
+            Route::post('/categories', 'saveCategories')->name('categories.store');
             Route::get('/review', 'review')->name('review');
             Route::post('/', 'commit')->name('commit');
             Route::delete('/', 'cancel')->name('cancel');

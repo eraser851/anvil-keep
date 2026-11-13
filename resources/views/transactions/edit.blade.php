@@ -39,6 +39,13 @@
                         <div class="visually-hidden" aria-hidden="true"><button type="submit" tabindex="-1">{{ $splitting ? 'Split it' : 'Save changes' }}</button></div>
                     @endif
 
+                    @if (session('reconciled_ask') && $transaction->isReconciled())
+                        <div class="notice warning" role="alert">
+                            <strong>This transaction is reconciled.</strong>
+                            It is on the statement of {{ Show::day($transaction->reconciled_on) }}, which matched to the cent. Changing its amount, date or account, or deleting it, makes that statement no longer add up; Keep will mark it <q>Changed since</q> so you can check it. A category, payee or memo can change freely. It was {{ $transaction->amount()->formatSigned() }} on {{ Show::shortDay($transaction->date) }} in {{ $transaction->account->name }} when you last saved it.
+                        </div>
+                    @endif
+
                     @if ($transfer && $peer !== null)
                         <div class="notice info" role="note">
                             <strong>A transfer {{ $transaction->amount()->isNegative() ? 'to' : 'from' }} {{ $peer->account->name }}</strong>
@@ -66,6 +73,9 @@
                         @if ($transaction->transfer_rule_id !== null)
                             <dt>Transfer made by</dt><dd>The rule <q>{{ $transaction->transferRule?->name }}</q></dd>
                         @endif
+                        @if ($transaction->isReconciled())
+                            <dt>Reconciled</dt><dd>On the statement of {{ Show::day($transaction->reconciled_on) }}@if ($transaction->reconciliation?->isChangedSince()), <span class="badge">Changed since</span>@endif</dd>
+                        @endif
                         @if ($transaction->isImported() && $transaction->import !== null)
                             <dt>Imported</dt><dd>{{ Show::longMoment($transaction->import->imported_at) }}, from <a href="{{ route('imports.show', $transaction->import) }}">{{ $transaction->import->file_name }}</a>@if ($transaction->import_line !== null), row {{ $transaction->import_line }}@endif</dd>
                         @elseif ($transaction->source === Transaction::OTHER_SIDE)
@@ -76,8 +86,13 @@
                     </dl>
 
                     <div class="form-actions">
+                        @if (session('reconciled_ask') && $transaction->isReconciled())
+                            <button type="submit" class="button primary" name="reconciled_ok" value="1">Change it anyway</button>
+                            <a class="button secondary" href="{{ route('transactions.edit', $transaction) }}">Keep it as reconciled</a>
+                        @else
                         <button type="submit" class="button primary">{{ $splitting ? 'Split it' : 'Save changes' }}</button>
                         <a class="button secondary" href="{{ $splitting ? route('transactions.edit', $transaction) : route('accounts.show', $transaction->account) }}">Cancel</a>
+                        @endif
                         @if ($split)
                             <button type="submit" class="button secondary" form="unsplit-form">Undo the split</button>
                         @endif

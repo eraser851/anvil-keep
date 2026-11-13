@@ -24,6 +24,7 @@ The same migrations (the scripts that build the database layout, in `database/mi
 | `recurring_items`, `recurring_occurrences`, `recurring_dismissals` | Keep 0.2: bills, subscriptions, income and regular transfers that repeat, the transaction that paid each expected date, and the proposals you dismissed. Keep 0.3 adds each item's day of the month, so a short month doesn't move it for good. |
 | `keep_settings` | Keep 0.2: the household's own settings that travel with its finances: how it budgets (amounts or envelopes) and whether imported payees are tidied. |
 | `sample_rows` | Keep 0.2: every row the sample household added, so removing it deletes exactly that. |
+| `reconciliations` | Keep 0.3: each statement reconciled, or being reconciled, for an account: its end date and closing balance (a card's amount owed as a minus), whether it is open or finished, when it was started and finished, and when a reconciled transaction on it changed since. The `transactions` table records the statement each transaction is ticked on, and once that statement is finished, its date. One unfinished reconciliation per account is a rule of the application code. |
 | `anvil_schema_fingerprint` | The shared platform's own: the schema fingerprint recorded after every migration run (below). |
 
 The `users` table (the people who sign in) and Laravel's own tables (sessions, cache, jobs) come from the framework and the shared platform.

@@ -24,7 +24,8 @@
         $skippedAccounts = $preview->count(RowStatus::ACCOUNT_SKIPPED);
     @endphp
 
-    @include('imports.steps', ['at' => 3, 'second' => $csv ? 'Match the columns' : 'Match the accounts'])
+    @php $fromApp = $preview->isFromApp(); @endphp
+    @include('imports.steps', ['at' => 3, 'second' => $fromApp ? 'Match the categories' : ($csv ? 'Match the columns' : 'Match the accounts')])
 
     <form class="stack-lg" method="post" action="{{ route('imports.pending.commit', $pending->token) }}" novalidate>
         @csrf
@@ -53,7 +54,7 @@
                 $name = $account?->name ?? 'a new account';
             @endphp
 
-            <p class="file-line"><strong>{{ $pending->fileName }}</strong> <span class="muted">· {{ $csv ? '' : StatementWords::account($statement->ofxAccount).' · ' }}into {{ $statement->match === StatementPreview::SKIPPED ? 'no account (skipped)' : $name }} · {{ Show::count(count($rows), 'row') }}@if ($statement->startDate !== null && $statement->endDate !== null), {{ Show::shortDay($statement->startDate) }} to {{ Show::shortDay($statement->endDate) }}@endif</span>@if ($csv && $columnsChosen === false) <a href="{{ route('imports.pending.columns', $pending->token) }}">Change the columns</a>@endif</p>
+            <p class="file-line"><strong>{{ $pending->fileName }}</strong> <span class="muted">· {{ $fromApp ? $preview->formatLabel.' · ' : ($csv ? '' : StatementWords::account($statement->ofxAccount).' · ') }}into {{ $statement->match === StatementPreview::SKIPPED ? 'no account (skipped)' : $name }} · {{ Show::count(count($rows), 'row') }}@if ($statement->startDate !== null && $statement->endDate !== null), {{ Show::shortDay($statement->startDate) }} to {{ Show::shortDay($statement->endDate) }}@endif</span>@if ($csv && ! $fromApp && $columnsChosen === false) <a href="{{ route('imports.pending.columns', $pending->token) }}">Change the columns</a>@endif</p>
 
             @if ($statement->match === StatementPreview::SKIPPED)
                 <section class="panel">
@@ -166,11 +167,11 @@
                         @if ($here['rows'] > 0 || $here['suggested'] > 0)
                             <p>@if ($here['rows'] > 0)Rules set {{ Show::list(array_filter([$here['categories'] > 0 ? Show::count($here['categories'], 'category', 'categories') : null, $here['transfers'] > 0 ? Show::count($here['transfers'], 'transfer') : null, $here['names'] > 0 ? Show::count($here['names'], 'name') : null])) }} <span class="status neutral">by rule</span>.@endif @if ($here['suggested'] > 0){{ Show::count($here['suggested'], 'transfer is', 'transfers are') }} suggested, not ticked.@endif</p>
                         @endif
-                        @include('imports.new-rows', ['rows' => array_slice($added, 0, 10), 'caption' => 'The first new transactions', 'notes' => $notes])
+                        @include('imports.new-rows', ['rows' => array_slice($added, 0, 10), 'caption' => 'The first new transactions', 'notes' => $notes, 'appCategories' => $appCategories, 'appTransfers' => $appTransfers])
                         @if (count($added) > 10)
                             <details class="disclosure">
                                 <summary>Show the other {{ count($added) - 10 }}</summary>
-                                @include('imports.new-rows', ['rows' => array_slice($added, 10), 'caption' => 'The other new transactions', 'notes' => $notes])
+                                @include('imports.new-rows', ['rows' => array_slice($added, 10), 'caption' => 'The other new transactions', 'notes' => $notes, 'appCategories' => $appCategories, 'appTransfers' => $appTransfers])
                             </details>
                         @endif
                         <p class="muted small">Names are tidied from the bank's text, which is always kept. A rule's choice is only a starting point: change anything on the transaction afterwards, and a rule never changes what you set.</p>
@@ -189,7 +190,9 @@
             <p>{{ Show::count($new, 'new transaction') }} will be imported.@if ($duplicates > 0) {{ Show::count($duplicates, 'possible duplicate') }} will be skipped unless you chose to keep {{ $duplicates === 1 ? 'it' : 'them' }}.@endif @if ($unreadable > 0) {{ Show::count($unreadable, 'row') }} can't be imported.@endif</p>
             <div class="form-actions">
                 <button type="submit" class="button primary">Import {{ Show::count($new, 'transaction') }}</button>
-                @if ($csv)
+                @if ($fromApp)
+                    <a class="button secondary" href="{{ route('imports.pending.categories', $pending->token) }}">Back to the categories</a>
+                @elseif ($csv)
                     <a class="button secondary" href="{{ route('imports.pending.columns', $pending->token) }}">Back to the columns</a>
                 @else
                     <a class="button secondary" href="{{ route('imports.pending.accounts', $pending->token) }}">Back to the accounts</a>

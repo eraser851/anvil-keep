@@ -23,6 +23,11 @@ final class ImportRequest
      * @param  array<int, int>  $links  suggested transfers you ticked (plan decision V7): by row number, the transaction in another account to link with
      * @param  array<int, int>  $matches  "Looks like one you typed" ticked (Keep 0.3, W4): by row number, the transaction typed by hand it is
      * @param  string|null  $pendingToken  the waiting file's name, which the import claims so it is imported once (Keep 0.3)
+     * @param  string|null  $source  where the file comes from (Apps\AppSource): null or "bank" for a bank's file; QIF and Keep's own export are also recognized by what they hold
+     * @param  array<string, int|null>  $categoryMap  for a file from another app: its category => the Keep category chosen (W10)
+     * @param  bool  $dayFirst  for a QIF file: dates are written day first
+     * @param  string|null  $fileAccount  for a file from another app that names several accounts: the one to import
+     * @param  array<int, int>  $transfers  rows the other app marks as transfers, ticked: by row, the account to mark them with (WM20)
      */
     public function __construct(
         public readonly string $fileName,
@@ -37,6 +42,11 @@ final class ImportRequest
         public readonly array $links = [],
         public readonly array $matches = [],
         public readonly ?string $pendingToken = null,
+        public readonly ?string $source = null,
+        public readonly array $categoryMap = [],
+        public readonly bool $dayFirst = false,
+        public readonly ?string $fileAccount = null,
+        public readonly array $transfers = [],
     ) {}
 
     public static function fromFile(string $path, ?int $accountId = null): self

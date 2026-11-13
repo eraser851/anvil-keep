@@ -23,9 +23,21 @@
  *
  *   php tests/browser/helper.php budget-mode <classic|envelope>
  *       Keep's own: the household's budget type, for envelope mode's page.
+ *
+ *   php tests/browser/helper.php reconcile
+ *       Keep's own (0.3): with the sample loaded, a statement of Everyday Checking
+ *       reconciled, and the next one started and ticked except its last days, $2.00
+ *       apart, so the working list and its help can be seen; and a waiting QIF
+ *       file from another app (the fixture's sample) for its categories step and
+ *       review. Prints the ids and the waiting file's name as JSON.
  */
 
+use App\Imports\PendingImports;
+use App\Models\Account;
+use App\Money\Money;
+use App\Reconcile\ReconciliationService;
 use App\Settings\HouseholdSettings;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Support\Facades\DB;
@@ -78,10 +90,43 @@ if ($command === 'ids') {
     exit(0);
 }
 
+if ($command === 'reconcile') {
+    $service = app(ReconciliationService::class);
+    $account = Account::query()->where('name', 'Everyday Checking')->firstOrFail();
+    $last = (string) DB::table('transactions')->where('account_id', $account->id)->max('date');
+    $end = CarbonImmutable::parse($last)->subDays(4)->format('Y-m-d');
+    $first = CarbonImmutable::parse($end)->subMonth()->format('Y-m-d');
+
+    $done = $service->start($account, $first, Money::zero());
+    $service->saveTicks($done, $service->rows($done)->modelKeys());
+    $service->changeStatement($done, $first, $service->figures($done)->ticked);
+    $service->finish($done);
+
+    $open = $service->start($account, $end, Money::zero());
+    $near = CarbonImmutable::parse($end)->subDays(3)->format('Y-m-d');
+    $service->saveTicks($open, $service->rows($open)->filter(fn ($t): bool => $t->date->format('Y-m-d') < $near)->modelKeys());
+    $service->changeStatement($open, $end, $service->figures($open)->ticked->minus(Money::of('2.00')));
+
+    $owner = (int) DB::table('users')->orderBy('id')->value('id');
+    $pending = app(PendingImports::class);
+    $token = $pending->put('checking.qif', (string) file_get_contents(__DIR__.'/../Support/HouseholdStatements/samples/checking.qif'), null, $owner);
+    $pending->choose($pending->find($token, $owner), ['source' => 'qif']);
+    $reviewToken = $pending->put('checking.qif', (string) file_get_contents(__DIR__.'/../Support/HouseholdStatements/samples/checking.qif'), $account->id, $owner);
+    $pending->choose($pending->find($reviewToken, $owner), ['source' => 'qif']);
+
+    echo json_encode([
+        'open' => $open->id,
+        'reconciled' => DB::table('transactions')->where('reconciliation_id', $done->id)->orderBy('id')->value('id'),
+        'qif' => $token,
+        'qifReview' => $reviewToken,
+    ], JSON_THROW_ON_ERROR);
+    exit(0);
+}
+
 if ($command === 'budget-mode' && in_array($argv[2] ?? '', ['classic', 'envelope'], true)) {
     app(HouseholdSettings::class)->setBudgetMode($argv[2]);
     exit(0);
 }
 
-fwrite(STDERR, "Usage: php tests/browser/helper.php custom-cookie <json> | add-person <name> <email> | ids | budget-mode <classic|envelope>\n");
+fwrite(STDERR, "Usage: php tests/browser/helper.php custom-cookie <json> | add-person <name> <email> | ids | budget-mode <classic|envelope> | reconcile\n");
 exit(2);

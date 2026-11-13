@@ -7,6 +7,8 @@ use App\Accounts\AccountService;
 use App\Balances\Balances;
 use App\History\Action;
 use App\History\History;
+use App\Imports\Apps\AppReader;
+use App\Imports\Apps\AppSource;
 use App\Imports\Csv\CsvColumns;
 use App\Imports\Csv\CsvGuesser;
 use App\Imports\Csv\CsvReader;
@@ -16,6 +18,7 @@ use App\Imports\Ofx\OfxReader;
 use App\Imports\Ofx\OfxStatement;
 use App\Models\Account;
 use App\Models\AccountOfxId;
+use App\Models\Category;
 use App\Models\CsvMapping;
 use App\Models\Import;
 use App\Models\ImportRow;
@@ -25,11 +28,15 @@ use App\Models\Transaction;
 use App\Money\Currency;
 use App\Money\Money;
 use App\Payees\TidyNames;
+use App\Reconcile\ReconciledChanges;
 use App\Rules\RuleDecision;
 use App\Rules\RuleService;
 use App\Settings\HouseholdSettings;
 use App\Support\DateOnly;
 use App\Support\KeepException;
+use App\Support\Show;
+use App\Transactions\SplitLine;
+use App\Transactions\SplitService;
 use App\Transactions\TransactionService;
 use App\Transactions\TransferService;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -80,7 +87,12 @@ final class ImportService
     {
         $hash = hash('sha256', $request->bytes);
         $before = Import::query()->where('file_hash', $hash)->whereNull('undone_at')->orderByDesc('id')->first();
-        $preview = $this->isOfx($request->bytes, $request->fileName) ? $this->previewOfx($request, $hash) : $this->previewCsv($request, $hash);
+        $source = $this->appSource($request);
+        $preview = match (true) {
+            $source !== null => $this->previewApp($request, $hash, $source),
+            $this->isOfx($request->bytes, $request->fileName) => $this->previewOfx($request, $hash),
+            default => $this->previewCsv($request, $hash),
+        };
 
         if ($before === null) {
             return $preview;
@@ -92,7 +104,21 @@ final class ImportService
             $before->imported_at->format('M j, Y'),
         ));
 
-        return new ImportPreview($preview->fileName, $preview->fileHash, $preview->fileSize, $preview->format, $preview->formatVersion, $preview->formatLabel, $preview->institution, $preview->statements, $preview->problems, $notes, $before, $preview->columns, $preview->columnsStatus, $preview->columnsNote, $preview->dateReason, $preview->amountReason, $preview->encoding);
+        return new ImportPreview($preview->fileName, $preview->fileHash, $preview->fileSize, $preview->format, $preview->formatVersion, $preview->formatLabel, $preview->institution, $preview->statements, $preview->problems, $notes, $before, $preview->columns, $preview->columnsStatus, $preview->columnsNote, $preview->dateReason, $preview->amountReason, $preview->encoding, $preview->app);
+    }
+
+    /**
+     * The other app a file comes from (Keep 0.3, W10): the one chosen, or QIF
+     * and Keep's own export recognized by what the file holds; null for a
+     * bank's file.
+     */
+    public function appSource(ImportRequest $request): ?string
+    {
+        if (AppSource::isApp($request->source)) {
+            return $request->source;
+        }
+
+        return $this->isOfx($request->bytes, $request->fileName) ? null : AppReader::detect($request->bytes, $request->fileName);
     }
 
     /**
@@ -129,7 +155,7 @@ final class ImportService
                 'format' => $preview->format,
                 'format_version' => $preview->formatVersion,
                 'institution' => $preview->institution === null ? null : mb_substr($preview->institution, 0, 100),
-                'account_id' => $preview->format === 'csv' ? $preview->statements[0]->account?->id : null,
+                'account_id' => in_array($preview->format, ['csv', 'qif'], true) ? $preview->statements[0]->account?->id : null,
                 'csv_mapping' => $preview->columns === null ? null : json_encode($preview->columns->toArray(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
             ] + $counts)->save();
 
@@ -141,6 +167,7 @@ final class ImportService
             }
 
             $this->makeTransfers($request);
+            $this->makeAppTransfers($request);
 
             if ($preview->columns !== null && $request->rememberColumns) {
                 $this->saveColumns($preview->statements[0]->account, $preview->columns);
@@ -321,6 +348,7 @@ final class ImportService
 
                     if ($peer->source === Transaction::OTHER_SIDE) {
                         $removed[] = TransactionService::described($peer) + ['id' => $peer->id];
+                        ReconciledChanges::deleting($peer);
                         $peer->delete();
                     } else {
                         History::record(Action::TRANSFER_UNLINKED, 'transaction', $peer->id, ['transfer_peer_id' => $transaction->id], ['transfer_peer_id' => null], [
@@ -332,6 +360,8 @@ final class ImportService
                 }
 
                 $removed[] = TransactionService::described($transaction) + ['id' => $transaction->id];
+                // A reconciled one marks its statement "Changed since" (Keep 0.3, W6).
+                ReconciledChanges::deleting($transaction);
             }
 
             // Transactions typed by hand that this import matched (W4) go back to how you typed them.
@@ -616,6 +646,56 @@ final class ImportService
         ]);
     }
 
+    /**
+     * A file from another app (Keep 0.3, W10): read with its preset (or as
+     * QIF, or as Keep's own export) into one account. When the file names
+     * several accounts, the rows of the one chosen are imported and the
+     * others are left out, with a note.
+     */
+    private function previewApp(ImportRequest $request, string $hash, string $source): ImportPreview
+    {
+        $size = strlen($request->bytes);
+        $format = $source === AppSource::QIF ? 'qif' : 'csv';
+
+        try {
+            $file = (new AppReader)->read($request->bytes, $source, $request->dayFirst);
+        } catch (ImportFileException $e) {
+            return new ImportPreview($request->fileName, $hash, $size, $format, null, null, null, [], [$e->getMessage()], []);
+        }
+
+        $account = $request->accountId === null ? null : Account::query()->find($request->accountId);
+
+        if ($account === null) {
+            return new ImportPreview($request->fileName, $hash, $size, $format, $file->version, $file->label, null, [], ['Choose the account the file goes into.'], $file->notes, null, null, null, null, $file->dateNote, null, null, $file);
+        }
+
+        $chosen = $request->fileAccount ?? ($file->accounts[0] ?? null);
+        $mine = [];
+        $others = [];
+
+        foreach ($file->rows as $row) {
+            if ((count($file->accounts) > 1 || $request->fileAccount !== null) && $row->app?->fileAccount !== null && $row->app->fileAccount !== $chosen) {
+                $others[] = new PreviewRow($row, RowStatus::ACCOUNT_SKIPPED, 'From the file\'s account “'.$row->app->fileAccount.'”.');
+            } else {
+                $mine[] = $row;
+            }
+        }
+
+        $rows = array_merge($this->duplicates->classify($account, $mine, $request->keep, false, $request->matches), $others);
+        usort($rows, static fn (PreviewRow $a, PreviewRow $b): int => $a->line() <=> $b->line());
+        $notes = $file->notes;
+
+        if ($others !== []) {
+            $notes[] = sprintf('%s from the file\'s other %s (%s) %s not imported here: import the file again for each, into its own account.', Show::count(count($others), 'row'), count($file->accounts) > 2 ? 'accounts' : 'account', implode(', ', array_values(array_diff($file->accounts, [$chosen]))), count($others) === 1 ? 'is' : 'are');
+        }
+
+        $problems = $account->isArchived() ? ["{$account->name} is archived. Restore it, or choose another account."] : [];
+        $dates = array_values(array_filter(array_map(static fn (PreviewRow $r): ?string => $r->status === RowStatus::ACCOUNT_SKIPPED ? null : $r->row->date, $rows)));
+        $statement = $this->statementPreview(1, StatementPreview::CSV, $account, null, $dates === [] ? null : min($dates), $dates === [] ? null : max($dates), $rows, null, null, [], false);
+
+        return new ImportPreview($request->fileName, $hash, $size, $format, $file->version, $file->label, null, [$statement], $problems, $notes, null, null, null, null, $file->dateNote, null, null, $file);
+    }
+
     private function previewCsv(ImportRequest $request, string $hash): ImportPreview
     {
         $size = strlen($request->bytes);
@@ -762,7 +842,7 @@ final class ImportService
             if ($preview->adds() && $account !== null) {
                 $fitid = $this->freeFitid($account, $row->fitid, $used);
                 $used[] = $fitid;
-                $transaction = $this->addTransaction($account, $import, $row->line, (string) $row->date, $row->amount, $row->bankText, $row->memo, $fitid);
+                $transaction = $this->addTransaction($account, $import, $row->line, (string) $row->date, $row->amount, $row->bankText, $row->memo, $fitid, $row->app, $request->categoryMap);
 
                 if ($preview->deletion !== null) {
                     $preview->deletion->delete();
@@ -820,16 +900,23 @@ final class ImportService
         return $typed;
     }
 
-    private function addTransaction(Account $account, Import $import, int $line, string $date, Money $amount, ?string $bankText, ?string $memo, ?string $fitid): Transaction
+    /**
+     * @param  AppRow|null  $app  a row from another app's file: its payee and its category (mapped), or its split lines, are yours (W10)
+     * @param  array<string, int|null>  $categoryMap  that app's category => the Keep category chosen
+     */
+    private function addTransaction(Account $account, Import $import, int $line, string $date, Money $amount, ?string $bankText, ?string $memo, ?string $fitid, ?AppRow $app = null, array $categoryMap = []): Transaction
     {
         $tidy = $bankText !== null && $this->settings->tidiesPayees() ? TidyNames::tidy($bankText) : '';
+        $category = $app === null || $app->lines !== null || $app->transferTo !== null ? null : self::mapped($app->category, $categoryMap);
 
         $transaction = Transaction::query()->create([
             'account_id' => $account->id,
             'date' => $date,
             'amount_minor' => $amount->minor(),
-            'payee' => TransactionService::payee($tidy !== '' ? $tidy : ($bankText ?? '(no description)')),
-            'payee_source' => $tidy !== '' ? Transaction::BY_TIDY : Transaction::BY_BANK,
+            'payee' => TransactionService::payee($app?->payee ?? ($tidy !== '' ? $tidy : ($bankText ?? '(no description)'))),
+            'payee_source' => $app?->payee !== null ? Transaction::BY_YOU : ($tidy !== '' ? Transaction::BY_TIDY : Transaction::BY_BANK),
+            'category_id' => $category,
+            'category_source' => $category === null ? null : Transaction::BY_YOU,
             'bank_text' => $bankText,
             'memo' => TransactionService::memo($memo),
             'source' => Transaction::IMPORTED,
@@ -845,8 +932,13 @@ final class ImportService
         // The rules: the payee and the category now, a transfer once every row is in.
         $decision = $this->rules->applyToNew($transaction);
 
-        if ($decision->transfer !== null) {
+        if ($decision->transfer !== null && $app?->transferTo === null) {
             $this->ruleTransfers[] = ['transaction' => $transaction, 'decision' => $decision];
+        }
+
+        // A split from another app's file comes in as one transaction with its lines (QIF's S lines, Keep's own export).
+        if ($app?->lines !== null) {
+            app(SplitService::class)->split($transaction->refresh(), array_map(static fn (array $l): SplitLine => new SplitLine(self::mapped($l['source'], $categoryMap), $l['amount'], $l['memo']), $app->lines));
         }
 
         $this->added[$line] = $transaction;
@@ -915,6 +1007,62 @@ final class ImportService
                 }
             }
         }
+    }
+
+    /**
+     * The rows another app marks as transfers, ticked in the review (WM20):
+     * linked with the other side when it is in Keep, otherwise Keep adds it,
+     * as when you mark one. What can't be a transfer stays as it came.
+     */
+    private function makeAppTransfers(ImportRequest $request): void
+    {
+        $transfers = app(TransferService::class);
+
+        foreach ($request->transfers as $line => $accountId) {
+            $transaction = $this->added[(int) $line] ?? null;
+            $other = Account::query()->find((int) $accountId);
+
+            if ($transaction === null || $other === null) {
+                continue;
+            }
+
+            $transaction->refresh();
+
+            if ($transaction->isTransfer() || $transaction->isSplit() || $transaction->category_id !== null) {
+                continue;
+            }
+
+            $plan = $transfers->forRule($transaction->account_id, $transaction->date->format('Y-m-d'), $transaction->amount_minor, $other);
+
+            if ($plan['problem'] !== null) {
+                continue;
+            }
+
+            try {
+                $plan['candidate'] !== null ? $transfers->link($transaction, $plan['candidate']) : $transfers->markWithNewSide($transaction, $other);
+            } catch (KeepException) {
+                continue;
+            }
+        }
+    }
+
+    /**
+     * The Keep category another app's category was matched with on the
+     * categories step: one that exists and isn't retired, or none.
+     *
+     * @param  array<string, int|null>  $map
+     */
+    private static function mapped(?string $source, array $map): ?int
+    {
+        $id = $source === null ? null : ($map[$source] ?? null);
+
+        if ($id === null) {
+            return null;
+        }
+
+        $category = Category::query()->find($id);
+
+        return $category === null || $category->isRetired() ? null : $category->id;
     }
 
     /**

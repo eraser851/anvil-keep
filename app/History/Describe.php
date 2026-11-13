@@ -78,6 +78,14 @@ final class Describe
             Action::TRANSACTION_MATCHED => [sprintf('Matched with row %d of %s: it took the bank\'s text, <q>%s</q>, and its id. The payee, category and memo stayed yours.', (int) ($new['import_line'] ?? 0), self::file($new), e((string) ($new['bank_text'] ?? '')))],
             Action::TRANSACTION_UNMATCHED => [sprintf('The match with row %d of %s was undone with that import: the bank\'s text and id were taken off.', (int) ($new['import_line'] ?? 0), self::file($new))],
             Action::TRANSACTION_DELETED => ['Deleted.'],
+            Action::RECONCILIATION_STARTED => [sprintf('Started reconciling the statement of %s, %s.', e(Show::monthDay($new['statement_date'] ?? null)), e(self::balance($new['closing_balance'] ?? null)))],
+            Action::RECONCILIATION_EDITED => [sprintf('The statement was typed again: it ends on %s at %s (it was %s at %s).', e(Show::monthDay($new['statement_date'] ?? null)), e(self::balance($new['closing_balance'] ?? null)), e(Show::monthDay($old['statement_date'] ?? null)), e(self::balance($old['closing_balance'] ?? null)))],
+            Action::RECONCILIATION_TICKED => [sprintf('Ticks saved on the statement of %s: %d ticked, %d unticked; %d ticked in all, a difference of %s.', e(Show::monthDay($new['statement_date'] ?? null)), count((array) ($new['ticked'] ?? [])), count((array) ($new['unticked'] ?? [])), (int) ($new['ticked_count'] ?? 0), e(self::balance($new['difference'] ?? null)))],
+            Action::RECONCILIATION_ADDED => [sprintf('Added %s, %s on %s, as the statement of %s shows it, and ticked it.', e((string) ($new['payee'] ?? '')), e(self::amount($new['amount'] ?? null)), e(Show::monthDay($new['date'] ?? null)), e(Show::monthDay($new['statement_date'] ?? null)))],
+            Action::RECONCILIATION_FINISHED => [sprintf('Statement of %s reconciled: %s, %s.', e(Show::monthDay($new['statement_date'] ?? null)), e(self::balance($new['closing_balance'] ?? null)), e(Show::count((int) ($new['transactions'] ?? 0), 'transaction')))],
+            Action::RECONCILIATION_DISCARDED => [sprintf('Started again: the unfinished reconciliation of the statement of %s was set aside, and its %s cleared.', e(Show::monthDay($old['statement_date'] ?? null)), e(Show::count((int) ($old['ticked'] ?? 0), 'tick')))],
+            Action::RECONCILIATION_REOPENED => [sprintf('Statement of %s opened to be reconciled again.', e(Show::monthDay($new['statement_date'] ?? null)))],
+            Action::RECONCILIATION_CHANGED => [self::reconciledChange($new, $accountName)],
             default => [e(str_replace(['.', '_'], ' ', $entry->action)).'.'],
         };
     }
@@ -219,6 +227,50 @@ final class Describe
         }
 
         return sprintf('By the rule %s: %s.', implode(' and ', array_map($quote, $names)), $said === [] ? 'changed' : implode('; ', $said));
+    }
+
+    /**
+     * "Safeway, Sep 18: amount −$23.53 to −$32.53. Statement of Sep 20 marked
+     * “Changed since”."
+     *
+     * @param  array<string, mixed>  $new
+     * @param  callable(?int): string  $accountName
+     */
+    private static function reconciledChange(array $new, callable $accountName): string
+    {
+        $parts = [];
+
+        foreach ((array) ($new['changes'] ?? []) as $field => [$from, $to]) {
+            $parts[] = match ($field) {
+                'amount' => sprintf('amount %s to %s', e(self::amount($from)), e(self::amount($to))),
+                'date' => sprintf('date %s to %s', e(Show::monthDay($from)), e(Show::monthDay($to))),
+                'account_id' => sprintf('moved from %s to %s', e($accountName(is_int($from) ? $from : null)), e($accountName(is_int($to) ? $to : null))),
+                'deleted' => 'deleted',
+                default => e((string) $field).' changed',
+            };
+        }
+
+        return sprintf(
+            '%s, %s: %s. Statement of %s marked <q>Changed since</q>.',
+            e((string) ($new['payee'] ?? '')),
+            e(Show::monthDay($new['date'] ?? null)),
+            implode('; ', $parts),
+            e(Show::monthDay($new['statement_date'] ?? null)),
+        );
+    }
+
+    /** "$4,645.83" or "−$514.47": a balance the history keeps as a plain amount. */
+    private static function balance(mixed $plain): string
+    {
+        if (! is_string($plain) || $plain === '') {
+            return '';
+        }
+
+        try {
+            return Money::of($plain)->format();
+        } catch (Throwable) {
+            return $plain;
+        }
     }
 
     /** "−$213.58" from the plain amount the history keeps ("-213.58"). */

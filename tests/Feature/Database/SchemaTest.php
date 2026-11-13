@@ -61,9 +61,20 @@ class SchemaTest extends TestCase
 
     public function test_keeps_tables_are_there(): void
     {
-        foreach (['anvil_schema_fingerprint', 'accounts', 'account_ofx_ids', 'category_groups', 'categories', 'transactions', 'imports', 'import_statements', 'import_rows', 'csv_mappings', 'remembered_deletions', 'activity_history', 'keep_settings', 'rules', 'transaction_splits', 'budget_amounts', 'budget_rollovers', 'budget_moves', 'recurring_items', 'recurring_occurrences', 'recurring_dismissals', 'sample_rows'] as $table) {
+        foreach (['anvil_schema_fingerprint', 'accounts', 'account_ofx_ids', 'category_groups', 'categories', 'transactions', 'imports', 'import_statements', 'import_rows', 'csv_mappings', 'remembered_deletions', 'activity_history', 'keep_settings', 'rules', 'transaction_splits', 'budget_amounts', 'budget_rollovers', 'budget_moves', 'recurring_items', 'recurring_occurrences', 'recurring_dismissals', 'sample_rows', 'reconciliations'] as $table) {
             $this->assertTrue(Schema::hasTable($table), "{$table} is missing on {$this->engine()}.");
         }
+    }
+
+    /** Keep 0.3 (W6): the statements reconciled, and each transaction's mark. */
+    public function test_reconciliations_and_the_reconciled_mark_are_there(): void
+    {
+        foreach (['account_id', 'statement_date', 'closing_balance_minor', 'state', 'started_at', 'finished_at', 'changed_at', 'changed_transaction_id'] as $column) {
+            $this->assertTrue(Schema::hasColumn('reconciliations', $column), "reconciliations.{$column} is missing on {$this->engine()}.");
+        }
+
+        $this->assertTrue(Schema::hasColumn('transactions', 'reconciliation_id'));
+        $this->assertTrue(Schema::hasColumn('transactions', 'reconciled_on'));
     }
 
     public function test_money_columns_hold_whole_cents_and_no_float_column_exists(): void

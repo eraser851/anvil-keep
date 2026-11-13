@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Accounts\AccountKind;
 use App\Balances\Balances;
+use App\Categories\CategoryService;
 use App\Http\Controllers\Concerns\RefusesPlainly;
+use App\Imports\Apps\AppSource;
+use App\Imports\Apps\CategoryMatch;
 use App\Imports\Csv\CsvColumns;
 use App\Imports\Csv\CsvFile;
 use App\Imports\Csv\CsvReader;
@@ -19,6 +22,7 @@ use App\Imports\RowStatus;
 use App\Imports\StatementPreview;
 use App\Models\Account;
 use App\Models\AccountOfxId;
+use App\Models\Category;
 use App\Models\Import;
 use App\Models\ImportRow;
 use App\Models\User;
@@ -98,6 +102,7 @@ class ImportController extends Controller
         $data = $request->validate([
             'file' => ['required', 'file', 'max:'.self::MAX_KB],
             'account' => ['nullable', 'string'],
+            'source' => ['nullable', Rule::in(AppSource::CHOICES)],
         ], [
             'file.required' => 'Choose the statement file you downloaded.',
             'file.uploaded' => 'The file did not arrive. Try choosing it again.',
@@ -120,7 +125,24 @@ class ImportController extends Controller
 
         $pending = $this->pending->put((string) $file->getClientOriginalName(), $bytes, $accountId, self::userId());
         $pending = $this->pending->find($pending, self::userId());
+        $source = (string) ($data['source'] ?? AppSource::BANK);
+
+        if ($source !== AppSource::BANK) {
+            $pending = $this->pending->choose($pending, ['source' => $source]);
+        }
+
         $preview = $this->imports->preview(PendingImports::request($pending));
+
+        // A file from another app (Keep 0.3, W10): its categories are matched next, with the account.
+        if ($preview->isFromApp() || ($source !== AppSource::BANK && $preview->statements === [])) {
+            if (! $preview->isFromApp()) {
+                $this->pending->forget($pending);
+
+                return back()->withInput()->withErrors(['file' => implode(' ', $preview->problems)]);
+            }
+
+            return redirect()->route('imports.pending.categories', $pending->token);
+        }
 
         if ($preview->format === 'csv' && $accountId === null) {
             $this->pending->forget($pending);
@@ -144,6 +166,10 @@ class ImportController extends Controller
     {
         $pending = $this->found($token);
         $preview = $this->imports->preview(PendingImports::request($pending));
+
+        if ($preview->isFromApp()) {
+            return redirect()->route('imports.pending.categories', $token);
+        }
 
         if ($preview->format === 'csv') {
             return redirect()->route('imports.pending.columns', $token);
@@ -206,6 +232,10 @@ class ImportController extends Controller
     {
         $pending = $this->found($token);
         $preview = $this->imports->preview(PendingImports::request($pending));
+
+        if ($preview->isFromApp()) {
+            return redirect()->route('imports.pending.categories', $token);
+        }
 
         if ($preview->format !== 'csv') {
             return redirect()->route('imports.pending.accounts', $token);
@@ -288,7 +318,7 @@ class ImportController extends Controller
         $preview = $this->imports->preview(PendingImports::request($pending));
 
         if (! $preview->canImport()) {
-            $step = $preview->format === 'csv' ? 'imports.pending.columns' : 'imports.pending.accounts';
+            $step = $preview->isFromApp() ? 'imports.pending.categories' : ($preview->format === 'csv' ? 'imports.pending.columns' : 'imports.pending.accounts');
 
             return redirect()->route($step, $token)->withErrors(['form' => implode(' ', $preview->problems)]);
         }
@@ -305,7 +335,133 @@ class ImportController extends Controller
             'columnsChosen' => isset($pending->choices['columns']),
             'notes' => $notes,
             'ruleCounts' => ReviewNotes::counts($notes),
+        ] + $this->appReview($preview, $pending));
+    }
+
+    // ---------------------------------------------------------------------
+    // 2c. A file from another app: match its categories (Keep 0.3, W10)
+
+    public function categories(string $token): View|RedirectResponse
+    {
+        $pending = $this->found($token);
+        $request = PendingImports::request($pending);
+        $preview = $this->imports->preview($request);
+
+        if (! $preview->isFromApp()) {
+            return redirect()->route($preview->format === 'csv' ? 'imports.pending.columns' : 'imports.pending.accounts', $token);
+        }
+
+        $file = $preview->app;
+        $choosable = app(CategoryService::class)->choosable();
+        $saved = (array) ($pending->choices['category_map'] ?? []);
+        $rows = [];
+
+        foreach ($file->categories() as $source) {
+            $suggested = CategoryMatch::suggest($source, $choosable);
+            $rows[] = [
+                'source' => $source,
+                'suggested' => $suggested,
+                'selected' => array_key_exists($source, $saved) ? $saved[$source] : $suggested?->id,
+            ];
+        }
+
+        return view('imports.categories', [
+            'pending' => $pending,
+            'preview' => $preview,
+            'file' => $file,
+            'accounts' => Account::query()->active()->orderBy('name')->get(),
+            'accountId' => $request->accountId,
+            'fileAccount' => $request->fileAccount ?? ($file->accounts[0] ?? null),
+            'dayFirst' => $request->dayFirst,
+            'categories' => $choosable,
+            'rows' => $rows,
         ]);
+    }
+
+    public function saveCategories(Request $request, string $token): RedirectResponse
+    {
+        $pending = $this->found($token);
+        $preview = $this->imports->preview(PendingImports::request($pending));
+
+        if (! $preview->isFromApp()) {
+            return redirect()->route('imports.pending.review', $token);
+        }
+
+        $data = $request->validate([
+            // "Read the dates again" may come before an account is chosen.
+            'account' => [Rule::requiredIf($request->input('then') !== 'dates'), 'nullable', 'integer', Rule::exists('accounts', 'id')],
+            'file_account' => ['nullable', 'string', Rule::in($preview->app->accounts)],
+            'day_first' => ['nullable', 'boolean'],
+        ], [
+            'account.required' => 'Choose the account the file goes into.',
+            'account.exists' => 'Choose one of your accounts.',
+        ]);
+
+        $map = [];
+        $given = (array) $request->input('map', []);
+
+        // The form names each of the file's categories by its place in the list.
+        foreach ($preview->app->categories() as $i => $source) {
+            $choice = $given[$i] ?? '';
+            $map[$source] = is_scalar($choice) && ctype_digit((string) $choice) && Category::query()->whereKey((int) $choice)->whereNull('retired_at')->exists() ? (int) $choice : null;
+        }
+
+        $this->pending->choose($pending, [
+            'account_id' => isset($data['account']) ? (int) $data['account'] : null,
+            'file_account' => $data['file_account'] ?? null,
+            'day_first' => (bool) ($data['day_first'] ?? false),
+            'category_map' => $map,
+        ]);
+
+        if ($request->input('then') === 'dates') {
+            return redirect()->route('imports.pending.categories', $token);
+        }
+
+        return redirect()->route('imports.pending.review', $token);
+    }
+
+    /**
+     * What the review shows for another app's rows: each row's category as
+     * matched, and the transfer it offers when one of your accounts has the
+     * name the file gives (WM20).
+     *
+     * @return array{appCategories: array<int, Category|null>, appTransfers: array<int, Account>}
+     */
+    private function appReview(ImportPreview $preview, PendingImport $pending): array
+    {
+        if (! $preview->isFromApp()) {
+            return ['appCategories' => [], 'appTransfers' => []];
+        }
+
+        $map = (array) ($pending->choices['category_map'] ?? []);
+        $categories = Category::query()->with('group')->whereKey(array_filter($map))->get()->keyBy('id');
+        $accounts = Account::query()->active()->get();
+        $own = $preview->statements[0]->account?->id;
+        $byRow = [];
+        $transfers = [];
+
+        foreach ($preview->statements[0]->rows ?? [] as $row) {
+            $app = $row->row->app;
+
+            if ($app === null) {
+                continue;
+            }
+
+            if ($app->transferTo !== null) {
+                $match = $accounts->first(fn (Account $a): bool => $a->id !== $own && mb_strtolower(trim($a->name)) === mb_strtolower(trim($app->transferTo)));
+
+                if ($match !== null) {
+                    $transfers[$row->line()] = $match;
+                }
+
+                continue;
+            }
+
+            $id = $app->category === null ? null : ($map[$app->category] ?? null);
+            $byRow[$row->line()] = $id === null ? null : ($categories[$id] ?? null);
+        }
+
+        return ['appCategories' => $byRow, 'appTransfers' => $transfers];
     }
 
     public function commit(Request $request, string $token): RedirectResponse
@@ -337,8 +493,17 @@ class ImportController extends Controller
             }
         }
 
+        // A row another app marks as a transfer, ticked (Keep 0.3, WM20): by row, the account.
+        $transfers = [];
+
+        foreach ((array) $request->input('transfer', []) as $line => $accountId) {
+            if (ctype_digit((string) $line) && ctype_digit((string) $accountId)) {
+                $transfers[(int) $line] = (int) $accountId;
+            }
+        }
+
         try {
-            $import = $this->imports->commit(PendingImports::request($pending, $keep, $links, $matches));
+            $import = $this->imports->commit(PendingImports::request($pending, $keep, $links, $matches, $transfers));
         } catch (KeepException $e) {
             // A second submit of the same review (Keep 0.3): the first one imported it.
             $done = Import::query()->where('pending_token', $token)->first();
@@ -443,6 +608,10 @@ class ImportController extends Controller
     /** The step after choosing the file: matching, or straight to the review (KM8). */
     private function nextStep(PendingImport $pending, ImportPreview $preview): string
     {
+        if ($preview->isFromApp()) {
+            return route('imports.pending.categories', $pending->token);
+        }
+
         if ($preview->format === 'csv') {
             return $preview->columns === null || $preview->needsColumnStep()
                 ? route('imports.pending.columns', $pending->token)

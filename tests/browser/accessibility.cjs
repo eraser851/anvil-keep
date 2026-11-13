@@ -393,6 +393,22 @@ async function worker(w, sync, app) {
   await each(w, 'what repeats', cells, at('/budget/bills/repeats'));
   await each(w, 'remove the sample data', cells, at('/sample/remove'));
   await each(w, 'settings, with the sample', cells, at('/settings'));
+  await each(w, 'export', cells, at('/spending/export?month=2026-10'));
+  await each(w, 'reconcile, start', cells, at(`/reconcile?account=${ids.checking}`));
+  await sync();
+
+  // Keep 0.3: a statement reconciled and the next one being worked, and another app's file waiting.
+  const recon = w.index === 0 ? App.helper(app.env, ['reconcile']) : null;
+  if (w.index === 0) fs.writeFileSync(path.join(app.data, 'browser-reconcile.json'), recon);
+  await sync();
+  const r = JSON.parse(fs.readFileSync(path.join(app.data, 'browser-reconcile.json'), 'utf8'));
+  await each(w, 'reconcile, working', cells, at(`/reconciliations/${r.open}`));
+  await each(w, 'reconcile, what may be missing', cells, at(`/reconciliations/${r.open}?help=1`));
+  await each(w, 'an account, reconciling', cells, at(`/accounts/${ids.checking}`));
+  await each(w, 'home, a reconciliation unfinished', cells, at('/'));
+  await each(w, 'delete a reconciled transaction', cells, at(`/transactions/${r.reconciled}/delete`));
+  await each(w, 'import from another app: categories', cells, at(`/imports/pending/${r.qif}/categories`));
+  await each(w, 'import from another app: review', cells, at(`/imports/pending/${r.qifReview}/review`));
   await sync();
   if (w.index === 0) App.helper(app.env, ['budget-mode', 'envelope']);
   await sync();

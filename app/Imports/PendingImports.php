@@ -128,8 +128,9 @@ final class PendingImports
      * @param  list<int>  $keep  the possible duplicates to keep, by row
      * @param  array<int, int>  $links  suggested transfers ticked, by row
      * @param  array<int, int>  $matches  transactions typed by hand ticked as the same, by row
+     * @param  array<int, int>  $transfers  rows another app marks as transfers, ticked: by row, the account (Keep 0.3)
      */
-    public static function request(PendingImport $pending, array $keep = [], array $links = [], array $matches = []): ImportRequest
+    public static function request(PendingImport $pending, array $keep = [], array $links = [], array $matches = [], array $transfers = []): ImportRequest
     {
         $choices = $pending->choices;
         $columns = isset($choices['columns']) && is_array($choices['columns']) ? CsvColumns::fromArray($choices['columns']) : null;
@@ -152,6 +153,11 @@ final class PendingImports
             $links,
             $matches,
             $pending->token,
+            isset($choices['source']) ? (string) $choices['source'] : null,
+            array_map(static fn (mixed $id): ?int => is_numeric($id) ? (int) $id : null, (array) ($choices['category_map'] ?? [])),
+            (bool) ($choices['day_first'] ?? false),
+            isset($choices['file_account']) ? (string) $choices['file_account'] : null,
+            $transfers,
         );
     }
 }

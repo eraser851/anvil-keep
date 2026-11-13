@@ -22,6 +22,7 @@ final class StatementRow
      * @param  string|null  $fitid  the bank's id for the transaction (OFX FITID)
      * @param  string  $raw  the row as the file has it, for "what the file says"
      * @param  int|null  $repeatOf  for an OFX row whose bank id and details repeat an earlier row of the same file: that row's line
+     * @param  AppRow|null  $app  for a file from another app (Keep 0.3, W10): its payee, category, split lines and transfer
      */
     public function __construct(
         public readonly int $line,
@@ -33,6 +34,7 @@ final class StatementRow
         public readonly string $raw,
         public readonly ?string $problem = null,
         public readonly ?int $repeatOf = null,
+        public readonly ?AppRow $app = null,
     ) {}
 
     public function isReadable(): bool
@@ -43,19 +45,19 @@ final class StatementRow
     /** The same row with its amount's sign turned round. */
     public function reversed(): self
     {
-        return new self($this->line, $this->date, $this->amount?->negated(), $this->bankText, $this->memo, $this->fitid, $this->raw, $this->problem, $this->repeatOf);
+        return new self($this->line, $this->date, $this->amount?->negated(), $this->bankText, $this->memo, $this->fitid, $this->raw, $this->problem, $this->repeatOf, $this->app);
     }
 
     /** The same row with another bank id. */
     public function withFitid(?string $fitid): self
     {
-        return new self($this->line, $this->date, $this->amount, $this->bankText, $this->memo, $fitid, $this->raw, $this->problem, $this->repeatOf);
+        return new self($this->line, $this->date, $this->amount, $this->bankText, $this->memo, $fitid, $this->raw, $this->problem, $this->repeatOf, $this->app);
     }
 
     /** The same row, marked as repeating an earlier row of the file. */
     public function repeating(int $line): self
     {
-        return new self($this->line, $this->date, $this->amount, $this->bankText, $this->memo, $this->fitid, $this->raw, $this->problem, $line);
+        return new self($this->line, $this->date, $this->amount, $this->bankText, $this->memo, $this->fitid, $this->raw, $this->problem, $line, $this->app);
     }
 
     /** The bank's text as duplicates are compared: upper case, spaces collapsed. */

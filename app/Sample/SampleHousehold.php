@@ -19,6 +19,7 @@ use App\Models\CategoryGroup;
 use App\Models\HistoryEntry;
 use App\Models\Import;
 use App\Models\ImportStatement;
+use App\Models\Reconciliation;
 use App\Models\RecurringItem;
 use App\Models\Rule;
 use App\Models\SampleRow;
@@ -225,6 +226,8 @@ final class SampleHousehold
                 Transaction::query()->whereIn('id', $chunk)->delete();
             }
 
+            // Statements reconciled in its accounts since (Keep 0.3): they go with the accounts.
+            Reconciliation::query()->whereIn('account_id', $accounts)->delete();
             Rule::query()->whereIn('id', $this->ids('rules'))->delete();
             Rule::query()->whereIn('account_id', $accounts)->orWhereIn('set_transfer_account_id', $accounts)->delete();
             Import::query()->whereIn('id', $this->ids('imports'))->delete();

@@ -10,6 +10,8 @@
 @section('actions')
     <a class="button primary" href="{{ route('imports.create') }}">Import a statement</a>
     <a class="button secondary" href="{{ route('transactions.create', array_filter(['account' => $account?->id])) }}">Add a transaction</a>
+    {{-- Keep 0.3 (W7): the export starts from the list's filters. --}}
+    <a class="button secondary" href="{{ route('spending.export', array_filter(['account' => $account?->id, 'category' => $category, 'month' => $month ?? 'all', 'q' => $search !== '' ? $search : null])) }}">Export</a>
 @endsection
 
 @section('content')

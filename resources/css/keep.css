@@ -1416,3 +1416,271 @@ a.bill-state.paid {
 .form-grid > .field:has(> #field-payee) {
   grid-column: 1 / -1;
 }
+
+/* =========================================================================
+ * Keep 0.3: reconciliation, export and imports from other apps
+ * (mockups/keep-0.3, tools/src/keep-03.css). Every color is a theme token.
+ * ========================================================================= */
+
+/* ---------- Home: what needs doing (only the unfinished reconciliation line in this step) ---------- */
+
+.todo {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+}
+
+.todo li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.todo li:last-child {
+  border-bottom: 0;
+}
+
+.todo .what {
+  font-weight: 600;
+}
+
+.panel.todo-panel {
+  border-left: 4px solid var(--accent);
+}
+
+/* ---------- Reconciliation ---------- */
+
+.recon-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  overflow: hidden;
+}
+
+.recon-figures > div {
+  min-width: 0;
+  padding: 12px 16px;
+  border-right: 1px solid var(--line);
+}
+
+.recon-figures > div:last-child {
+  border-right: 0;
+}
+
+.recon-figures p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.recon-figures strong {
+  display: block;
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.recon-figures small {
+  color: var(--muted);
+}
+
+.recon-figures .is-zero strong::after {
+  content: " \2713";
+}
+
+.recon-figures .is-off strong {
+  color: var(--danger);
+}
+
+@media (max-width: 700px) {
+  .recon-figures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recon-figures > div {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .recon-figures > div:last-child {
+    border-bottom: 0;
+  }
+}
+
+.tick-table .col-tick {
+  width: 3rem;
+}
+
+.tick-table input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+}
+
+.tick-table tr.is-ticked td {
+  background: var(--accent-soft);
+}
+
+.help-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 10px;
+}
+
+.help-list ul {
+  margin: 4px 0 0;
+  padding-left: 1.1rem;
+}
+
+.help-form {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.kbd-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8rem;
+}
+
+.filter-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.filter-line p {
+  margin: 0;
+}
+
+.work-count {
+  font-weight: 700;
+}
+
+.form-narrow {
+  max-width: 34rem;
+}
+
+/* A form inside a notice's line ("Reconcile it again"): its button reads as a link. */
+.notice form.inline {
+  display: inline;
+}
+
+.link-button {
+  display: inline;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+/* ---------- Imports from another app ---------- */
+
+.preset-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.preset {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 10px;
+  align-items: start;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+
+.preset input {
+  margin-top: 4px;
+  width: 20px;
+  height: 20px;
+}
+
+.preset strong {
+  color: var(--heading);
+}
+
+.preset .muted {
+  grid-column: 2;
+  font-size: 0.85rem;
+}
+
+.map-table select {
+  width: 100%;
+  min-width: min(12rem, 100%);
+}
+
+/* ---------- Export ---------- */
+
+.choice-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice-list label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 10px;
+  align-items: start;
+}
+
+.choice-list label input {
+  margin-top: 4px;
+  width: 20px;
+  height: 20px;
+}
+
+.choice-list .muted {
+  grid-column: 2;
+  font-size: 0.85rem;
+}
+
+.csv-preview {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8rem;
+  line-height: 1.6;
+  white-space: pre;
+  overflow-x: auto;
+}

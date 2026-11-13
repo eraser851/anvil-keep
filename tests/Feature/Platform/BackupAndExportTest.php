@@ -10,7 +10,10 @@ use Anvil\Platform\SetupCode;
 use Anvil\Platform\Transfer\Exporter;
 use Anvil\Platform\Transfer\TableCatalog;
 use App\Budget\BudgetService;
+use App\Models\Account;
 use App\Models\Transaction;
+use App\Money\Money;
+use App\Reconcile\ReconciliationService;
 use App\Recurring\RecurringService;
 use App\Settings\HouseholdSettings;
 use Illuminate\Support\Facades\Artisan;
@@ -39,6 +42,8 @@ class BackupAndExportTest extends TestCase
         // Keep 0.2
         'keep_settings', 'rules', 'transaction_splits', 'budget_amounts', 'budget_rollovers', 'budget_moves',
         'recurring_items', 'recurring_occurrences', 'recurring_dismissals', 'sample_rows',
+        // Keep 0.3
+        'reconciliations',
     ];
 
     public function test_every_one_of_keeps_tables_travels_in_an_export_and_a_backup(): void
@@ -144,6 +149,7 @@ class BackupAndExportTest extends TestCase
         $this->loadTheSample();
         app(RecurringService::class)->dismiss('Interest Paid', 'in');
         app(HouseholdSettings::class)->setBudgetMode('envelope');
+        $this->reconcileOneStatement();
         $rows = $this->snapshot();
 
         foreach (array_slice(self::KEEP_TABLES, 11) as $table) {
@@ -158,6 +164,23 @@ class BackupAndExportTest extends TestCase
     }
 
     // ---------------------------------------------------------------------
+
+    /**
+     * Keep 0.3: a statement of the sample's first account reconciled, so the
+     * reconciliations table and the transactions' marks travel too.
+     */
+    private function reconcileOneStatement(): void
+    {
+        $service = app(ReconciliationService::class);
+        $account = Account::query()->orderBy('id')->firstOrFail();
+        $end = $account->opening_date->addDays(20)->format('Y-m-d');
+        $reconciliation = $service->start($account, $end, Money::zero());
+        $service->saveTicks($reconciliation, $service->rows($reconciliation)->modelKeys());
+        $service->changeStatement($reconciliation, $end, $service->figures($reconciliation)->ticked);
+        $service->finish($reconciliation);
+
+        $this->assertGreaterThan(0, Transaction::query()->whereNotNull('reconciled_on')->count());
+    }
 
     /** Every row of Keep's tables and users, as strings, in id order. */
     private function snapshot(): array

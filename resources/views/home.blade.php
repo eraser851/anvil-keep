@@ -45,6 +45,17 @@
 
             <x-privacy-promise :data-dir="$dataDir" />
         @else
+            @if ($unfinished->isNotEmpty())
+                <section class="panel todo-panel" aria-labelledby="todo-title">
+                    <div class="panel-heading"><div><p class="eyebrow">Today, {{ Show::monthDay($today) }}</p><h2 id="todo-title">What needs doing</h2></div></div>
+                    <ul class="todo">
+                        @foreach ($unfinished as $open)
+                            <li><span class="what"><a href="{{ route('reconciliations.show', $open) }}">{{ $open->account->name }}: the reconciliation of the {{ $open->statement_date->format('F') }} statement isn't finished</a></span><span class="muted">Started {{ Show::shortDay($open->started_at->setTimezone(config('app.timezone'))) }}</span></li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
             <section class="stat-strip" aria-label="Where you stand today">
                 <div><p>Cash</p><strong class="amount">{{ $home->cash->format() }}</strong><small>Checking, savings and cash</small></div>
                 <div><p>Credit cards</p><strong class="amount">{{ $home->credit->format() }}</strong><small>{{ $home->cardsOwed === 0 ? 'Nothing owed on cards' : 'Owed on '.Show::count($home->cardsOwed, 'card') }}</small></div>

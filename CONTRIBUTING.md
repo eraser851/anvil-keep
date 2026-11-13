@@ -63,7 +63,7 @@ A migration is a script that changes the layout of the database.
 - Update the pages in [docs](docs/README.md) and the "Unreleased" section of [CHANGELOG.md](CHANGELOG.md) in the same pull request as the change.
 - Write in plain English for people who are not programmers. Use short sentences, and explain any technical term the first time it appears. Avoid accounting jargon.
 - Be honest about status. Do not describe something as built, installable, tested or released until it is. Mark plans as "planned". Do not promise dates.
-- Do not mention private names: no real people, businesses, hosts or database names, and no other finance, budgeting, tax or brokerage products. Use made-up examples.
+- Do not mention private names: no real people, businesses, hosts or database names, and no other finance, budgeting, tax or brokerage products. Use made-up examples. The one exception: another product may be named only to say which of its files Anvil Keep can read (for example on the import page and in the docs for importing), in plain words, with no claim about that product and no copy of its data, screens or code.
 - Anywhere you write about taxes, keep to the wording in [docs/taxes.md](docs/taxes.md): Anvil Keep organizes information and prints forms. It is not tax advice and does not e-file.
 
 ## Use made-up data

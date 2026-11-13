@@ -13,6 +13,11 @@
     @unless ($account->isArchived())
         <a class="button primary" href="{{ route('imports.create', ['account' => $account->id]) }}">Import a statement</a>
         <a class="button secondary" href="{{ route('transactions.create', ['account' => $account->id]) }}">Add a transaction</a>
+        @if ($openReconciliation !== null)
+            <a class="button secondary" href="{{ route('reconciliations.show', $openReconciliation) }}">Resume reconciling</a>
+        @else
+            <a class="button secondary" href="{{ route('reconcile.create', ['account' => $account->id]) }}">{{ $statements === [] ? 'Reconcile' : 'Reconcile the next statement' }}</a>
+        @endif
     @endunless
     <a class="button secondary" href="{{ route('accounts.edit', $account) }}">Edit account</a>
 @endsection
@@ -32,6 +37,29 @@
                 It is left out of your lists and totals. Restore it from <a href="{{ route('accounts.edit', $account) }}">Edit account</a> to add to it again.
             </div>
         @endif
+
+        @if ($openReconciliation !== null)
+            <div class="notice warning" role="status">
+                <strong>A reconciliation isn't finished.</strong>
+                The statement of {{ Show::day($openReconciliation->statement_date) }}, {{ $openReconciliation->closingBalance()->format() }}: {{ $openFigures->tickedCount }} of {{ $openFigures->listed }} ticked, a difference of {{ $openFigures->difference()->format() }}, last worked on {{ Show::moment($openWorked) }}.
+                <a href="{{ route('reconciliations.show', $openReconciliation) }}">Resume</a> ·
+                <a href="{{ route('reconciliations.show', [$openReconciliation, 'restart' => 1]) }}#start-again">Start again</a>
+            </div>
+        @endif
+
+        @foreach ($changedStatements as $changed)
+            @php $r = $changed['reconciliation']; @endphp
+            <div class="notice warning" role="status">
+                <strong>A reconciled statement changed.</strong>
+                The statement of {{ Show::day($r->statement_date) }} @if ($changed['off']->isZero())was changed on {{ Show::moment($r->changed_at) }}, after you were asked. It still adds up, but check it.@else no longer adds up: a transaction on it changed on {{ Show::moment($r->changed_at) }}, after you were asked. The statement is now off by {{ $changed['off']->abs()->format() }}.@endif
+                @if ($r->changed_transaction_id !== null && App\Models\Transaction::query()->whereKey($r->changed_transaction_id)->exists())
+                    <a href="{{ route('transactions.edit', $r->changed_transaction_id) }}">See the change</a> ·
+                @endif
+                @if ($openReconciliation === null)
+                    <form class="inline" method="post" action="{{ route('reconciliations.reopen', $r) }}">@csrf<button type="submit" class="link-button">Reconcile it again</button></form>
+                @endif
+            </div>
+        @endforeach
 
         <p class="muted">{{ implode(' · ', array_filter([$account->kind->label(), $account->institution, $account->last_four === null ? null : 'ending '.$account->last_four, 'opening balance '.$account->openingBalance()->format().' on '.Show::day($account->opening_date)])) }}</p>
 
@@ -97,6 +125,43 @@
                 </dl>
             </section>
         </div>
+
+        @if ($statements !== [])
+            <section class="panel" aria-labelledby="stmts-title">
+                <div class="panel-heading"><div><p class="eyebrow">{{ $account->name }}</p><h2 id="stmts-title">Statements reconciled</h2><p class="muted small">Reconciled to {{ Show::day($statements[0]['reconciliation']->statement_date) }}, at {{ $statements[0]['reconciliation']->closingBalance()->format() }}. {{ Show::count($notReconciled, 'transaction') }} not reconciled yet. Each statement starts where the one before ended.</p></div></div>
+                <div class="table-wrap">
+                    <table class="stack-table">
+                        <caption class="visually-hidden">{{ $account->name }}: each statement reconciled, newest first</caption>
+                        <thead><tr><th scope="col">Statement</th><th scope="col" class="numeric">Closing balance</th><th scope="col" class="numeric">Transactions</th><th scope="col">Reconciled</th></tr></thead>
+                        <tbody>
+                            @foreach ($statements as $row)
+                                @php $r = $row['reconciliation']; @endphp
+                                <tr>
+                                    <td data-label="Statement">{{ Show::day($r->statement_date) }}@if ($r->isChangedSince()) <span class="badge">Changed since</span>@endif</td>
+                                    <td class="numeric" data-label="Closing balance"><span class="amount">{{ $r->closingBalance()->format() }}</span></td>
+                                    <td class="numeric" data-label="Transactions">{{ $row['count'] }}</td>
+                                    <td data-label="Reconciled"><time datetime="{{ $r->finished_at?->toIso8601String() }}">{{ Show::shortDay($r->finished_at?->setTimezone(config('app.timezone'))) }}</time></td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        @endif
+
+        @if ($reconcileHistory !== [])
+            <section class="panel" aria-labelledby="rhist-title">
+                <div class="panel-heading"><div><p class="eyebrow">History</p><h2 id="rhist-title">Reconciling {{ $account->name }}</h2><p class="muted small">Newest first.</p></div></div>
+                <ol class="history">
+                    @foreach ($reconcileHistory as $item)
+                        <li>
+                            <p class="when"><time datetime="{{ $item['when']->toIso8601String() }}">{{ Show::moment($item['when']) }}</time>@if ($item['who'] !== null) · {{ $item['who'] }}@endif</p>
+                            <p>{{ $item['text'] }}</p>
+                        </li>
+                    @endforeach
+                </ol>
+            </section>
+        @endif
 
         <section class="panel" aria-labelledby="txns-title">
             <div class="panel-heading"><div><p class="eyebrow">{{ $month === null ? 'All months' : ($months[$month] ?? Carbon\CarbonImmutable::createFromFormat('!Y-m', $month)->format('F Y')) }}</p><h2 id="txns-title">Transactions</h2></div></div>

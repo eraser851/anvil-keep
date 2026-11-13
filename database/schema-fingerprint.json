@@ -1,5 +1,5 @@
 {
-  "fingerprint": "c596d84e3f13686ca8d479c46a0764a0988fe4ae2f6d3b97ec8d03bbed0db602",
+  "fingerprint": "a2d9ed2120912698b9bd6fd1dc87ceb2bd2a62f714011553de76af32c80c2e6c",
   "description": {
     "format": 1,
     "tables": [
@@ -1542,6 +1542,101 @@
         "foreign_keys": []
       },
       {
+        "name": "reconciliations",
+        "columns": [
+          {
+            "name": "account_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "changed_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "changed_transaction_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "closing_balance_minor",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "finished_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "started_at",
+            "type": "datetime",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "state",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "statement_date",
+            "type": "date",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "account_id",
+            "statement_date"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "account_id"
+            ],
+            "references": {
+              "table": "accounts",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "restrict"
+          }
+        ]
+      },
+      {
         "name": "recurring_dismissals",
         "columns": [
           {
@@ -2389,6 +2484,18 @@
             "default": null
           },
           {
+            "name": "reconciled_on",
+            "type": "date",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "reconciliation_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
             "name": "source",
             "type": "string",
             "nullable": false,
@@ -2492,6 +2599,18 @@
             ],
             "references": {
               "table": "rules",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "set null"
+          },
+          {
+            "columns": [
+              "reconciliation_id"
+            ],
+            "references": {
+              "table": "reconciliations",
               "columns": [
                 "id"
               ]

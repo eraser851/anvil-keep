@@ -6,14 +6,17 @@ use App\Accounts\AccountKind;
 use App\Accounts\AccountService;
 use App\Balances\Balances;
 use App\Categories\CategoryService;
+use App\History\Describe;
 use App\Http\Controllers\Concerns\RefusesPlainly;
 use App\Imports\Csv\CsvColumns;
 use App\Imports\ImportHistory;
 use App\Models\Account;
+use App\Models\HistoryEntry;
 use App\Models\Transaction;
 use App\Money\AmountEntry;
 use App\Money\AmountException;
 use App\Money\AmountParser;
+use App\Reconcile\ReconciliationService;
 use App\Support\DateOnly;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -169,7 +172,35 @@ class AccountController extends Controller
             'page' => $page,
             'perPage' => self::PER_PAGE,
             'categories' => app(CategoryService::class)->choosable(),
-        ]);
+        ] + $this->reconciling($account));
+    }
+
+    /**
+     * The account's statements (Keep 0.3, W6; mockups recon-finished,
+     * recon-resume and recon-changed): an unfinished reconciliation with its
+     * figures, the statements reconciled (any changed since, and by how much
+     * it no longer adds up), and the history of reconciling it.
+     *
+     * @return array<string, mixed>
+     */
+    private function reconciling(Account $account): array
+    {
+        $service = app(ReconciliationService::class);
+        $open = $service->open($account);
+        $statements = $service->statements($account);
+        $changed = array_values(array_filter($statements, static fn (array $s): bool => $s['reconciliation']->isChangedSince()));
+        $entries = HistoryEntry::query()->where('subject_type', 'reconciliation')->where('account_id', $account->id)
+            ->orderByDesc('happened_at')->orderByDesc('id')->limit(8)->get();
+
+        return [
+            'openReconciliation' => $open,
+            'openFigures' => $open === null ? null : $service->figures($open),
+            'openWorked' => $open === null ? null : CarbonImmutable::parse((string) (HistoryEntry::query()->where('subject_type', 'reconciliation')->where('subject_id', $open->id)->max('happened_at') ?? $open->started_at), 'UTC'),
+            'statements' => $statements,
+            'changedStatements' => $changed,
+            'notReconciled' => $statements === [] ? null : $service->notReconciled($account),
+            'reconcileHistory' => Describe::entries($entries),
+        ];
     }
 
     public function edit(Account $account): View

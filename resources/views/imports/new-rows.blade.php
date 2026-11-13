@@ -7,8 +7,14 @@
       rows     list of App\Imports\PreviewRow
       caption  the table's caption
       notes    App\Imports\ReviewNotes::for(), by row number
+      appCategories, appTransfers  for another app's file (Keep 0.3, W10): by row number, the
+               category matched, and the account a transfer row can be marked with (WM20)
 --}}
 @use('App\Support\Show')
+@php
+    $appCategories = $appCategories ?? [];
+    $appTransfers = $appTransfers ?? [];
+@endphp
 <div class="table-wrap">
     <table class="txn-table stack-table">
         <caption class="visually-hidden">{{ $caption }}</caption>
@@ -29,7 +35,20 @@
                         @endif
                     </td>
                     <td data-label="Category">
-                        @if (($note['transfer'] ?? null) !== null && ($note['transfer_problem'] ?? null) !== null)
+                        @php $app = $row->row->app; @endphp
+                        @if ($app !== null && $app->transferTo !== null)
+                            @if (isset($appTransfers[$row->line()]))
+                                @php $to = $appTransfers[$row->line()]; @endphp
+                                <label class="choice"><input type="checkbox" name="transfer[{{ $row->line() }}]" value="{{ $to->id }}" @checked((string) old('transfer.'.$row->line()) === (string) $to->id)><span>Transfer: mark it as one with {{ $to->name }} <span class="help">The file says it is a transfer {{ $row->row->amount->isNegative() ? 'to' : 'from' }} “{{ $app->transferTo }}”.</span></span></label>
+                            @else
+                                <span class="muted">Needs a category</span>
+                                <span class="help">The file says it is a transfer with “{{ $app->transferTo }}”. Add an account of that name to mark it as one.</span>
+                            @endif
+                        @elseif ($app !== null && $app->lines !== null)
+                            Split into {{ count($app->lines) }} lines
+                        @elseif ($app !== null && ($appCategories[$row->line()] ?? null) !== null)
+                            {{ $appCategories[$row->line()]->label() }}
+                        @elseif (($note['transfer'] ?? null) !== null && ($note['transfer_problem'] ?? null) !== null)
                             <span class="muted">Needs a category</span>
                             <span class="help">The rule's transfer to {{ $note['transfer']->name }} isn't made: {{ $note['transfer_problem'] }}. The row is imported as it is.</span>
                         @elseif (($note['transfer'] ?? null) !== null)

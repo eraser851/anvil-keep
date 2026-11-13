@@ -11,6 +11,7 @@ use App\Models\Category;
 use App\Models\RememberedDeletion;
 use App\Models\Transaction;
 use App\Money\Money;
+use App\Reconcile\ReconciledChanges;
 use App\Support\DateOnly;
 use App\Support\KeepException;
 use DateTimeInterface;
@@ -186,6 +187,7 @@ final class TransactionService
 
             $transaction->save();
             self::recordEdit($transaction, $before, $batch);
+            ReconciledChanges::edited($transaction, $before);
 
             if (isset($changes['splits'])) {
                 app(SplitService::class)->split($transaction, $changes['splits'], $batch);
@@ -196,6 +198,7 @@ final class TransactionService
                 $peer->amount_minor = $peerChange->minor();
                 $peer->save();
                 self::recordEdit($peer, $peerBefore, $batch);
+                ReconciledChanges::edited($peer, $peerBefore);
             }
 
             return $transaction;
@@ -319,6 +322,7 @@ final class TransactionService
             ]);
         }
 
+        ReconciledChanges::deleting($transaction);
         $before = self::described($transaction) + $extra;
         $id = $transaction->id;
         $transaction->delete();

@@ -113,4 +113,28 @@ final class Action
 
     /** That match undone with its import. */
     public const TRANSACTION_UNMATCHED = 'transaction.unmatched';
+
+    // Keep 0.3, reconciliation (W6): every step, on the reconciliation, with the account.
+
+    public const RECONCILIATION_STARTED = 'reconciliation.started';
+
+    /** The statement's end date or closing balance typed again while it is open. */
+    public const RECONCILIATION_EDITED = 'reconciliation.edited';
+
+    /** Ticks saved: which transactions were ticked and unticked. */
+    public const RECONCILIATION_TICKED = 'reconciliation.ticked';
+
+    /** A transaction the statement has and Keep didn't, typed by the person and ticked (WM5). */
+    public const RECONCILIATION_ADDED = 'reconciliation.added';
+
+    public const RECONCILIATION_FINISHED = 'reconciliation.finished';
+
+    /** "Start again": an unfinished one set aside, its ticks cleared. */
+    public const RECONCILIATION_DISCARDED = 'reconciliation.discarded';
+
+    /** A finished one opened to be reconciled again. */
+    public const RECONCILIATION_REOPENED = 'reconciliation.reopened';
+
+    /** A reconciled transaction's amount, date or account changed, or it was deleted: "Changed since". */
+    public const RECONCILIATION_CHANGED = 'reconciliation.changed';
 }

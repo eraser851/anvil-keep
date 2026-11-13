@@ -52,4 +52,10 @@ class ImportStatement extends Model
     {
         return $this->belongsTo(Account::class);
     }
+
+    /** @return BelongsTo<Import, $this> */
+    public function import(): BelongsTo
+    {
+        return $this->belongsTo(Import::class);
+    }
 }

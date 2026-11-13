@@ -9,6 +9,7 @@ use App\Balances\Balances;
 use App\Budget\BudgetService;
 use App\Imports\ImportHistory;
 use App\Models\Account;
+use App\Reconcile\ReconciliationService;
 use App\Recurring\RecurringService;
 use App\Sample\SampleHousehold;
 use App\Support\Month;
@@ -27,6 +28,10 @@ use Illuminate\Support\Facades\Gate;
  * income shown apart, and anything not seen yet. Before any account exists
  * Home welcomes you, with "Look around with sample data" below the first
  * steps (V11, VM17).
+ *
+ * Keep 0.3: an unfinished reconciliation shows as a line of "What needs
+ * doing" above the figures (WM6). The rest of that list comes later (plan
+ * step 9).
  *
  * The owner (and no one else) is reminded here about backups until they are
  * set up, as in Anvil Books (see Anvil\Platform\Backup\KeyCopy).
@@ -65,6 +70,8 @@ class HomeController extends Controller
             'income' => $income,
             'notSeen' => $notSeen,
             'canSample' => ! $started && $sample->canLoad(),
+            // Keep 0.3 (WM6, WM13): an unfinished reconciliation is one line of "What needs doing".
+            'unfinished' => $started ? app(ReconciliationService::class)->unfinished() : collect(),
         ]);
     }
 }

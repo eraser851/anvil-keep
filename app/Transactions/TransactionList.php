@@ -45,6 +45,30 @@ final class TransactionList
         int $offset = 0,
         ?int $ruleId = null,
     ): array {
+        $query = $this->query($year, $month, $accountId, $category, $search, $ruleId);
+        $total = (clone $query)->count();
+        $rows = $query->orderByDesc('date')->orderByDesc('id')->offset($offset)->limit($limit)->get();
+
+        return ['rows' => $rows, 'total' => $total];
+    }
+
+    /**
+     * The list's filters as a query, not ordered. With both sides, a transfer
+     * across all accounts is two rows, one in each account (the export, Keep
+     * 0.3, W7); the list shows it once.
+     *
+     * @param  int|string|null  $category  a category id, "none", or null for all
+     * @return Builder<Transaction>
+     */
+    public function query(
+        ?int $year = null,
+        ?int $month = null,
+        ?int $accountId = null,
+        int|string|null $category = null,
+        ?string $search = null,
+        ?int $ruleId = null,
+        bool $bothSides = false,
+    ): Builder {
         $query = Transaction::query()->with(['account', 'category.group', 'peer.account', 'splits.category.group']);
 
         if ($year !== null && $month !== null) {
@@ -53,7 +77,7 @@ final class TransactionList
 
         if ($accountId !== null) {
             $query->where('account_id', $accountId);
-        } else {
+        } elseif (! $bothSides) {
             $query->where(fn (Builder $q) => $q->whereNull('transfer_peer_id')->orWhere('amount_minor', '<', 0));
         }
 
@@ -92,9 +116,6 @@ final class TransactionList
             });
         }
 
-        $total = (clone $query)->count();
-        $rows = $query->orderByDesc('date')->orderByDesc('id')->offset($offset)->limit($limit)->get();
-
-        return ['rows' => $rows, 'total' => $total];
+        return $query;
     }
 }
