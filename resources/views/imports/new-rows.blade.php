@@ -7,6 +7,9 @@
       rows     list of App\Imports\PreviewRow
       caption  the table's caption
       notes    App\Imports\ReviewNotes::for(), by row number
+      pickers  Keep 0.3 (W11): by row, the category its picker starts at (null: needs one);
+               a row with no entry has no picker
+      choosable  the categories a picker offers
       appCategories, appTransfers  for another app's file (Keep 0.3, W10): by row number, the
                category matched, and the account a transfer row can be marked with (WM20)
 --}}
@@ -34,8 +37,16 @@
                             <label class="choice"><input type="checkbox" name="match[{{ $row->line() }}]" value="{{ $t->id }}" @checked((string) old('match.'.$row->line()) === (string) $t->id)><span>Looks like one you typed: {{ $t->payee }}, {{ $t->amount()->formatSigned() }} on {{ Show::monthDay($t->date) }} <span class="help">Tick to match them: yours keeps its payee, category and memo, and takes the bank's text and id. Nothing new is added.</span></span></label>
                         @endif
                     </td>
-                    <td data-label="Category">
+                    <td data-label="Category" class="review-picker">
                         @php $app = $row->row->app; @endphp
+                        @if (array_key_exists($row->line(), $pickers))
+                            {{-- Keep 0.3 (W11, WM16): the row's category, chosen before it is imported. --}}
+                            <label class="visually-hidden" for="cat-{{ $row->line() }}">Category for {{ $note['payee'] ?? $row->row->bankText }}, {{ Show::shortDay($row->row->date) }}</label>
+                            <select id="cat-{{ $row->line() }}" name="category[{{ $row->line() }}]">
+                                <option value="" @selected(old('category.'.$row->line(), $pickers[$row->line()]) === null || old('category.'.$row->line()) === '')>Needs a category</option>
+                                @include('partials.category-options', ['categories' => $choosable, 'selected' => old('category.'.$row->line(), $pickers[$row->line()])])
+                            </select>
+                        @endif
                         @if ($app !== null && $app->transferTo !== null)
                             @if (isset($appTransfers[$row->line()]))
                                 @php $to = $appTransfers[$row->line()]; @endphp
@@ -47,18 +58,17 @@
                         @elseif ($app !== null && $app->lines !== null)
                             Split into {{ count($app->lines) }} lines
                         @elseif ($app !== null && ($appCategories[$row->line()] ?? null) !== null)
-                            {{ $appCategories[$row->line()]->label() }}
+                            <span class="help">From the file's category</span>
                         @elseif (($note['transfer'] ?? null) !== null && ($note['transfer_problem'] ?? null) !== null)
-                            <span class="muted">Needs a category</span>
                             <span class="help">The rule's transfer to {{ $note['transfer']->name }} isn't made: {{ $note['transfer_problem'] }}. The row is imported as it is.</span>
                         @elseif (($note['transfer'] ?? null) !== null)
                             Transfer to {{ $note['transfer']->name }} <span class="status neutral">by rule</span>
                         @elseif (($note['category'] ?? null) !== null)
-                            {{ $note['category']->label() }} <span class="status neutral">by rule</span>
+                            <span class="help">Set by a rule</span>
                         @elseif (($note['suggestion'] ?? null) !== null)
                             @php $s = $note['suggestion']; @endphp
                             <label class="choice"><input type="checkbox" name="link[{{ $row->line() }}]" value="{{ $s->id }}" @checked(old('link.'.$row->line()) == $s->id)><span>Transfer: link with {{ $s->account->name }}'s {{ $s->amount()->formatSigned() }} on {{ Show::monthDay($s->date) }} <span class="help">Suggested: the same amount the other way{{ $s->date->format('Y-m-d') === $row->row->date ? ', the same day' : '' }}.</span></span></label>
-                        @else
+                        @elseif (! array_key_exists($row->line(), $pickers))
                             <span class="muted">Needs a category</span>
                         @endif
                     </td>

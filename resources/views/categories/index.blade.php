@@ -69,7 +69,9 @@
                                                                 <summary class="button secondary small">Retire</summary>
                                                                 <form class="inline-form" method="post" action="{{ route('categories.retire', $category) }}" novalidate>
                                                                     @csrf
-                                                                    <p>{{ $category->name }} stays on its {{ $used === 0 ? 'budget history' : Show::count($used, 'transaction') }}, and you can't choose it for new ones. You can bring it back later.</p>
+                                                                    {{-- Keep 0.3 (mockup category-retire, WM26). --}}
+                                                                    <p>{{ $category->name }} has {{ Show::list(array_values(array_filter([$used > 0 ? Show::count($used, 'transaction') : null, isset($budgeted[$category->id]) ? 'a budget' : null]))) }}, so it can't be deleted: that would change the months it is in.</p>
+                                                                    <p>Retire it instead. It stays in every past month, in the reports and in the budget's history; it leaves the pickers and new months' budgets. It can be brought back.</p>
                                                                     <div class="form-actions"><button type="submit" class="button danger small">Retire {{ $category->name }}</button></div>
                                                                 </form>
                                                             </details>

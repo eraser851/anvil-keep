@@ -10,6 +10,7 @@ use App\Http\Controllers\ImportController;
 use App\Http\Controllers\Install\CurrencyController;
 use App\Http\Controllers\ReconciliationController;
 use App\Http\Controllers\RecurringController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RuleController;
 use App\Http\Controllers\SampleDataController;
 use App\Http\Controllers\SettingsController;
@@ -72,6 +73,13 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
     // Getting your data out (Keep 0.3, W7): transactions, budgets and categories as CSV.
     Route::get('/spending/export', [ExportController::class, 'create'])->name('spending.export');
     Route::get('/spending/export/file', [ExportController::class, 'download'])->name('spending.export.file');
+
+    // Spending › Reports (Keep 0.3, W8 and W9; WM8): three reports, each with its table as a CSV file.
+    Route::controller(ReportController::class)->prefix('spending/reports')->name('reports.')->group(function (): void {
+        Route::get('/', 'spending')->name('spending');
+        Route::get('/in-and-out', 'inOut')->name('in-out');
+        Route::get('/net-worth', 'netWorth')->name('net-worth');
+    });
 
     Route::controller(TransactionController::class)->prefix('transactions')->name('transactions.')->group(function (): void {
         Route::get('/new', 'create')->name('create');
@@ -181,7 +189,8 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::delete('/', 'destroy')->name('destroy');
     });
 
-    // Plan and Taxes stay as the scaffold's "Planned" pages (mockup question KM6).
+    // Plan and Taxes are out of the navigation until they are built (Keep 0.3, W12): an old
+    // bookmark gets a plain "not built yet" page, not "Page not found".
     Route::view('/plan', 'pages.plan')->name('plan');
     Route::view('/taxes', 'pages.taxes')->name('taxes');
 

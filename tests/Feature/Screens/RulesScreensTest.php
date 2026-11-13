@@ -85,7 +85,7 @@ class RulesScreensTest extends TestCase
         $paymentLine = 3;
 
         $this->get(route('imports.pending.review', $token))->assertOk()
-            ->assertSeeInOrder(['Blue Bottle Coffee', 'SQ *BLUE BOTTLE COFFEE OAKLAND CA 94612 0613', 'Food › Dining out', 'by rule'])
+            ->assertSeeInOrder(['Blue Bottle Coffee', 'SQ *BLUE BOTTLE COFFEE OAKLAND CA 94612 0613', 'selected>Dining out</option>', 'Set by a rule'], false)
             ->assertSeeInOrder(['Lakeshore Bank CC', 'LAKESHORE BANK CC PAYMENT ONLINE PMT', 'Transfer: link with Travel Rewards Visa', '+$120.00 on Oct 27'])
             ->assertSee('Rules set 1 category')
             ->assertSee('1 transfer is suggested, not ticked.')

@@ -4,7 +4,8 @@
 //  - Ticking transactions (Spending, an account's page) updates the bulk bar's
 //    count and its button, marks the ticked rows, and the box in the heading
 //    ticks or clears every row on the page. With none ticked, the bar keeps
-//    its own words (data-bulk-none), never "0 selected" (Keep 0.3).
+//    its own words (data-bulk-none), never "0 selected", and counts "3 ticked"
+//    (Keep 0.3, WM24).
 //  - A split's lines (Keep 0.2): the sum under them follows what you type,
 //    "Left to split", "Short by" or "Over by", in the install's currency and
 //    its number of decimals, as the page gives them (data-currency-symbol and
@@ -41,7 +42,7 @@ function bulk(table) {
         });
 
         if (count) {
-            count.textContent = ticked === 0 ? count.getAttribute('data-bulk-none') : `${ticked} selected`;
+            count.textContent = ticked === 0 ? count.getAttribute('data-bulk-none') : `${ticked} ticked`;
         }
 
         if (apply) {

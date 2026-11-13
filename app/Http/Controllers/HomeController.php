@@ -9,10 +9,13 @@ use App\Balances\Balances;
 use App\Budget\BudgetService;
 use App\Imports\ImportHistory;
 use App\Models\Account;
-use App\Reconcile\ReconciliationService;
 use App\Recurring\RecurringService;
+use App\Reports\Chart;
+use App\Reports\Reports;
 use App\Sample\SampleHousehold;
 use App\Support\Month;
+use App\Support\MonthRange;
+use App\Support\WhatNeedsDoing;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 
@@ -29,9 +32,11 @@ use Illuminate\Support\Facades\Gate;
  * Home welcomes you, with "Look around with sample data" below the first
  * steps (V11, VM17).
  *
- * Keep 0.3: an unfinished reconciliation shows as a line of "What needs
- * doing" above the figures (WM6). The rest of that list comes later (plan
- * step 9).
+ * Keep 0.3 (the design critique; WM6, WM13): "What needs doing" leads, above
+ * the figures (App\Support\WhatNeedsDoing): what needs a category, bills not
+ * seen yet, categories over budget, a statement not reconciled or not
+ * finished. The figures are Cash, Credit cards and Net worth; then six
+ * months of money in and out as a chart drawn on the server (W8, W9).
  *
  * The owner (and no one else) is reminded here about backups until they are
  * set up, as in Anvil Books (see Anvil\Platform\Backup\KeyCopy).
@@ -45,14 +50,19 @@ class HomeController extends Controller
         $month = Month::of($today);
         $week = [];
         $income = [];
-        $notSeen = [];
+        $budgetMonth = null;
+        $six = null;
 
         if ($started) {
             foreach ($recurring->coming($today, 7)['items'] as $entry) {
                 $entry['item']->amount_minor < 0 ? $week[] = $entry : $income[] = $entry;
             }
 
-            $notSeen = $recurring->notSeenYet($today);
+            $budgetMonth = $budget->month($month);
+            // Six months of money in and out, or fewer when the history is shorter (Keep 0.3, W8).
+            $first = MonthRange::bounds()[0];
+            $inOut = app(Reports::class)->inOut(max($first, Month::add($month, -5)), $month);
+            $six = $inOut->isEmpty() ? null : ['report' => $inOut, 'chart' => Chart::inOut($inOut->rows, $inOut->partial, $today->format('Y-m-d'))];
         }
 
         return view('home', [
@@ -65,13 +75,12 @@ class HomeController extends Controller
             'latest' => $started ? $imports->latest() : null,
             'imports' => $imports,
             'month' => $month,
-            'budget' => $started ? $budget->month($month) : null,
+            'budget' => $budgetMonth,
             'week' => $week,
             'income' => $income,
-            'notSeen' => $notSeen,
             'canSample' => ! $started && $sample->canLoad(),
-            // Keep 0.3 (WM6, WM13): an unfinished reconciliation is one line of "What needs doing".
-            'unfinished' => $started ? app(ReconciliationService::class)->unfinished() : collect(),
+            'todo' => $started ? app(WhatNeedsDoing::class)->items($today, $budgetMonth) : [],
+            'six' => $six,
         ]);
     }
 }

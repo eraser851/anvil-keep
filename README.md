@@ -27,17 +27,17 @@ These are settled. They guide every decision, and the project's review rules enf
 - **A strict Content Security Policy.** This is a browser rule that lets the app load code and styles only from itself. There are no inline scripts or styles, and nothing comes from a CDN or any other outside website.
 - **A calm interface.** Eight themes plus Custom, each with a light and a dark mode. Anvil Keep opens in the Glacier theme.
 
-## The five destinations
+## Where things are
 
-Anvil Keep has five places to go, plus Settings.
+Anvil Keep has three places to go, plus Settings. Plan and Taxes join them when they are built (until then they are left out of the navigation).
 
 | Destination | What it is for | In 0.1 |
 |---|---|---|
 | **Home** | A calm summary of where you stand, with a plain promise about where your data is stored. | Today's balances by kind of account, cash, credit cards, what you own less what you owe, and what needs a category. |
-| **Spending** | Accounts, imports, categories, rules, search and reports. | Transactions with filters and search, the month's money in and out by category, accounts, imports, categories, transfers, and categorizing many at once. |
+| **Spending** | Accounts, imports, categories, rules, search and reports. | Transactions with filters and search, the month's money in and out by category, accounts, imports, categories, transfers, and categorizing many at once. Being built for 0.3: reconciling against a statement, export, importing from another app, and Reports. |
 | **Budget** | Monthly budgets, recurring bills and subscriptions. | Being built for 0.2: monthly budgets with rollover and envelope mode, a bill calendar, and what repeats. |
-| **Plan** | Net worth, goals, cash flow, getting out of debt, and investments. | Planned. |
-| **Taxes** | Deductions, documents, estimates, and forms you print. | Planned. |
+| **Plan** | Goals, cash flow, getting out of debt, and investments. | Planned, and not in the navigation yet. Net worth over time is in Spending › Reports (being built for 0.3). |
+| **Taxes** | Deduction tracking, and a year-end summary for your tax preparer. | Planned, later, and not in the navigation yet. |
 | **Settings** | Households, themes, backups, privacy and AI. | Appearance (eight themes, two dark-only presets and Custom, and a look for everyone), your household's name and logo, encrypted backups, export and updates. |
 
 ## What 0.1 does
@@ -54,18 +54,21 @@ See [features](docs/features.md) for the full list, grouped by destination.
 
 In this repository now, not released: split transactions, tidy payee names, rules that learn how you sort things, monthly budgets with rollover and an optional envelope mode, recurring bills and subscriptions with a bill calendar, Home's summary, and sample data for a first look. See [features](docs/features.md).
 
+## Being built for 0.3
+
+In this repository now, not released: reconciling an account against a statement, a CSV export of transactions, budgets and categories, importing from another app (YNAB, Mint or Monarch, and QIF files), Spending › Reports (spending by category over time, money in and out, and net worth over time, each with its table and a CSV file), a six-month chart and "What needs doing" on Home, a category picker on each row of the import review, and the budget's pace. See [features](docs/features.md).
+
 ## What it is meant to do later
 
 All of this is planned. None of it is built.
 
-- Net worth and savings goals, including an emergency-fund gauge, and a 30-day cash-flow projection.
+- Savings goals, including an emergency-fund gauge, and a 30-day cash-flow projection.
 - A get-out-of-debt planner that compares the snowball and avalanche methods, with payoff dates and interest saved.
 - Investments, including crypto, with lots and cost basis.
-- Taxes: deduction tracking, a document vault, estimated tax checks, capital gains, and a year-round 1040 estimator. It would print a return onto the IRS's own fillable PDFs for paper filing, import prior-year returns from PDF, and offer AI-assisted preparation that only drafts.
-- Reports, and a CSV export of transactions.
+- Taxes, later: deduction tracking through the year, and a year-end summary to hand to your tax preparer.
 - Households, and local encryption.
 
-**Taxes: not tax advice, and no e-filing.** Anvil Keep will organize information and print forms. It is not tax advice and does not e-file. Read [the taxes page](docs/taxes.md) for what it plans to do and what it will not.
+**Taxes: not tax advice, and no e-filing.** Anvil Keep will organize information for you and your tax preparer. It is not tax advice and does not e-file. Read [the taxes page](docs/taxes.md) for what it plans to do and what it will not.
 
 ## Install paths
 

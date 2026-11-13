@@ -1,6 +1,6 @@
 {{--
     The sidebar navigation of Anvil Keep (the shared layout includes the view that
-    config('anvil.views.navigation') names): the five destinations, then Settings
+    config('anvil.views.navigation') names): the destinations, then Settings
     apart (App\Support\Navigation). Its lines keep the layout's indentation.
 --}}
 @inject('navigation', 'App\Support\Navigation')

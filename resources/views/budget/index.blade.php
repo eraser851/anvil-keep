@@ -2,9 +2,12 @@
 
 {{--
     The month's budget (Keep 0.2, plan decisions V1 and V2; mockup questions VM1, VM4
-    and VM19): one table by group with subtotals, a meter under each category,
-    "Carried in" only where rollover is on; "Not budgeted" and "Needs a category"
-    below it, and money in expected against received beside them.
+    and VM19): "Not budgeted" and "Needs a category" below the categories, and money in
+    expected against received beside them. Keep 0.3 (the design critique; mockup budget,
+    WM21 and WM22; plan G): each group a disclosure, open by default, that folds to its
+    line with Available, Spent and Left (no script needed); each category's bar with a
+    "today" mark in the current month, amber near the limit (90% or more spent), red
+    over, each said in words too; and on a phone each category in two lines.
 --}}
 
 @use('App\Support\Month')
@@ -42,51 +45,56 @@
             <div><p>Over</p><strong>{{ count($over) }}</strong><small>@if ($over === []) None over @else {{ Show::list(array_map(fn ($l) => $l->category->label(), $over)) }} @endif</small></div>
         </section>
 
-        <section class="panel" aria-labelledby="month-title">
+        @php
+            // Keep 0.3 (the design critique; WM21, WM22): today's place in the month, on the current month only.
+            $pace = $isCurrent ? App\Support\Meter::pace($today) : null;
+        @endphp
+        <section class="panel stack" aria-labelledby="month-title">
             <div class="panel-heading">
                 <div>
                     <p class="eyebrow">{{ Month::label($month) }}</p>
                     <h2 id="month-title">Budget and spending by category</h2>
-                    <p class="muted small">Spent counts as Spending does: transfers left out, a refund lowering its category, a split line in its own category.</p>
+                    <p class="muted small">Spent counts as Spending does: transfers left out, a refund lowering its category, a split line in its own category. Each group folds to its line when you choose its name.@if ($pace !== null) The mark across each bar is today: {{ $today->format('j') }} of {{ Month::name($month) }}'s {{ $today->format('t') }} days have gone.@endif</p>
                 </div>
                 <a href="{{ route('budget.setup', ['month' => $month]) }}">Edit amounts</a>
             </div>
-            <div class="table-wrap">
-                <table class="budget-table stack-table">
-                    <caption class="visually-hidden">{{ Month::label($month) }}: budgeted, carried in, spent and left by category</caption>
-                    <thead><tr><th scope="col">Category</th><th scope="col" class="numeric">Budgeted</th><th scope="col" class="numeric">Carried in</th><th scope="col" class="numeric">Spent</th><th scope="col" class="numeric">Left</th></tr></thead>
-                    @foreach ($view->groups() as $group)
-                        <tbody>
-                            <tr class="group-row"><th scope="rowgroup" colspan="5">{{ $group['name'] }}</th></tr>
-                            @foreach ($group['lines'] as $line)
-                                <tr>
-                                    <td class="cat-cell"><a href="{{ route('budget.category', [$line->category, 'month' => $month]) }}">{{ $line->category->name }}</a>@if ($line->rollover) <span class="badge">Rolls over</span>@endif<x-meter :spent="$line->spent" :available="$line->available" /></td>
-                                    <td class="numeric" data-label="Budgeted"><span class="amount">{{ $line->budgeted->format() }}</span></td>
-                                    <td class="numeric" data-label="Carried in">@if ($line->rollover)<span class="amount">{{ $line->carriedIn->format() }}</span>@else<span class="muted">—</span>@endif</td>
-                                    <td class="numeric" data-label="Spent"><span class="amount">{{ $line->spent->format() }}</span></td>
-                                    <td class="numeric" data-label="Left">@if ($line->isOver())<span class="left-over">Over by {{ $line->left->abs()->formatUnsigned() }}</span>@else<span class="amount">{{ $line->left->format() }}</span>@endif</td>
-                                </tr>
-                            @endforeach
-                            <tr class="subtotal">
-                                <td data-label="Subtotal">{{ $group['name'] }} subtotal</td>
-                                <td class="numeric" data-label="Budgeted"><span class="amount">{{ $group['budgeted']->format() }}</span></td>
-                                <td class="numeric" data-label="Carried in">@if ($group['carriedIn']->isZero())<span class="muted">—</span>@else<span class="amount">{{ $group['carriedIn']->format() }}</span>@endif</td>
-                                <td class="numeric" data-label="Spent"><span class="amount">{{ $group['spent']->format() }}</span></td>
-                                <td class="numeric" data-label="Left">@if ($group['left']->isNegative())<span class="left-over">Over by {{ $group['left']->abs()->formatUnsigned() }}</span>@else<span class="amount">{{ $group['left']->format() }}</span>@endif</td>
-                            </tr>
-                        </tbody>
-                    @endforeach
-                    <tfoot>
-                        <tr>
-                            <td>Total</td>
-                            <td class="numeric" data-label="Budgeted"><span class="amount">{{ $view->totalBudgeted->format() }}</span></td>
-                            <td class="numeric" data-label="Carried in"><span class="amount">{{ $carried->format() }}</span></td>
-                            <td class="numeric" data-label="Spent"><span class="amount">{{ $view->totalSpent->format() }}</span></td>
-                            <td class="numeric" data-label="Left">@if ($view->totalLeft->isNegative())<span class="left-over">Over by {{ $view->totalLeft->abs()->formatUnsigned() }}</span>@else<span class="amount">{{ $view->totalLeft->format() }}</span>@endif</td>
-                        </tr>
-                    </tfoot>
-                </table>
+            <p class="pace-key">@if ($pace !== null)<span><span class="key-today"></span>Today, {{ Show::monthDay($today) }} ({{ intdiv((int) str_replace('.', '', $pace) + 5, 10) }}% of the month)</span>@endif<span><span class="key-near"></span>Near the limit: 90% or more spent</span><span><span class="key-over"></span>Over</span></p>
+            <div class="budget-head" aria-hidden="true"><span>Group and category</span><span>Available</span><span>Spent</span><span>Left</span></div>
+            <div class="budget-groups">
+                @foreach ($view->groups() as $group)
+                    <details class="budget-group" open>
+                        <summary><span class="g-name">{{ $group['name'] }}</span> <span class="g-fig g-available"><small>Available</small> <span class="amount">{{ $group['available']->format() }}</span></span> <span class="g-fig g-spent"><small>Spent</small> <span class="amount">{{ $group['spent']->format() }}</span></span> <span class="g-fig"><small>Left</small> @if ($group['left']->isNegative())<span class="left-over">Over by {{ $group['left']->abs()->formatUnsigned() }}</span>@else<span class="amount">{{ $group['left']->format() }}</span>@endif</span></summary>
+                        <div class="table-wrap">
+                            <table class="budget-rows">
+                                <colgroup><col><col class="col-fig"><col class="col-fig"><col class="col-fig"></colgroup>
+                                <caption class="visually-hidden">{{ $group['name'] }}: available, spent and left by category, {{ Month::label($month) }}</caption>
+                                <thead><tr><th scope="col">Category</th><th scope="col" class="numeric">Available</th><th scope="col" class="numeric">Spent</th><th scope="col" class="numeric">Left</th></tr></thead>
+                                <tbody>
+                                    @foreach ($group['lines'] as $line)
+                                        @php
+                                            $isOver = $line->isOver();
+                                            $isNear = App\Support\Meter::near($line->spent, $line->available);
+                                        @endphp
+                                        <tr>
+                                            <td class="c-cat">
+                                                <span class="cat-name"><a href="{{ route('budget.category', [$line->category, 'month' => $month]) }}">{{ $line->category->name }}</a>@if ($line->rollover) <span class="badge">Rolls over</span>@endif</span>
+                                                <span class="cat-bar">
+                                                    <svg @class(['pace', 'near' => $isNear, 'over' => $isOver]) viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="meter-track" y="4" width="100" height="6"></rect><rect class="meter-fill" y="4" width="{{ App\Support\Meter::width($line->spent, $line->available) }}" height="6"></rect>@if ($pace !== null)<line class="today" x1="{{ $pace }}" x2="{{ $pace }}" y1="0" y2="14" vector-effect="non-scaling-stroke"></line>@endif</svg>
+                                                    <span class="cat-line">{{ $line->spent->format() }} of {{ $line->available->format() }}@if ($line->rollover && ! $line->carriedIn->isZero()), {{ $line->carriedIn->format() }} carried in @endif</span>
+                                                </span>
+                                            </td>
+                                            <td class="numeric c-available"><span class="amount">{{ $line->available->format() }}</span></td>
+                                            <td class="numeric c-spent"><span class="amount">{{ $line->spent->format() }}</span></td>
+                                            <td class="numeric c-left">@if ($isOver)<span class="left-over">Over by {{ $line->left->abs()->formatUnsigned() }}</span>@elseif ($isNear)<span class="near-limit">{{ $line->left->format() }} left</span>@else<span class="amount">{{ $line->left->format() }}</span>@endif</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </details>
+                @endforeach
             </div>
+            <p class="muted small">Total: {{ $view->totalAvailable->format() }} available, {{ $view->totalSpent->format() }} spent, {{ $view->totalLeft->isNegative() ? 'over by '.$view->totalLeft->abs()->formatUnsigned() : $view->totalLeft->format().' left' }}{{ $carried->isZero() ? '' : ', with '.$carried->format().' carried in' }}.</p>
         </section>
 
         <div class="grid-2">

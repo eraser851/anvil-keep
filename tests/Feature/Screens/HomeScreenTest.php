@@ -68,9 +68,10 @@ class HomeScreenTest extends TestCase
         $response->assertSeeInOrder([
             'Cash', '$25,015.48', 'Checking, savings and cash',
             'Credit cards', "\u{2212}\$1,602.97", 'Owed on 2 cards',
-            'What you own less what you owe', '$11,953.20', 'You own $28,428.36 and owe $16,475.16',
-            'Need a category', '4', 'Show them',
+            'Net worth', '$11,953.20', 'You own $28,428.36 and owe $16,475.16',
         ]);
+        // Keep 0.3 (WM13): what needs a category heads "What needs doing", before the figures.
+        $response->assertSeeInOrder(['What needs doing', '4 transactions need a category', 'Cash', '$25,015.48']);
 
         $response->assertSeeInOrder([
             'Checking, savings and cash', '$25,015.48',

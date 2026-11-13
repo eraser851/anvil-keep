@@ -63,7 +63,7 @@
                 </fieldset>
 
                 <div class="form-grid">
-                    <x-anvil-ui::field name="institution" label="Bank or card company" :optional="true" :value="$values['institution']" placeholder="For example, Lakeshore Bank" autocomplete="off" maxlength="100" />
+                    <x-anvil-ui::field name="institution" label="Bank or card company" :optional="true" :value="$values['institution']" placeholder="Lakeshore Bank" autocomplete="off" maxlength="100" />
                     <x-anvil-ui::field name="last4" label="Last four digits" :optional="true" :value="$values['last4']" placeholder="1234" inputmode="numeric" maxlength="4" autocomplete="off"
                         help="Only the last four. Keep never asks for a full account number; it uses these to tell your accounts apart and to match a bank file." />
                 </div>
@@ -136,10 +136,15 @@
                         <div class="panel-heading"><div><p class="eyebrow">Archive</p><h2 id="archive-title">Archive this account</h2></div></div>
                         <form class="stack" method="post" action="{{ route('accounts.archive', $account) }}" novalidate>
                             @csrf
-                            <p>{{ $account->name }} holds {{ Show::count($count, 'transaction') }}, so it can't be deleted. Archiving takes it out of your lists and of today's totals. Its transactions stay and still count in the months they happened, and you can restore it at any time.</p>
+                            {{-- Keep 0.3 (mockup account-archive, WM25). --}}
+                            <p>{{ $account->name }} holds {{ Show::count($count, 'transaction') }}, so it can't be deleted. Archiving hides it from the account pickers and lists. Its history stays in every past month: the budget, the reports and net worth don't change. You can restore it at any time.</p>
                             @if ($archiveWarning !== null)
-                                <div class="notice warning" role="note"><strong>It still has a balance</strong>{{ Illuminate\Support\Str::after($archiveWarning, 'It still has a balance. ') }}</div>
-                                <x-anvil-ui::field name="closed_on" label="The day it closed" type="date" :value="old('closed_on', '')" help="On or after its last transaction, and no later than today." />
+                                <p>Its balance today is <strong class="amount">{{ $balance->format() }}</strong>. An account is archived when it's settled:</p>
+                                <ul class="inline-list">
+                                    <li><strong>Wait until the balance is {{ App\Money\Money::zero()->format() }}</strong>: pay it off and import the last statement first, then archive it.</li>
+                                    <li><strong>Or give the day it closed</strong>: nothing can be added after that day, and its balance counts in your totals up to it.</li>
+                                </ul>
+                                <x-anvil-ui::field name="closed_on" label="Closed on" type="date" :value="old('closed_on', '')" help="On or after its last transaction, and no later than today." />
                             @endif
                             <div class="form-actions"><button type="submit" class="button danger">Archive account</button></div>
                         </form>

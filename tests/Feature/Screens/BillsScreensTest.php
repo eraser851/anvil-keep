@@ -83,8 +83,8 @@ class BillsScreensTest extends TestCase
                 'Price rises', '1', 'Spotify, July 8',
                 'To review', '1', 'Riverside YMCA',
             ])
-            ->assertSeeInOrder(['Spotify', 'Price rise: $10.99 to $11.99 on Jul 8', 'monthly', '$11.99', '$11.99', '$143.88'])
-            ->assertSeeInOrder(['Riverside YMCA', 'Review: you flagged it', 'Not seen yet: due Oct 20', '$68.00', '$816.00'])
+            ->assertSeeInOrder(['Spotify', 'monthly', '$11.99', '$11.99', '$143.88', 'Price went up Jul 8, $10.99 to $11.99'])
+            ->assertSeeInOrder(['Riverside YMCA', '$68.00', '$816.00', 'Not seen yet: expected Oct 20', 'Marked to review'])
             ->assertSeeInOrder(['PlayStation Plus', 'every three months', '$24.99', '$8.33', '$99.96'])
             ->assertSeeInOrder(['Amazon Prime', 'every year', '$139.00', '$11.58', '$139.00'])
             ->assertSeeInOrder(['Total', '$128.37', '$1,540.48'])

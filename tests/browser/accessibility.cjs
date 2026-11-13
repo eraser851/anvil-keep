@@ -345,8 +345,8 @@ async function worker(w, sync, app) {
   await each(w, 'rules, none yet', cells, at('/spending/rules'));
   await each(w, 'add a rule', cells, at('/spending/rules/new'));
   await each(w, 'add a rule, with errors', cells, async (pg) => { await go(pg, '/spending/rules/new'); return submit(pg, 'Make it a rule', { match_text: '' }); });
-  await each(w, 'plan', cells, at('/plan'));
-  await each(w, 'taxes', cells, at('/taxes'));
+  await each(w, 'plan, not built yet', cells, at('/plan'));
+  await each(w, 'taxes, not built yet', cells, at('/taxes'));
   await each(w, 'settings', cells, at('/settings'));
   await each(w, 'settings: appearance', cells, at('/settings/appearance'));
   await each(w, 'settings: household', cells, at('/settings/branding'));
@@ -395,6 +395,22 @@ async function worker(w, sync, app) {
   await each(w, 'settings, with the sample', cells, at('/settings'));
   await each(w, 'export', cells, at('/spending/export?month=2026-10'));
   await each(w, 'reconcile, start', cells, at(`/reconcile?account=${ids.checking}`));
+  // Keep 0.3, steps 8 and 9: the three reports, the budget's pace and a folded group, the bulk bar with rows ticked.
+  await each(w, 'reports: spending by category', cells, at('/spending/reports?from=2025-11&to=2026-10'));
+  await each(w, 'reports: money in and out', cells, at('/spending/reports/in-and-out?from=2025-11&to=2026-10'));
+  await each(w, 'reports: net worth', cells, at('/spending/reports/net-worth?from=2025-11&to=2026-10'));
+  await each(w, 'budget, this month with its pace', cells, at('/budget'));
+  await each(w, 'budget, a group folded', cells, async (pg) => {
+    const status = await go(pg, '/budget?month=2026-10');
+    await pg.locator('details.budget-group > summary').first().click();
+    return status;
+  });
+  await each(w, 'spending, three ticked', cells, async (pg) => {
+    const status = await go(pg, '/spending?month=2026-10');
+    const boxes = pg.locator('table[data-bulk-table] tbody input[type="checkbox"]');
+    for (let i = 0; i < 3; i++) await boxes.nth(i).check({ force: true });
+    return status;
+  });
   await sync();
 
   // Keep 0.3: a statement reconciled and the next one being worked, and another app's file waiting.
@@ -409,6 +425,7 @@ async function worker(w, sync, app) {
   await each(w, 'delete a reconciled transaction', cells, at(`/transactions/${r.reconciled}/delete`));
   await each(w, 'import from another app: categories', cells, at(`/imports/pending/${r.qif}/categories`));
   await each(w, 'import from another app: review', cells, at(`/imports/pending/${r.qifReview}/review`));
+  await each(w, 'import review, only what needs a category', cells, at(`/imports/pending/${r.qifReview}/review?needs=1`));
   await sync();
   if (w.index === 0) App.helper(app.env, ['budget-mode', 'envelope']);
   await sync();

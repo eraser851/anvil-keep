@@ -39,6 +39,31 @@ use Illuminate\Support\Collection;
 final class Balances
 {
     /**
+     * Home's groups of accounts, in order, each with its kinds; net worth over
+     * time uses the same ones (Keep 0.3, W8).
+     *
+     * @var array<string, list<AccountKind>>
+     */
+    public const GROUPS = [
+        'Checking, savings and cash' => [AccountKind::Checking, AccountKind::Savings, AccountKind::Cash],
+        'Credit cards' => [AccountKind::Credit],
+        'Loans' => [AccountKind::Loan],
+        'Other' => [AccountKind::Other],
+    ];
+
+    /** The group of Home that an account of this kind is in. */
+    public static function groupOf(AccountKind $kind): string
+    {
+        foreach (self::GROUPS as $label => $kinds) {
+            if (in_array($kind, $kinds, true)) {
+                return $label;
+            }
+        }
+
+        return 'Other';
+    }
+
+    /**
      * An account's balance at the end of a day, or null before its opening date.
      */
     public function on(Account $account, DateTimeInterface|string $day): ?Money
@@ -100,12 +125,7 @@ final class Balances
         $accounts = Account::query()->orderBy('id')->get()->filter(fn (Account $a): bool => $a->countsOn($text))->values();
         $balances = $this->allOn($accounts, $day);
 
-        $groups = [
-            'Checking, savings and cash' => [AccountKind::Checking, AccountKind::Savings, AccountKind::Cash],
-            'Credit cards' => [AccountKind::Credit],
-            'Loans' => [AccountKind::Loan],
-            'Other' => [AccountKind::Other],
-        ];
+        $groups = self::GROUPS;
 
         $cash = Money::zero();
         $credit = Money::zero();

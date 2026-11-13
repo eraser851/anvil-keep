@@ -93,11 +93,11 @@ class SplitAndSampleScreensTest extends TestCase
         $this->get(route('home'))->assertOk()
             ->assertSee('Sample data.')
             ->assertSee('Remove sample data')
-            ->assertSeeInOrder(['Cash', '$25,015.48', 'Credit cards', "\u{2212}\$1,602.97", 'What you own less what you owe', '$11,953.20'])
+            ->assertSeeInOrder(['Cash', '$25,015.48', 'Credit cards', "\u{2212}\$1,602.97", 'Net worth', '$11,953.20'])
             ->assertSeeInOrder(['October', 'The month\'s budget', '$5,075.98', 'spent of', '$5,780.00', 'budgeted'], false)
             ->assertSee('$2,295.18 left, with what rolled over from September.')
             ->assertSeeInOrder(['Over:', 'Fun › Entertainment', 'by $26.25.'])
-            ->assertSeeInOrder(['Due in the next 7 days', 'Oct 27', 'Mastercard autopay', 'Transfer', 'about $251.76', 'Oct 28', 'Disney+', '$9.99', 'Oct 20', 'Riverside YMCA', 'Not seen yet', '$68.00'])
+            ->assertSeeInOrder(['What needs doing', 'Riverside YMCA not seen yet', 'Expected', 'Oct 20', '$68.00', 'Due in the next 7 days', 'Oct 27', 'Mastercard autopay', 'Transfer', 'about $251.76', 'Oct 28', 'Disney+', '$9.99'])
             ->assertSee('Paycheck expected Oct 29: +$3,184.22');
 
         // The banner is on every page, and adding an account or importing asks to remove it first.

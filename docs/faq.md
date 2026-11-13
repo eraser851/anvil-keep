@@ -30,7 +30,7 @@ Only if you turn it on. AI is optional and hidden until you set it up, and it on
 
 ## Will it do my taxes?
 
-It will help you get ready. Anvil Keep will organize information and print forms. It is not tax advice and does not e-file. You would print the forms and file on paper yourself. See [taxes](taxes.md).
+It will help you get ready, later: the plan is deduction tracking through the year and a year-end summary for your tax preparer. Anvil Keep organizes information. It is not tax advice, it does not fill in or print tax forms, and it does not e-file. See [taxes](taxes.md).
 
 ## Will it connect to my bank?
 

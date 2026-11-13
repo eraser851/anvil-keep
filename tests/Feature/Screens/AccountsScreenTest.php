@@ -125,7 +125,7 @@ class AccountsScreenTest extends TestCase
             ->assertSee('value="574.91"', false)
             ->assertSee('Matched by the bank\'s ids: institution 5571, account ending 7741.', false)
             ->assertSee('Forget these ids')
-            ->assertSee('It still has a balance');
+            ->assertSee("An account is archived when it's settled:", false);
 
         $this->put(route('accounts.update', $visa), [
             'name' => 'Travel Visa', 'kind' => 'credit', 'opened_on' => '2026-09-30', 'opening' => '574.91',
@@ -147,7 +147,7 @@ class AccountsScreenTest extends TestCase
         $this->buildTheHousehold();
         $visa = $this->accounts['visa'];
 
-        $this->get(route('accounts.edit', $visa))->assertSee("Its balance is \u{2212}\$1,284.57. Enter the day it closed: it counts in what you owe up to that day, and is left out from then on.")
+        $this->get(route('accounts.edit', $visa))->assertSee('Its balance today is <strong class="amount">'."\u{2212}\$1,284.57</strong>. An account is archived when it's settled:", false)
             ->assertSee('name="closed_on"', false);
 
         $this->post(route('accounts.archive', $visa))->assertSessionHasErrors('closed_on');

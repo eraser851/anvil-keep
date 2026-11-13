@@ -116,14 +116,14 @@ class ReconciliationTest extends TestCase
             ->assertSee('Resume reconciling');
         $this->get(route('home'))->assertOk()
             ->assertSee('What needs doing')
-            ->assertSee('Test checking: the reconciliation of the February statement isn\'t finished', false);
+            ->assertSee("Test checking: the reconciliation of the February statement isn't finished");
 
         // Start again: set aside, ticks cleared, in the history.
         $this->post(route('reconciliations.restart', $open))->assertRedirect(route('reconcile.create', ['account' => $account->id]));
         $this->assertSame(0, Reconciliation::query()->count());
         $this->assertNull($coffee->refresh()->reconciliation_id);
         $this->assertSame(Action::RECONCILIATION_DISCARDED, HistoryEntry::query()->orderByDesc('id')->first()->action);
-        $this->get(route('home'))->assertOk()->assertDontSee('What needs doing');
+        $this->get(route('home'))->assertOk()->assertDontSee('the reconciliation of the February statement');
     }
 
     public function test_a_cards_balance_is_typed_as_printed_and_the_last_imports_balance_is_offered_not_filled(): void

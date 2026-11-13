@@ -45,23 +45,33 @@
 
             <x-privacy-promise :data-dir="$dataDir" />
         @else
-            @if ($unfinished->isNotEmpty())
-                <section class="panel todo-panel" aria-labelledby="todo-title">
-                    <div class="panel-heading"><div><p class="eyebrow">Today, {{ Show::monthDay($today) }}</p><h2 id="todo-title">What needs doing</h2></div></div>
+            {{-- Keep 0.3 (WM13): what needs doing first, then the figures, then six months in and out. --}}
+            <section class="panel todo-panel" aria-labelledby="todo-title">
+                <div class="panel-heading"><div><p class="eyebrow">Today, {{ Show::monthDay($today) }}</p><h2 id="todo-title">What needs doing</h2></div></div>
+                @if ($todo === [])
+                    <p class="muted">Nothing needs doing today.</p>
+                @else
                     <ul class="todo">
-                        @foreach ($unfinished as $open)
-                            <li><span class="what"><a href="{{ route('reconciliations.show', $open) }}">{{ $open->account->name }}: the reconciliation of the {{ $open->statement_date->format('F') }} statement isn't finished</a></span><span class="muted">Started {{ Show::shortDay($open->started_at->setTimezone(config('app.timezone'))) }}</span></li>
+                        @foreach ($todo as $item)
+                            <li><span class="what"><a href="{{ $item['href'] }}">{{ $item['what'] }}</a></span><span class="muted">{{ $item['detail'] }}</span></li>
                         @endforeach
                     </ul>
-                </section>
-            @endif
+                @endif
+            </section>
 
             <section class="stat-strip" aria-label="Where you stand today">
                 <div><p>Cash</p><strong class="amount">{{ $home->cash->format() }}</strong><small>Checking, savings and cash</small></div>
                 <div><p>Credit cards</p><strong class="amount">{{ $home->credit->format() }}</strong><small>{{ $home->cardsOwed === 0 ? 'Nothing owed on cards' : 'Owed on '.Show::count($home->cardsOwed, 'card') }}</small></div>
-                <div><p>What you own less what you owe</p><strong class="amount">{{ $home->net->format() }}</strong><small>You own {{ $home->own->format() }} and owe {{ $home->owe->format() }}</small></div>
-                <div><p>Need a category</p><strong>{{ number_format($home->needCategory) }}</strong><small>@if ($home->needCategory > 0)<a href="{{ route('spending', ['category' => 'none', 'month' => 'all']) }}">Show them</a>@else All sorted @endif</small></div>
+                <div><p>Net worth</p><strong class="amount">{{ $home->net->format() }}</strong><small>You own {{ $home->own->format() }} and owe {{ $home->owe->format() }}</small></div>
             </section>
+
+            @if ($six !== null)
+                @php $sixMonths = array_keys($six['report']->rows); @endphp
+                <section class="panel" aria-labelledby="six-title">
+                    <div class="panel-heading"><div><p class="eyebrow">{{ Month::name($sixMonths[0]) }} to {{ Month::name(end($sixMonths)) }}</p><h2 id="six-title">Money in and out</h2></div><a href="{{ route('reports.in-out') }}">Open the report</a></div>
+                    @include('reports.chart-in-out', ['chart' => $six['chart'], 'id' => 'home-chart', 'partial' => $six['report']->partial, 'caption' => new Illuminate\Support\HtmlString('Transfers between your accounts are left out. The table is in <a href="'.e(route('reports.in-out')).'">Reports</a>.')])
+                </section>
+            @endif
 
             <div class="grid-2">
                 <section class="panel" aria-labelledby="bud-title">
@@ -83,15 +93,12 @@
 
                 <section class="panel" aria-labelledby="due-title">
                     <div class="panel-heading"><div><p class="eyebrow">Bills</p><h2 id="due-title">Due in the next 7 days</h2></div><a href="{{ route('bills.index') }}">All bills</a></div>
-                    @if ($week === [] && $notSeen === [])
+                    @if ($week === [])
                         <p class="muted">Nothing due in the next 7 days.</p>
                     @else
                         <ul class="due-list">
                             @foreach ($week as $entry)
                                 <li><span><time datetime="{{ Show::iso($entry['date']) }}">{{ Show::monthDay($entry['date']) }}</time> · {{ $entry['item']->name }}@if ($entry['item']->isTransfer()) <span class="meta">Transfer</span>@endif</span><span class="amount">@include('bills.expected', ['item' => $entry['item']])</span></li>
-                            @endforeach
-                            @foreach ($notSeen as $entry)
-                                <li><span><time datetime="{{ Show::iso($entry['date']) }}">{{ Show::monthDay($entry['date']) }}</time> · {{ $entry['item']->name }} <span class="bill-state late">Not seen yet</span></span><span class="amount">@include('bills.expected', ['item' => $entry['item']])</span></li>
                             @endforeach
                         </ul>
                     @endif

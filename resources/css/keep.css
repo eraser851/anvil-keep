@@ -136,12 +136,6 @@ th.row-name {
   font-weight: 600;
 }
 
-.planned {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-}
-
 /* The plain promise about where the data is kept (the scaffold's component). */
 .promise {
   display: grid;
@@ -1683,4 +1677,770 @@ kbd {
   line-height: 1.6;
   white-space: pre;
   overflow-x: auto;
+}
+
+/* ===== Keep 0.3, step 8: the reports and Home's chart (W8, W9; WM8 to WM13) =====
+ * Charts are drawn on the server as SVG and colored here only, from the theme's tokens
+ * and the accent ramp: money in solid, money out striped (a pattern), the month that
+ * isn't over lighter. Nothing is told by color alone. */
+
+.chart {
+  margin: 0;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart .chart-narrow {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .chart .chart-wide {
+    display: none;
+  }
+
+  .chart .chart-narrow {
+    display: block;
+  }
+}
+
+.chart figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* The chart's words are text beside and under the drawing (App\Reports\Chart): the
+ * axis's amounts down the left, evenly spaced to meet the grid lines, and the months
+ * under it, one equal slot each. */
+.chart-plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  padding-top: 8px;
+}
+
+.chart-axis {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: right;
+}
+
+.chart-axis li {
+  height: 1.2em;
+  margin: -0.6em 0;
+  line-height: 1.2em;
+  white-space: nowrap;
+}
+
+.chart-svg {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.chart .chart-svg svg {
+  overflow: visible;
+}
+
+.chart-months {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.chart-months li {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .chart-months li.skip {
+    visibility: hidden;
+  }
+
+  /* With many months, each label may reach into the blank one beside it: its box
+     grows the same on both sides, so it stays centred on its month. */
+  .chart-months.many li {
+    margin: 0 -10px;
+  }
+}
+
+.chart .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.chart .baseline {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.chart .bar-in,
+.chart .bar-one {
+  fill: var(--accent);
+}
+
+.chart .bar-in.partial,
+.chart .bar-one.partial {
+  fill: var(--accent-300);
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+
+.chart .bar-out {
+  fill: url(#keep-hatch);
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.chart .bar-out.partial {
+  fill: url(#keep-hatch-light);
+  stroke: var(--muted);
+}
+
+.chart-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.chart-defs .hatch-bg {
+  fill: var(--paper);
+}
+
+.chart-defs .hatch-line {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.chart-defs .hatch-line.light {
+  stroke: var(--muted);
+}
+
+.chart .line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.chart .dot {
+  fill: var(--accent);
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.chart .dot.partial {
+  fill: var(--paper);
+  stroke: var(--accent);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+}
+
+.swatch.in {
+  background: var(--accent);
+}
+
+.swatch.out {
+  border: 1px solid var(--ink);
+  background: repeating-linear-gradient(135deg, var(--ink) 0 1.5px, var(--paper) 1.5px 5px);
+}
+
+.swatch.partial {
+  border: 1px solid var(--accent);
+  background: var(--accent-300);
+}
+
+.swatch.line {
+  height: 2px;
+  background: var(--accent);
+}
+
+.swatch.hollow {
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+/* Small multiples: one row per group, months across. */
+.multiples {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.multiples li {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) minmax(0, 1fr) minmax(6rem, 8rem);
+  align-items: end;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.multiples .m-name {
+  align-self: center;
+  font-weight: 600;
+}
+
+.multiples .m-chart svg {
+  height: 44px;
+}
+
+.multiples .m-total {
+  align-self: center;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.multiples .m-total small {
+  display: block;
+  color: var(--muted);
+}
+
+@media (max-width: 700px) {
+  .multiples li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .multiples .m-chart {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* The table behind a chart. It fits its panel (the spending table goes six months to a
+ * table), and on a phone each row stacks, each figure with its month or column. */
+.report-table td {
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .report-table.stack-table td {
+    white-space: normal;
+  }
+
+  .report-table.stack-table tfoot,
+  .report-table.stack-table tfoot tr,
+  .report-table.stack-table tfoot td,
+  .report-table.stack-table tfoot th,
+  .report-table.stack-table th[scope="rowgroup"] {
+    display: block;
+  }
+
+  .report-table.stack-table tfoot td,
+  .report-table.stack-table tfoot th {
+    padding: 2px 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .report-table.stack-table tfoot td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .report-table.stack-table .group-row th {
+    padding-top: 12px;
+  }
+}
+
+.report-table tbody th {
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.report-table tfoot td,
+.report-table tfoot th {
+  border-top: 2px solid var(--line);
+  font-weight: 700;
+}
+
+.report-table abbr {
+  text-decoration: none;
+}
+
+.report-table .year {
+  display: block;
+  font-weight: 400;
+}
+
+.range-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px 16px;
+}
+
+.range-form .field {
+  margin: 0;
+}
+
+.range-form select {
+  width: auto;
+  min-width: 10rem;
+}
+
+.chart-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.print-only {
+  display: none;
+}
+
+/* Keep's own print rules for the reports and Home's chart, until the shared print
+ * stylesheet arrives with the next sync: the range form and the tabs left out, ink on
+ * white, the table whole with its head on every sheet, money out still striped. */
+@media print {
+  .no-print,
+  .subnav,
+  .topbar .cluster,
+  .bulk-bar {
+    display: none;
+  }
+
+  .print-only {
+    display: block;
+  }
+
+  .print-line {
+    margin: 0 0 12px;
+    font-size: 0.85rem;
+  }
+
+  body,
+  .page-wrap,
+  .page-content,
+  .panel {
+    background: #fff;
+    color: #000;
+  }
+
+  .panel {
+    border-color: #999;
+    break-inside: avoid;
+  }
+
+  .table-wrap {
+    overflow: visible;
+  }
+
+  .report-table thead {
+    display: table-header-group;
+  }
+
+  .report-table tr {
+    break-inside: avoid;
+  }
+
+  .chart .chart-wide {
+    display: block;
+  }
+
+  .chart .chart-narrow {
+    display: none;
+  }
+
+  .chart-axis,
+  .chart-months,
+  .chart figcaption,
+  .muted {
+    color: #000;
+  }
+
+  .chart .bar-in,
+  .chart .bar-one {
+    fill: #444;
+    stroke: #000;
+  }
+
+  .chart .line {
+    fill: none;
+    stroke: #000;
+  }
+
+  .chart .bar-in.partial,
+  .chart .bar-one.partial,
+  .chart .dot.partial {
+    fill: #fff;
+    stroke: #000;
+  }
+
+  .chart .dot {
+    fill: #000;
+    stroke: #fff;
+  }
+
+  .chart-defs .hatch-bg {
+    fill: #fff;
+  }
+
+  .chart-defs .hatch-line,
+  .chart .bar-out {
+    stroke: #000;
+  }
+
+  .swatch.in {
+    background: #444;
+  }
+}
+
+/* ===== Keep 0.3, step 9: Home's list, the budget's pace, the review's pickers ===== */
+
+.todo .count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A note in running text: sentence case, no box (Subscriptions' notes; WM23). */
+.note-text {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.note-text.is-warning,
+.note-text.is-danger {
+  color: var(--ink);
+}
+
+.note-text.is-warning::before,
+.note-text.is-danger::before {
+  content: "\25B2\00A0";
+  color: var(--warning);
+  font-size: 0.7rem;
+}
+
+.note-text.is-danger::before {
+  color: var(--danger);
+}
+
+.subs-table .sub-name {
+  color: var(--heading);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.subs-table .sub-payee {
+  display: block;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+
+/* The budget: the pace ("today" across the bars), near the limit, groups that fold. */
+.pace {
+  display: block;
+  width: 100%;
+  max-width: 16rem;
+  height: 14px;
+  margin-top: 4px;
+  overflow: visible;
+}
+
+.pace .meter-track {
+  fill: var(--line);
+}
+
+.pace .meter-fill {
+  fill: var(--heading);
+}
+
+.pace.near .meter-fill {
+  fill: var(--warning);
+}
+
+.pace.over .meter-fill {
+  fill: var(--danger);
+}
+
+.pace .today {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.near-limit {
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.near-limit::before {
+  content: "\25B2\00A0";
+  color: var(--warning);
+  font-size: 0.7rem;
+}
+
+.pace-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.pace-key > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.key-today {
+  display: inline-block;
+  width: 2px;
+  height: 14px;
+  background: var(--ink);
+}
+
+.key-near,
+.key-over {
+  display: inline-block;
+  width: 18px;
+  height: 6px;
+  background: var(--warning);
+}
+
+.key-over {
+  background: var(--danger);
+}
+
+.budget-groups {
+  display: grid;
+  gap: 10px;
+}
+
+.budget-group {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+
+.budget-group > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 8.5rem);
+  gap: 8px 14px;
+  align-items: center;
+  min-height: 44px;
+  padding: 10px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.budget-group > summary::-webkit-details-marker {
+  display: none;
+}
+
+.budget-group > summary .g-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--heading);
+  font-weight: 700;
+}
+
+.budget-group > summary .g-name::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentcolor;
+  border-bottom: 2px solid currentcolor;
+  transform: rotate(-45deg);
+}
+
+.budget-group[open] > summary .g-name::before {
+  transform: rotate(45deg);
+}
+
+.budget-group > summary .g-fig {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-group > summary .g-fig small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.budget-group[open] > summary {
+  border-bottom: 1px solid var(--line);
+}
+
+.budget-group .table-wrap {
+  border: 0;
+}
+
+.budget-group table {
+  width: 100%;
+  margin: 0;
+  table-layout: fixed;
+}
+
+.budget-group .col-fig {
+  width: calc(8.5rem + 14px);
+}
+
+.budget-rows thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.budget-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, 8.5rem);
+  gap: 8px 14px;
+  padding: 0 15px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.budget-head span + span {
+  text-align: right;
+}
+
+.cat-line {
+  display: block;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.cat-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.cat-bar .pace {
+  flex: 1 1 8rem;
+  margin: 0;
+}
+
+/* Phones: each category in two lines, its name and what's left, then the bar and "spent of". */
+@media (max-width: 700px) {
+  .budget-group > summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .budget-group > summary .g-fig.g-available,
+  .budget-group > summary .g-fig.g-spent,
+  .budget-head {
+    display: none;
+  }
+
+  .budget-rows,
+  .budget-rows tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .budget-rows colgroup {
+    display: none;
+  }
+
+  .budget-rows tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .budget-rows td {
+    padding: 0;
+    border: 0;
+  }
+
+  .budget-rows .c-available,
+  .budget-rows .c-spent {
+    display: none;
+  }
+
+  .budget-rows .c-left {
+    text-align: right;
+  }
+
+  .budget-rows .c-cat {
+    display: contents;
+  }
+
+  .budget-rows .c-cat .cat-name {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .budget-rows .c-cat .cat-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* The import review: a picker on each row. */
+.review-picker select {
+  width: 100%;
+  min-width: 11rem;
+}
+
+.review-picker .help {
+  display: block;
+  margin-top: 4px;
 }

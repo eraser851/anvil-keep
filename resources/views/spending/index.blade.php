@@ -40,7 +40,7 @@
                     <label for="f-category">Category</label>
                     <select id="f-category" name="category">
                         <option value="" @selected($category === null)>All categories</option>
-                        <option value="none" @selected($category === TransactionList::NEEDS_CATEGORY)>Needs a category</option>
+                        <option value="none" @selected($category === TransactionList::NEEDS_CATEGORY)>Needs a category{{ $needCategory > 0 ? " ($needCategory)" : "" }}</option>
                         @include('partials.category-options', ['categories' => $categories, 'selected' => is_int($category) ? $category : null])
                         @if ($retired->isNotEmpty())
                             <optgroup label="Retired">

@@ -42,11 +42,32 @@
             </div>
         @endif
 
+        {{-- Keep 0.3 (W11, WM16): what needs a category, as work to do, with a filter that needs no script. --}}
+        @php $needing = count(array_filter($pickers, fn ($c) => $c === null)); @endphp
+        @if ($pickers !== [])
+            <section class="panel" aria-label="Work to do">
+                <div class="filter-line">
+                    @if ($needing > 0)
+                        <p class="work-count">{{ $needing }} {{ $needing === 1 ? 'needs' : 'need' }} a category</p>
+                        @if ($onlyNeeds)
+                            <a href="{{ route('imports.pending.review', $pending->token) }}">Show every row</a>
+                        @else
+                            <a href="{{ route('imports.pending.review', [$pending->token, 'needs' => 1]) }}">Show only those</a>
+                        @endif
+                    @else
+                        <p class="work-count">Every new row has a category</p>
+                    @endif
+                    <span class="muted">Choose a category on a row before you import it, or leave "Needs a category": it waits on Home.</span>
+                </div>
+            </section>
+        @endif
+
         @foreach ($preview->statements as $statement)
             @php
                 $account = $statement->account;
                 $rows = $statement->rows;
                 $added = $statement->rowsWith(RowStatus::ADDED);
+                $shown = $onlyNeeds ? array_values(array_filter($added, fn ($r) => array_key_exists($r->line(), $pickers) && $pickers[$r->line()] === null)) : $added;
                 $dups = $statement->rowsWith(RowStatus::DUPLICATE_SKIPPED, RowStatus::DUPLICATE_KEPT);
                 $bad = $statement->rowsWith(RowStatus::UNREADABLE);
                 $early = $statement->rowsWith(RowStatus::BEFORE_OPENING);
@@ -167,11 +188,14 @@
                         @if ($here['rows'] > 0 || $here['suggested'] > 0)
                             <p>@if ($here['rows'] > 0)Rules set {{ Show::list(array_filter([$here['categories'] > 0 ? Show::count($here['categories'], 'category', 'categories') : null, $here['transfers'] > 0 ? Show::count($here['transfers'], 'transfer') : null, $here['names'] > 0 ? Show::count($here['names'], 'name') : null])) }} <span class="status neutral">by rule</span>.@endif @if ($here['suggested'] > 0){{ Show::count($here['suggested'], 'transfer is', 'transfers are') }} suggested, not ticked.@endif</p>
                         @endif
-                        @include('imports.new-rows', ['rows' => array_slice($added, 0, 10), 'caption' => 'The first new transactions', 'notes' => $notes, 'appCategories' => $appCategories, 'appTransfers' => $appTransfers])
-                        @if (count($added) > 10)
+                        @if ($onlyNeeds)
+                            <p class="muted small">{{ Show::count(count($shown), 'row') }} of {{ count($added) }} shown: those that need a category. The others are imported as the full list shows them.</p>
+                        @endif
+                        @include('imports.new-rows', ['rows' => array_slice($shown, 0, 10), 'caption' => 'The first new transactions', 'notes' => $notes, 'appCategories' => $appCategories, 'appTransfers' => $appTransfers])
+                        @if (count($shown) > 10)
                             <details class="disclosure">
-                                <summary>Show the other {{ count($added) - 10 }}</summary>
-                                @include('imports.new-rows', ['rows' => array_slice($added, 10), 'caption' => 'The other new transactions', 'notes' => $notes, 'appCategories' => $appCategories, 'appTransfers' => $appTransfers])
+                                <summary>Show the other {{ count($shown) - 10 }}</summary>
+                                @include('imports.new-rows', ['rows' => array_slice($shown, 10), 'caption' => 'The other new transactions', 'notes' => $notes, 'appCategories' => $appCategories, 'appTransfers' => $appTransfers])
                             </details>
                         @endif
                         <p class="muted small">Names are tidied from the bank's text, which is always kept. A rule's choice is only a starting point: change anything on the transaction afterwards, and a rule never changes what you set.</p>

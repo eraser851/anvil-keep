@@ -254,6 +254,30 @@ final class TransactionService
     }
 
     /**
+     * Give many transactions one payee, one memo, or both (Keep 0.3, mockup
+     * question WM24), each change in the history in one batch. A null leaves
+     * that field as it is.
+     *
+     * @param  list<int>  $ids
+     */
+    public function setPayeeAndMemo(array $ids, ?string $payee, ?string $memo): void
+    {
+        $changes = array_filter(['payee' => $payee, 'memo' => $memo], static fn (?string $v): bool => $v !== null);
+
+        if ($changes === []) {
+            return;
+        }
+
+        $batch = History::batch();
+
+        DB::transaction(function () use ($ids, $changes, $batch): void {
+            foreach (Transaction::query()->whereKey($ids)->orderBy('id')->get() as $transaction) {
+                $this->edit($transaction, $changes, $batch);
+            }
+        });
+    }
+
+    /**
      * What deleting a transaction would do, for the confirm page.
      *
      * @return array{balance_before: Money, balance_after: Money, imported: bool, other_side: string|null}

@@ -1,15 +1,15 @@
 # Features
 
-Status: 0.1, a pre-release, with 0.2 built and 0.3 being built. The features marked **Built in 0.1**, **Built for 0.2** and **Built for 0.3** exist and are tested, with the fixes of 0.3's first step (marked "Keep 0.3"); everything else is planned for later versions and is not built. No version has been released.
+Status: 0.1, a pre-release, with 0.2 built and 0.3 being built. The features marked **Built in 0.1**, **Built for 0.2** and **Built for 0.3** exist and are tested, with the fixes of 0.3's first step (marked "Keep 0.3"); what is marked **Planned for 0.4** is the next version's plan and is not built. No version has been released.
 
-This page lists what Anvil Keep does and is planned to do, grouped under its five destinations (Home, Spending, Budget, Plan and Taxes) and Settings. It is written in plain language, with no accounting jargon.
+This page lists what Anvil Keep does and what the next version plans, grouped under its destinations (Home, Spending and Budget; Plan and Taxes join them when they are built) and Settings. It is written in plain language, with no accounting jargon.
 
 ## Home
 
 Built in 0.1:
 
 - **Today's balances,** grouped as checking, savings and cash; credit cards; loans; and other, each group with its subtotal. Archived accounts are left out of today's figures (they still count in the months they were open).
-- **Four tiles:** cash, what you owe on credit cards, what you own less what you owe, and how many transactions need a category, with a link to them.
+- **Four tiles:** cash, what you owe on credit cards, what you own less what you owe, and how many transactions need a category, with a link to them (three from Keep 0.3: the count is in "What needs doing", and the third is labelled "Net worth").
 - **A plain promise** that your data stays on your computer, with the folder it is kept in.
 - For the owner, a reminder to set up backups and to keep a copy of the backup key, until it is done.
 
@@ -21,13 +21,13 @@ Built for 0.2:
 
 Built for 0.3:
 
-- **What needs doing,** above the figures, when a reconciliation isn't finished: one line for each, with a link to resume it. The rest of that list (what needs a category, bills not seen, categories over) is planned for 0.3.
-
-Planned: a net-worth trend (0.3).
+- **What needs doing,** first, above the figures: how many transactions need a category (with the first few payees), each bill, subscription or paycheck not seen yet (with its date and amount), each category over its budget this month (by how much), and each statement to deal with: a reconciliation not finished, one changed since it was finished, or an account's next statement once its end date has passed (for accounts reconciled before). Each line links to where it is done; with nothing to do, it says so.
+- **The figures** are Cash, Credit cards and **Net worth** (what you own less what you owe); the count of what needs a category moved into the list above.
+- **Six months of money in and out** as a small chart (money in solid, money out striped, the month that isn't over marked with an asterisk and drawn lighter), with a link to the report.
 
 ## Spending
 
-Spending has six tabs: Transactions, Accounts, Imports, Categories, Rules and Subscriptions.
+Spending has seven tabs: Transactions, Accounts, Imports, Categories, Rules, Subscriptions and (Keep 0.3) Reports.
 
 Built in 0.1:
 
@@ -70,7 +70,15 @@ Built for 0.3:
 - **Coming from another app:** the import page asks where the file comes from: your bank or card, **YNAB** (the register export), **Mint or Monarch** (the transactions export; one choice, told apart by their columns), or **QIF** (from Quicken and many banks; recognized by its name or what it holds). The columns are set for you, and a step before the review matches the file's categories to Keep's: suggested only when the name is the same (the last part after a ":"), the others chosen by you, starting at "Choose a category". A QIF file's split lines become a split transaction; its dates are month first unless you say day first, and Quicken's short form (9/15'25) is read too. A row the other app marks as a transfer comes in with no category, and the review offers to mark it as a transfer when one of your accounts has that name. A file that holds several accounts is imported one account at a time.
   - **What was tested:** these presets and the QIF reader were tested against small sample files written by hand to each format's published description (`tests/Support/HouseholdStatements/samples`), not against files exported from those apps. If yours looks different, import it as a bank's CSV and choose its columns one by one. A YNAB split, which its register export writes as separate rows, comes in as separate transactions.
 
-Planned: reports (0.3).
+- **Reports** (Spending › Reports, three reports as tabs; each with a date range from the month of your first transaction to this one, the last twelve months by default; the table behind the chart; its table as a CSV file, written as the export writes, formula-safe; and print rules, so the browser's own Print gives the table whole in ink on white; there is no Print button, because one would need a script):
+  - **Spending by category:** months across, money-out categories down by group, with what needs a category and each month's total, which is Spending's money out for that month and the budget's. The chart is small multiples: one row of bars per group, each row on its own scale; the figures are in the table.
+  - **Money in and out:** two bars a month, money in solid and money out striped, so they can be told apart without color, with the difference in the table. Transfers between your accounts are in neither.
+  - **Net worth:** what you own less what you owe at each month end (today, for the month that isn't over), by Home's groups, as a line with a dot at each month end and the first and last values beside it, and in the table with the change from the month end before. Archived accounts count up to the day they closed.
+  - The charts are drawn on the server as SVG, colored only from the theme; each has a title and a description for screen readers, and a figure on each bar or dot when you point at it. The month that isn't over has an asterisk and is drawn lighter.
+  - Tested against the twelve-month fixture to the cent: every cell, total and month-end net worth, and each month's totals equal Spending's and the budget's.
+- **Categorizing faster:** the import review has a category picker on each new row, starting at what a rule or the other app's category sets, or "Needs a category"; how many need one is shown as work to do, with **Show only those**; a category chosen there is yours, as if set by hand. The notice after an import has **Undo this import**. The transaction list's bulk bar sets a category, a payee and a memo on the ticked ones together (an empty field changes nothing) and counts "3 ticked"; the category filter's "Needs a category" says how many.
+- **Subscriptions:** the payee Keep matches is under each name, and the notes (a price that went up, not seen yet, marked to review) are a column of plain text with a small mark.
+- **Archiving and retiring** say what stays: an archived account's history stays in every past month (the budget, the reports and net worth don't change), and one with money on it is archived once settled, at a zero balance or on the day it closed; a category with transactions or a budget can't be deleted, and is retired instead.
 
 ## Budget
 
@@ -83,19 +91,18 @@ Budget has two tabs: Month and Bills. Built for 0.2:
 - **Retired categories** keep their past budgets and drop out of new months. **Months before your first budget** show what you spent only.
 - **Months you can open** (Keep 0.3): from the month of your first transaction to two years ahead. Another month, typed into the address, is "No such month".
 - **Bills:** a month grid (a list on a phone) with each bill, subscription, paycheck and regular transfer on its day (a bill on the 31st is on a short month's last day, then on the 31st again; Keep 0.3), paid ones linked to the transaction that paid them, ones not seen yet marked (a payment that is deleted, or whose import is undone, is not seen yet again until it is back); and the next 30 days' totals.
+- **Pace, near the limit and groups that fold** (Keep 0.3): in the current month a mark across every category's bar shows today's place in the month; a category with 90% or more of what's available spent, and not over, is amber with "$1.80 left" in words; over is red with "Over by". Each group is a disclosure, open by default, that folds to its line of Available (what was carried in included), Spent and Left; it works without a script. On a phone each category is two lines: its name and what's left, then the bar and "spent of available".
 - **What repeats:** Keep looks through the last 25 months of your history for the same payee at about the same amount on a steady rhythm (every week, every two weeks, twice a month, monthly, every three months or every year), after three sightings (two for yearly), and proposes each one for you to confirm or dismiss; a dismissed one isn't offered again. You can add one by hand too, including a regular transfer such as a card's autopay.
 
 ## Plan
 
-Planned; the page says "Planned":
+Not in the navigation until it is built (Keep 0.3); its old address says it isn't built yet. Net worth over time is in Spending › Reports.
 
-- Net worth over time, goals with an emergency-fund gauge, and a 30-day cash-flow projection.
-- A get-out-of-debt planner comparing the snowball and avalanche methods.
-- Investments, including crypto, with lots and cost basis.
+Planned for 0.4: goals with an emergency-fund gauge, a 30-day cash-flow projection, and a get-out-of-debt planner comparing the snowball and avalanche methods.
 
 ## Taxes
 
-Planned; the page says "Planned". Anvil Keep will organize information and print forms. It is not tax advice and does not e-file. See [taxes](taxes.md).
+Not in the navigation until it is built (Keep 0.3); its old address says it isn't built yet. Planned for a later version: deduction tracking and a year-end summary for your tax preparer. Anvil Keep organizes information. It is not tax advice and does not e-file. See [taxes](taxes.md).
 
 ## Settings
 
@@ -109,7 +116,7 @@ Built in 0.1, from the shared platform that Anvil Books also uses (brought up to
 - **Sign-in, setup and the sidebar:** the sign-in and setup forms beside a panel with Keep's icon and its one line (a compact header above the form on a phone); for people who manage backups, a quiet line in the sidebar that says when the last backup was made, or that one failed or is overdue, with a link to Backups.
 - **Setup:** a setup wizard (with a setup code) that asks where the data is kept, makes the owner's account, asks the household's name and the install's one currency.
 
-Planned: households with several people, local encryption of the data file, and optional AI help (hidden until set up). See [AI providers](ai-providers.md).
+Planned for 0.4: attachments and an app lock.
 
 ## Across the whole app
 

@@ -89,7 +89,7 @@ class SpendingController extends Controller
         ]);
     }
 
-    /** Give the ticked transactions one category (plan item 8). */
+    /** Give the ticked transactions one category (plan item 8), and a payee or a memo (Keep 0.3, WM24). */
     public function categorize(Request $request, TransactionService $transactions): RedirectResponse
     {
         $back = self::back($request->input('back'));
@@ -100,14 +100,23 @@ class SpendingController extends Controller
         }
 
         $categoryId = self::id($request->input('category'));
+        // Keep 0.3 (WM24): a payee and a memo too; an empty field changes nothing.
+        $payee = trim((string) (is_scalar($request->input('payee')) ? $request->input('payee') : ''));
+        $memo = trim((string) (is_scalar($request->input('memo')) ? $request->input('memo') : ''));
 
-        if ($categoryId === null) {
-            return redirect()->to($back)->withInput()->withErrors(['picked' => 'Choose the category to give them.']);
+        if ($categoryId === null && $payee === '' && $memo === '') {
+            return redirect()->to($back)->withInput()->withErrors(['picked' => 'Choose a category, or type a payee or a memo, to set on the ticked ones.']);
         }
 
-        return $this->orBack(function () use ($transactions, $picked, $categoryId, $back): RedirectResponse {
-            $result = $transactions->categorize($picked, $categoryId);
-            $label = Category::query()->with('group')->findOrFail($categoryId)->label();
+        return $this->orBack(function () use ($transactions, $picked, $categoryId, $payee, $memo, $back): RedirectResponse {
+            $before = Transaction::query()->whereKey($picked)->get(['id', 'category_id', 'payee', 'memo'])->keyBy('id');
+            $result = $categoryId === null ? ['changed' => 0, 'transfers' => 0, 'split' => 0] : $transactions->categorize($picked, $categoryId);
+            $transactions->setPayeeAndMemo($picked, $payee === '' ? null : $payee, $memo === '' ? null : $memo);
+            $changed = Transaction::query()->whereKey($picked)->get(['id', 'category_id', 'payee', 'memo'])
+                ->filter(fn (Transaction $t): bool => $t->category_id !== $before[$t->id]->category_id || $t->payee !== $before[$t->id]->payee || $t->memo !== $before[$t->id]->memo)
+                ->count();
+            $label = $categoryId === null ? null : Category::query()->with('group')->findOrFail($categoryId)->label();
+            $what = Show::list(array_values(array_filter([$label, $payee === '' ? null : 'the payee', $memo === '' ? null : 'the memo'])));
             $left = [];
 
             if ($result['transfers'] > 0) {
@@ -123,7 +132,7 @@ class SpendingController extends Controller
                 ->groupBy(fn (Transaction $t): string => app(RuleService::class)->tidyOf((string) $t->bank_text));
 
             return redirect()->to($back)
-                ->with('status', $result['changed'] === 0 ? "They already had {$label}." : 'Set '.$label.' on '.Show::count($result['changed'], 'transaction').'.')
+                ->with('status', $changed === 0 ? 'They already had '.($label ?? 'what you chose').'.' : 'Set '.$what.' on '.Show::count($changed, 'transaction').'.')
                 ->with('status_detail', $left === [] ? null : implode(' ', $left))
                 ->with('rule_offer', $result['changed'] > 0 && $tidy->count() === 1 ? ['transaction' => $tidy->first()->first()->id, 'payee' => false, 'category' => true] : null);
         });

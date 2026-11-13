@@ -34,18 +34,19 @@ class BudgetScreensTest extends TestCase
                 'Left', '$2,295.18', 'With $1,591.16 carried in',
                 'Over', '1', 'Fun › Entertainment',
             ])
+            // Keep 0.3 (WM22): each group folds to its line of Available, Spent and Left; what a category carried in is in its line.
             ->assertSeeInOrder([
-                'Home', 'Rent or mortgage', '$1,850.00', '$1,850.00', '$0.00',
-                'Home improvement', 'Rolls over', '$75.00', '$452.59', '$210.45', '$317.14',
-                'Home subtotal', '$1,925.00', '$452.59', '$2,060.45', '$317.14',
+                'Home', 'Available', '$2,377.59', 'Spent', '$2,060.45', 'Left', '$317.14',
+                'Rent or mortgage', '$1,850.00 of $1,850.00', '$1,850.00', '$1,850.00', '$0.00',
+                'Home improvement', 'Rolls over', '$210.45 of $527.59, $452.59 carried in', '$527.59', '$210.45', '$317.14',
             ])
-            ->assertSeeInOrder(['Groceries', '$950.00', '$732.81', '$217.19'])
-            ->assertSeeInOrder(['Car maintenance', 'Rolls over', '$150.00', "\u{2212}\$127.85", '$0.00', '$22.15'])
-            ->assertSeeInOrder(['Entertainment', '$60.00', '$86.25', 'Over by $26.25'])
-            ->assertSeeInOrder(['Travel', 'Rolls over', '$325.00', '$531.75', '$730.60', '$126.15'])
-            ->assertSeeInOrder(['Total', '$5,780.00', '$1,591.16', '$5,075.98', '$2,295.18'])
-            ->assertSee('<rect class="meter-fill" width="39.8" height="6"></rect>', false)
-            ->assertSee('class="meter over"', false)
+            ->assertSeeInOrder(['Groceries', '$732.81 of $950.00', '$950.00', '$732.81', '$217.19'])
+            ->assertSeeInOrder(['Car maintenance', 'Rolls over', "\$0.00 of \$22.15, \u{2212}\$127.85 carried in", '$22.15', '$0.00', '$22.15'])
+            ->assertSeeInOrder(['Entertainment', '$86.25 of $60.00', '$60.00', '$86.25', 'Over by $26.25'])
+            ->assertSeeInOrder(['Travel', 'Rolls over', '$730.60 of $856.75, $531.75 carried in', '$856.75', '$730.60', '$126.15'])
+            ->assertSee('Total: $7,371.16 available, $5,075.98 spent, $2,295.18 left, with $1,591.16 carried in.')
+            ->assertSee('<rect class="meter-fill" y="4" width="39.8" height="6"></rect>', false)
+            ->assertSee('class="pace over"', false)
             ->assertSee('Nothing in October so far.')
             ->assertSeeInOrder(['Needs a category', '$76.25', 'in 4 transactions'])
             ->assertSeeInOrder([

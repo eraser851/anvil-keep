@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Accounts\AccountKind;
 use App\Balances\Balances;
 use App\Categories\CategoryService;
+use App\History\History;
 use App\Http\Controllers\Concerns\RefusesPlainly;
 use App\Imports\Apps\AppSource;
 use App\Imports\Apps\CategoryMatch;
@@ -25,10 +26,12 @@ use App\Models\AccountOfxId;
 use App\Models\Category;
 use App\Models\Import;
 use App\Models\ImportRow;
+use App\Models\Transaction;
 use App\Models\User;
 use App\Recurring\RecurringService;
 use App\Support\KeepException;
 use App\Support\Show;
+use App\Transactions\TransactionService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
@@ -312,7 +315,7 @@ class ImportController extends Controller
     // ---------------------------------------------------------------------
     // 3. Review
 
-    public function review(string $token): View|RedirectResponse
+    public function review(Request $request, string $token): View|RedirectResponse
     {
         $pending = $this->found($token);
         $preview = $this->imports->preview(PendingImports::request($pending));
@@ -328,6 +331,7 @@ class ImportController extends Controller
             ->load(['import', 'account']);
 
         $notes = app(ReviewNotes::class)->for($preview);
+        $app = $this->appReview($preview, $pending);
 
         return view('imports.review', [
             'pending' => $pending,
@@ -335,7 +339,41 @@ class ImportController extends Controller
             'columnsChosen' => isset($pending->choices['columns']),
             'notes' => $notes,
             'ruleCounts' => ReviewNotes::counts($notes),
-        ] + $this->appReview($preview, $pending));
+            'pickers' => $this->pickers($preview, $notes, $app['appCategories']),
+            'choosable' => app(CategoryService::class)->choosable(),
+            'onlyNeeds' => $request->boolean('needs'),
+        ] + $app);
+    }
+
+    /**
+     * The category picker of each new row (Keep 0.3, W11; WM16), by row: the
+     * category it starts at (what a rule or another app's category sets, or
+     * none: "Needs a category"). A row that becomes a transfer or a split has
+     * no picker.
+     *
+     * @param  array<int, array<string, mixed>>  $notes
+     * @param  array<int, Category|null>  $appCategories
+     * @return array<int, int|null>
+     */
+    private function pickers(ImportPreview $preview, array $notes, array $appCategories): array
+    {
+        $pickers = [];
+
+        foreach ($preview->statements as $statement) {
+            foreach ($statement->rowsWith(RowStatus::ADDED) as $row) {
+                $app = $row->row->app;
+                $note = $notes[$row->line()] ?? [];
+
+                if (($app !== null && ($app->transferTo !== null || $app->lines !== null))
+                    || (($note['transfer'] ?? null) !== null && ($note['transfer_problem'] ?? null) === null)) {
+                    continue;
+                }
+
+                $pickers[$row->line()] = ($appCategories[$row->line()] ?? null)?->id ?? ($note['category'] ?? null)?->id;
+            }
+        }
+
+        return $pickers;
     }
 
     // ---------------------------------------------------------------------
@@ -502,8 +540,28 @@ class ImportController extends Controller
             }
         }
 
+        // A category chosen on a row in the review (Keep 0.3, W11): "" is "Needs a category".
+        $chosen = [];
+        $choosable = app(CategoryService::class)->choosable()->keyBy('id');
+
+        foreach ((array) $request->input('category', []) as $line => $categoryId) {
+            if (! ctype_digit((string) $line)) {
+                continue;
+            }
+
+            if ($categoryId === '' || $categoryId === null) {
+                $chosen[(int) $line] = null;
+            } elseif (is_scalar($categoryId) && ctype_digit((string) $categoryId) && $choosable->has((int) $categoryId)) {
+                $chosen[(int) $line] = (int) $categoryId;
+            } else {
+                return redirect()->route('imports.pending.review', $token)->withInput()
+                    ->withErrors(['form' => "One of the categories chosen can't be used any more. Choose it again, then import."]);
+            }
+        }
+
         try {
             $import = $this->imports->commit(PendingImports::request($pending, $keep, $links, $matches, $transfers));
+            $this->applyChosenCategories($import, $chosen);
         } catch (KeepException $e) {
             // A second submit of the same review (Keep 0.3): the first one imported it.
             $done = Import::query()->where('pending_token', $token)->first();
@@ -521,6 +579,34 @@ class ImportController extends Controller
         app(RecurringService::class)->refreshAll(now());
 
         return redirect()->route('imports.show', $import)->with('imported', true);
+    }
+
+    /**
+     * Give the imported rows the categories chosen in the review, as yours,
+     * where one differs from what the import set. A row that became a
+     * transfer or a split, or wasn't imported, is left as it is.
+     *
+     * @param  array<int, int|null>  $chosen  by row
+     */
+    private function applyChosenCategories(Import $import, array $chosen): void
+    {
+        if ($chosen === []) {
+            return;
+        }
+
+        $rows = ImportRow::query()->where('import_id', $import->id)->whereIn('line', array_keys($chosen))->whereNotNull('transaction_id')->pluck('transaction_id', 'line');
+        $batch = History::batch();
+
+        foreach (Transaction::query()->withExists('splits')->whereKey($rows->values()->all())->get() as $transaction) {
+            $line = (int) $rows->search($transaction->id);
+            $categoryId = $chosen[$line] ?? null;
+
+            if ($transaction->isTransfer() || $transaction->splits_exists || $transaction->category_id === $categoryId) {
+                continue;
+            }
+
+            app(TransactionService::class)->edit($transaction, ['category_id' => $categoryId], $batch);
+        }
     }
 
     public function cancel(string $token): RedirectResponse

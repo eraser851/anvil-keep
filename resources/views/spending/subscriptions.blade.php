@@ -3,8 +3,10 @@
 {{--
     Spending › Subscriptions (Keep 0.2, plan decision V9; mockup question VM9): a year is
     exact (the amount times 52, 26, 24, 12, 4 or 1); a month is the year over 12, rounded
-    half up to the cent; the yearly total adds the exact yearly amounts. Flags: a price
-    rise (found), Review (set by you), Not seen yet. Cancelled ones are folded below.
+    half up to the cent; the yearly total adds the exact yearly amounts. Notes: a price
+    rise (found), Not seen yet, Marked to review (set by you). Cancelled ones are folded
+    below. Keep 0.3 (WM23): the name is the strongest text, the payee under it, every
+    column headed, and the notes sentence-case text with a small mark, not boxes.
 --}}
 
 @use('App\Support\Show')
@@ -51,32 +53,34 @@
                     <p class="muted">No active subscriptions.</p>
                 @else
                     <div class="table-wrap">
-                        <table class="stack-table">
-                            <caption class="visually-hidden">Active subscriptions with their monthly and yearly cost</caption>
-                            <thead><tr><th scope="col">Subscription</th><th scope="col">Rhythm</th><th scope="col" class="numeric">Amount</th><th scope="col" class="numeric">A month</th><th scope="col" class="numeric">A year</th><th scope="col">Next</th></tr></thead>
+                        <table class="subs-table stack-table">
+                            <caption class="visually-hidden">Active subscriptions: how often, the amount, a month, a year, the next date and notes</caption>
+                            <thead><tr><th scope="col">Name</th><th scope="col">How often</th><th scope="col" class="numeric">Amount</th><th scope="col" class="numeric">A month</th><th scope="col" class="numeric">A year</th><th scope="col">Next</th><th scope="col">Notes</th></tr></thead>
                             <tbody>
                                 @foreach ($active as $s)
                                     @php $item = $s['item']; @endphp
                                     <tr>
-                                        <th scope="row" class="row-name" data-label="Subscription">
-                                            <a href="{{ route('bills.edit', $item) }}">{{ $item->name }}</a>
-                                            @if ($s['rise'] !== null || $item->review || $s['not_seen_yet'])
-                                                <div class="flags">
-                                                    @if ($s['rise'] !== null)<span class="status warning">Price rise: {{ $s['rise']['from']->abs()->formatUnsigned() }} to {{ $s['rise']['to']->abs()->formatUnsigned() }} on {{ Show::monthDay($s['rise']['date']) }}</span>@endif
-                                                    @if ($item->review)<span class="status neutral">Review: you flagged it</span>@endif
-                                                    @if ($s['not_seen_yet'])<span class="status danger">Not seen yet: due {{ Show::monthDay($item->next_date) }}</span>@endif
-                                                </div>
-                                            @endif
+                                        <th scope="row" class="row-name" data-label="Name">
+                                            <a class="sub-name" href="{{ route('bills.edit', $item) }}">{{ $item->name }}</a>
+                                            @if ($item->payee !== null && $item->payee !== $item->name)<span class="sub-payee">{{ $item->payee }}</span>@endif
                                         </th>
-                                        <td data-label="Rhythm">{{ $item->rhythm->label() }}</td>
+                                        <td data-label="How often">{{ $item->rhythm->label() }}</td>
                                         <td class="numeric" data-label="Amount"><span class="amount">{{ $item->amount()->abs()->format() }}</span></td>
                                         <td class="numeric" data-label="A month"><span class="amount">{{ $s['monthly']->format() }}</span></td>
                                         <td class="numeric" data-label="A year"><span class="amount">{{ $s['annual']->format() }}</span></td>
                                         <td data-label="Next">@if ($item->next_date !== null)<time datetime="{{ Show::iso($item->next_date) }}">{{ Show::shortDay($item->next_date) }}</time>@endif</td>
+                                        <td data-label="Notes">
+                                            @if ($s['rise'] === null && ! $item->review && ! $s['not_seen_yet'])
+                                                <span class="muted">—</span>
+                                            @endif
+                                            @if ($s['rise'] !== null)<span class="note-text is-warning">Price went up {{ Show::monthDay($s['rise']['date']) }}, {{ $s['rise']['from']->abs()->formatUnsigned() }} to {{ $s['rise']['to']->abs()->formatUnsigned() }}</span>@endif
+                                            @if ($s['not_seen_yet'])<span class="note-text is-danger">Not seen yet: expected {{ Show::monthDay($item->next_date) }}</span>@endif
+                                            @if ($item->review)<span class="note-text">Marked to review</span>@endif
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
-                            <tfoot><tr><td>Total</td><td></td><td></td><td class="numeric" data-label="A month"><span class="amount">{{ $subscriptions['monthly']->format() }}</span></td><td class="numeric" data-label="A year"><span class="amount">{{ $subscriptions['yearly']->format() }}</span></td><td></td></tr></tfoot>
+                            <tfoot><tr><td>Total</td><td></td><td></td><td class="numeric" data-label="A month"><span class="amount">{{ $subscriptions['monthly']->format() }}</span></td><td class="numeric" data-label="A year"><span class="amount">{{ $subscriptions['yearly']->format() }}</span></td><td></td><td></td></tr></tfoot>
                         </table>
                     </div>
                 @endif
