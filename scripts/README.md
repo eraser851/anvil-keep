@@ -126,10 +126,10 @@ The test suite does the same comparison in PHP (`tests/Feature/PackagesTest.php`
 changed: packages/ui/src/Color.php
 missing: packages/platform/src/AppKey.php
 extra: packages/core/src/Extra.php
-FAIL: 3 files in packages/core, packages/platform and packages/ui differ from packages/SHARED.lock (anvil-books f5d4234): 1 changed, 1 missing, 1 extra. ...
+FAIL: 3 files in packages/core, packages/platform and packages/ui differ from packages/SHARED.lock (anvil-books db13deb): 1 changed, 1 missing, 1 extra. ...
 ```
 
-A clean copy prints `PASS: 240 files in packages/core, packages/platform and packages/ui match packages/SHARED.lock (anvil-books f5d4234).`
+A clean copy prints `PASS: 327 files in packages/core, packages/platform and packages/ui match packages/SHARED.lock (anvil-books db13deb).`
 
 ### Exit codes
 
@@ -391,7 +391,7 @@ A failing step prints `FAIL:` with its name, then the last 60 lines of that step
 
 ## The browser test
 
-`tests/browser/accessibility.cjs` (`npm run test:browser`) is Keep's standing browser test, adopted from Anvil Books' (`tests/browser` at Books `5b156ba`, brought up to Books `f5d4234`). It is not one of the scripts in this folder, but it is a check to run before a release and after a change to a screen. CI runs it too, in its own `browser` job: the sample on pull requests and branches, the whole matrix on `main`.
+`tests/browser/accessibility.cjs` (`npm run test:browser`) is Keep's standing browser test, adopted from Anvil Books' (`tests/browser` at Books `5b156ba`, brought up to Books `f5d4234`; the shared code it tests is now at Books `db13deb`). It is not one of the scripts in this folder, but it is a check to run before a release and after a change to a screen. CI runs it too, in its own `browser` job: the sample on pull requests; the whole matrix when CI is started by hand, nightly, and before a release (not on a push).
 
 ### What it does
 

@@ -1,6 +1,6 @@
 # Branding and themes
 
-Status: built, from the shared design system that Anvil Books also uses (`packages/ui`, synced at Books `f5d4234`). Keep 0.2 is being built and is not released.
+Status: built, from the shared design system that Anvil Books also uses (`packages/ui`, synced at Books `db13deb`). Keep 0.2 and 0.3 are built in the repository and not released.
 
 ## Themes
 

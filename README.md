@@ -6,9 +6,38 @@ Anvil Keep is not affiliated with any other product or company named Anvil.
 
 > **Pre-release. No version has been released.**
 >
-> Version 0.1 keeps track of your accounts, imports the statement files you download from your bank, sorts transactions into categories and shows your balances. Versions 0.2 and 0.3 are being built in this repository and are not released: budgets, bills and subscriptions, rules, reconciling against a statement, export, reports and more (below). It runs from a copy of this repository. The first public release will offer two formats, the Windows installer and the Linux tarball; both can be built by the project's own workflows, and there is no download. Everything on this page marked "planned" is a plan, not a feature. Do not use it to keep real financial records before a release.
+> Version 0.1 keeps track of your accounts, imports the statement files you download from your bank, sorts transactions into categories and shows your balances. Versions 0.2 and 0.3 are built in this repository and are not released: budgets, bills and subscriptions, rules, reconciling against a statement, export, reports and more (below). 0.3 is meant to be the first public preview, `0.3.0-preview.1`; it has not been built as a release yet. It runs from a copy of this repository. The first public release will offer two formats, the Windows installer and the Linux tarball; both can be built by the project's own workflows, and there is no download. Everything on this page marked "planned" is a plan, not a feature. Do not use it to keep real financial records before a release.
 >
 > Everything before 1.0 is pre-release: it may change without notice.
+
+## A look at it
+
+These pictures are of the made-up Moreno household that Keep offers as sample data on its first run, in the Glacier theme. The reconciliation is one statement in, with a $2.00 bank fee not typed yet.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/keep-home-dark-desktop.png">
+  <img src="docs/images/keep-home-light-desktop.png" width="820" alt="Home: the Moreno household's sample data, with What needs doing first: four transactions that need a category, and the bills and paychecks not seen yet, each with its date and amount.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/keep-reconcile-dark-desktop.png">
+  <img src="docs/images/keep-reconcile-light-desktop.png" width="820" alt="Reconciling Everyday Checking against the statement ending October 19, 2026: the statement says $5,545.58, the ticked balance is $5,547.58, a difference of minus $2.00, with a list of what may be missing.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/keep-reports-net-worth-dark-desktop.png">
+  <img src="docs/images/keep-reports-net-worth-light-desktop.png" width="820" alt="Spending, Reports, Net worth: a line of net worth at each month end from minus $490.75 on November 30, 2025 to $11,953.20 on October 31, 2026, with the table behind it.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/keep-budget-dark-desktop.png">
+  <img src="docs/images/keep-budget-light-desktop.png" width="820" alt="The budget for October 2026: $5,780.00 budgeted in 24 categories, $5,075.98 spent, $2,295.18 left with $1,591.16 carried in, and one category over.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/keep-budget-dark-phone.png">
+  <img src="docs/images/keep-budget-light-phone.png" width="300" alt="The same budget on a phone: each category on two lines, its name and what is left, then its bar and what was spent of what was available; categories near the limit are marked.">
+</picture>
 
 ## Who it is for
 
@@ -34,9 +63,9 @@ Anvil Keep has three places to go, plus Settings. Plan and Taxes join them when 
 | Destination | What it is for | In 0.1 |
 |---|---|---|
 | **Home** | A calm summary of where you stand, with a plain promise about where your data is stored. | Today's balances by kind of account, cash, credit cards, what you own less what you owe, and what needs a category. |
-| **Spending** | Accounts, imports, categories, rules, search and reports. | Transactions with filters and search, the month's money in and out by category, accounts, imports, categories, transfers, and categorizing many at once. Being built for 0.3: reconciling against a statement, export, importing from another app, and Reports. |
-| **Budget** | Monthly budgets, recurring bills and subscriptions. | Being built for 0.2: monthly budgets with rollover and envelope mode, a bill calendar, and what repeats. |
-| **Plan** | Goals, cash flow, getting out of debt, and investments. | Planned, and not in the navigation yet. Net worth over time is in Spending › Reports (being built for 0.3). |
+| **Spending** | Accounts, imports, categories, rules, search and reports. | Transactions with filters and search, the month's money in and out by category, accounts, imports, categories, transfers, and categorizing many at once. Built for 0.3, not released: reconciling against a statement, export, importing from another app, and Reports. |
+| **Budget** | Monthly budgets, recurring bills and subscriptions. | Built for 0.2, not released: monthly budgets with rollover and envelope mode, a bill calendar, and what repeats. |
+| **Plan** | Goals, cash flow, getting out of debt, and investments. | Planned, and not in the navigation yet. Net worth over time is in Spending › Reports (built for 0.3, not released). |
 | **Taxes** | Deduction tracking, and a year-end summary for your tax preparer. | Planned, later, and not in the navigation yet. |
 | **Settings** | Households, themes, backups, privacy and AI. | Appearance (eight themes, two dark-only presets and Custom, and a look for everyone), your household's name and logo, encrypted backups, export and updates. |
 
@@ -50,13 +79,13 @@ See [features](docs/features.md) for the full list, grouped by destination.
 - **Categories** in groups, from a starter set, and **categorizing** one at a time or many at once.
 - **Encrypted backups, export, setup and sign-in, themes and the desktop build** from the platform Anvil Keep shares with Anvil Books. See [backup and restore](docs/backup-restore.md).
 
-## Being built for 0.2
+## Built for 0.2
 
-In this repository now, not released: split transactions, tidy payee names, rules that learn how you sort things, monthly budgets with rollover and an optional envelope mode, recurring bills and subscriptions with a bill calendar, Home's summary, and sample data for a first look. See [features](docs/features.md).
+In this repository, not released: split transactions, tidy payee names, rules that learn how you sort things, monthly budgets with rollover and an optional envelope mode, recurring bills and subscriptions with a bill calendar, Home's summary, and sample data for a first look. See [features](docs/features.md).
 
-## Being built for 0.3
+## Built for 0.3
 
-In this repository now, not released: a time zone for the install (Settings › General), so "today" is your day and not UTC's; Settings › About, with the license and the source code; reconciling an account against a statement, a CSV export of transactions, budgets and categories, importing from another app (YNAB, Mint or Monarch, and QIF files), Spending › Reports (spending by category over time, money in and out, and net worth over time, each with its table and a CSV file), a six-month chart and "What needs doing" on Home, a category picker on each row of the import review, and the budget's pace. See [features](docs/features.md).
+In this repository, not released (0.3 is meant to be the first public preview): a time zone for the install (Settings › General), so "today" is your day and not UTC's; Settings › About, with the license and the source code; reconciling an account against a statement, a CSV export of transactions, budgets and categories, importing from another app (YNAB, Mint or Monarch, and QIF files), Spending › Reports (spending by category over time, money in and out, and net worth over time, each with its table and a CSV file), a six-month chart and "What needs doing" on Home, a category picker on each row of the import review, and the budget's pace. See [features](docs/features.md).
 
 ## What it is meant to do later
 
