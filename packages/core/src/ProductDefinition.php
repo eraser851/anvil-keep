@@ -21,7 +21,11 @@ use RuntimeException;
  *     desktop      data_folder: the desktop app's data folder name; port: its loopback port;
  *                  trial_setup: for each of the product's own setup steps after the
  *                  business, in order, the answers the desktop trial's smoke test
- *                  posts (Books: {"chart": {"chart": "template"}}); may be left out
+ *                  posts (Books: {"chart": {"chart": "template"}}); may be left out;
+ *                  menu (optional): the Linux menu entry's words: generic_name (what kind
+ *                  of program it is, "Bookkeeping"), categories (freedesktop.org menu
+ *                  categories, ["Office", "Finance"]) and keywords (what people may type
+ *                  to find it); a line whose words are left out is left out of the entry
  *     words        data: what a person keeps in the app ("books": "your books were restored");
  *                  organization: what setup asks the name of ("business");
  *                  organization_help: the hint under that name (may be empty);
@@ -31,6 +35,13 @@ use RuntimeException;
  *                  the sidebar's accent ("own"; may be empty)
  *     transfer     excluded_tables: tables of the product's own that exports and
  *                  backups leave out, each with the reason
+ *     source       (optional) url: where the project's source code is (an https address);
+ *                  version_url: the address of one version's source, with {version}
+ *                  where the version goes (may be left out). Settings > About links
+ *                  to it, so no page or class names the address or whose it is.
+ *     contact      (optional) email: the project's contact address, which CODE_OF_CONDUCT.md
+ *                  gives; a placeholder until the first public release. The app does not
+ *                  read it; scripts/check-docs.php --public-release checks it is set.
  *     icons        (optional) folder: where the product's icons are, relative to the
  *                  application (resources/icons); tile: the icon's tile color, as #rrggbb.
  *                  The folder must hold every file of ICON_FILES (with <id> the product
@@ -75,6 +86,8 @@ final class ProductDefinition
      * @param  array<string, string>  $words
      * @param  array<string, string>  $excludedTables  table => why it is left out
      * @param  array<string, array<string, string>>  $trialSetup  step => the form fields the desktop trial posts
+     * @param  list<string>  $menuCategories  the menu entry's categories
+     * @param  list<string>  $menuKeywords  the menu entry's keywords
      */
     public function __construct(
         public readonly string $key,
@@ -91,6 +104,11 @@ final class ProductDefinition
         public readonly array $trialSetup = [],
         public readonly ?string $iconFolder = null,
         public readonly ?string $iconTile = null,
+        public readonly string $menuGenericName = '',
+        public readonly array $menuCategories = [],
+        public readonly array $menuKeywords = [],
+        public readonly ?string $sourceUrl = null,
+        public readonly ?string $sourceVersionUrl = null,
     ) {}
 
     /**
@@ -236,6 +254,8 @@ final class ProductDefinition
             }
         }
 
+        [$menuGenericName, $menuCategories, $menuKeywords] = self::menu($desktop);
+
         $port = $desktop['port'] ?? null;
 
         if (! is_int($port) || $port < 1024 || $port > 65535) {
@@ -259,6 +279,8 @@ final class ProductDefinition
         if (in_array($palette, self::NOT_A_DEFAULT, true)) {
             throw new RuntimeException("The product definition's palette cannot be {$palette}: a product starts in one of the eight themes or High contrast.");
         }
+
+        [$sourceUrl, $sourceVersionUrl] = self::source($data);
 
         [$iconFolder, $iconTile] = [null, null];
 
@@ -289,7 +311,97 @@ final class ProductDefinition
             trialSetup: $trialSetup,
             iconFolder: $iconFolder,
             iconTile: $iconTile,
+            menuGenericName: $menuGenericName,
+            menuCategories: $menuCategories,
+            menuKeywords: $menuKeywords,
+            sourceUrl: $sourceUrl,
+            sourceVersionUrl: $sourceVersionUrl,
         );
+    }
+
+    /**
+     * source: where the source code is, and where one version's is. Both are put
+     * into a link, so each must be a plain https address: no spaces, quotes, angle
+     * brackets or control characters.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{0: string|null, 1: string|null}
+     *
+     * @throws RuntimeException an address is wrong
+     */
+    private static function source(array $data): array
+    {
+        if (! array_key_exists('source', $data)) {
+            return [null, null];
+        }
+
+        $source = $data['source'];
+        $address = '~^https://[^\s"\'<>\\\\\x00-\x1f\x7f]{1,300}$~D';
+
+        if (! is_array($source) || ! is_string($source['url'] ?? null) || preg_match($address, $source['url']) !== 1) {
+            throw new RuntimeException('The product definition\'s source.url must be an https address, with no spaces or quotes.');
+        }
+
+        $version = $source['version_url'] ?? null;
+
+        if ($version !== null && (! is_string($version) || preg_match($address, $version) !== 1 || ! str_contains($version, '{version}'))) {
+            throw new RuntimeException('The product definition\'s source.version_url must be an https address with {version} where the version goes.');
+        }
+
+        return [$source['url'], $version];
+    }
+
+    /**
+     * desktop.menu: the menu entry's generic name, categories and keywords. Each is
+     * written into a desktop entry, so none may hold a semicolon (the list separator
+     * there), a backslash (its escape) or a control character; a category is a name
+     * of letters, digits and dashes, as the menu specification's are.
+     *
+     * @param  array<string, mixed>  $desktop
+     * @return array{0: string, 1: list<string>, 2: list<string>}
+     *
+     * @throws RuntimeException a word is wrong
+     */
+    private static function menu(array $desktop): array
+    {
+        if (! array_key_exists('menu', $desktop)) {
+            return ['', [], []];
+        }
+
+        $menu = $desktop['menu'];
+
+        if (! is_array($menu)) {
+            throw new RuntimeException('The product definition\'s desktop.menu must hold generic_name, categories and keywords.');
+        }
+
+        $plain = '/^[^;\\\\\x00-\x1f\x7f]{1,80}$/uD';
+        $genericName = $menu['generic_name'] ?? '';
+
+        if (! is_string($genericName) || ($genericName !== '' && (trim($genericName) === '' || preg_match($plain, $genericName) !== 1))) {
+            throw new RuntimeException('The product definition\'s desktop.menu.generic_name must be one line of text, with no semicolon or backslash.');
+        }
+
+        $lists = [];
+
+        foreach (['categories' => '/^[A-Za-z][A-Za-z0-9-]{0,63}$/D', 'keywords' => $plain] as $name => $pattern) {
+            $list = $menu[$name] ?? [];
+
+            if (! is_array($list) || ! array_is_list($list) || count($list) > 32) {
+                throw new RuntimeException("The product definition's desktop.menu.{$name} must be a list of words.");
+            }
+
+            foreach ($list as $word) {
+                if (! is_string($word) || trim($word) === '' || preg_match($pattern, $word) !== 1) {
+                    throw new RuntimeException($name === 'categories'
+                        ? "The product definition's desktop.menu.categories must be menu category names (letters, digits and dashes), such as Office."
+                        : "The product definition's desktop.menu.keywords must each be a word or phrase, with no semicolon or backslash.");
+                }
+            }
+
+            $lists[$name] = $list;
+        }
+
+        return [$genericName, $lists['categories'], $lists['keywords']];
     }
 
     /** @return array<string, mixed> */

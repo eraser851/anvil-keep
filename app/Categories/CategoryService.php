@@ -2,6 +2,7 @@
 
 namespace App\Categories;
 
+use Anvil\Core\Clock;
 use App\History\Action;
 use App\History\History;
 use App\Models\BudgetAmount;
@@ -154,7 +155,7 @@ final class CategoryService
         }
 
         return DB::transaction(function () use ($category): Category {
-            $category->retired_at = now();
+            $category->retired_at = Clock::utc();
             $category->save();
             History::record(Action::CATEGORY_RETIRED, 'category', $category->id, null, [
                 'retired_at' => $category->retired_at->toIso8601String(),

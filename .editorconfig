@@ -20,3 +20,7 @@ indent_size = 4
 # Windows scripts keep CRLF in the working tree (see .gitattributes).
 [*.{ps1,bat}]
 end_of_line = crlf
+
+# Caddy's formatter indents with tabs, and Caddy warns at every start about a file that is not formatted.
+[Caddyfile*]
+indent_style = tab

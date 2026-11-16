@@ -16,9 +16,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Settings: the way in to the shared platform's settings pages (Appearance,
- * Household, Backups, Updates and Export), each its own page as in Anvil
- * Books. Backups and Updates are listed for the owner only, as their pages are.
+ * Settings: the way in to the shared platform's settings pages (General,
+ * Appearance, Household, Backups, Updates, Export and About), each its own page
+ * as in Anvil Books. General, Household, Backups, Updates and Export are listed
+ * for the owner only, as their pages are; About is for everyone, last.
  *
  * Keep 0.2 adds its own household setting (plan decision V5): tidy payee
  * names on import, on by default; existing payees change only if you ask.

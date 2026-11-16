@@ -29,6 +29,7 @@ use App\Models\ImportRow;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Recurring\RecurringService;
+use App\Support\DateOnly;
 use App\Support\KeepException;
 use App\Support\Show;
 use App\Transactions\TransactionService;
@@ -576,7 +577,7 @@ class ImportController extends Controller
         }
 
         $this->pending->forget($pending);
-        app(RecurringService::class)->refreshAll(now());
+        app(RecurringService::class)->refreshAll(DateOnly::today());
 
         return redirect()->route('imports.show', $import)->with('imported', true);
     }
@@ -681,7 +682,7 @@ class ImportController extends Controller
     {
         return $this->orBack(function () use ($import): RedirectResponse {
             $summary = $this->imports->undo($import);
-            app(RecurringService::class)->refreshAll(now());
+            app(RecurringService::class)->refreshAll(DateOnly::today());
 
             return redirect()->route('imports.index')
                 ->with('status', 'Undid the import of '.$import->file_name.': removed '.Show::count($summary->transactionCount, 'transaction').'.')

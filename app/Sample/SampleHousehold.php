@@ -2,6 +2,7 @@
 
 namespace App\Sample;
 
+use Anvil\Core\Clock;
 use App\Accounts\AccountKind;
 use App\Budget\BudgetService;
 use App\Categories\CategoryKind;
@@ -469,7 +470,7 @@ final class SampleHousehold
         $counts = [];
 
         foreach (array_chunk($this->importRows, 300) as $chunk) {
-            DB::table('import_rows')->insert(array_map(static fn (array $r): array => $r + ['created_at' => now(), 'updated_at' => now()], $chunk));
+            DB::table('import_rows')->insert(array_map(static fn (array $r): array => $r + ['created_at' => Clock::utc(), 'updated_at' => Clock::utc()], $chunk));
         }
 
         foreach ($this->importRows as $row) {

@@ -106,15 +106,18 @@ Not in the navigation until it is built (Keep 0.3); its old address says it isn'
 
 ## Settings
 
-Built in 0.1, from the shared platform that Anvil Books also uses (brought up to Books `f5d4234` in 0.2):
+Built in 0.1, from the shared platform that Anvil Books also uses, and brought up to date with it for 0.3. General, Household, Backups, Updates and Export are for the owner (the first account) only; Appearance and About are for everyone.
 
+- **General** (for 0.3): the install's time zone, which decides what "today" and "this month" are: a new transaction's date, bills due today, the budget's month, Home's "today" and a report's month that isn't over. Setup proposes the browser's time zone. Your dates themselves never change. An install from before 0.3 stays on UTC until the owner chooses a zone.
 - **Appearance:** light, dark or follow the device; the eight themes (Glacier by default), the dark-only Terminal and Hearth, Custom, and Follow Omarchy on a Linux desktop; heading and body fonts; and, for the owner, one look for everyone.
 - **Household:** the household's name (shown at the top of Home), an optional address, a logo and an accent color.
 - **Backups:** encrypted backups with a key file or a passphrase, made every day and whenever you ask, checked after they are made, kept by a retention rule, and restored on a new install's setup page. See [backup and restore](backup-restore.md).
 - **Export:** everything in the install as one file, to bring into another install of the same version.
 - **Updates:** installing a newer desktop version from an update package you downloaded.
+- **About** (for 0.3): the version, the license, a link to the source code, the main third-party parts with their licenses (and every one in the notices file a release carries), and, for the owner, the data folder and the program folder.
 - **Sign-in, setup and the sidebar:** the sign-in and setup forms beside a panel with Keep's icon and its one line (a compact header above the form on a phone); for people who manage backups, a quiet line in the sidebar that says when the last backup was made, or that one failed or is overdue, with a link to Backups.
-- **Setup:** a setup wizard (with a setup code) that asks where the data is kept, makes the owner's account, asks the household's name and the install's one currency.
+- **Setup:** a setup wizard (with a setup code) that asks where the data is kept, makes the owner's account, asks the household's name, its time zone and the install's one currency.
+- **On a phone** (for 0.3): the theme, the mode and signing out fold into one "Theme and account" menu beside the name, so the page's links stay in sight.
 
 Planned for 0.4: attachments and an app lock.
 
@@ -124,6 +127,8 @@ Planned for 0.4: attachments and an app lock.
 - Empty pages show a small engraved drawing in the theme's quiet ink, above what to do next.
 - All math is done in code, with exact decimal numbers; money is stored in whole cents.
 - A strict Content Security Policy: no inline script or style, nothing from another site.
+- Printing (for 0.3): a page printed from any theme, light or dark, is dark ink on white paper, without the navigation and the buttons, with one line at the top saying whose page it is and the day it was printed; a report adds its name and dates, and its chart prints in ink.
+- Five themes have new accents (for 0.3), set apart from their warning and status colors: Lagoon sea blue, Saffron indigo, Clay deep teal, Volt in light mode black with lime text, and Fern spruce.
 - No telemetry, no ads and no paywall. See [privacy](privacy.md).
 
 See also: [documentation index](README.md), [taxes](taxes.md), [FAQ](faq.md).

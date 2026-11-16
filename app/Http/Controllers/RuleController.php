@@ -10,6 +10,7 @@ use App\Money\AmountException;
 use App\Money\AmountParser;
 use App\Money\Money;
 use App\Rules\RuleService;
+use App\Support\DateOnly;
 use App\Support\Show;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -36,7 +37,7 @@ class RuleController extends Controller
     {
         return view('rules.index', [
             'rules' => $this->rules->all(),
-            'counts' => $this->rules->counts(now()->subMonthsNoOverflow(12)->format('Y-m-d')),
+            'counts' => $this->rules->counts(DateOnly::today()->subMonthsNoOverflow(12)->format('Y-m-d')),
         ]);
     }
 

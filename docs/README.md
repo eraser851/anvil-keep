@@ -1,6 +1,6 @@
 # Anvil Keep documentation
 
-Status: describes 0.1, a pre-release. No version has been released.
+Status: describes 0.1, a pre-release, with 0.2 and 0.3 built in the repository and not released. No version has been released.
 
 This is the index of the Anvil Keep documentation. Anvil Keep is a free, open-source, local-first personal finance companion. Version 0.1 keeps track of your accounts, imports the statements you download from your bank (OFX, QFX and CSV), sorts transactions into categories, and shows your balances and the month's spending, on the platform it shares with Anvil Books (setup, sign-in, themes, encrypted backups, export and the desktop app). Each page says plainly what is built, what has only been tested in a certain way, and what is still planned.
 
@@ -12,8 +12,10 @@ This is the index of the Anvil Keep documentation. Anvil Keep is a free, open-so
 
 ## Installing
 
-- [Windows](install/windows.md): the desktop app for Windows (built by a workflow, not yet tried for Keep).
-- [Linux](install/linux.md): the desktop app for Linux (the same), with a note for Omarchy users.
+There is no release yet. The first public release will offer two formats: the Windows installer and the Linux tarball, each with the update package Settings › Updates takes. The other formats the shared desktop build can make (the portable ZIP, the AUR package, the single embedded Linux program) are not yet released.
+
+- [Windows](install/windows.md): the per-user installer (built by the release workflow, not released).
+- [Linux](install/linux.md): the tarball, with a menu entry and a background service (the same), and a note for Omarchy users.
 - [Home server or web host](install/home-server.md): running it from a copy of the repository, with the setup wizard.
 - [Docker](install/docker.md): the planned optional Docker Compose setup.
 - [macOS](install/macos.md): planned for later, after Windows and Linux.

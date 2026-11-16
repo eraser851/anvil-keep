@@ -2,6 +2,7 @@
 
 namespace App\Accounts;
 
+use Anvil\Core\Clock;
 use App\Balances\Balances;
 use App\History\Action;
 use App\History\History;
@@ -170,13 +171,13 @@ final class AccountService
                 ));
             }
 
-            if ($closed > now()->format('Y-m-d')) {
+            if ($closed > Clock::date()) {
                 throw new KeepException('Enter the day it closed: today or earlier.');
             }
         }
 
         return DB::transaction(function () use ($account, $closed): Account {
-            $account->archived_at = now();
+            $account->archived_at = Clock::utc();
             $account->closed_on = $closed;
             $account->save();
             History::record(Action::ACCOUNT_ARCHIVED, 'account', $account->id, null, [
@@ -248,7 +249,7 @@ final class AccountService
                 'institution_name' => $ref->institutionName,
                 'last_four' => $ref->lastFour(),
                 'statement_kind' => $ref->statementKind,
-                'remembered_at' => now(),
+                'remembered_at' => Clock::utc(),
             ])->save();
 
             History::record(Action::ACCOUNT_IDS_REMEMBERED, 'account', $account->id, $before, [

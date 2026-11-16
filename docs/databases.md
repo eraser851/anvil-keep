@@ -4,6 +4,14 @@ Status: built in 0.1, a pre-release. Keep's tables, the code that works with the
 
 Anvil Keep runs on three databases. SQLite is the default: it is a single file in the data folder and needs no server, and it suits one person or one household on one machine. MySQL 8 and MariaDB 11.8 are database servers, for people who self-host on a server, especially when several people share one install. The setup wizard asks which one to use (the desktop app always uses SQLite). Other databases are not supported.
 
+## Keep a SQLite database on the computer's own disk
+
+**Do not keep the data folder on a network drive, or in a folder that a sync program copies** (OneDrive, Dropbox, Google Drive, iCloud Drive, Nextcloud, Syncthing and the like). SQLite relies on the disk to lock the file while it is written. A network drive often does not keep those locks, and a sync program copies the file while it is half written, or puts an older copy back over a newer one. Either can damage your data.
+
+- To have your finances on another computer or in the cloud, copy the **backups** there: they are encrypted, and each is one finished file (see [backup and restore](backup-restore.md)).
+- Every SQLite connection waits up to five seconds for another writer instead of failing at once. On the computer's own disk it uses write-ahead logging, which keeps two extra files beside the database while the app runs (`-wal` and `-shm`); a backup and an export read through the database, so they are complete either way. `ANVIL_SQLITE_WAL` decides it by hand (see [configuration](configuration.md#settings-in-the-environment)).
+- When it starts, the desktop launcher warns when the data folder is on a network drive or in a sync program's folder. Settings › About shows the owner where the data folder is.
+
 ## Keep's tables
 
 The same migrations (the scripts that build the database layout, in `database/migrations/`) build these tables on all three databases:

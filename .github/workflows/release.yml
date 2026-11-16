@@ -1,41 +1,357 @@
-# Placeholder: nothing is built or published until the release process is approved.
+# The release build: the two formats a release offers, the update packages they take, their
+# checksums, the software bill of materials and the third-party notices, in one workflow
+# artifact. It PUBLISHES NOTHING.
 #
-# This workflow only prints the stages a release is planned to have. It checks out no
-# code, builds nothing, signs nothing and attaches nothing to any GitHub Release. It runs
-# only when someone starts it by hand from the Actions tab (workflow_dispatch), and even
-# then every step is an echo.
+# Status: built; not yet started on GitHub. It is Anvil Books' release workflow, unchanged
+# but for the version in its examples: everything product-specific (the id in the file
+# names, the name, the data folder, the port) comes from Keep's product.json through the
+# shared desktop build in packages/platform/desktop. No signing with a real release key
+# (scripts/sign-release.php) has been done: no such key exists yet.
 #
-# When the release process is approved, the real steps replace the echo lines one stage
-# at a time. The last stage will then need permission to write to the repository's
-# releases, and that permission will be given to that one job only. See
-# docs/release-process.md.
+# It runs only when someone starts it by hand from the Actions tab (workflow_dispatch).
+# First it runs the whole CI (.github/workflows/ci.yml: the checks, every test leg and the
+# whole browser test); nothing is built unless that passes. It creates no release and no
+# tag, uploads to no package registry, uses no secret, and can only read the repository.
+# What it makes is one workflow artifact, <id>-<version>-release, deleted after 7 days:
+#
+#   <id>-<version>-windows-x86_64-setup.exe   the Windows installer (Inno Setup, per user; NOT code-signed)
+#   <id>-<version>-linux-x86_64.tar.gz        the Linux tarball, with install.sh and uninstall.sh
+#   <id>-<version>-windows-x86_64.zip         the Windows update package (Settings > Updates takes it)
+#   <id>-<version>-linux-x86_64.zip           the Linux update package
+#   <id>-<version>-sbom.cdx.json              the software bill of materials (CycloneDX 1.6 JSON)
+#   <id>-<version>-THIRD-PARTY-NOTICES.txt    the third-party notices
+#   SHA256SUMS                                the SHA-256 of every file above
+#   ci-public-key.txt                         the public half of this run's throwaway signing key
+#                                             (for scripts/sign-release.php; not for publishing)
+#
+# The two formats offered are the Windows installer and the Linux tarball. The update
+# packages are the same ZIP files that can also be unpacked and run as a portable folder;
+# a release offers them for updating the installer's and the tarball's installs, not as a
+# way to install. The other formats (the portable folder, the AUR package, the container
+# image, the single embedded Linux program and the Omarchy integration) stay in the tree
+# and in the desktop trial, and are not yet released, so this workflow does not build them.
+#
+# Signing: the update packages are signed with a THROWAWAY key made in this run, whose
+# secret half is deleted before the upload. They trust the keys given in
+# trusted_public_keys (the release key and its backup key, once they exist), or, when
+# that is empty, the throwaway key itself, as the Desktop packages workflow does. The
+# maintainer signs the packages and SHA256SUMS offline with the release key
+# (scripts/sign-release.php; docs/release-process.md). No real key exists yet.
+#
+# FrankenPHP is fetched as the desktop workflows fetch it (the digest GitHub publishes,
+# the pinned digests, and the provenance its own release workflows sign), by
+# packages/platform/desktop/package/fetch-frankenphp.sh.
 
-name: Release (placeholder)
+name: Release (build only, publishes nothing)
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'The version (MAJOR.MINOR.PATCH, optionally with a label, such as 0.3.0-preview.1)'
+        required: true
+        type: string
+      frankenphp_version:
+        description: 'FrankenPHP release tag (for example v1.13.1)'
+        required: true
+        default: 'v1.13.1'
+        type: string
+      trusted_public_keys:
+        description: 'Optional: the public keys the update packages trust (anvil-update-public-key:1:... lines, separated by spaces). Empty: the run''s throwaway key.'
+        required: false
+        default: ''
+        type: string
+      public_release:
+        description: 'A public release: stop unless the project contact address is set (scripts/check-docs.php --public-release). A version without a label (such as 1.0.0) is always treated as public.'
+        required: false
+        default: false
+        type: boolean
 
+# Starting the release build again for the same branch and version cancels the run it supersedes.
+concurrency:
+  group: release-${{ github.ref }}-${{ inputs.version }}
+  cancel-in-progress: true
+
+# Every job only reads the repository. Nothing here can write to it or publish anything.
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
+env:
+  # The same pins as the desktop trial and the Desktop packages workflow. Keep them in step.
+  PINNED_VERSION: 'v1.13.1'
+  PINNED_DIGEST: '5c8b81c1d093fbc188f4ee09ed9bde6e5ef4f40c9a22b453fb60eeaf8b161767'
+  PINNED_WINDOWS_DIGEST: '7e9f99ddf82b6119500bc931c528e113c6844500e2e9d120f1426e89aade911c'
+  # The Inno Setup the installer is compiled with, when the runner has none.
+  INNO_SETUP_VERSION: '6.4.3'
+
 jobs:
-  plan:
-    name: Planned release stages (print only)
+  # The whole CI first: the checks, every test leg (SQLite, MySQL and MariaDB on PHP 8.3 and 8.4) and
+  # the whole browser test. Nothing below runs unless it passes.
+  ci:
+    name: CI (every test leg and the browser test)
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    name: Update packages, tarball, bill of materials and notices
+    needs: ci
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 75
+    outputs:
+      id: ${{ steps.product.outputs.id }}
 
     steps:
-      - name: Stage 1, build
-        run: echo "Planned, not run - build the release (the installers, archives and any desktop binaries)."
+      - name: Check out the repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      - name: Stage 2, software bill of materials
-        run: echo "Planned, not run - generate a CycloneDX software bill of materials listing every library in the release."
+      - name: Set up PHP 8.4 (for Composer, the package build and the bill of materials)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, gd, zip, dom, libxml, xml, curl, iconv, openssl, pdo_sqlite, sqlite3, fileinfo, sodium
+          tools: composer:v2
+          coverage: none
 
-      - name: Stage 3, signing
-        run: echo "Planned, not run - sign the Windows artifacts through the free open-source code-signing service, once it has been applied for and approved."
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
 
-      - name: Stage 4, GitHub Release
-        run: echo "Planned, not run - attach the artifacts, their checksums and the software bill of materials to a GitHub Release for a tag the maintainer created by hand."
+      - name: Check the version, and read the product's id
+        id: product
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "The version must be MAJOR.MINOR.PATCH with an optional label of letters, digits and dots, such as 0.3.0-preview.1 ($VERSION)." >&2
+            exit 1
+          fi
+          id="$(php -r 'echo json_decode(file_get_contents("product.json"), true)["id"];')"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+          echo "Release build of $id $VERSION. Nothing is published." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Nothing was published
-        run: echo "This workflow is a placeholder. Nothing was built, signed or published."
+      # A public release needs the project contact address in place of the placeholder (product.json's
+      # contact.email, and CODE_OF_CONDUCT.md). A version without a label is always public.
+      - name: The contact address is set (a public release only)
+        env:
+          VERSION: ${{ inputs.version }}
+          PUBLIC_RELEASE: ${{ inputs.public_release }}
+        run: |
+          set -euo pipefail
+          if [ "$PUBLIC_RELEASE" = "true" ] || [[ "$VERSION" != *-* ]]; then
+            php scripts/check-docs.php --public-release
+          else
+            php scripts/check-docs.php
+            echo "A preview ($VERSION): the contact address is not checked." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # No "php artisan config:cache": a cached configuration records absolute paths.
+      - name: Install PHP dependencies (no development packages)
+        run: composer install --no-dev --optimize-autoloader --no-interaction
+
+      - name: Build the front end
+        run: |
+          npm ci
+          npm run build
+
+      - name: Download FrankenPHP for Linux and Windows, and check them
+        env:
+          VERSION: ${{ inputs.frankenphp_version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          linux="$(bash packages/platform/desktop/package/fetch-frankenphp.sh linux "$VERSION" "$RUNNER_TEMP/frankenphp-linux")"
+          windows="$(bash packages/platform/desktop/package/fetch-frankenphp.sh windows "$VERSION" "$RUNNER_TEMP/frankenphp-windows")"
+          {
+            echo "LINUX_PROGRAM=$linux"
+            echo "WINDOWS_RELEASE_DIR=$windows"
+            echo "LINUX_SHA256=$(sha256sum "$linux" | cut -d' ' -f1)"
+            echo "WINDOWS_SHA256=$(sha256sum "$RUNNER_TEMP/frankenphp-windows/frankenphp-windows-x86_64.zip" | cut -d' ' -f1)"
+          } >> "$GITHUB_ENV"
+
+      # A key for this run only. Its secret half never leaves this job and is deleted at its end.
+      - name: Make a throwaway signing key, and the list of keys the packages trust
+        env:
+          TRUSTED: ${{ inputs.trusted_public_keys }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/keys" dist
+          chmod 700 "$RUNNER_TEMP/keys"
+          id="$(php packages/platform/desktop/package/make-package.php key "$RUNNER_TEMP/keys/ci-signing.key" dist/ci-public-key.txt)"
+          echo "Update packages signed with the throwaway key $id (made in this run, deleted at its end; not a release key)." >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$TRUSTED" ]; then
+            printf '%s\n' $TRUSTED > "$RUNNER_TEMP/trusted-keys.txt"
+            php packages/platform/desktop/package/make-package.php trusted-keys "$RUNNER_TEMP/trusted-keys.txt" > /dev/null
+            echo "PACKAGE_TRUSTED_KEYS=$RUNNER_TEMP/trusted-keys.txt" >> "$GITHUB_ENV"
+            echo "The packages trust the keys given in trusted_public_keys, not the throwaway key." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No trusted_public_keys were given: the packages trust the throwaway key only, so only packages from this run can update them." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Build the Windows portable package
+        env:
+          VERSION: ${{ inputs.version }}
+          PACKAGE_SIGNING_KEY: ${{ runner.temp }}/keys/ci-signing.key
+        run: bash packages/platform/desktop/package/package.sh windows "$VERSION" "$WINDOWS_RELEASE_DIR" dist
+
+      - name: Build the Linux portable package and the tarball
+        env:
+          VERSION: ${{ inputs.version }}
+          PACKAGE_SIGNING_KEY: ${{ runner.temp }}/keys/ci-signing.key
+          PACKAGE_TARBALL: '1'
+        run: bash packages/platform/desktop/package/package.sh linux "$VERSION" "$LINUX_PROGRAM" dist
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
+
+      # FrankenPHP's license text, and those of everything built into it, come from the folder gathered for
+      # this FrankenPHP version (packages/platform/desktop/notices). A version without a
+      # folder stops here: its notices would be incomplete.
+      - name: Write the bill of materials and the third-party notices
+        env:
+          VERSION: ${{ inputs.version }}
+          ID: ${{ steps.product.outputs.id }}
+          TAG: ${{ inputs.frankenphp_version }}
+        run: |
+          set -euo pipefail
+          php scripts/bill-of-materials.php sbom --version "$VERSION" --frankenphp "$TAG" \
+            --asset "frankenphp-linux-x86_64=$LINUX_SHA256" --asset "frankenphp-windows-x86_64.zip=$WINDOWS_SHA256" \
+            --out "dist/$ID-$VERSION-sbom.cdx.json"
+          php scripts/bill-of-materials.php notices --version "$VERSION" --frankenphp "$TAG" \
+            --out "dist/$ID-$VERSION-THIRD-PARTY-NOTICES.txt"
+          php -r 'exit(json_decode(file_get_contents($argv[1]), true)["bomFormat"] === "CycloneDX" ? 0 : 1);' "dist/$ID-$VERSION-sbom.cdx.json"
+          rm -f dist/SHA256SUMS
+
+      - name: Keep the Windows package for the installer job (1 day)
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-package
+          path: |
+            dist/*-windows-x86_64.zip
+            dist/ci-public-key.txt
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: Keep the build for the last job (1 day)
+        uses: actions/upload-artifact@v7
+        with:
+          name: build-output
+          path: dist
+          retention-days: 1
+          if-no-files-found: error
+
+  installer:
+    name: Windows installer (Inno Setup, per user, unsigned)
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # make-package.php unpacks the package the way the updater does, with the app's own classes.
+      - name: Set up PHP 8.4 (for the package check)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl, gd, zip, dom, libxml, xml, curl, iconv, openssl, pdo_sqlite, sqlite3, fileinfo, sodium
+          tools: composer:v2
+          coverage: none
+
+      - name: Install PHP dependencies (no development packages)
+        run: composer install --no-dev --optimize-autoloader --no-interaction
+
+      - name: Get the Windows package
+        uses: actions/download-artifact@v8
+        with:
+          name: windows-package
+          path: dist
+
+      - name: Set up Inno Setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path -LiteralPath $iscc)) {
+            choco install innosetup --version $env:INNO_SETUP_VERSION --no-progress -y
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup $($env:INNO_SETUP_VERSION) could not be installed." }
+          }
+          if (-not (Test-Path -LiteralPath $iscc)) { throw "ISCC.exe is not at $iscc." }
+          # The installed version, from Inno Setup's own entry in Installed apps: ISCC.exe's file version
+          # reads 0.0.0.0 on the runner (its setup log said 6.7.1). If the entry cannot be read, say so.
+          $version = Get-ChildItem -Path 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall', 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
+            Where-Object { $_.PSChildName -like 'Inno Setup*_is1' } |
+            ForEach-Object { [string](Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue).DisplayVersion } |
+            Where-Object { $_ -match '^\d+(\.\d+)+' } |
+            Select-Object -First 1
+          if (-not $version) { $version = '(version unknown: no Inno Setup entry in Installed apps)' }
+          "ISCC=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "Inno Setup $version" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Build the installer
+        env:
+          VERSION: ${{ inputs.version }}
+          ID: ${{ needs.build.outputs.id }}
+        run: bash packages/platform/desktop/package/installer.sh "dist/$ID-$VERSION-windows-x86_64.zip" dist/ci-public-key.txt installer
+
+      - name: Keep the installer for the last job (1 day)
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: installer/*-setup.exe
+          retention-days: 1
+          if-no-files-found: error
+
+  collect:
+    name: Checksums, and the release artifact (7 days; nothing is published)
+    needs: [ci, build, installer]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Get every part
+        uses: actions/download-artifact@v8
+        with:
+          path: parts
+
+      - name: Put the release together, with SHA256SUMS
+        env:
+          VERSION: ${{ inputs.version }}
+          ID: ${{ needs.build.outputs.id }}
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          cp parts/build-output/* parts/windows-installer/* release/
+          cd release
+          # Every file but the throwaway key's public half, which is for sign-release.php only.
+          find . -maxdepth 1 -type f ! -name SHA256SUMS ! -name ci-public-key.txt -printf '%f\n' | LC_ALL=C sort | xargs sha256sum > SHA256SUMS
+          sha256sum --check --strict SHA256SUMS
+          {
+            echo ""
+            echo "| File | Size | SHA-256 |"
+            echo "|---|---|---|"
+            while read -r sum name; do
+              echo "| $name | $(wc -c < "$name" | tr -d ' ') bytes | \`$sum\` |"
+            done < SHA256SUMS
+            echo ""
+            echo "Nothing was published: no release, no tag, no registry. The artifact is deleted after 7 days."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the release (7 days)
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ needs.build.outputs.id }}-${{ inputs.version }}-release
+          path: release
+          retention-days: 7
+          if-no-files-found: error

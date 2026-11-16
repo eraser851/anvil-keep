@@ -2,6 +2,7 @@
 
 namespace App\Transactions;
 
+use Anvil\Core\Clock;
 use App\Balances\Balances;
 use App\Categories\CategoryService;
 use App\History\Action;
@@ -342,7 +343,7 @@ final class TransactionService
                 'fitid' => $transaction->fitid,
                 'import_id' => $transaction->import_id,
                 'import_line' => $transaction->import_line,
-                'deleted_at' => now(),
+                'deleted_at' => Clock::utc(),
             ]);
         }
 

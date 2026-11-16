@@ -2,6 +2,7 @@
 
 namespace App\Reconcile;
 
+use Anvil\Core\Clock;
 use App\Balances\Balances;
 use App\History\Action;
 use App\History\History;
@@ -129,7 +130,7 @@ final class ReconciliationService
                 'statement_date' => $date,
                 'closing_balance_minor' => $closing->minor(),
                 'state' => Reconciliation::OPEN,
-                'started_at' => now(),
+                'started_at' => Clock::utc(),
             ]);
 
             History::record(Action::RECONCILIATION_STARTED, 'reconciliation', $reconciliation->id, null, [
@@ -304,7 +305,7 @@ final class ReconciliationService
             Transaction::query()->where('reconciliation_id', $reconciliation->id)->update(['reconciled_on' => $date]);
 
             $reconciliation->state = Reconciliation::FINISHED;
-            $reconciliation->finished_at = now();
+            $reconciliation->finished_at = Clock::utc();
             $reconciliation->changed_at = null;
             $reconciliation->changed_transaction_id = null;
             $reconciliation->save();

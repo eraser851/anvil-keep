@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Anvil\Core\Clock;
 use App\Balances\Lines;
 use App\Categories\CategoryKind;
 use App\Categories\CategoryService;
@@ -16,6 +17,7 @@ use App\Money\AmountException;
 use App\Money\AmountParser;
 use App\Money\Money;
 use App\Recurring\RecurringService;
+use App\Support\DateOnly;
 use App\Support\Month;
 use App\Transactions\SplitLine;
 use App\Transactions\TransactionService;
@@ -57,7 +59,7 @@ class TransactionController extends Controller
             'categories' => $this->categories->choosable(),
             'values' => [
                 'account' => old('account', $request->query('account', $accounts->first()?->id)),
-                'date' => old('date', now()->format('Y-m-d')),
+                'date' => old('date', Clock::date()),
                 'direction' => old('direction', AmountEntry::OUT),
                 'amount' => old('amount', ''),
                 'payee' => old('payee', ''),
@@ -89,7 +91,7 @@ class TransactionController extends Controller
             );
 
             $status = "Added {$transaction->payee}: {$transaction->amount()->formatSigned()} in {$account->name}.";
-            app(RecurringService::class)->refreshAll(now());
+            app(RecurringService::class)->refreshAll(DateOnly::today());
 
             if ($request->boolean('again')) {
                 return redirect()->route('transactions.create', ['account' => $account->id])->with('status', $status);
@@ -237,7 +239,7 @@ class TransactionController extends Controller
 
             $this->transactions->edit($transaction, $changes);
             $transaction->refresh();
-            app(RecurringService::class)->refreshAll(now());
+            app(RecurringService::class)->refreshAll(DateOnly::today());
 
             $payeeChanged = $transaction->payee !== $payeeBefore;
             $categoryChanged = $lines === null && $transaction->category_id !== $categoryBefore && $transaction->category_id !== null;
@@ -280,7 +282,7 @@ class TransactionController extends Controller
 
         return $this->orBack(function () use ($transaction, $account, $payee, $back): RedirectResponse {
             $this->transactions->delete($transaction);
-            app(RecurringService::class)->refreshAll(now());
+            app(RecurringService::class)->refreshAll(DateOnly::today());
 
             return redirect()->to($back ?? route('accounts.show', $account))->with('status', "Deleted {$payee}.")
                 ->with('status_detail', 'The change history keeps a record of it.');

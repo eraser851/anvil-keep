@@ -4,9 +4,9 @@ Anvil Keep is a free, open-source, local-first personal finance companion. It is
 
 Anvil Keep is not affiliated with any other product or company named Anvil.
 
-> **Pre-release 0.1. No version has been released.**
+> **Pre-release. No version has been released.**
 >
-> Version 0.1 keeps track of your accounts, imports the statement files you download from your bank, sorts transactions into categories and shows your balances. It runs from a copy of this repository; the Windows and Linux desktop packages can be built but have not been tried for Keep yet, and there is no download. Everything on this page marked "planned" is a plan, not a feature. Do not use it to keep real financial records before a release.
+> Version 0.1 keeps track of your accounts, imports the statement files you download from your bank, sorts transactions into categories and shows your balances. Versions 0.2 and 0.3 are being built in this repository and are not released: budgets, bills and subscriptions, rules, reconciling against a statement, export, reports and more (below). It runs from a copy of this repository. The first public release will offer two formats, the Windows installer and the Linux tarball; both can be built by the project's own workflows, and there is no download. Everything on this page marked "planned" is a plan, not a feature. Do not use it to keep real financial records before a release.
 >
 > Everything before 1.0 is pre-release: it may change without notice.
 
@@ -56,7 +56,7 @@ In this repository now, not released: split transactions, tidy payee names, rule
 
 ## Being built for 0.3
 
-In this repository now, not released: reconciling an account against a statement, a CSV export of transactions, budgets and categories, importing from another app (YNAB, Mint or Monarch, and QIF files), Spending › Reports (spending by category over time, money in and out, and net worth over time, each with its table and a CSV file), a six-month chart and "What needs doing" on Home, a category picker on each row of the import review, and the budget's pace. See [features](docs/features.md).
+In this repository now, not released: a time zone for the install (Settings › General), so "today" is your day and not UTC's; Settings › About, with the license and the source code; reconciling an account against a statement, a CSV export of transactions, budgets and categories, importing from another app (YNAB, Mint or Monarch, and QIF files), Spending › Reports (spending by category over time, money in and out, and net worth over time, each with its table and a CSV file), a six-month chart and "What needs doing" on Home, a category picker on each row of the import review, and the budget's pace. See [features](docs/features.md).
 
 ## What it is meant to do later
 
@@ -72,11 +72,11 @@ All of this is planned. None of it is built.
 
 ## Install paths
 
-There is no release and no download yet.
+There is no release and no download yet. The first public release will offer two formats: the Windows installer and the Linux tarball.
 
 | Path | What it is | Status |
 |---|---|---|
-| Desktop app | A folder you start with a click, on Windows or Linux. Your data stays in a folder on your own computer, and it listens only to your computer (port 48081). | Built by a workflow from the shared desktop build; Keep's desktop trial passed on GitHub, and no package has been published. macOS later. |
+| Desktop app | A per-user installer on Windows; a tarball that installs for one person (with a menu entry and a background service) on Linux. Your data stays in a folder on your own computer, and it listens only to your computer (port 48081). macOS later. | Built by the release workflow from the shared desktop build, not released. Keep's desktop trial passed on GitHub for the portable folder on Windows and Linux; its install trials (the installer and the tarball) have not been started for Keep. Not yet released, and not in a release: the portable ZIP and the AUR package. |
 | Home server or web host | A copy of the repository on a small server at home or ordinary web hosting, finished in your browser with the setup wizard. | Works from a checkout; a release ZIP is planned. |
 | Docker Compose | An optional file for people who already run containers. It will never be required. | Planned |
 

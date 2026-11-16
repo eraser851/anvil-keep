@@ -13,6 +13,7 @@ use App\Recurring\RecurringService;
 use App\Reports\Chart;
 use App\Reports\Reports;
 use App\Sample\SampleHousehold;
+use App\Support\DateOnly;
 use App\Support\Month;
 use App\Support\MonthRange;
 use App\Support\WhatNeedsDoing;
@@ -45,7 +46,7 @@ class HomeController extends Controller
 {
     public function __invoke(SettingsStore $settings, KeyCopy $copy, Balances $balances, ImportHistory $imports, BudgetService $budget, RecurringService $recurring, SampleHousehold $sample): View
     {
-        $today = now()->toImmutable();
+        $today = DateOnly::today();
         $started = Account::query()->active()->exists();
         $month = Month::of($today);
         $week = [];

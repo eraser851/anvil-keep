@@ -17,6 +17,7 @@ use App\Money\AmountParser;
 use App\Money\Money;
 use App\Recurring\RecurringService;
 use App\Settings\HouseholdSettings;
+use App\Support\DateOnly;
 use App\Support\Month;
 use App\Support\MonthRange;
 use App\Support\Show;
@@ -45,7 +46,7 @@ class BudgetController extends Controller
     public function index(Request $request): View
     {
         $month = $this->month($request);
-        $today = now()->toImmutable();
+        $today = DateOnly::today();
         $view = $this->budget->month($month);
         $data = [
             'month' => $month,
@@ -81,7 +82,7 @@ class BudgetController extends Controller
 
     public function setup(Request $request, CategoryService $categories): View
     {
-        $month = $this->month($request, Month::next(Month::of(now())));
+        $month = $this->month($request, Month::next(Month::current()));
         $start = in_array($request->query('start'), ['copy', 'average', 'blank'], true) ? $request->query('start') : 'copy';
         $previous = Month::previous($month);
         $now = $this->budget->amounts($month);
@@ -126,7 +127,7 @@ class BudgetController extends Controller
 
     public function saveSetup(Request $request, CategoryService $categories): RedirectResponse
     {
-        $month = $this->month($request, Month::next(Month::of(now())));
+        $month = $this->month($request, Month::next(Month::current()));
         $amounts = [];
         $errors = [];
 
@@ -227,7 +228,7 @@ class BudgetController extends Controller
             $from = $data['from'] === 'assign' ? null : Category::query()->findOrFail((int) $data['from']);
             $to = Category::query()->findOrFail((int) $data['to']);
             $amount = AmountParser::parse((string) $data['amount'])->abs();
-            $today = now()->toImmutable();
+            $today = DateOnly::today();
             $date = Month::of($today) === $month ? $today->format('Y-m-d') : Month::last($month)->format('Y-m-d');
 
             $this->budget->move($date, $from, $to, $amount, $data['memo'] ?? null);
@@ -248,7 +249,7 @@ class BudgetController extends Controller
     {
         $month = (string) $request->input('month', '');
 
-        return Month::isValid($month) ? MonthRange::orNotFound($month) : ($default ?? Month::of(now()));
+        return Month::isValid($month) ? MonthRange::orNotFound($month) : ($default ?? Month::current());
     }
 
     /**

@@ -19,7 +19,7 @@ final class MonthRange
     /** @return array{0: string, 1: string} the first and the last month, "2026-10" */
     public static function bounds(): array
     {
-        $current = Month::of(now());
+        $current = Month::current();
         $first = Transaction::query()->min('date');
         $from = $first === null ? $current : min(Month::of(DateOnly::text((string) $first)), $current);
 

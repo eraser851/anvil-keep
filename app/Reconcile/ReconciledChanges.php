@@ -2,6 +2,7 @@
 
 namespace App\Reconcile;
 
+use Anvil\Core\Clock;
 use App\History\Action;
 use App\History\History;
 use App\Models\Reconciliation;
@@ -90,7 +91,7 @@ final class ReconciledChanges
      */
     private static function mark(Reconciliation $reconciliation, Transaction $transaction, array $before, array $changes): void
     {
-        $reconciliation->changed_at = now();
+        $reconciliation->changed_at = Clock::utc();
         $reconciliation->changed_transaction_id = $transaction->id;
         $reconciliation->save();
 

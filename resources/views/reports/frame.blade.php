@@ -1,16 +1,15 @@
 {{--
-    The top of every report (Keep 0.3, W8; mockup questions WM8 and WM12): the line a
-    printed page starts with, Spending's tabs, the three reports as tabs, and the date
-    range as a plain GET form with the CSV file beside it. Printing is the browser's own
-    Print: a button would need a script.
+    The top of every report (Keep 0.3, W8; mockup questions WM8 and WM12): on paper, the
+    report's name and range, under the shared layout's printed line (the household, Anvil
+    Keep, and the day, on the household's clock); Spending's tabs, the three reports as
+    tabs, and the date range as a plain GET form with the CSV file beside it. Printing is
+    the browser's own Print: a button would need a script.
       range  App\Reports\ReportRange
       route  this report's route name
       name   this report's name
 --}}
 @use('App\Support\Month')
-@use('App\Support\Show')
-@inject('settings', 'Anvil\Platform\SettingsStore')
-<p class="print-only print-line">{{ config('anvil.name') }} · {{ $settings->business()['name'] ?? '' }} · {{ $name }}, {{ $range->label() }} · printed {{ Show::day(now()) }}</p>
+<p class="print-only report-print-title">{{ $name }}, {{ $range->label() }}</p>
 @include('partials.spending-tabs')
 <nav class="subnav no-print" aria-label="Reports">
     <ul class="tabs">

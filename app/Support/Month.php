@@ -2,15 +2,24 @@
 
 namespace App\Support;
 
+use Anvil\Core\Clock;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use InvalidArgumentException;
 
 /**
  * A calendar month written "2026-10", as budgets and the bill calendar use it.
+ * This month is the install's (Anvil\Core\Clock): on the last evening of a month
+ * in Chicago it is still that month, though UTC has moved on.
  */
 final class Month
 {
+    /** This month on the install's clock, "2026-11". */
+    public static function current(): string
+    {
+        return Clock::month();
+    }
+
     public static function of(DateTimeInterface|string $day): string
     {
         return substr(DateOnly::text($day), 0, 7);

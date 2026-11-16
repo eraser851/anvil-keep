@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\Rule;
 use App\Models\Transaction;
 use App\Rules\RuleService;
+use App\Support\DateOnly;
 use App\Support\Show;
 use App\Transactions\TransactionList;
 use App\Transactions\TransactionService;
@@ -40,7 +41,7 @@ class SpendingController extends Controller
 
     public function index(Request $request): View
     {
-        $today = now();
+        $today = DateOnly::today();
         $accounts = Account::query()->orderBy('name')->get();
         $accountId = self::id($request->query('account'));
         $account = $accountId === null ? null : $accounts->firstWhere('id', $accountId);

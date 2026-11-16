@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Recurring\RecurringService;
+use App\Support\DateOnly;
 use Illuminate\Contracts\View\View;
 
 /**
@@ -16,7 +17,7 @@ class SubscriptionsController extends Controller
 {
     public function __invoke(RecurringService $recurring): View
     {
-        $today = now()->toImmutable();
+        $today = DateOnly::today();
 
         return view('spending.subscriptions', [
             'subscriptions' => $recurring->subscriptions($today),

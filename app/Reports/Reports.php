@@ -2,6 +2,7 @@
 
 namespace App\Reports;
 
+use Anvil\Core\Clock;
 use App\Balances\Balances;
 use App\Balances\Lines;
 use App\Balances\LineSums;
@@ -10,7 +11,6 @@ use App\Models\Account;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Money\Money;
-use App\Support\DateOnly;
 use App\Support\Month;
 
 /**
@@ -97,7 +97,7 @@ final class Reports
      */
     public function netWorth(string $from, string $to): NetWorthReport
     {
-        $today = DateOnly::text(now());
+        $today = Clock::date();
         $day = static fn (string $month): string => min(Month::last($month)->format('Y-m-d'), $today);
         $before = Month::last(Month::previous($from))->format('Y-m-d');
         $last = $day($to);
@@ -197,7 +197,7 @@ final class Reports
 
     private function partial(string $to): ?string
     {
-        return $to === Month::of(now()) ? $to : null;
+        return $to === Month::current() ? $to : null;
     }
 
     /** @var array<int, Category>|null */

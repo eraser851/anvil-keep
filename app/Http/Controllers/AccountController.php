@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Anvil\Core\Clock;
 use App\Accounts\AccountKind;
 use App\Accounts\AccountService;
 use App\Balances\Balances;
@@ -54,7 +55,7 @@ class AccountController extends Controller
 
     public function index(): View
     {
-        $today = now();
+        $today = DateOnly::today();
         $archived = Account::query()->whereNotNull('archived_at')->orderBy('archived_at')->orderBy('id')->get();
 
         return view('accounts.index', [
@@ -76,7 +77,7 @@ class AccountController extends Controller
                 'name' => old('name', ''),
                 'kind' => old('kind', AccountKind::Checking->value),
                 // The end of last month, as the mockups' form starts: then this month's statement goes on top.
-                'opened_on' => old('opened_on', now()->startOfMonth()->subDay()->format('Y-m-d')),
+                'opened_on' => old('opened_on', Clock::monthStart()->subDay()->format('Y-m-d')),
                 'opening' => old('opening', ''),
                 'opening_sign' => old('opening_sign', 'have'),
                 'institution' => old('institution', ''),
@@ -108,7 +109,7 @@ class AccountController extends Controller
 
     public function show(Request $request, Account $account): View
     {
-        $today = now();
+        $today = DateOnly::today();
         $on = self::day($request->query('on'));
         $months = self::monthsOf($account);
         $month = self::chosenMonth($request->query('month'), $months, $today);

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use DOMElement;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\ActsAsTheOwner;
 use Tests\Concerns\ParsesHtml;
 use Tests\Concerns\RunsOnEngines;
 use Tests\TestCase;
@@ -15,6 +16,7 @@ use Tests\TestCase;
  */
 class ViewsAreCspReadyTest extends TestCase
 {
+    use ActsAsTheOwner;
     use ParsesHtml;
     use RunsOnEngines;
 
@@ -51,6 +53,8 @@ class ViewsAreCspReadyTest extends TestCase
             'appearance' => ['appearance.edit'],
             'household' => ['branding.edit'],
             'export' => ['export.show'],
+            'general' => ['general.edit'],
+            'about' => ['about.show'],
         ];
     }
 
@@ -91,6 +95,12 @@ class ViewsAreCspReadyTest extends TestCase
             $value = strtolower(trim($attribute->value));
 
             $this->assertStringStartsNotWith('javascript:', $value);
+
+            // The one link that leaves the app: About's link to the source code (product.json, "source"),
+            // an ordinary link the person opens. Nothing is ever loaded from another site.
+            if ($attribute->name === 'href' && $value === strtolower((string) config('anvil.source.url'))) {
+                continue;
+            }
 
             if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://') || str_starts_with($value, '//')) {
                 $this->assertSame('localhost', parse_url($value, PHP_URL_HOST), "Remote asset or link: {$value}");

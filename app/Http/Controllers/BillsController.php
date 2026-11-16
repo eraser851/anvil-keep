@@ -10,6 +10,7 @@ use App\Money\AmountException;
 use App\Money\AmountParser;
 use App\Recurring\RecurringService;
 use App\Recurring\Rhythm;
+use App\Support\DateOnly;
 use App\Support\Month;
 use App\Support\MonthRange;
 use Carbon\CarbonImmutable;
@@ -36,7 +37,7 @@ class BillsController extends Controller
 
     public function index(Request $request): View
     {
-        $today = now()->toImmutable();
+        $today = DateOnly::today();
         $month = Month::isValid((string) $request->query('month', '')) ? MonthRange::orNotFound((string) $request->query('month')) : Month::of($today);
         $view = $request->query('view') === 'list' ? 'list' : 'grid';
         $items = $this->recurring->active();
@@ -115,7 +116,7 @@ class BillsController extends Controller
 
     public function cancel(RecurringItem $item): RedirectResponse
     {
-        $this->recurring->cancel($item, now());
+        $this->recurring->cancel($item, DateOnly::today());
 
         return redirect()->route($item->kind === RecurringItem::SUBSCRIPTION ? 'subscriptions' : 'bills.index')->with('status', "Marked {$item->name} as cancelled.")
             ->with('status_detail', 'It stays in the list of cancelled ones and is no longer expected or counted.');
@@ -153,7 +154,7 @@ class BillsController extends Controller
                 'rhythm' => old('rhythm', $item?->rhythm->value ?? Rhythm::Monthly->value),
                 'amount' => old('amount', $item === null ? '' : $item->amount()->abs()->toPlainString()),
                 'about' => (bool) old('about', $item?->about ?? false),
-                'next' => old('next', $item?->next_date?->format('Y-m-d') ?? now()->addDay()->format('Y-m-d')),
+                'next' => old('next', $item?->next_date?->format('Y-m-d') ?? DateOnly::today()->addDay()->format('Y-m-d')),
             ],
         ];
     }

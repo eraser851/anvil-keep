@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use Anvil\Core\Clock;
 use App\Balances\Balances;
 use App\Support\DateOnly;
 use Illuminate\Console\Command;
@@ -19,7 +20,7 @@ class KeepBalancesCommand extends Command
 
     public function handle(Balances $balances): int
     {
-        $day = is_string($this->option('on')) && $this->option('on') !== '' ? DateOnly::text($this->option('on')) : now()->format('Y-m-d');
+        $day = is_string($this->option('on')) && $this->option('on') !== '' ? DateOnly::text($this->option('on')) : Clock::date();
         $home = $balances->home($day);
 
         foreach ($home->groups as $group) {

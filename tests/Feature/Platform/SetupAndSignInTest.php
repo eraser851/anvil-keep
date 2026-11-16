@@ -49,8 +49,9 @@ class SetupAndSignInTest extends TestCase
         $this->post(route('install.owner.store'), ['name' => 'Dana Moreno', 'email' => 'dana@example.test', 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD])
             ->assertRedirect(route('install.business'));
 
-        $this->get(route('install.business'))->assertOk()->assertSee('Your household')->assertSee('Household name');
-        $this->post(route('install.business.store'), ['name' => 'Moreno household'])->assertRedirect(route('install.currency'));
+        // The household step also asks for the time zone, which decides what "today" is.
+        $this->get(route('install.business'))->assertOk()->assertSee('Your household')->assertSee('Household name')->assertSee('Time zone');
+        $this->post(route('install.business.store'), ['name' => 'Moreno household', 'timezone' => 'America/Chicago'])->assertRedirect(route('install.currency'));
 
         $this->get(route('install.currency'))->assertOk()
             ->assertSee('Step 4 of 5')
@@ -69,8 +70,9 @@ class SetupAndSignInTest extends TestCase
         $this->post(route('install.finish'))->assertRedirect(route('login'));
 
         $settings = json_decode((string) file_get_contents($this->dataDirectory().DIRECTORY_SEPARATOR.'settings.json'), true, 8, JSON_THROW_ON_ERROR);
-        $this->assertSame(['database', 'business', 'currency'], array_keys($settings));
+        $this->assertSame(['database', 'business', 'timezone', 'currency'], array_keys($settings));
         $this->assertSame('CAD', $settings['currency']);
+        $this->assertSame('America/Chicago', $settings['timezone']);
 
         $marker = json_decode((string) file_get_contents(app(InstallState::class)->path()), true, 8, JSON_THROW_ON_ERROR);
         $this->assertSame('keep', $marker['product']);
@@ -112,7 +114,7 @@ class SetupAndSignInTest extends TestCase
         $step = new CurrencyStep;
 
         $this->assertSame('EUR', $step->checkSetting('EUR'));
-        $this->assertSame(['business', 'currency'], (new SettingsStore)->carriedFields());
+        $this->assertSame(['business', 'timezone', 'currency'], (new SettingsStore)->carriedFields());
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The setting "currency" must be one of: USD, CAD, EUR, GBP, AUD, NZD, MXN, INR, JPY.');

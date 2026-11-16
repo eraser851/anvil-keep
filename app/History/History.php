@@ -2,6 +2,7 @@
 
 namespace App\History;
 
+use Anvil\Core\Clock;
 use App\Models\HistoryEntry;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -24,7 +25,7 @@ final class History
     public static function record(string $action, string $subjectType, ?int $subjectId, ?array $before, ?array $after, array $context = []): HistoryEntry
     {
         return HistoryEntry::query()->create([
-            'happened_at' => now(),
+            'happened_at' => Clock::utc(),
             'user_id' => auth()->id(),
             'action' => $action,
             'subject_type' => $subjectType,

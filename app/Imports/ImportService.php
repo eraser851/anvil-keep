@@ -2,6 +2,7 @@
 
 namespace App\Imports;
 
+use Anvil\Core\Clock;
 use App\Accounts\AccountKind;
 use App\Accounts\AccountService;
 use App\Balances\Balances;
@@ -210,7 +211,7 @@ final class ImportService
                 'format' => $this->isOfx($request->bytes, $request->fileName) ? 'ofx' : 'csv',
                 'pending_token' => $token,
                 'user_id' => auth()->id(),
-                'imported_at' => now(),
+                'imported_at' => Clock::utc(),
             ]);
         } catch (UniqueConstraintViolationException) {
             throw self::alreadyImported(Import::query()->where('pending_token', $token)->first());
@@ -371,7 +372,7 @@ final class ImportService
             $import->transactions()->update(['transfer_peer_id' => null]);
             $import->transactions()->delete();
 
-            $import->undone_at = now();
+            $import->undone_at = Clock::utc();
             $import->undone_by = auth()->id();
             $import->removed_count = $summary->transactionCount;
             $import->save();
@@ -624,7 +625,7 @@ final class ImportService
         };
 
         $dates = array_values(array_filter(array_map(static fn (StatementRow $r): ?string => $r->isReadable() ? $r->date : null, $statement->rows)));
-        $first = $dates === [] ? ($statement->ledgerDate ?? now()->format('Y-m-d')) : min($dates);
+        $first = $dates === [] ? ($statement->ledgerDate ?? Clock::date()) : min($dates);
         $openingDate = DateOnly::parse($first)->subDay()->format('Y-m-d');
         $opening = Money::zero();
 
@@ -1104,7 +1105,7 @@ final class ImportService
             'columns' => json_encode($columns->names, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
             'mapping' => json_encode($after, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
         ]);
-        $mapping->updated_at = now();
+        $mapping->updated_at = Clock::utc();
         $mapping->save();
 
         if ($before !== $after) {

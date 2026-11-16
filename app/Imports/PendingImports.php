@@ -2,10 +2,10 @@
 
 namespace App\Imports;
 
+use Anvil\Core\Clock;
 use Anvil\Platform\AtomicFile;
 use Anvil\Platform\DataDirectory;
 use App\Imports\Csv\CsvColumns;
-use Carbon\CarbonImmutable;
 use JsonException;
 
 /**
@@ -45,7 +45,7 @@ final class PendingImports
         $this->write($token, [
             'file_name' => mb_substr($fileName === '' ? 'statement' : $fileName, 0, 255),
             'user_id' => $userId,
-            'created_at' => CarbonImmutable::now('UTC')->toIso8601String(),
+            'created_at' => Clock::utc()->toIso8601String(),
             'choices' => ['account_id' => $accountId],
         ]);
 

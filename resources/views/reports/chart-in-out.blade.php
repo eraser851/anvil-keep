@@ -28,5 +28,5 @@
             </div>
         @endforeach
     @endcomponent
-    <figcaption>@if ($partial !== null)* {{ App\Support\Month::name($partial) }} to the {{ now()->format('jS') }}. @endif{{ $caption }}</figcaption>
+    <figcaption>@if ($partial !== null)* {{ App\Support\Month::name($partial) }} to the {{ Anvil\Core\Clock::now()->format('jS') }}. @endif{{ $caption }}</figcaption>
 </figure>

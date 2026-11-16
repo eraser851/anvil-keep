@@ -1,23 +1,23 @@
-# The portable packages of Anvil Keep's desktop app, for Windows x86_64 and Linux
-# x86_64 (plan decisions K9 and K12: a package workflow with a throwaway key, no
-# public release).
+# The portable packages of Anvil Keep's desktop app, for Windows x86_64 and Linux x86_64.
 #
-# Status: it built 0.1.0-preview.1 on GitHub at ad6abf3 (October 27, 2026). This is
-# Anvil Books' package workflow:
-# the build itself is the shared one in packages/platform/desktop/package, and it
-# takes every name (the id in the file names, the data folder, the port 48081)
-# from Keep's product.json.
+# The portable ZIP is not yet released as a way to install: a release (release.yml)
+# holds the same ZIPs as update packages only. This workflow builds them for trying.
+#
+# Status: built; it built Keep's packages on GitHub on October 27, 2026. It is Anvil
+# Books' package workflow: the build itself is the shared one in
+# packages/platform/desktop/package, and it takes every name (the id in the file names,
+# the data folder, the port 48081) from Keep's product.json.
 #
 # It runs only when someone starts it by hand from the Actions tab
 # (workflow_dispatch). It publishes nothing, creates no release and no tag, uses no
 # secret and can only read the repository. What it makes is uploaded as a workflow
 # artifact that is deleted after 7 days:
 #
-#   anvil-keep-<version>-windows-x86_64.zip    the Windows folder app: FrankenPHP's
+#   anvil-keep-<version>-windows-x86_64.zip   the Windows folder app: FrankenPHP's
 #                                              Windows release folder, php.ini, the
 #                                              Caddyfile, launcher.ps1, start.cmd,
 #                                              README.txt, LICENSE and app\
-#   anvil-keep-<version>-linux-x86_64.zip      the Linux folder app: the frankenphp
+#   anvil-keep-<version>-linux-x86_64.zip     the Linux folder app: the frankenphp
 #                                              program, the Caddyfile, the runner, the
 #                                              launcher and the menu entry, README.txt,
 #                                              LICENSE and app/
@@ -31,7 +31,7 @@
 # only it, so they can update to each other but never to anything else, and nothing
 # else can update to them. The secret half is deleted before the upload and is
 # never kept. Signing real releases is a decision for the maintainer (see
-# Anvil Books' docs/updates.md, "Signing"): this workflow does not do it.
+# docs/release-process.md, "Signing"): this workflow does not do it.
 #
 # FrankenPHP is downloaded the way .github/workflows/desktop-trial.yml downloads it:
 # the digest GitHub publishes for the release asset, the digest pinned for
@@ -45,7 +45,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'The version the packages say they are (MAJOR.MINOR.PATCH, optionally with a label, such as 0.1.0-preview.1)'
+        description: 'The version the packages say they are (MAJOR.MINOR.PATCH, optionally with a label, such as 0.3.0-preview.1)'
         required: true
         type: string
       frankenphp_version:
@@ -56,7 +56,7 @@ on:
       # Packages from two runs trust two different throwaway keys, so they cannot update to each other. A person
       # trying an update by hand needs two versions signed in one run: this builds a second, later pair too.
       next_version:
-        description: 'Optional: a later version to build as well, with the same key, to try an update by hand (such as 0.1.0-preview.2)'
+        description: 'Optional: a later version to build as well, with the same key, to try an update by hand (such as 0.3.0-preview.2)'
         required: false
         default: ''
         type: string
@@ -85,7 +85,7 @@ jobs:
 
     steps:
       - name: Check out the repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -99,7 +99,7 @@ jobs:
           coverage: none
 
       - name: Set up Node.js 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -112,7 +112,7 @@ jobs:
           set -euo pipefail
           for v in "$VERSION" ${NEXT_VERSION:+"$NEXT_VERSION"}; do
             if ! [[ "$v" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$ ]]; then
-              echo "A version must be MAJOR.MINOR.PATCH with an optional label, such as 0.1.0 or 0.1.0-preview.1 ($v)." >&2
+              echo "A version must be MAJOR.MINOR.PATCH with an optional label, such as 0.3.0 or 0.3.0-preview.1 ($v)." >&2
               exit 1
             fi
           done
@@ -272,7 +272,7 @@ jobs:
           cat dist/SHA256SUMS
 
       - name: Upload the packages (7 days)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: anvil-keep-${{ inputs.version }}-portable
           path: |

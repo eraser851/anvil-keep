@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use Anvil\Core\Clock;
 use App\Reports\Chart;
 use App\Reports\ReportCsv;
 use App\Reports\ReportRange;
 use App\Reports\Reports;
+use App\Support\DateOnly;
 use App\Support\Month;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -69,18 +71,18 @@ class ReportController extends Controller
 
     private function range(Request $request): ReportRange
     {
-        return ReportRange::from($request->query('from'), $request->query('to'), Month::of(now()));
+        return ReportRange::from($request->query('from'), $request->query('to'), Month::current());
     }
 
     private function today(): string
     {
-        return now()->format('Y-m-d');
+        return Clock::date();
     }
 
     /** @return array<string, mixed> */
     private function common(ReportRange $range): array
     {
-        return ['range' => $range, 'today' => now()->toImmutable()];
+        return ['range' => $range, 'today' => DateOnly::today()];
     }
 
     private function wantsFile(Request $request): bool

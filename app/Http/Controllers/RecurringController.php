@@ -7,6 +7,7 @@ use App\Models\Transaction;
 use App\Recurring\Detector;
 use App\Recurring\RecurringService;
 use App\Recurring\Rhythm;
+use App\Support\DateOnly;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,7 @@ class RecurringController extends Controller
 
     public function index(): View
     {
-        $today = now()->toImmutable();
+        $today = DateOnly::today();
         $analysis = $this->detector->analyze($today);
 
         return view('bills.repeats', [
@@ -40,7 +41,7 @@ class RecurringController extends Controller
     public function confirm(Request $request): RedirectResponse
     {
         $data = $request->validate(['payee' => ['required', 'string', 'max:255'], 'direction' => ['required', 'in:in,out']]);
-        $proposal = $this->recurring->proposal($data['payee'], $data['direction'], now());
+        $proposal = $this->recurring->proposal($data['payee'], $data['direction'], DateOnly::today());
 
         if ($proposal === null) {
             return redirect()->route('recurring.index')->withErrors(['form' => 'Keep no longer proposes that one. It may have been confirmed or dismissed already.']);

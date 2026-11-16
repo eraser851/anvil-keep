@@ -2,13 +2,15 @@
 
 namespace App\Support;
 
+use Anvil\Core\Clock;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 
 /**
  * How Keep's pages write days and moments, as the mockups do: "October 24,
  * 2026", "Oct 24, 2026", "Oct 24", "Oct 24, 2026, 9:41 AM" and "Today, 9:41 AM".
- * Moments are shown in the application's time zone.
+ * Moments (stored in UTC) are shown on the install's clock, the time zone in
+ * Settings > General (Anvil\Core\Clock); days are shown as stored.
  */
 final class Show
 {
@@ -56,7 +58,7 @@ final class Show
         }
 
         $local = self::local($moment);
-        $today = CarbonImmutable::now(config('app.timezone'))->startOfDay();
+        $today = Clock::today();
 
         return match (true) {
             $local->isSameDay($today) => 'Today, '.$local->format('g:i A'),
@@ -83,7 +85,7 @@ final class Show
         }
 
         $local = self::local($moment);
-        $today = CarbonImmutable::now(config('app.timezone'))->startOfDay();
+        $today = Clock::today();
 
         return match (true) {
             $local->isSameDay($today) => 'today',
@@ -116,6 +118,6 @@ final class Show
 
     private static function local(DateTimeInterface $moment): CarbonImmutable
     {
-        return CarbonImmutable::instance($moment)->setTimezone(config('app.timezone'));
+        return Clock::local($moment);
     }
 }

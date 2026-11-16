@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use Anvil\Core\Clock;
 use App\Http\Controllers\Concerns\RefusesPlainly;
 use App\Models\Account;
 use App\Models\Transaction;
 use App\Money\AmountException;
 use App\Money\AmountParser;
 use App\Recurring\RecurringService;
+use App\Support\DateOnly;
 use App\Transactions\TransferService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -38,7 +40,7 @@ class TransferController extends Controller
             'values' => [
                 'from' => $from,
                 'to' => old('to', $accounts->first(fn (Account $a): bool => (string) $a->id !== (string) $from)?->id),
-                'date' => old('date', now()->format('Y-m-d')),
+                'date' => old('date', Clock::date()),
                 'amount' => old('amount', ''),
                 'memo' => old('memo', ''),
             ],
@@ -72,7 +74,7 @@ class TransferController extends Controller
             $from = Account::query()->findOrFail($data['from']);
             $to = Account::query()->findOrFail($data['to']);
             $out = $this->transfers->add($from, $to, $data['date'], $amount, $data['memo'] ?? null);
-            app(RecurringService::class)->refreshAll(now());
+            app(RecurringService::class)->refreshAll(DateOnly::today());
 
             return redirect()->route('accounts.show', $from)->with('status', "Added a transfer of {$amount->formatUnsigned()} from {$from->name} to {$to->name}.");
         });
@@ -118,7 +120,7 @@ class TransferController extends Controller
                 $this->transfers->link($transaction, $other);
             }
 
-            app(RecurringService::class)->refreshAll(now());
+            app(RecurringService::class)->refreshAll(DateOnly::today());
 
             return redirect()->route('transactions.edit', $transaction)->with('status', "Marked as a transfer with {$to->name}.");
         });
@@ -129,7 +131,7 @@ class TransferController extends Controller
         return $this->orBack(function () use ($transaction): RedirectResponse {
             $account = $transaction->account;
             $this->transfers->unlink($transaction);
-            app(RecurringService::class)->refreshAll(now());
+            app(RecurringService::class)->refreshAll(DateOnly::today());
 
             // A side Keep added only to be the other side goes with the link.
             if (! Transaction::query()->whereKey($transaction->id)->exists()) {

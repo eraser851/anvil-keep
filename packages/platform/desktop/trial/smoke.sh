@@ -4,8 +4,9 @@
 # used by the desktop toolchain
 # trial (see packages/platform/desktop/README.md and .github/workflows/desktop-trial.yml).
 #
-# Status: planned; not built or tested on a desktop build or on GitHub. It has been
-# run only against a local development server (php artisan serve).
+# Status: built; the desktop trial and the install trials run it on GitHub against
+# the desktop builds (October 2026), and it runs against a local development server
+# (php artisan serve) too.
 #
 # Usage:    bash packages/platform/desktop/trial/smoke.sh <base-url> <data-dir>
 #   base-url  where the app answers, such as the loopback address and its port,
@@ -265,6 +266,12 @@ make_password() {
 }
 
 wizard_walk() {
+    # A desktop launcher that just opened a window may have left its one-time file
+    # (setup-open.txt), which would let the first request from this computer into setup
+    # without the code. This walk enters the code itself, as a person would, so the file
+    # is put out of the way first.
+    rm -f "$data/setup-open.txt"
+
     open_page /install "welcome page" form || return 1
 
     # Opening the welcome page makes the setup code. It goes to the server

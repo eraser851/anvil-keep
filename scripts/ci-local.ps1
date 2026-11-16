@@ -22,7 +22,7 @@ $ErrorActionPreference = 'Continue'
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $Root
 
-$TotalSteps = 12
+$TotalSteps = 14
 $LogTailLines = 60
 
 $script:Passed = 0
@@ -240,17 +240,46 @@ if (-not (Invoke-ServerLeg 'MySQL' 'mysql' 'ANVIL_CI_MYSQL')) { Stop-Run }
 # ---- 8. tests on MariaDB (only when configured) -------------------------------
 if (-not (Invoke-ServerLeg 'MariaDB' 'mariadb' 'ANVIL_CI_MARIADB')) { Stop-Run }
 
-# ---- 9. front-end build -------------------------------------------------------
+# ---- 9. schema fingerprint on a fresh SQLite migrate --------------------------
+if (-not (Invoke-Step 'schema fingerprint (fresh SQLite migrate, --check)' {
+    $database = Join-Path ([IO.Path]::GetTempPath()) ('anvil-ci-' + [guid]::NewGuid().ToString('N') + '.sqlite')
+    New-Item -ItemType File -Path $database | Out-Null
+    try {
+        $variables = @{
+            DB_CONNECTION = 'sqlite'; DB_DATABASE = $database
+            DB_HOST = $null; DB_PORT = $null; DB_USERNAME = $null; DB_PASSWORD = $null
+            DB_SOCKET = $null; DB_URL = ''
+        }
+        Invoke-WithEnv $variables {
+            Invoke-Cmd 'php' @('artisan', 'migrate', '--force', '--no-interaction')
+            Invoke-Cmd 'php' @('artisan', 'anvil:schema:fingerprint', '--check')
+        }
+    } finally {
+        Remove-Item -LiteralPath $database -Force -ErrorAction SilentlyContinue
+    }
+})) { Stop-Run }
+
+# ---- 10. front-end build ------------------------------------------------------
 if (-not (Invoke-Step 'front-end build (npm run build)' {
     Invoke-Cmd 'npm' @('run', 'build')
 })) { Stop-Run }
 
-# ---- 10. Markdown links --------------------------------------------------------
-if (-not (Invoke-Step 'Markdown links' {
-    Invoke-Cmd 'php' @('scripts/check-links.php')
+# ---- 11. palette contrast and the accent ramp ---------------------------------
+if (-not (Invoke-Step 'palette contrast and the accent ramp (anvil:contrast, anvil:ramp --check)' {
+    Invoke-Cmd 'php' @('artisan', 'anvil:contrast')
+    Invoke-Cmd 'php' @('artisan', 'anvil:ramp', '--check')
 })) { Stop-Run }
 
-# ---- 11. forbidden-content scan -----------------------------------------------
+# ---- 12. Markdown links, notices, workflow actions, the clock and the docs ----
+if (-not (Invoke-Step 'Markdown links, notices, workflow actions, the clock and the docs' {
+    Invoke-Cmd 'php' @('scripts/check-links.php')
+    Invoke-Cmd 'php' @('scripts/bill-of-materials.php', 'check-notices')
+    Invoke-Cmd 'php' @('scripts/check-actions.php', '--report')
+    Invoke-Cmd 'php' @('scripts/check-clock.php')
+    Invoke-Cmd 'php' @('scripts/check-docs.php')
+})) { Stop-Run }
+
+# ---- 13. forbidden-content scan -----------------------------------------------
 if (-not (Invoke-Step 'forbidden-content scan' {
     $denylist = $env:ANVIL_DENYLIST
     if ([string]::IsNullOrWhiteSpace($denylist)) {
@@ -269,7 +298,7 @@ if (-not (Invoke-Step 'forbidden-content scan' {
     Invoke-Cmd 'powershell' $arguments
 })) { Stop-Run }
 
-# ---- 12. dependency audits ----------------------------------------------------
+# ---- 14. dependency audits ----------------------------------------------------
 if (-not (Invoke-Step 'dependency audits (composer audit, npm audit)' {
     Invoke-Cmd 'composer' @('audit', '--no-interaction')
     Invoke-Cmd 'npm' @('audit', '--audit-level=high')

@@ -44,7 +44,7 @@ Anvil Keep must work on SQLite, MySQL 8 and MariaDB 11.8. The rule for every cha
 - **The tests must pass on all three databases.** A change is not ready for review until they do.
 - SQLite is the default and runs in memory. Choose another database with the `ANVIL_TEST_DB` environment variable (`sqlite`, `mysql` or `mariadb`), and point the usual `DB_` settings at a test database.
 - Never run the tests against a database that holds real data. Use an empty database made for testing.
-- Continuous integration (checks that run on every push and pull request) is set up in `.github/workflows/ci.yml` to run all three, on PHP 8.3 and 8.4. It passed on GitHub at `ad6abf3` (October 27, 2026). Run the same checks yourself first with `scripts/ci-local.ps1` (Windows) or `scripts/ci-local.sh` (Linux): see `scripts/README.md`.
+- Continuous integration (checks that run on GitHub, set up in `.github/workflows/ci.yml`) runs all three, on PHP 8.3 and 8.4, once for each pull request. A push to `main` runs the checks and the tests on SQLite only; the other databases run on pull requests, nightly when `main` changed, by hand, and before every release. Run the same checks yourself first with `scripts/ci-local.ps1` (Windows) or `scripts/ci-local.sh` (Linux): see `scripts/README.md`.
 
 If you cannot run MySQL or MariaDB, say so in your pull request, and a maintainer will run those two for you.
 
@@ -63,6 +63,7 @@ A migration is a script that changes the layout of the database.
 - Update the pages in [docs](docs/README.md) and the "Unreleased" section of [CHANGELOG.md](CHANGELOG.md) in the same pull request as the change.
 - Write in plain English for people who are not programmers. Use short sentences, and explain any technical term the first time it appears. Avoid accounting jargon.
 - Be honest about status. Do not describe something as built, installable, tested or released until it is. Mark plans as "planned". Do not promise dates.
+- Write for a reader who was not there: say what is true now, not how it came about (no commit hashes, and no codes of decisions in the project's plans). The history belongs in the changelog. `php scripts/check-docs.php` catches the usual stale phrases and those codes, in CI too.
 - Do not mention private names: no real people, businesses, hosts or database names, and no other finance, budgeting, tax or brokerage products. Use made-up examples. The one exception: another product may be named only to say which of its files Anvil Keep can read (for example on the import page and in the docs for importing), in plain words, with no claim about that product and no copy of its data, screens or code.
 - Anywhere you write about taxes, keep to the wording in [docs/taxes.md](docs/taxes.md): Anvil Keep organizes information for you and your preparer. It is not tax advice, and it does not fill in or file tax forms.
 
@@ -82,7 +83,7 @@ git commit -s -m "Describe the change"
 
 That adds a line such as `Signed-off-by: Your Name <you@example.com>`, using the name and email set in your Git settings. Use your real name.
 
-If you forgot, fix the last commit with `git commit --amend -s --no-edit`. To fix several commits, use `git rebase --signoff` against the branch you started from. A pull request with unsigned commits will not be merged.
+If you forgot, fix the last commit with `git commit --amend -s --no-edit`. To fix several commits, use `git rebase --signoff` against the branch you started from. A pull request with unsigned commits will not be merged: CI checks every commit of a pull request for the line (`php scripts/check-signoff.php`; run it yourself with `php scripts/check-signoff.php origin/main HEAD`).
 
 By contributing, you agree that your work is licensed under AGPL-3.0-or-later, the same as the project (see [LICENSE](LICENSE)).
 
@@ -106,6 +107,10 @@ These come from the project's principles. A pull request that breaks one will no
 4. **No telemetry.** No analytics, no tracking, no ads, and nothing that sends data anywhere without the user clearly asking for it. An update check must be started by the user and must be documented.
 5. **Local-first.** The user's data stays on their own machine by default. A feature that needs to send data elsewhere must be optional, off until the user turns it on, and clear about what it sends.
 6. **Taxes: organize and print only.** Nothing may present Anvil Keep as giving tax advice or as filing a return electronically.
+
+## Today comes from the shared clock
+
+An install has a time zone of its own (Settings › General), and what is stored stays as it is: a plain date for a transaction, a UTC timestamp for a moment. So code never asks the system clock what "today" or "this month" is: `now()`, `today()`, `Carbon::now()` and `date()` say it is already tomorrow during a United States evening. Ask the shared clock instead, [`Anvil\Core\Clock`](packages/core/src/Clock.php), or Keep's helpers that read it: `DateOnly::today()` for today as a stored day, `Month::current()` for this month, `Clock::date()` for today's date as text, and `Clock::utc()` for a timestamp that is stored. `php scripts/check-clock.php` checks this, in CI too. A test of anything that depends on the date should try 11 p.m. in `America/Chicago`.
 
 ## Check for forbidden content before you commit
 

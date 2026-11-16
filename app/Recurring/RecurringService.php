@@ -2,6 +2,7 @@
 
 namespace App\Recurring;
 
+use Anvil\Core\Clock;
 use App\Budget\BudgetService;
 use App\History\Action;
 use App\History\History;
@@ -111,7 +112,7 @@ final class RecurringService
     {
         $dismissal = RecurringDismissal::query()->firstOrNew(['payee' => $payee, 'direction' => $direction]);
         $dismissal->rhythm = $rhythm?->value;
-        $dismissal->dismissed_at = now();
+        $dismissal->dismissed_at = Clock::utc();
         $dismissal->user_id = auth()->id();
         $dismissal->save();
 
@@ -147,7 +148,7 @@ final class RecurringService
             }
 
             RecurringOccurrence::query()->where('recurring_item_id', $item->id)->delete();
-            $this->refresh($item, now());
+            $this->refresh($item, DateOnly::today());
 
             return $item;
         });
@@ -554,7 +555,7 @@ final class RecurringService
             $item->save();
 
             History::record($added === RecurringItem::CONFIRMED ? Action::RECURRING_CONFIRMED : Action::RECURRING_ADDED, 'recurring_item', $item->id, null, $item->snapshot());
-            $this->refresh($item, now());
+            $this->refresh($item, DateOnly::today());
 
             return $item->refresh();
         });

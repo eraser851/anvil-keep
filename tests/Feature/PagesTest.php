@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Tests\Concerns\ActsAsTheOwner;
 use Tests\Concerns\RunsOnEngines;
 use Tests\TestCase;
 
@@ -12,6 +13,7 @@ use Tests\TestCase;
  */
 class PagesTest extends TestCase
 {
+    use ActsAsTheOwner;
     use RunsOnEngines;
 
     public function test_budget_is_no_longer_planned(): void

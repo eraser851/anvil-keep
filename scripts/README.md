@@ -101,7 +101,7 @@ When all links work it prints `PASS: N relative links and images checked in M Ma
 
 ## The shared packages: sync and check
 
-`sync-shared.sh` (bash) and `sync-shared.ps1` (Windows PowerShell) are two copies of the same script. They keep Anvil Keep's copy of the shared packages, `packages/core`, `packages/platform` (with its `desktop/` folder) and `packages/ui`, exactly as Anvil Books has them at one commit (plan decision K1). The packages are made and changed in Anvil Books only. **Never edit a file in them in Keep:** make the change in Anvil Books, commit it there, and then sync again.
+`sync-shared.sh` (bash) and `sync-shared.ps1` (Windows PowerShell) are two copies of the same script. They keep Anvil Keep's copy of the shared packages, `packages/core`, `packages/platform` (with its `desktop/` folder) and `packages/ui`, exactly as Anvil Books has them at one commit. The packages are made and changed in Anvil Books only. **Never edit a file in them in Keep:** make the change in Anvil Books, commit it there, and then sync again.
 
 ### What it does
 
@@ -116,7 +116,7 @@ From anywhere inside the repository:
 
 - **Check, Linux or Git Bash on Windows:** `bash scripts/sync-shared.sh --check`
 - **Check, Windows PowerShell:** `powershell -NoProfile -File scripts\sync-shared.ps1 -Check`
-- **Sync to a Books commit:** `bash scripts/sync-shared.sh --commit f5d4234` (or `-Commit f5d4234`). Review the change with `git diff --stat packages/` and run the whole suite before you commit it.
+- **Sync to a Books commit:** `bash scripts/sync-shared.sh --commit REV` (or `-Commit REV`), where REV is the Books commit to take. Review the change with `git diff --stat packages/` and run the whole suite before you commit it.
 
 The test suite does the same comparison in PHP (`tests/Feature/PackagesTest.php`), so a hand edit fails the suite too.
 
@@ -139,9 +139,167 @@ A clean copy prints `PASS: 240 files in packages/core, packages/platform and pac
 | 1 | One or more files differ, are missing or are extra. |
 | 2 | Setup or usage error: unknown option, no lock, a lock that cannot be read, git missing, or the commit not found in Books. |
 
+## The workflow actions check
+
+`check-actions.php` checks that the GitHub workflows name every third-party action by a full commit hash. Run it after you change a file in `.github/workflows`. It is Anvil Books' script, unchanged.
+
+A workflow names the actions it runs on `uses:` lines. A name that ends in a tag, such as `someone/thing@v2`, is whatever that tag points at on the day of the run: whoever controls the action can move the tag, and the next release build would run their new code before anything is signed. A commit hash cannot be moved.
+
+### What it checks
+
+It reads every `.yml` and `.yaml` file in `.github/workflows`, and every `action.yml` under `.github/actions`. For each `uses:` line:
+
+1. an action under `actions/` (GitHub's own) may be named by tag;
+2. an action in this repository (`./...`) is fine as it is;
+3. every other action, and every reusable workflow from another repository, must be named by a full 40-character commit hash, with its version in a comment on the same line, so a person can see what the hash is: `uses: someone/thing@0123456789abcdef0123456789abcdef01234567 # v2.1.0`;
+4. a container image (`docker://...`) must be named by its `sha256` digest.
+
+It reads one line at a time, so a `uses:` split over two lines is not seen. It never looks anything up: it cannot tell whether a hash is the right one, only that the line names a hash and not a tag. Find the hash on the action's own releases page, and check it there.
+
+### How to run it
+
+```
+php scripts/check-actions.php
+```
+
+Add `--report` to list the same lines but exit with 0, and `--root DIR` to check another folder's `.github`.
+
+**Today it runs with `--report`, in CI and in the local CI scripts**, because the workflows still name one third-party action (`shivammathur/setup-php`) by tag in 11 places. The step lists those lines and passes. Once each of them names a commit hash, take `--report` away in `.github/workflows/ci.yml`, `scripts/ci-local.sh` and `scripts/ci-local.ps1`, and the step fails on any unpinned action from then on.
+
+### What you see
+
+```
+.github/workflows/release.yml:113: third-party action is named by a tag or branch, not by a full commit hash "shivammathur/setup-php@v2"
+REPORT: 11 lines need a full commit hash (50 "uses:" lines in 4 workflow files, 11 of them third-party). Not counted as a failure, because of --report.
+```
+
+Without `--report` the last line starts with `FAIL:`. When everything is pinned it prints `PASS: ...`.
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Every third-party action is pinned, or `--report` was given. |
+| 1 | At least one is not. |
+| 2 | Setup or usage error: unknown option, the folder cannot be found, or no workflow files found. |
+
+## The clock check
+
+`check-clock.php` checks that no product or package code asks the system clock what "today" is. An install has one time zone (Settings › General) and what is stored stays as it is, so at 11 p.m. in Chicago the system clock, which is on UTC, says it is already tomorrow. The one place that knows the install's time zone is the shared clock, [`Anvil\Core\Clock`](../packages/core/src/Clock.php); Keep's own helpers read it (`App\Support\DateOnly::today()`, `App\Support\Month::current()`). Run it after you change PHP or Blade code.
+
+### What it checks
+
+It reads the PHP and Blade files under `app/`, `routes/`, `resources/views/`, `database/migrations/` and, for each package, `packages/NAME/src/`, `routes/` and `resources/views/`. Tests, factories, seeders, build scripts and `vendor/` are not read, and neither is the clock itself (`packages/core/src/Clock.php`). Comments are left out first. A line fails if it has:
+
+1. the helpers `now()` or `today()`;
+2. `Carbon::now()`, `CarbonImmutable::now()` or `Date::now()`, or the same with `today()`, `tomorrow()` or `yesterday()`;
+3. `date()`, `idate()`, `getdate()`, `localtime()`, `date_create()` or `date_create_immutable()`;
+4. `new DateTime()` or `new DateTimeImmutable()` with nothing in it, or with the word `now`, `today`, `tomorrow`, `yesterday` or `midnight`;
+5. `::parse('today')` or `::create('today')` (and `now`, `tomorrow`, `yesterday`);
+6. `->isToday()`, `->isTomorrow()`, `->isYesterday()`, `->isCurrentMonth()` or `->isCurrentYear()`, which compare with the system clock.
+
+Not flagged: a method of that name on another class (`$this->now()`, `UpdateState::now()`), `time()`, `gmdate()`, and a `DateTime` made from a stored value. Those are moments, and a moment is the same everywhere. It reads one line at a time and does not run the code, so a call it cannot see (a function name held in a variable) is not found; and it does not read JavaScript.
+
+**Keep's copy differs from Anvil Books' in one way: words are not code.** The text of a quoted string is left out, unless the string is only a clock word (`'today'`, so `::parse('today')` is still caught), and in a Blade view only the code is read: `{{ }}`, `{!! !!}`, `@php ... @endphp` and the `( )` of a directive. So a sentence such as "on or before its opening date (Sep 30)" is not taken for `date()`. Books' copy reads those words as code; it would flag three of Keep's sentences.
+
+### Allowing one line
+
+A line that only stamps a moment for storage, and never decides "today", asks `Clock::utc()`. Where that does not fit, put a comment with `clock-ok:` and the reason on the line, or on the line above it:
+
+```
+// clock-ok: the time a row was written, kept in UTC
+'recorded_at' => now(),
+```
+
+In a Blade file: `{{-- clock-ok: the reason --}}`. Each allowed line is printed as a `NOTE:`. An allowance with no reason fails, and so does one that allows nothing, so the list cannot outlive its reasons. Today no line in this repository needs one: every stored timestamp asks `Clock::utc()`.
+
+### How to run it
+
+```
+php scripts/check-clock.php
+```
+
+Add `--root DIR` to check another folder (it needs its own `app/`, `routes/`, `resources/views/` or `packages/`).
+
+### What you see
+
+```
+app/Http/Controllers/HomeController.php:48: asks the system clock directly; ask Anvil\Core\Clock "now()"
+FAIL: 1 direct clock call or allowance problem in 472 files checked. Ask Anvil\Core\Clock instead (see scripts/README.md).
+```
+
+When it is clean it prints `PASS: N files checked; no direct clock call outside Anvil\Core\Clock (M allowed with a reason).`
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | No direct clock call. |
+| 1 | At least one, or a problem with an allowance. |
+| 2 | Setup or usage error: unknown option, the folder cannot be found, or no code found to check. |
+
+## The docs check
+
+`check-docs.php` checks that the docs say what is true today, for a reader who was not there while the project was built. Run it after you change any Markdown file or workflow. CI and the local CI scripts run it. It is Anvil Books' script, unchanged: everything product-specific comes from `product.json`.
+
+From the repository root:
+
+```
+php scripts/check-docs.php
+php scripts/check-docs.php --public-release
+```
+
+It reads the Markdown files and the files under `.github/` for:
+
+- **stale statements**: phrases that were true once and are not any more. The list is `STALE_PHRASES` at the top of the script:
+
+  ```
+  not yet on GitHub
+  Pre-release 0.1
+  not run yet
+  has not run
+  planned; not built or tested
+  ```
+
+  Say instead what is true now: what has been tried, and where, or what is still to try.
+- **build-diary words**: the codes of decisions in the project's plans, and commits named by their hash. These fail:
+
+  ```
+  plan decision, plan decisions, plan scope
+  plan R8             the word "plan" and a code (one or two capital letters and a number)
+  (P5), (P1 to P10)   such codes alone in brackets
+  commit 380773c      the word "commit" and a hash
+  ```
+
+  Say what is true now. The history of how it was built belongs in `CHANGELOG.md`, which is not checked.
+
+It reads every text file (not `vendor/`, `node_modules/`, `storage/`, `tests/`, the lock files or the third-party license texts) for:
+
+- **the source address**: `github.com/OWNER`, as `product.json`'s `source.url` names it, may be written in `product.json` only. Pages read it from there (Settings › About does).
+- **the contact address**: `product.json`'s `contact.email` is the project's contact address, which `CODE_OF_CONDUCT.md` gives and `SECURITY.md` points to. Until the first public release it is a placeholder, written the same way in those three files. Without `--public-release` the placeholder is a `NOTE:` line and passes. With `--public-release` the check fails while `contact.email` is missing, is not an email address or is still the placeholder, while the placeholder is left in any file, or while `CODE_OF_CONDUCT.md` does not give the address. The release workflow runs it that way for a public release. To set the address: put it in `contact.email`, and in place of the placeholder in `CODE_OF_CONDUCT.md` and `SECURITY.md`.
+
+Fenced code blocks in Markdown are skipped for the first two checks. Output: one line per problem (`file:line: ...`), `NOTE:` lines, then `PASS: ...` or `FAIL: ...`. Exit codes: 0 no problem, 1 at least one, 2 a setup or usage error.
+
+## The sign-off check
+
+`check-signoff.php` checks that every commit of a pull request has a `Signed-off-by:` line, which [CONTRIBUTING.md](../CONTRIBUTING.md#sign-off-your-commits-dco) asks for (the Developer Certificate of Origin). CI runs it on pull requests, with the pull request's base and head commits. It is Anvil Books' script, unchanged. To run it yourself before you open one:
+
+```
+php scripts/check-signoff.php origin/main HEAD
+```
+
+It reads each commit after the first one up to and including the second (`git log BASE..HEAD`), leaving out merge commits. A commit passes when one of its lines starts with `Signed-off-by:` and holds a name and an address in angle brackets, as `git commit -s` writes it. The line is not compared with the commit's author. For each commit that fails it prints its hash and subject, then how to add the line (`git commit --amend -s --no-edit` for the last commit, `git rebase --signoff <the branch you started from>` for several) and `FAIL: ...`. Exit codes: 0 every commit signed off (or none to check), 1 at least one is not, 2 a setup or usage error (not two commits, or a name git does not know).
+
+## The release scripts
+
+`scripts/bill-of-materials.php` and `scripts/sign-release.php` belong to the release process ([docs/release-process.md](../docs/release-process.md)). They are Anvil Books' scripts, unchanged: the names come from `product.json`. Neither needs a dependency of its own.
+
+- **`php scripts/bill-of-materials.php sbom --version VERSION [...]`** writes the software bill of materials, CycloneDX 1.6 JSON: the application, every PHP package in `composer.lock`'s `packages` (what a build without development packages ships; the platform's own `packages/*` marked first-party), every npm package in `package-lock.json` that is not marked dev, optional or devOptional (the fonts among them), and, when given, the FrankenPHP release with its assets' checksums (`--frankenphp TAG --asset NAME=SHA256`). The same lock files and options give the same file (`--timestamp` or `SOURCE_DATE_EPOCH` fixes the time). **`notices`** writes the third-party notices from the same list, with the license texts the installed packages carry (`vendor/`, `node_modules/`) and FrankenPHP's. With `--frankenphp TAG`, both also take in what is built into that FrankenPHP (PHP, Caddy, Go's runtime and the Linux program's libraries and PHP extensions) from the license texts gathered for that version in `packages/platform/desktop/notices/frankenphp-TAG` (see [its README](../packages/platform/desktop/notices/README.md)). A version without that folder is refused, so a release's notices are never incomplete without saying so. **`check-notices`** is CI's check of that folder: the FrankenPHP version the workflows pin (`PINNED_VERSION`, the same in `release.yml`, `desktop-trial.yml` and `desktop-package.yml`) has its folder, and every text its `sources.json` lists is there with the SHA-256 it records. `--out FILE` writes to a file. Exit codes: 0 written (or checked), 1 a file is missing or wrong, 2 usage.
+- **`php scripts/sign-release.php sign FOLDER SECRET_KEY_FILE [--also-trust PUBLIC_KEY_FILE]`** signs a downloaded release with the release key, offline: it checks every file against `SHA256SUMS`, opens each update package as the updater does (signed by the run's throwaway key in `ci-public-key.txt`, `--ci-key` for another file), prints every key in the package's own list of trusted keys (lines that start with `KEY:`), and refuses the package unless that list is exactly the expected keys: the key being used, and each key named with `--also-trust PUBLIC_KEY_FILE` (the backup key). A list that lacks one of them, holds any other key, or has a line that is not a key is refused; then it writes each package again signed with the release key, rewrites `SHA256SUMS` and signs it (`SHA256SUMS.sig`), and writes `release-public-key.txt`. Nothing changes until every check has passed. **`verify FOLDER PUBLIC_KEY_FILE`** checks the signature, every checksum and every package. Exit codes: 0 done, 1 refused (the reason is printed after `REFUSED:`), 2 usage. It has only been run with throwaway keys (its tests); no real key exists.
+
 ## Local CI scripts
 
-`ci-local.ps1` (Windows PowerShell) and `ci-local.sh` (bash) are two copies of the same script. They run, on your own computer, the checks that the continuous-integration workflow in `.github/workflows/ci.yml` runs after a push, one after another. Run one before you ask for a commit. The workflow passed on GitHub at `ad6abf3` (October 27, 2026); a green result here still says nothing about a later push until it runs there.
+`ci-local.ps1` (Windows PowerShell) and `ci-local.sh` (bash) are two copies of the same script. They run, on your own computer, the checks that the continuous-integration workflow in `.github/workflows/ci.yml` runs, one after another. Run one before you ask for a commit. A green result here is a good sign, not a green run on GitHub.
 
 ### How to run it
 
@@ -151,7 +309,7 @@ From anywhere inside the repository:
   (If PowerShell refuses to run the file because of its execution policy, add `-ExecutionPolicy Bypass` to that one command.)
 - **Linux, macOS, or Git Bash on Windows:** `bash scripts/ci-local.sh`
 
-You need `php` (8.3 or newer), `composer`, `npm` and `git` on your PATH, and the project's packages installed (`composer install` and `npm install`). If a tool is missing, the script says which and stops with exit code 2. Composer and npm must be able to reach their package registries for the last step. Nothing is installed. The front-end build writes `public/build/`, which git ignores.
+You need `php` (8.3 or newer), `composer`, `npm` and `git` on your PATH, and the project's packages installed (`composer install` and `npm install`). If a tool is missing, the script says which and stops with exit code 2. Composer and npm must be able to reach their package registries for the last step. Nothing is installed. The front-end build writes `public/build/`, which git ignores, and the schema step uses a temporary SQLite file that is removed afterwards.
 
 ### The steps
 
@@ -167,14 +325,16 @@ It stops at the first step that fails.
 | 6 | tests on SQLite | `php artisan test` with `ANVIL_TEST_DB=sqlite` and the other database settings cleared, whatever is set in your shell |
 | 7 | tests on MySQL | the same on MySQL, only if configured (below); otherwise skipped |
 | 8 | tests on MariaDB | the same on MariaDB, only if configured (below); otherwise skipped |
-| 9 | front-end build (npm run build) | `npm run build` |
-| 10 | Markdown links | `php scripts/check-links.php` |
-| 11 | forbidden-content scan | the scan described above, with `-RequireDenylist` (`--require-denylist` in bash) only if the denylist file exists; otherwise it runs without that flag and prints a `NOTE:` line |
-| 12 | dependency audits (composer audit, npm audit) | `composer audit` and `npm audit --audit-level=high` |
+| 9 | schema fingerprint (fresh SQLite migrate, --check) | `php artisan migrate --force` on a new temporary SQLite file, then `php artisan anvil:schema:fingerprint --check` |
+| 10 | front-end build (npm run build) | `npm run build` |
+| 11 | palette contrast and the accent ramp | `php artisan anvil:contrast` (every theme's contrast pairs, and each accent kept apart from its theme's danger, warning and success colors) and `php artisan anvil:ramp --check` |
+| 12 | Markdown links, notices, workflow actions, the clock and the docs | `php scripts/check-links.php`, `php scripts/bill-of-materials.php check-notices` ([the release scripts](#the-release-scripts)), `php scripts/check-actions.php --report` (report only for now: see [the workflow actions check](#the-workflow-actions-check)), `php scripts/check-clock.php` ([the clock check](#the-clock-check)) and `php scripts/check-docs.php` ([the docs check](#the-docs-check)) |
+| 13 | forbidden-content scan | the scan described above, with `-RequireDenylist` (`--require-denylist` in bash) only if the denylist file exists; otherwise it runs without that flag and prints a `NOTE:` line |
+| 14 | dependency audits (composer audit, npm audit) | `composer audit` and `npm audit --audit-level=high` |
 
 ### The MySQL and MariaDB legs
 
-Set these environment variables to run steps 6 and 7. Without the three required ones, the step prints a `SKIP:` line and the run carries on. A skipped step is not a pass: it means that engine was not checked.
+Set these environment variables to run steps 7 and 8. Without the three required ones, the step prints a `SKIP:` line and the run carries on. A skipped step is not a pass: it means that engine was not checked.
 
 | MySQL | MariaDB | Meaning |
 |---|---|---|
@@ -190,9 +350,19 @@ Use a database that exists only for CI and holds nothing you want to keep: the t
 
 ### How the GitHub workflow differs
 
-`.github/workflows/ci.yml` runs the same checks in two jobs, and the browser test in a third (see [The browser test](#the-browser-test)). Steps 1 to 6 and 9 to 12 run in the `checks` job on PHP 8.4. Steps 6 to 8 also run in the `tests` job, which runs the suite on PHP 8.3 and 8.4 against SQLite, MySQL 8.0 and MariaDB 11.8, with the two database servers as throwaway service containers. The private denylist is not available on GitHub, so the scan there checks file names and secret patterns only. That is why the full scan, with the denylist, is something to run here before every push.
+`.github/workflows/ci.yml` runs the same checks in its `checks` job on PHP 8.4 (every step but 7 and 8), the other test legs in a `tests` job (PHP 8.3 on SQLite, MySQL 8.0 and MariaDB 11.8, and PHP 8.4 on MySQL and MariaDB, with the two database servers as throwaway service containers), the browser test in a third job (see [The browser test](#the-browser-test)), and on pull requests the sign-off check ([the sign-off check](#the-sign-off-check)). What runs when:
 
-Other workflows: `.github/workflows/desktop-trial.yml` and `desktop-package.yml` are Keep's copies of Anvil Books' desktop trial and portable-package workflows; both run only when started by hand from the Actions tab. The desktop trial passed on GitHub for Keep on `aefc9db` (its folder, embedded and Windows jobs); the package workflow built `0.1.0-preview.1` at `ad6abf3` (October 27, 2026). `.github/workflows/release.yml` is a placeholder that only prints the planned release stages; it builds and publishes nothing. `.github/dependabot.yml` asks for monthly update pull requests for Composer, npm and the GitHub Actions the workflows use.
+| When | What runs |
+|---|---|
+| A push to `main` | The `checks` job only: every check, and the tests on SQLite with PHP 8.4. A push to any other branch runs nothing. |
+| A pull request | Everything, once: the checks, the five other test legs, the browser test's sample and the sign-off check. Only the `pull_request` event runs it, so a branch with a pull request is not run twice. |
+| By hand (Actions › CI › Run workflow) | Everything, with the browser test's whole matrix. |
+| Nightly (06:17 UTC) | Everything, with the whole matrix, but only when `main` has a commit from the last 24 hours. |
+| Before a release | Everything, with the whole matrix: the release workflow calls CI first and builds nothing unless it passes. |
+
+A newer run of the same kind for the same branch or pull request cancels the one still running. The browser job's time limit is 45 minutes for the sample, as in Anvil Books, and 120 for the whole matrix, which is larger in Keep. The private denylist is not available on GitHub, so the scan there checks file names and secret patterns only. That is why the full scan, with the denylist, is something to run here before every push.
+
+Other workflows: `.github/workflows/desktop-trial.yml` and `desktop-package.yml` are Keep's copies of Anvil Books' desktop trial (less its Docker job: Keep has no container image) and portable-package workflows; both run only when started by hand from the Actions tab. The desktop trial's folder, embedded and Windows jobs passed on GitHub for Keep (October 26 and 27, 2026); its install trials (the tarball, the AUR package and the installer) have not been started for Keep. `.github/workflows/release.yml` builds a release and publishes nothing (see [docs/release-process.md](../docs/release-process.md)). `.github/dependabot.yml` opens at most one grouped pull request a month for each of Composer, npm and the GitHub Actions the workflows use.
 
 ### What you see
 
@@ -205,7 +375,7 @@ PASS: PHP syntax (php -l)
 ...
 SKIP: MySQL leg (set ANVIL_CI_MYSQL_HOST, ANVIL_CI_MYSQL_DATABASE, ANVIL_CI_MYSQL_USERNAME)
 ...
-Summary: 10 passed, 0 failed, 2 skipped, 0 not run (12 steps).
+Summary: 12 passed, 0 failed, 2 skipped, 0 not run (14 steps).
 Result: PASS
 ```
 

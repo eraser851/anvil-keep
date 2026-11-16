@@ -48,6 +48,6 @@ final class BudgetCsv
     /** This month, as Budget names it. */
     public static function thisMonth(): string
     {
-        return Month::of(now());
+        return Month::current();
     }
 }

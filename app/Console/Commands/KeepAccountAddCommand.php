@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use Anvil\Core\Clock;
 use App\Accounts\AccountKind;
 use App\Accounts\AccountService;
 use App\Categories\CategoryService;
@@ -34,7 +35,7 @@ class KeepAccountAddCommand extends Command
                 (string) $this->argument('name'),
                 $kind,
                 AmountEntry::balance((string) $this->option('opening'), (bool) $this->option('owed')),
-                is_string($this->option('on')) && $this->option('on') !== '' ? $this->option('on') : now()->format('Y-m-d'),
+                is_string($this->option('on')) && $this->option('on') !== '' ? $this->option('on') : Clock::date(),
                 $this->option('institution'),
                 $this->option('last-four'),
             );

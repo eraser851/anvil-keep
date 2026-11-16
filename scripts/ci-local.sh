@@ -19,7 +19,7 @@ set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)" || exit 2
 cd "$ROOT" || exit 2
 
-TOTAL_STEPS=12
+TOTAL_STEPS=14
 LOG_TAIL_LINES=60
 
 PASSED=0
@@ -28,8 +28,10 @@ SKIPPED=0
 FAILED_STEP=""
 
 LOG="$(mktemp)"
+SQLITE_FILE=""
 cleanup() {
     rm -f "$LOG"
+    if [ -n "$SQLITE_FILE" ]; then rm -f "$SQLITE_FILE"; fi
 }
 trap cleanup EXIT
 
@@ -175,12 +177,38 @@ step_tests_server() {
     )
 }
 
+step_fingerprint() {
+    SQLITE_FILE="$(mktemp)"
+    # Git Bash on Windows: give PHP a path in the form Windows programs understand.
+    if command -v cygpath >/dev/null 2>&1; then SQLITE_FILE="$(cygpath -m "$SQLITE_FILE")"; fi
+    (
+        export DB_CONNECTION=sqlite
+        export DB_DATABASE="$SQLITE_FILE"
+        unset DB_HOST DB_PORT DB_USERNAME DB_PASSWORD DB_SOCKET DB_URL
+        run_cmd php artisan migrate --force --no-interaction &&
+            run_cmd php artisan anvil:schema:fingerprint --check
+    )
+    local status=$?
+    rm -f "$SQLITE_FILE"
+    SQLITE_FILE=""
+    return "$status"
+}
+
 step_build() {
     run_cmd npm run build
 }
 
+step_contrast() {
+    run_cmd php artisan anvil:contrast &&
+        run_cmd php artisan anvil:ramp --check
+}
+
 step_links() {
-    run_cmd php scripts/check-links.php
+    run_cmd php scripts/check-links.php &&
+        run_cmd php scripts/bill-of-materials.php check-notices &&
+        run_cmd php scripts/check-actions.php --report &&
+        run_cmd php scripts/check-clock.php &&
+        run_cmd php scripts/check-docs.php
 }
 
 step_scan() {
@@ -216,8 +244,10 @@ run_step "compiled views (view:cache, view:clear)" step_views || stop_run
 run_step "tests on SQLite" step_tests_sqlite || stop_run
 run_server_leg "MySQL" "mysql" "ANVIL_CI_MYSQL" || stop_run
 run_server_leg "MariaDB" "mariadb" "ANVIL_CI_MARIADB" || stop_run
+run_step "schema fingerprint (fresh SQLite migrate, --check)" step_fingerprint || stop_run
 run_step "front-end build (npm run build)" step_build || stop_run
-run_step "Markdown links" step_links || stop_run
+run_step "palette contrast and the accent ramp (anvil:contrast, anvil:ramp --check)" step_contrast || stop_run
+run_step "Markdown links, notices, workflow actions, the clock and the docs" step_links || stop_run
 run_step "forbidden-content scan" step_scan || stop_run
 run_step "dependency audits (composer audit, npm audit)" step_audits || stop_run
 

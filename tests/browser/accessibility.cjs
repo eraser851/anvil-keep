@@ -292,6 +292,11 @@ async function worker(w, sync, app) {
   // Setup, step by step. Each worker walks the wizard in its own session; only the
   // first one finishes it, once every worker has checked every step.
   await each(w, 'setup: welcome, before the code', cells, at('/install'));
+  await each(w, 'setup: welcome, the server help open', cells, async (pg) => {
+    const status = await go(pg, '/install');
+    await pg.locator('main details.disclosure > summary').click();
+    return status;
+  });
   await go(page, '/install');
   const code = fs.readFileSync(path.join(app.data, 'setup-code.txt'), 'utf8').trim();
   await submit(page, 'Continue', { code });
@@ -309,6 +314,12 @@ async function worker(w, sync, app) {
   await submit(page, 'Continue', { name: OWNER.name, email: OWNER.email, password: OWNER.password, password_confirmation: OWNER.password });
   await expectPath(page, '/install/business', 'the owner step');
   await each(w, 'setup: household', cells, at('/install/business'));
+  await each(w, 'setup: household, with errors', cells, async (pg) => {
+    await go(pg, '/install/business');
+    // A zone that is not on the list, as a form that was tampered with would send.
+    await pg.evaluate(() => { const option = document.querySelector('#field-timezone option'); option.value = 'Mars/Olympus'; option.selected = true; });
+    return submit(pg, 'Continue', { name: '' });
+  });
   await go(page, '/install/business');
   await submit(page, 'Continue', { name: 'Moreno household' });
   await expectPath(page, '/install/currency', 'the household step');
@@ -332,6 +343,13 @@ async function worker(w, sync, app) {
 
   // Before any account: the first run and every empty state (Keep 0.2, VM17 and VM18).
   await each(w, 'home, first run', cells, at('/'));
+  await each(w, 'home, the phone menu open', cells, async (pg) => {
+    const status = await go(pg, '/');
+    // The menu "Theme and account" is shown up to 1050 px; above that the sidebar has its footer.
+    const menu = pg.locator('.phone-menu > summary');
+    if (await menu.isVisible()) await menu.click();
+    return status;
+  });
   await each(w, 'spending, nothing yet', cells, at('/spending'));
   await each(w, 'accounts, none yet', cells, at('/accounts'));
   await each(w, 'add an account', cells, at('/accounts/new'));
@@ -353,6 +371,13 @@ async function worker(w, sync, app) {
   await each(w, 'settings: export', cells, at('/settings/export'));
   await each(w, 'settings: backups, no key yet', cells, at('/settings/backups'));
   await each(w, 'settings: updates', cells, at('/settings/updates'));
+  await each(w, 'settings: general', cells, at('/settings/general'));
+  await each(w, 'settings: general, with errors', cells, async (pg) => {
+    await go(pg, '/settings/general');
+    await pg.evaluate(() => { const option = document.querySelector('#field-timezone option'); option.value = 'Mars/Olympus'; option.selected = true; });
+    return submit(pg, 'Save');
+  });
+  await each(w, 'settings: about', cells, at('/settings/about'));
   await each(w, 'error 404', cells, at('/no-such-page'));
   await each(w, 'error 419', cells, post419);
   await sync();
@@ -449,16 +474,22 @@ async function worker(w, sync, app) {
   await each(w, 'settings: backups, with a key and a backup', cells, at('/settings/backups'));
 
   // Someone who is not the owner.
-  if (w.index === 0 && wanted('error 403')) App.helper(app.env, ['add-person', PERSON.name, PERSON.email], { ANVIL_BROWSER_PASSWORD: PERSON.password });
+  const notOwner = wanted('error 403') || wanted('settings, not the owner') || wanted('settings: about, not the owner') || wanted('settings: appearance, not the owner');
+  if (w.index === 0 && notOwner) App.helper(app.env, ['add-person', PERSON.name, PERSON.email], { ANVIL_BROWSER_PASSWORD: PERSON.password });
   await sync();
-  if (wanted('error 403')) {
+  if (notOwner) {
+    await page.setViewportSize({ width: 1280, height: 900 });
     await go(page, '/');
-    await page.locator('.sidebar form button[type="submit"]').click();
+    // The sidebar's own Sign out (the phone menu holds a second one, shown up to 1050 px).
+    await page.locator('.sidebar-footer form button[type="submit"]').click();
     await page.waitForURL('**/login');
     await signIn(page, PERSON);
   }
   await each(w, 'error 403 (backups, not the owner)', cells, at('/settings/backups'));
+  await each(w, 'error 403 (general, not the owner)', cells, at('/settings/general'));
+  await each(w, 'settings, not the owner', cells, at('/settings'));
   await each(w, 'settings: appearance, not the owner', cells, at('/settings/appearance'));
+  await each(w, 'settings: about, not the owner', cells, at('/settings/about'));
   await sync();
 
   // Maintenance mode, last.

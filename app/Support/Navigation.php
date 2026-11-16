@@ -33,7 +33,7 @@ class Navigation
      */
     public function settings(): array
     {
-        return ['label' => 'Settings', 'route' => 'settings', 'current' => ['settings', 'settings.*', 'appearance.*', 'branding.*', 'export.*', 'backups.*', 'updates.*']];
+        return ['label' => 'Settings', 'route' => 'settings', 'current' => ['settings', 'settings.*', 'general.*', 'appearance.*', 'branding.*', 'export.*', 'backups.*', 'updates.*', 'about.*']];
     }
 
     /**

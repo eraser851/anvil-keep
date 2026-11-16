@@ -10,30 +10,48 @@
 
         <nav class="on-this-page" aria-label="Settings">
             <ul>
+                @can('manage-general')
+                    <li><a href="{{ route('general.edit') }}">General</a></li>
+                @endcan
                 <li><a href="{{ route('appearance.edit') }}">Appearance</a></li>
-                <li><a href="{{ route('branding.edit') }}">Household</a></li>
+                @can('manage-branding')
+                    <li><a href="{{ route('branding.edit') }}">Household</a></li>
+                @endcan
                 @can('manage-backups')
                     <li><a href="{{ route('backups.show') }}">Backups</a></li>
                 @endcan
                 @can('manage-updates')
                     <li><a href="{{ route('updates.show') }}">Updates</a></li>
                 @endcan
-                <li><a href="{{ route('export.show') }}">Export</a></li>
+                @can('manage-export')
+                    <li><a href="{{ route('export.show') }}">Export</a></li>
+                @endcan
+                <li><a href="{{ route('about.show') }}">About</a></li>
             </ul>
         </nav>
 
         <div class="grid-2">
+            @can('manage-general')
+                <section class="panel stack" aria-labelledby="general-title">
+                    <div class="panel-heading"><div><p class="eyebrow">General</p><h2 id="general-title">Time zone</h2></div></div>
+                    <p>The time zone decides what "today" and "this month" are: a new transaction's date, bills due today, and the budget's month. Your dates themselves never change.</p>
+                    <div class="form-actions"><a class="button secondary" href="{{ route('general.edit') }}">General settings</a></div>
+                </section>
+            @endcan
+
             <section class="panel stack" aria-labelledby="appearance-title">
                 <div class="panel-heading"><div><p class="eyebrow">Appearance</p><h2 id="appearance-title">Light or dark, theme and fonts</h2></div></div>
                 <p>The eight themes and Custom, each with a light and a dark mode, and the fonts. Your choice is kept in this browser.</p>
                 <div class="form-actions"><a class="button secondary" href="{{ route('appearance.edit') }}">Appearance settings</a></div>
             </section>
 
-            <section class="panel stack" aria-labelledby="household-title">
-                <div class="panel-heading"><div><p class="eyebrow">Household</p><h2 id="household-title">Name, logo and accent color</h2></div></div>
-                <p>The household's name, shown at the top of Home, and an optional logo and accent color.</p>
-                <div class="form-actions"><a class="button secondary" href="{{ route('branding.edit') }}">Household settings</a></div>
-            </section>
+            @can('manage-branding')
+                <section class="panel stack" aria-labelledby="household-title">
+                    <div class="panel-heading"><div><p class="eyebrow">Household</p><h2 id="household-title">Name, logo and accent color</h2></div></div>
+                    <p>The household's name, shown at the top of Home, and an optional logo and accent color.</p>
+                    <div class="form-actions"><a class="button secondary" href="{{ route('branding.edit') }}">Household settings</a></div>
+                </section>
+            @endcan
 
             @can('manage-backups')
                 <section class="panel stack" aria-labelledby="backups-title">
@@ -69,10 +87,18 @@
                 @endif
             </section>
 
-            <section class="panel stack" aria-labelledby="export-title">
-                <div class="panel-heading"><div><p class="eyebrow">Export</p><h2 id="export-title">Everything in one file</h2></div></div>
-                <p>Download everything in this install as one ZIP file, to bring into another install of the same version.</p>
-                <div class="form-actions"><a class="button secondary" href="{{ route('export.show') }}">Export settings</a></div>
+            @can('manage-export')
+                <section class="panel stack" aria-labelledby="export-title">
+                    <div class="panel-heading"><div><p class="eyebrow">Export</p><h2 id="export-title">Everything in one file</h2></div></div>
+                    <p>Download everything in this install as one ZIP file, to bring into another install of the same version.</p>
+                    <div class="form-actions"><a class="button secondary" href="{{ route('export.show') }}">Export settings</a></div>
+                </section>
+            @endcan
+
+            <section class="panel stack" aria-labelledby="about-title">
+                <div class="panel-heading"><div><p class="eyebrow">About</p><h2 id="about-title">Version, license and source</h2></div></div>
+                <p>This version of Keep, its license, where its source code is, and the other projects it is built with.</p>
+                <div class="form-actions"><a class="button secondary" href="{{ route('about.show') }}">About Keep</a></div>
             </section>
         </div>
     </div>

@@ -1953,12 +1953,57 @@ kbd {
 }
 
 /* The table behind a chart. It fits its panel (the spending table goes six months to a
- * table), and on a phone each row stacks, each figure with its month or column. */
+ * table), and up to 1050 px, where the sidebar sits above the page and a tablet's width
+ * cannot hold six months or every group side by side, each row stacks, each figure with
+ * its month or column (other tables stack from 700 px down). */
 .report-table td {
   white-space: nowrap;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 1050px) {
+  .report-table.stack-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .report-table.stack-table,
+  .report-table.stack-table tbody,
+  .report-table.stack-table tr,
+  .report-table.stack-table td,
+  .report-table.stack-table th[scope="row"] {
+    display: block;
+  }
+
+  .report-table.stack-table tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .report-table.stack-table td,
+  .report-table.stack-table th[scope="row"] {
+    padding: 2px 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .report-table.stack-table td.numeric {
+    text-align: left;
+  }
+
+  .report-table.stack-table td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .report-table.stack-table tbody th[scope="rowgroup"] {
+    padding: 14px 0 4px;
+  }
+
   .report-table.stack-table td {
     white-space: normal;
   }
@@ -2034,53 +2079,20 @@ kbd {
   font-size: 0.85rem;
 }
 
-.print-only {
-  display: none;
-}
-
-/* Keep's own print rules for the reports and Home's chart, until the shared print
- * stylesheet arrives with the next sync: the range form and the tabs left out, ink on
- * white, the table whole with its head on every sheet, money out still striped. */
+/* Keep's own print rules, on top of the shared print stylesheet (packages/ui,
+ * print.css: ink on white in every theme, the navigation, buttons and the range
+ * form left out, a table whole with its head on every sheet, the printed line).
+ * What is Keep's: Spending's tabs and the bulk bar left out, a report's name and
+ * range under the printed line, and the charts in ink, money out still striped. */
 @media print {
-  .no-print,
   .subnav,
-  .topbar .cluster,
   .bulk-bar {
     display: none;
   }
 
-  .print-only {
-    display: block;
-  }
-
-  .print-line {
-    margin: 0 0 12px;
-    font-size: 0.85rem;
-  }
-
-  body,
-  .page-wrap,
-  .page-content,
-  .panel {
-    background: #fff;
-    color: #000;
-  }
-
-  .panel {
-    border-color: #999;
-    break-inside: avoid;
-  }
-
-  .table-wrap {
-    overflow: visible;
-  }
-
-  .report-table thead {
-    display: table-header-group;
-  }
-
-  .report-table tr {
-    break-inside: avoid;
+  .report-print-title {
+    margin: 0 0 8pt;
+    font-weight: 600;
   }
 
   .chart .chart-wide {
@@ -2093,8 +2105,7 @@ kbd {
 
   .chart-axis,
   .chart-months,
-  .chart figcaption,
-  .muted {
+  .chart figcaption {
     color: #000;
   }
 
