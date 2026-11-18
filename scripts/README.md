@@ -126,10 +126,10 @@ The test suite does the same comparison in PHP (`tests/Feature/PackagesTest.php`
 changed: packages/ui/src/Color.php
 missing: packages/platform/src/AppKey.php
 extra: packages/core/src/Extra.php
-FAIL: 3 files in packages/core, packages/platform and packages/ui differ from packages/SHARED.lock (anvil-books db13deb): 1 changed, 1 missing, 1 extra. ...
+FAIL: 3 files in packages/core, packages/platform and packages/ui differ from packages/SHARED.lock (anvil-books f98abb1): 1 changed, 1 missing, 1 extra. ...
 ```
 
-A clean copy prints `PASS: 327 files in packages/core, packages/platform and packages/ui match packages/SHARED.lock (anvil-books db13deb).`
+A clean copy prints `PASS: 327 files in packages/core, packages/platform and packages/ui match packages/SHARED.lock (anvil-books f98abb1).`
 
 ### Exit codes
 
@@ -360,7 +360,7 @@ Use a database that exists only for CI and holds nothing you want to keep: the t
 | Nightly (06:17 UTC) | Everything, with the whole matrix, but only when `main` has a commit from the last 24 hours. |
 | Before a release | Everything, with the whole matrix: the release workflow calls CI first and builds nothing unless it passes. |
 
-A newer run of the same kind for the same branch or pull request cancels the one still running. The browser job's time limit is 45 minutes for the sample, as in Anvil Books, and 120 for the whole matrix, which is larger in Keep. The private denylist is not available on GitHub, so the scan there checks file names and secret patterns only. That is why the full scan, with the denylist, is something to run here before every push.
+A newer run of the same kind for the same branch or pull request cancels the one still running. The browser job's time limit is 45 minutes for the sample and 120 for the whole matrix, as in Anvil Books (whose whole matrix was stopped at its old limit of 45 on November 17, 2026). The private denylist is not available on GitHub, so the scan there checks file names and secret patterns only. That is why the full scan, with the denylist, is something to run here before every push.
 
 Other workflows: `.github/workflows/desktop-trial.yml` and `desktop-package.yml` are Keep's copies of Anvil Books' desktop trial (less its Docker job: Keep has no container image) and portable-package workflows; both run only when started by hand from the Actions tab. The desktop trial's folder, embedded and Windows jobs passed on GitHub for Keep (October 26 and 27, 2026); its install trials (the tarball, the AUR package and the installer) have not been started for Keep. `.github/workflows/release.yml` builds a release and publishes nothing (see [docs/release-process.md](../docs/release-process.md)). `.github/dependabot.yml` opens at most one grouped pull request a month for each of Composer, npm and the GitHub Actions the workflows use.
 
@@ -391,7 +391,7 @@ A failing step prints `FAIL:` with its name, then the last 60 lines of that step
 
 ## The browser test
 
-`tests/browser/accessibility.cjs` (`npm run test:browser`) is Keep's standing browser test, adopted from Anvil Books' (`tests/browser` at Books `5b156ba`, brought up to Books `f5d4234`; the shared code it tests is now at Books `db13deb`). It is not one of the scripts in this folder, but it is a check to run before a release and after a change to a screen. CI runs it too, in its own `browser` job: the sample on pull requests; the whole matrix when CI is started by hand, nightly, and before a release (not on a push).
+`tests/browser/accessibility.cjs` (`npm run test:browser`) is Keep's standing browser test, adopted from Anvil Books' (`tests/browser` at Books `5b156ba`, brought up to Books `f5d4234`; the shared code it tests is now at Books `f98abb1`). It is not one of the scripts in this folder, but it is a check to run before a release and after a change to a screen. CI runs it too, in its own `browser` job: the sample on pull requests; the whole matrix when CI is started by hand, nightly, and before a release (not on a push).
 
 ### What it does
 

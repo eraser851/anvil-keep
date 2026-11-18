@@ -186,7 +186,7 @@
                     @else
                         @php $here = ReviewNotes::counts(array_intersect_key($notes, array_flip(array_map(fn ($r) => $r->line(), $added)))); @endphp
                         @if ($here['rows'] > 0 || $here['suggested'] > 0)
-                            <p>@if ($here['rows'] > 0)Rules set {{ Show::list(array_filter([$here['categories'] > 0 ? Show::count($here['categories'], 'category', 'categories') : null, $here['transfers'] > 0 ? Show::count($here['transfers'], 'transfer') : null, $here['names'] > 0 ? Show::count($here['names'], 'name') : null])) }} <span class="status neutral">by rule</span>.@endif @if ($here['suggested'] > 0){{ Show::count($here['suggested'], 'transfer is', 'transfers are') }} suggested, not ticked.@endif</p>
+                            <p>@if ($here['rows'] > 0)Rules set {{ Show::list(array_filter([$here['categories'] > 0 ? Show::count($here['categories'], 'category', 'categories') : null, $here['transfers'] > 0 ? Show::count($here['transfers'], 'transfer') : null, $here['names'] > 0 ? Show::count($here['names'], 'name') : null])) }} <span class="status neutral">By rule</span>.@endif @if ($here['suggested'] > 0){{ Show::count($here['suggested'], 'transfer is', 'transfers are') }} suggested, not ticked.@endif</p>
                         @endif
                         @if ($onlyNeeds)
                             <p class="muted small">{{ Show::count(count($shown), 'row') }} of {{ count($added) }} shown: those that need a category. The others are imported as the full list shows them.</p>

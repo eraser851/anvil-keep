@@ -341,9 +341,9 @@ jobs:
   # runner's own Google Chrome is used (Playwright's "chrome" channel), so no browser is
   # downloaded. The report is kept as an artifact for 14 days.
   #
-  # The time limit: 45 minutes for the sample, as in Anvil Books. The whole matrix is
-  # larger in Keep (5,984 renders took 40 to 45 minutes on a developer's computer with 4
-  # workers), so the full run has 120.
+  # The time limit: 45 minutes for the sample and 120 for the whole matrix, as Anvil Books
+  # now has too. The whole matrix is larger in Keep (8,184 renders took 49.1 minutes on a
+  # developer's computer with 4 workers on November 16, 2026), so 45 is far too close for it.
   browser:
     name: Browser test (accessibility)
     needs: changes

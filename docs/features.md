@@ -128,6 +128,7 @@ Planned for 0.4: attachments and an app lock.
 - A strict Content Security Policy: no inline script or style, nothing from another site.
 - Printing (for 0.3): a page printed from any theme, light or dark, is dark ink on white paper, without the navigation and the buttons, with one line at the top saying whose page it is and the day it was printed; a report adds its name and dates, and its chart prints in ink.
 - Five themes have new accents (for 0.3), set apart from their warning and status colors: Lagoon sea blue, Saffron indigo, Clay deep teal, Volt in light mode black with lime text, and Fern spruce.
+- One tag style (for 0.3): every tag, such as "Rolls over", "Typed by you", "Sample data" or "By rule", is in sentence case, with the words shown as they are written; small capitals are left for labels and table headings.
 - No telemetry, no ads and no paywall. See [privacy](privacy.md).
 
 See also: [documentation index](README.md), [taxes](taxes.md), [FAQ](faq.md).

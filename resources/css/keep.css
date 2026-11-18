@@ -125,17 +125,6 @@ th.row-name {
   max-width: 44rem;
 }
 
-.badge {
-  display: inline-block;
-  padding: 2px 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
 /* The plain promise about where the data is kept (the scaffold's component). */
 .promise {
   display: grid;
@@ -1384,7 +1373,7 @@ details.inline-edit > summary::-webkit-details-marker {
   font-size: 0.82rem;
 }
 
-.sample-mark .badge {
+.sample-mark .status {
   margin-right: 4px;
 }
 

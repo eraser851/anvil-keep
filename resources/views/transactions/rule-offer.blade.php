@@ -27,7 +27,7 @@
 <section class="panel offer" aria-labelledby="offer-title">
     <p class="eyebrow">A rule</p>
     <h2 id="offer-title">Do this for every {{ $offer['text'] }}?</h2>
-    <p>A rule would {!! implode(' and ', $what) !!} whenever the {{ $offer['field'] === App\Models\Rule::PAYEE ? 'payee' : 'bank\'s text' }} is <q>{{ $offer['text'] }}</q>@if ($offer['field'] === App\Models\Rule::PAYEE && $transaction->bank_text !== null) (the bank writes <q>{{ $transaction->bank_text }}</q>)@endif. The next import uses it, and the review shows <span class="status neutral">by rule</span> beside what it set.</p>
+    <p>A rule would {!! implode(' and ', $what) !!} whenever the {{ $offer['field'] === App\Models\Rule::PAYEE ? 'payee' : 'bank\'s text' }} is <q>{{ $offer['text'] }}</q>@if ($offer['field'] === App\Models\Rule::PAYEE && $transaction->bank_text !== null) (the bank writes <q>{{ $transaction->bank_text }}</q>)@endif. The next import uses it, and the review shows <span class="status neutral">By rule</span> beside what it set.</p>
     @if ($others > 0)
         <p>{{ Show::count($others, 'other transaction matches', 'other transactions match') }}, from {{ Show::shortDay($offer['first']) }}. {{ $offer['need_category'] === 0 ? 'None needs a category' : Show::count($offer['need_category'], 'needs a category', 'need a category') }}; {{ $offer['bank_named'] === $others ? ($others === 1 ? 'it still shows' : 'all '.$others.' still show') : $offer['bank_named'].' still show' }} the bank's name.</p>
     @else

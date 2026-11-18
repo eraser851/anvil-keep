@@ -1,6 +1,6 @@
 # Branding and themes
 
-Status: built, from the shared design system that Anvil Books also uses (`packages/ui`, synced at Books `db13deb`). Keep 0.2 and 0.3 are built in the repository and not released.
+Status: built, from the shared design system that Anvil Books also uses (`packages/ui`, synced at Books `f98abb1`). Keep 0.2 and 0.3 are built in the repository and not released.
 
 ## Themes
 
@@ -8,10 +8,11 @@ Status: built, from the shared design system that Anvil Books also uses (`packag
 
 - **Light, dark or follow the device.**
 - **Eight ready-made themes,** each in a light and a dark version: Harbor, Fern, Clay, Glacier, Orchid, Volt, Saffron and Lagoon. Anvil Keep opens in **Glacier**: ice blue and teal with a light, frosted sidebar and sharp corners. **High contrast** is a separate accessibility choice in the Theme list.
-- **Two dark-only presets: Terminal** (deep blue-black, periwinkle accent, numbers and labels in a monospaced font) **and Hearth** (warm charcoal, amber accent). Choosing one switches the mode off, and says why.
+- **Two dark-only presets: Terminal** (deep blue-black, periwinkle accent, numbers, labels and tags in a monospaced font; the tags without the labels' extra letter-spacing) **and Hearth** (warm charcoal, amber accent). Choosing one switches the mode off, and says why.
 - **Custom:** pick an accent color, a sidebar color, a warm, neutral or cool tone, a heading font and the corners, and every other color is worked out, light and dark. If a color would be hard to read, it is adjusted until the text passes the contrast checks (WCAG 2.2 level AA), and the page says so.
 - **Follow Omarchy,** on a Linux desktop install where an Omarchy theme is found: a theme worked out from Omarchy's current colors by Custom's rules, so it always passes the checks.
 - **The accent ramp:** nine shades of each theme's accent (selected rows, the row under the pointer, the focus outline), worked out from the one accent and checked like everything else.
+- **One tag style in every theme** (for 0.3). A tag (such as "Rolls over", "Typed by you", "Sample data", "By rule" or "Needs a category") is one shared style: the words as written, in sentence case, at 0.8rem and weight 600, with 2 px by 8 px of padding, and no capitals or letter-spacing added by the stylesheet. Only its colors come from the theme. Small capitals are kept for labels and table headings.
 - **For everyone** (owner only): the install's theme, mode and fonts, or a copy of the owner's Custom colors, kept in `appearance.json` in the data folder.
 
 `php artisan anvil:contrast` checks every theme's text, focus, ramp and sidebar colors.

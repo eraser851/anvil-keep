@@ -1,6 +1,6 @@
 {{--
     New transactions in the review (Keep 0.2, mockup questions VM14 and VM15): the tidy
-    name with the bank's text under it, "by rule" beside what a rule sets, and a
+    name with the bank's text under it, "By rule" beside what a rule sets, and a
     suggested transfer as a box that is never ticked. Keep 0.3: "The bank reused this id",
     "Looks like one you typed" as a box that is never ticked (W4), and why a rule's
     transfer can't be made (fix A.7).
@@ -28,7 +28,7 @@
                 <tr>
                     <td data-label="Date"><time datetime="{{ $row->row->date }}">{{ Show::shortDay($row->row->date) }}</time></td>
                     <td data-label="Payee">
-                        <span class="payee">{{ $note['payee'] ?? $row->row->bankText }}@if (($note['payee_rule'] ?? null) !== null) <span class="status neutral">by rule</span>@endif</span>
+                        <span class="payee">{{ $note['payee'] ?? $row->row->bankText }}@if (($note['payee_rule'] ?? null) !== null) <span class="status neutral">By rule</span>@endif</span>
                         @if (($note['payee'] ?? null) !== $row->row->bankText)<span class="memo">{{ $row->row->bankText }}</span>@endif
                         @if ($row->row->memo !== null)<span class="memo">{{ $row->row->memo }}</span>@endif
                         @if ($row->reason !== null)<span class="help">{{ $row->reason }}</span>@endif
@@ -62,7 +62,7 @@
                         @elseif (($note['transfer'] ?? null) !== null && ($note['transfer_problem'] ?? null) !== null)
                             <span class="help">The rule's transfer to {{ $note['transfer']->name }} isn't made: {{ $note['transfer_problem'] }}. The row is imported as it is.</span>
                         @elseif (($note['transfer'] ?? null) !== null)
-                            Transfer to {{ $note['transfer']->name }} <span class="status neutral">by rule</span>
+                            Transfer to {{ $note['transfer']->name }} <span class="status neutral">By rule</span>
                         @elseif (($note['category'] ?? null) !== null)
                             <span class="help">Set by a rule</span>
                         @elseif (($note['suggestion'] ?? null) !== null)

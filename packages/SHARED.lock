@@ -3,7 +3,7 @@
 # lists: change the packages in Anvil Books, commit there, then sync again at that commit.
 # CI runs scripts/sync-shared.sh --check, which fails on a file that differs, is missing or is extra.
 source anvil-books
-commit db13debfa306f7438e88d86d950969a49093dee8
+commit f98abb12271c6e6d359e78c738527e888300186b
 files 327
 fc0a1dd582b83b6db83af459225e10e0669d24059bd5c20224a70cc2157d8acc  packages/core/composer.json
 4f4cc5db518b40dbc71fced4d0b76d331cdf6203027dc2ffc67f3b5131008f63  packages/core/src/Clock.php
@@ -289,7 +289,7 @@ e46845c5a0209488602d869a2c655877ac0517d71a77d63cf798fdf441481b96  packages/platf
 c0b40767baf6ddcdb814feb4560179f9f29dc9f65e33e538023e215879a678ae  packages/platform/src/Wiring.php
 eea4cf59d359cafc7b2e1fce1af8e8d98144e9ce6372ab8cfabdee3b0a02a3cc  packages/ui/composer.json
 13d744d9f88273ebc7d2f029d08a0eedbbefbd383fa621ee675c877ea268ad86  packages/ui/config/anvil.php
-e16f85679a3f6fef2ce009640bdc3337364d402a76885873222c9c3c7b7373f4  packages/ui/resources/css/components.css
+1fe5d33e5f0bd1b5dd6e4bc17f0255d709dc93ac8b67127bccb6e2154f5a7e4a  packages/ui/resources/css/components.css
 41ca9df2000cbf540826adbe78715b7a0ebb4e491fc9ccedd73cd31619998513  packages/ui/resources/css/fonts.css
 c64c287db988b5decc4c3c152851b5e2007cc956542d0f7cd233654d5ee0a0a3  packages/ui/resources/css/print.css
 e9a0a6454a7732a13f248635f3b5477fd5e49b844ba2d09e701d600a25514b24  packages/ui/resources/css/shell.css

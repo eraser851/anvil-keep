@@ -74,7 +74,7 @@ class RulesScreensTest extends TestCase
         $this->assertSame(Action::TRANSACTION_BY_RULE, History::of('transaction', $first->id)->first()->action);
         $this->assertSame(['category' => 'Blue Bottle Coffee'], History::of('transaction', $first->id)->first()->new_values['rules']);
 
-        // The next import: categorized by the rule, shown "by rule" in the review; a transfer suggested.
+        // The next import: categorized by the rule, shown "By rule" in the review; a transfer suggested.
         $visa = $this->accounts['visa'];
         app(TransactionService::class)->add($visa, '2026-10-27', Money::of('120.00'), 'Payment, thank you');
         $this->at('2026-10-27 09:00');

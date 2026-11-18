@@ -16,7 +16,7 @@ use Illuminate\Support\Collection;
 /**
  * What the import review shows beside each new row in Keep 0.2 (plan
  * decisions V5 to V7; mockup questions VM14 and VM15): the tidy name with the
- * bank's text under it, "by rule" beside what a rule will set (a payee, a
+ * bank's text under it, "By rule" beside what a rule will set (a payee, a
  * category, a transfer), and a suggested transfer when the row mirrors a
  * transaction in another of your accounts (the opposite amount within 5
  * days, not linked yet), never ticked. Keep 0.3: a rule's transfer that

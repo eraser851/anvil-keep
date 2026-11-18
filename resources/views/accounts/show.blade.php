@@ -137,7 +137,7 @@
                             @foreach ($statements as $row)
                                 @php $r = $row['reconciliation']; @endphp
                                 <tr>
-                                    <td data-label="Statement">{{ Show::day($r->statement_date) }}@if ($r->isChangedSince()) <span class="badge">Changed since</span>@endif</td>
+                                    <td data-label="Statement">{{ Show::day($r->statement_date) }}@if ($r->isChangedSince()) <span class="status">Changed since</span>@endif</td>
                                     <td class="numeric" data-label="Closing balance"><span class="amount">{{ $r->closingBalance()->format() }}</span></td>
                                     <td class="numeric" data-label="Transactions">{{ $row['count'] }}</td>
                                     <td data-label="Reconciled"><time datetime="{{ $r->finished_at?->toIso8601String() }}">{{ Show::shortDay($r->finished_at?->setTimezone(config('app.timezone'))) }}</time></td>

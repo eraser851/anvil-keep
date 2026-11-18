@@ -108,7 +108,7 @@ GitHub counts Actions minutes for each job, rounded up to the whole minute. The 
 
 A newer run of the same kind for the same branch or pull request cancels the one still running. Dependabot opens at most one pull request a month for each kind of dependency (PHP, JavaScript, GitHub Actions), with every update of that kind in it; security updates still come as soon as they are published.
 
-**Minutes per run**, worked out from the jobs' time limits (a job is stopped at its limit, so a run costs at most that). Keep's whole browser test is larger than Books' (5,984 renders took 40 to 45 minutes on a developer's computer with 4 workers), so its limit is 120 minutes; its sample keeps Books' 45.
+**Minutes per run**, worked out from the jobs' time limits (a job is stopped at its limit, so a run costs at most that). Keep's whole browser test is larger than Books' (8,184 renders took 49.1 minutes on a developer's computer with 4 workers on November 16, 2026), so its limit is 120 minutes and its sample's 45, the same limits Anvil Books has since November 18, 2026.
 
 | | Jobs | At most |
 |---|---|---|
