@@ -10,7 +10,7 @@
 #
 # It runs only when someone starts it by hand from the Actions tab (workflow_dispatch).
 # First it runs the whole CI (.github/workflows/ci.yml: the checks, every test leg and the
-# whole browser test); nothing is built unless that passes. It creates no release and no
+# whole browser matrix, in 4 parallel parts); nothing is built unless that passes. It creates no release and no
 # tag, uploads to no package registry, uses no secret, and can only read the repository.
 # What it makes is one workflow artifact, <id>-<version>-release, deleted after 7 days:
 #
@@ -90,10 +90,13 @@ env:
 
 jobs:
   # The whole CI first: the checks, every test leg (SQLite, MySQL and MariaDB on PHP 8.3 and 8.4) and
-  # the whole browser test. Nothing below runs unless it passes.
+  # the whole browser matrix (in CI's 4 parallel parts, then the job that checks they add up to the
+  # whole). Nothing below runs unless it passes.
   ci:
-    name: CI (every test leg and the browser test)
+    name: CI (every test leg and the whole browser matrix)
     uses: ./.github/workflows/ci.yml
+    with:
+      whole_browser_matrix: true
 
   build:
     name: Update packages, tarball, bill of materials and notices

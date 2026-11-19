@@ -10,7 +10,7 @@ This page says how a version of Anvil Keep is built, checked, signed offline and
 
 A release is made only when its checklist is complete:
 
-1. the whole CI passes: the tests on SQLite, MySQL 8 and MariaDB 11.8 on PHP 8.3 and 8.4, the whole browser test, the shared packages against `packages/SHARED.lock`, and the style, forbidden-content, link, docs and clock checks. The release workflow runs it first and builds nothing unless it passes (see [what CI runs](#what-ci-runs-and-what-it-costs)). `php scripts/check-actions.php` (without `--report`) passes too: every third-party action the workflows use is named by a full commit hash, so a moved tag cannot change what the build runs. **Not yet true:** `shivammathur/setup-php` is still named by tag in 11 places, and CI only lists them (see [the workflow actions check](../scripts/README.md#the-workflow-actions-check));
+1. the whole CI passes: the tests on SQLite, MySQL 8 and MariaDB 11.8 on PHP 8.3 and 8.4, the whole browser matrix (in CI's four parallel parts), the shared packages against `packages/SHARED.lock`, and the style, forbidden-content, link, docs and clock checks. The release workflow runs it first and builds nothing unless it passes (see [what CI runs](#what-ci-runs-and-what-it-costs)). `php scripts/check-actions.php` (without `--report`) passes too: every third-party action the workflows use is named by a full commit hash, so a moved tag cannot change what the build runs. **Not yet true:** `shivammathur/setup-php` is still named by tag in 11 places, and CI only lists them (see [the workflow actions check](../scripts/README.md#the-workflow-actions-check));
 2. the desktop trial passes on GitHub, every job: the folder, embedded and Windows jobs, and the install trials (the `tarball`, `aur` and `installer` jobs; the formats that are not yet released are still tried, so they keep working);
 3. for a public release, the project contact address is set: `contact.email` in `product.json` and the address in `CODE_OF_CONDUCT.md` and `SECURITY.md`, in place of the placeholder that stands there until then. `php scripts/check-docs.php --public-release` checks it, and the release workflow runs it for a public release (see below);
 4. the release workflow builds the version (below), and its artifact checks out;
@@ -102,19 +102,26 @@ GitHub counts Actions minutes for each job, rounded up to the whole minute. The 
 |---|---|
 | A push to `main` | The checks job only. It runs the tests on SQLite with PHP 8.4, and every check. A push to any other branch runs nothing. |
 | A pull request | Everything, once: the checks, the other five test legs (PHP 8.3 on SQLite, MySQL and MariaDB; PHP 8.4 on MySQL and MariaDB), the browser test's sample, and the sign-off check. Only the `pull_request` event runs it, so a branch with a pull request is not run twice. |
-| By hand (Actions › CI › Run workflow) | Everything, with the whole browser test. |
-| Nightly (06:17 UTC) | Everything, with the whole browser test, but only when `main` has a commit from the last 24 hours; otherwise one small job finds that out and nothing else runs. |
-| Before a release | Everything, with the whole browser test: the release workflow calls CI first. |
+| By hand (Actions › CI › Run workflow) | The checks, the five other test legs and the browser test's sample. With the box **Also run the whole browser matrix** ticked (the `whole_browser_matrix` input), the whole matrix in four parallel parts instead of the sample. |
+| Nightly (06:17 UTC) | The checks and the five other test legs (SQLite, MySQL and MariaDB on PHP 8.3 and 8.4), but only when `main` has a commit from the last 24 hours; otherwise one small job finds that out and nothing else runs. **No browser test.** |
+| Before a release | Everything, with the whole browser matrix in its four parts: the release workflow calls CI with `whole_browser_matrix: true` and builds nothing unless it passes. |
+
+**The whole browser matrix is run locally** (`npm run test:browser`, about 50 minutes with 4 workers on a developer's computer) **before each commit that touches a screen.** GitHub runs it only when asked for and before a release. Until November 18, 2026 the nightly run started it whenever `main` had changed: on November 17 it ran out its 120 minutes on GitHub unfinished, and those minutes used up the account's allowance.
+
+**The whole matrix on GitHub, in four parts.** It is 8,184 renders (93 page states in 88 theme, mode and width cells). GitHub's 2-core runner did the pull-request sample (1,488 renders) in 20.8 minutes on November 16, 2026, about 72 renders a minute with 4 workers, so the whole matrix in one job needs about 115 minutes, too close to any sensible limit. CI runs it as four jobs side by side (`npm run test:browser -- --shard=1/4` to `4/4`), each 22 consecutive cells, 2,046 renders: about 29 minutes each at that rate, under a limit of 60. A fifth small job (`tests/browser/shards.cjs`) reads the four reports and fails unless all four are there, no cell was run twice, together they are every cell, and none has findings. Splitting does not save minutes (GitHub counts each job's), but it lets the run finish.
 
 A newer run of the same kind for the same branch or pull request cancels the one still running. Dependabot opens at most one pull request a month for each kind of dependency (PHP, JavaScript, GitHub Actions), with every update of that kind in it; security updates still come as soon as they are published.
 
-**Minutes per run**, worked out from the jobs' time limits (a job is stopped at its limit, so a run costs at most that). Keep's whole browser test is larger than Books' (8,184 renders took 49.1 minutes on a developer's computer with 4 workers on November 16, 2026), so its limit is 120 minutes and its sample's 45, the same limits Anvil Books has since November 18, 2026.
+**Minutes per run**, worked out from the jobs' time limits (a job is stopped at its limit, so a run costs at most that), and, for the browser jobs, from the sample's rate on GitHub (above). The sample's limit is 45 minutes; each part of the whole matrix has 60, and the job that checks the parts 5.
 
 | | Jobs | At most |
 |---|---|---|
 | Before: a push to `main` | checks (20), six test legs (6 × 20), the whole browser test (120) | 260 minutes |
 | Now: a push to `main` | checks (20) | 20 minutes |
 | Now: a pull request | checks (20), five test legs (5 × 20), the browser test's sample (45), the sign-off check (5) | 170 minutes |
-| Now: by hand, nightly or before a release | checks (20), five test legs (5 × 20), the whole browser test (120) | 240 minutes |
+| Until November 18, 2026: by hand, nightly or before a release | checks (20), five test legs (5 × 20), the whole browser test in one job (120, and it did not finish) | 240 minutes |
+| Now: nightly, when `main` changed | checks (20), five test legs (5 × 20) | 120 minutes |
+| Now: by hand | checks (20), five test legs (5 × 20), the browser test's sample (45; 21 on record) | 165 minutes |
+| Now: by hand with the whole matrix, or before a release | checks (20), five test legs (5 × 20), the whole matrix's four parts (4 × 60; about 4 × 30 expected) and the job that checks them (5) | 365 minutes by the limits; about 245 expected |
 
 See also: [CHANGELOG](../CHANGELOG.md), [upgrading](upgrade.md), [SECURITY](../SECURITY.md), [the desktop build](../packages/platform/desktop/README.md).

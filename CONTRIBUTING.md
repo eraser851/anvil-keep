@@ -45,6 +45,7 @@ Anvil Keep must work on SQLite, MySQL 8 and MariaDB 11.8. The rule for every cha
 - SQLite is the default and runs in memory. Choose another database with the `ANVIL_TEST_DB` environment variable (`sqlite`, `mysql` or `mariadb`), and point the usual `DB_` settings at a test database.
 - Never run the tests against a database that holds real data. Use an empty database made for testing.
 - Continuous integration (checks that run on GitHub, set up in `.github/workflows/ci.yml`) runs all three, on PHP 8.3 and 8.4, once for each pull request. A push to `main` runs the checks and the tests on SQLite only; the other databases run on pull requests, nightly when `main` changed, by hand, and before every release. Run the same checks yourself first with `scripts/ci-local.ps1` (Windows) or `scripts/ci-local.sh` (Linux): see `scripts/README.md`.
+- The browser test's whole matrix (`npm run test:browser`, about 50 minutes) is run locally before each commit that touches a screen. CI runs only its sample on a pull request; the whole matrix runs on GitHub only when CI is started by hand with it asked for, and before a release.
 
 If you cannot run MySQL or MariaDB, say so in your pull request, and a maintainer will run those two for you.
 

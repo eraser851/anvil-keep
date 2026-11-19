@@ -8,9 +8,11 @@ use Tests\TestCase;
 /**
  * The shape of the workflows under .github: what runs when, and what a release
  * build holds. CI costs minutes, so a push to main runs the checks job only (it
- * runs the tests on SQLite with the newest PHP); the other test legs and the
- * browser test run on a pull request (once), by hand, nightly when main changed,
- * and before every release build. The release build holds the two formats the
+ * runs the tests on SQLite with the newest PHP); the other test legs run on a
+ * pull request (once), by hand, nightly when main changed, and before every
+ * release build. The browser test's sample runs on a pull request and by hand;
+ * the whole browser matrix, in four parallel parts, only by hand when asked for
+ * and before every release build, never nightly. The release build holds the two formats the
  * first public release offers (the Windows installer and the Linux tarball) and
  * the update packages they take; the other formats stay in the tree and in the
  * desktop trial. The files are read as text: there is no YAML reader here.
@@ -84,10 +86,22 @@ class WorkflowShapeTest extends TestCase
         $this->assertStringContainsString("if: github.event_name == 'schedule'", $changes);
         $this->assertStringContainsString('changed:', $changes);
 
-        foreach (['checks', 'tests', 'browser'] as $job) {
+        foreach (['checks', 'tests'] as $job) {
             $block = $this->block($this->ci(), $job, 2);
             $this->assertStringContainsString('needs: changes', $block, $job);
             $this->assertStringContainsString("needs.changes.outputs.changed == 'true'", $block, $job);
+        }
+    }
+
+    public function test_nightly_runs_no_browser_test(): void
+    {
+        // The whole matrix ran out its 120 minutes unfinished in the nightly of November 17, 2026.
+        $this->assertStringContainsString("github.event_name != 'schedule'", $this->block($this->ci(), 'browser', 2));
+
+        foreach (['browser-whole', 'browser-whole-result'] as $job) {
+            $block = $this->block($this->ci(), $job, 2);
+            $this->assertStringContainsString('if: ${{ !cancelled() && inputs.whole_browser_matrix }}', $block, $job);
+            $this->assertStringNotContainsString('schedule', $block, $job);
         }
     }
 
@@ -107,12 +121,44 @@ class WorkflowShapeTest extends TestCase
         $this->assertMatchesRegularExpression("/exclude:\n\s+- php: '8\.4'\n\s+database: sqlite/", $tests);
     }
 
-    public function test_the_browser_test_runs_its_sample_on_pull_requests_and_everything_otherwise(): void
+    public function test_the_whole_browser_matrix_is_asked_for_by_hand_or_by_a_release_and_is_off_by_default(): void
+    {
+        $on = $this->block($this->ci(), 'on', 0);
+
+        foreach (['workflow_dispatch', 'workflow_call'] as $event) {
+            $block = $this->block($on, $event, 2);
+            $this->assertStringContainsString("inputs:\n      whole_browser_matrix:\n", $block, $event);
+            $this->assertStringContainsString("description: 'Also run the whole browser matrix (slow; normally run locally and before a release)'", $block, $event);
+            $this->assertStringContainsString('type: boolean', $block, $event);
+            $this->assertStringContainsString('default: false', $block, $event);
+        }
+
+        $this->assertStringContainsString("with:\n      whole_browser_matrix: true", $this->block($this->release(), 'ci', 2));
+    }
+
+    public function test_the_browser_sample_runs_on_pull_requests_and_by_hand_when_the_whole_matrix_is_not_asked_for(): void
     {
         $browser = $this->block($this->ci(), 'browser', 2);
 
-        $this->assertStringContainsString('if [ "$EVENT" = "pull_request" ]; then', $browser);
+        $this->assertStringContainsString("if: \${{ !cancelled() && github.event_name != 'push' && github.event_name != 'schedule' && !inputs.whole_browser_matrix }}", $browser);
         $this->assertStringContainsString('npm run test:browser -- --sample', $browser);
+        $this->assertStringNotContainsString('npm run test:browser -- --shard', $browser);
+    }
+
+    public function test_the_whole_browser_matrix_runs_in_four_parts_and_one_job_checks_they_add_up(): void
+    {
+        $whole = $this->block($this->ci(), 'browser-whole', 2);
+
+        $this->assertStringContainsString("fail-fast: false\n      matrix:\n        shard: [1, 2, 3, 4]", $whole);
+        $this->assertStringContainsString('npm run test:browser -- --shard="$SHARD/4"', $whole);
+        $this->assertStringContainsString('SHARD: ${{ matrix.shard }}', $whole);
+        $this->assertStringContainsString('name: browser-report-whole-${{ matrix.shard }}-of-4', $whole);
+        $this->assertStringNotContainsString('--sample', $whole);
+
+        $result = $this->block($this->ci(), 'browser-whole-result', 2);
+        $this->assertStringContainsString('needs: browser-whole', $result);
+        $this->assertStringContainsString('pattern: browser-report-whole-*', $result);
+        $this->assertStringContainsString('node tests/browser/shards.cjs "$RUNNER_TEMP/browser-reports" --of=4', $result);
     }
 
     public function test_a_superseded_run_of_the_same_ref_is_cancelled(): void
@@ -189,11 +235,11 @@ class WorkflowShapeTest extends TestCase
         $this->assertStringContainsString('php artisan anvil:schema:fingerprint --check', $checks);
     }
 
-    public function test_the_browser_sample_has_books_time_limit_and_the_whole_matrix_more(): void
+    public function test_the_browser_sample_has_45_minutes_and_each_part_of_the_whole_matrix_60(): void
     {
-        $browser = $this->block($this->ci(), 'browser', 2);
-
-        $this->assertStringContainsString("timeout-minutes: \${{ github.event_name == 'pull_request' && 45 || 120 }}", $browser);
+        $this->assertStringContainsString("\n    timeout-minutes: 45\n", $this->block($this->ci(), 'browser', 2));
+        $this->assertStringContainsString("\n    timeout-minutes: 60\n", $this->block($this->ci(), 'browser-whole', 2));
+        $this->assertStringContainsString("\n    timeout-minutes: 5\n", $this->block($this->ci(), 'browser-whole-result', 2));
     }
 
     public function test_every_workflow_uses_the_node_24_versions_of_githubs_own_actions(): void

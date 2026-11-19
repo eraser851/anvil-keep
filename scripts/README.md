@@ -356,11 +356,11 @@ Use a database that exists only for CI and holds nothing you want to keep: the t
 |---|---|
 | A push to `main` | The `checks` job only: every check, and the tests on SQLite with PHP 8.4. A push to any other branch runs nothing. |
 | A pull request | Everything, once: the checks, the five other test legs, the browser test's sample and the sign-off check. Only the `pull_request` event runs it, so a branch with a pull request is not run twice. |
-| By hand (Actions › CI › Run workflow) | Everything, with the browser test's whole matrix. |
-| Nightly (06:17 UTC) | Everything, with the whole matrix, but only when `main` has a commit from the last 24 hours. |
-| Before a release | Everything, with the whole matrix: the release workflow calls CI first and builds nothing unless it passes. |
+| By hand (Actions › CI › Run workflow) | The checks, the five other test legs and the browser test's sample; with **Also run the whole browser matrix** ticked (`whole_browser_matrix`), the whole matrix in four parallel parts instead. |
+| Nightly (06:17 UTC) | The checks and the five other test legs, but only when `main` has a commit from the last 24 hours. No browser test. |
+| Before a release | Everything, with the whole matrix in its four parts: the release workflow calls CI with `whole_browser_matrix: true` and builds nothing unless it passes. |
 
-A newer run of the same kind for the same branch or pull request cancels the one still running. The browser job's time limit is 45 minutes for the sample and 120 for the whole matrix, as in Anvil Books (whose whole matrix was stopped at its old limit of 45 on November 17, 2026). The private denylist is not available on GitHub, so the scan there checks file names and secret patterns only. That is why the full scan, with the denylist, is something to run here before every push.
+A newer run of the same kind for the same branch or pull request cancels the one still running. The browser sample's time limit is 45 minutes. The whole matrix runs as four jobs (`browser-whole`, `--shard=1/4` to `4/4`), 60 minutes each, and `browser-whole-result` then checks with `tests/browser/shards.cjs` that the four reports are there, add up to every cell once, and have no findings (in one job, on November 17, 2026, the whole matrix ran out its 120 minutes unfinished; [the release process](../docs/release-process.md#what-ci-runs-and-what-it-costs) has the timings). The private denylist is not available on GitHub, so the scan there checks file names and secret patterns only. That is why the full scan, with the denylist, is something to run here before every push.
 
 Other workflows: `.github/workflows/desktop-trial.yml` and `desktop-package.yml` are Keep's copies of Anvil Books' desktop trial (less its Docker job: Keep has no container image) and portable-package workflows; both run only when started by hand from the Actions tab. The desktop trial's folder, embedded and Windows jobs passed on GitHub for Keep (October 26 and 27, 2026); its install trials (the tarball, the AUR package and the installer) have not been started for Keep. `.github/workflows/release.yml` builds a release and publishes nothing (see [docs/release-process.md](../docs/release-process.md)). `.github/dependabot.yml` opens at most one grouped pull request a month for each of Composer, npm and the GitHub Actions the workflows use.
 
@@ -391,7 +391,7 @@ A failing step prints `FAIL:` with its name, then the last 60 lines of that step
 
 ## The browser test
 
-`tests/browser/accessibility.cjs` (`npm run test:browser`) is Keep's standing browser test, adopted from Anvil Books' (`tests/browser` at Books `5b156ba`, brought up to Books `f5d4234`; the shared code it tests is now at Books `f98abb1`). It is not one of the scripts in this folder, but it is a check to run before a release and after a change to a screen. CI runs it too, in its own `browser` job: the sample on pull requests; the whole matrix when CI is started by hand, nightly, and before a release (not on a push).
+`tests/browser/accessibility.cjs` (`npm run test:browser`) is Keep's standing browser test, adopted from Anvil Books' (`tests/browser` at Books `5b156ba`, brought up to Books `f5d4234`; the shared code it tests is now at Books `f98abb1`). It is not one of the scripts in this folder, but **the whole matrix is run locally before each commit that touches a screen**, and before a release. CI runs it too: the sample on pull requests and when started by hand (the `browser` job); the whole matrix, in four parallel parts, only when started by hand with the `whole_browser_matrix` box ticked and before a release (`browser-whole` and `browser-whole-result`). Not on a push, and not nightly.
 
 ### What it does
 
@@ -403,6 +403,7 @@ It needs the front-end build (`npm run build`), PHP with `pdo_sqlite` (set `ANVI
 
 - `npm run test:browser` runs the whole matrix: twelve themes (the eight, High contrast, Terminal and Hearth in dark only, and Custom), light and dark, at 320, 390, 768 and 1280 px.
 - `npm run test:browser -- --sample` runs Harbor, Glacier, High contrast and Custom, light and dark, at 320 and 1280 px.
+- `npm run test:browser -- --shard=2/4` runs one part of the whole matrix: the 88 cells in order, cut into 4 runs of 22. The four parts together are the whole, each cell once, and only the first part has the forced-colors check's cell (the first theme, light, 1280 px). `node tests/browser/shards.cjs <folder> --of=4` reads the parts' reports under `<folder>` and passes only when all four are there, no cell was run twice, together they are every cell, and none has findings; CI runs the parts as four jobs this way.
 - `--pages=budget,bills`, `--themes=`, `--modes=`, `--widths=`, `--workers=4`, `--port=48190` (the first server's port; it refuses a port something else holds), `--out=<folder>`, `--report-only` and `--keep` narrow or keep a run; see the top of the file.
 
 ### What you see
