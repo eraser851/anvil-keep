@@ -97,6 +97,7 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Security
 
+- **Symfony's advisories of November 25, 2026** (`composer.lock` only, the narrowest update that makes `composer audit` clean, the platform's PHP 8.3.0 kept): `symfony/http-kernel` (CVE-2026-133743), `symfony/mailer` (CVE-2026-133751, CVE-2026-133755) and `symfony/routing` (CVE-2026-133746, CVE-2026-133754). `symfony/http-foundation`, `symfony/http-kernel` and `symfony/routing` 7.4.23 to 7.4.24, `symfony/mailer` 7.4.22 to 7.4.24, the same versions as Anvil Books. Keep sends no mail, renders no Symfony fragments and has no routes with a host placeholder; it believes forwarded headers only from the proxies named in `ANVIL_TRUSTED_PROXIES`. `spomky-labs/otphp` was already 11.5.1 in `composer.lock`. `npm audit --audit-level=high` was already clean.
 - **Dependency updates for published advisories** (`composer.lock`, the narrowest updates that make `composer audit` clean, the platform's PHP 8.3.0 kept): `laravel/framework` 13.37.0 to 13.42.0, `symfony/http-foundation`, `symfony/http-kernel` and `symfony/routing` 7.4.21 to 7.4.23, `symfony/mime` 7.4.19 to 7.4.22, `symfony/error-handler` 7.4.20 to 7.4.22, `symfony/var-dumper` 7.4.21 to 7.4.22 and `symfony/polyfill-mbstring` 1.43.0 to 1.43.3, the same versions as Anvil Books. `npm audit --audit-level=high` was already clean.
 
 ## [0.1.0-preview.1] - 2026-10-27
