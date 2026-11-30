@@ -159,8 +159,10 @@ return [
     | of its tables (accounts, categories, transactions, imports and their
     | rows, the saved CSV columns, the remembered OFX ids and deletions, the
     | activity history, and from 0.2 the split lines, rules, budgets, recurring
-    | items, the household's settings and the sample data's list) travels in
-    | every export and backup.
+    | items, the household's settings and the sample data's list, from 0.3 the
+    | reconciliations, and from 0.4 the goals and their entries, the debts'
+    | terms, the debt plans and their debts, the one-time expected items and
+    | the attachments' rows) travels in every export and backup.
     |
     */
 

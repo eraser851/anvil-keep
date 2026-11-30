@@ -33,7 +33,14 @@ The same migrations (the scripts that build the database layout, in `database/mi
 | `keep_settings` | Keep 0.2: the household's own settings that travel with its finances: how it budgets (amounts or envelopes) and whether imported payees are tidied. |
 | `sample_rows` | Keep 0.2: every row the sample household added, so removing it deletes exactly that. |
 | `reconciliations` | Keep 0.3: each statement reconciled, or being reconciled, for an account: its end date and closing balance (a card's amount owed as a minus), whether it is open or finished, when it was started and finished, and when a reconciled transaction on it changed since. The `transactions` table records the statement each transaction is ticked on, and once that statement is finished, its date. One unfinished reconciliation per account is a rule of the application code. |
+| `goals`, `goal_entries` | Keep 0.4: savings goals (a target amount or, for the emergency fund, a number of months; an optional date; the money in a whole account, earmarked inside an account, or recorded by hand), and the dated amounts set aside or taken back, each optionally naming the transfer that moved it. |
+| `debt_terms` | Keep 0.4: a loan's or a card's terms, typed once: the rate (in thousandths of a percent, so 22.99% is `22990`), how interest is worked (monthly, daily or none), a promotional rate and its last day, whether the rate can change, the minimum payment and the due day. |
+| `debt_plans`, `debt_plan_debts` | Keep 0.4: each debt payoff plan (its start date, order, extra amount and the monthly amount fixed at its start; active or kept read-only), and each debt in it with its place in the order, its balance at the start and a copy of its terms then, so a plan's schedule never changes afterwards. The schedules themselves are worked out each time, never stored. |
+| `planned_items` | Keep 0.4: one-time expected items for cash flow (a date, an account, an amount, a name, optionally a category or the other account of a transfer), and the transaction that paid each one. |
+| `attachments` | Keep 0.4: the files attached to a transaction: the name it was given, its type, size and SHA-256, and who added it. The file itself is in the data folder, named by its hash. |
 | `anvil_schema_fingerprint` | The shared platform's own: the schema fingerprint recorded after every migration run (below). |
+
+Keep 0.4 also adds columns to four tables: `categories.essential` (counted in the emergency-fund gauge), `accounts.in_cash_flow`, `accounts.cushion_minor` and `accounts.low_balance_warning` (cash flow and its low-balance warning; an empty `in_cash_flow` or `low_balance_warning` follows the account's kind), `recurring_items.ends_on` (no occurrences after it) and `recurring_occurrences.skipped_at` (one occurrence skipped).
 
 The `users` table (the people who sign in) and Laravel's own tables (sessions, cache, jobs) come from the framework and the shared platform.
 

@@ -1,5 +1,5 @@
 {
-  "fingerprint": "a2d9ed2120912698b9bd6fd1dc87ceb2bd2a62f714011553de76af32c80c2e6c",
+  "fingerprint": "10e3f0f694ed6c2b2c1de217d630531e1c0981d7ae054b323cc038ef6e079a66",
   "description": {
     "format": 1,
     "tables": [
@@ -113,9 +113,21 @@
             "default": null
           },
           {
+            "name": "cushion_minor",
+            "type": "integer",
+            "nullable": false,
+            "default": "0"
+          },
+          {
             "name": "id",
             "type": "integer",
             "nullable": false,
+            "default": null
+          },
+          {
+            "name": "in_cash_flow",
+            "type": "boolean",
+            "nullable": true,
             "default": null
           },
           {
@@ -133,6 +145,12 @@
           {
             "name": "last_four",
             "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "low_balance_warning",
+            "type": "boolean",
             "nullable": true,
             "default": null
           },
@@ -265,6 +283,88 @@
           ]
         ],
         "foreign_keys": []
+      },
+      {
+        "name": "attachments",
+        "columns": [
+          {
+            "name": "added_by",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "media_type",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "original_name",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "sha256",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "size_bytes",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "transaction_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "sha256"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "transaction_id"
+            ],
+            "references": {
+              "table": "transactions",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          }
+        ]
       },
       {
         "name": "budget_amounts",
@@ -563,6 +663,12 @@
             "default": null
           },
           {
+            "name": "essential",
+            "type": "boolean",
+            "nullable": false,
+            "default": "0"
+          },
+          {
             "name": "id",
             "type": "integer",
             "nullable": false,
@@ -742,6 +848,330 @@
         ]
       },
       {
+        "name": "debt_plan_debts",
+        "columns": [
+          {
+            "name": "account_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "apr_milli",
+            "type": "integer",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "debt_plan_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "due_day",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "interest_method",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "minimum_floor_minor",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "minimum_minor",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "minimum_percent_milli",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "minimum_rule",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "position",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "promo_apr_milli",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "promo_until",
+            "type": "date",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "rate_can_change",
+            "type": "boolean",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "start_balance_minor",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [
+          [
+            "debt_plan_id",
+            "account_id"
+          ]
+        ],
+        "indexes": [],
+        "foreign_keys": [
+          {
+            "columns": [
+              "account_id"
+            ],
+            "references": {
+              "table": "accounts",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "restrict"
+          },
+          {
+            "columns": [
+              "debt_plan_id"
+            ],
+            "references": {
+              "table": "debt_plans",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          }
+        ]
+      },
+      {
+        "name": "debt_plans",
+        "columns": [
+          {
+            "name": "budget_minor",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "extra_minor",
+            "type": "integer",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "starts_on",
+            "type": "date",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "nullable": false,
+            "default": "active"
+          },
+          {
+            "name": "strategy",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "status"
+          ]
+        ],
+        "foreign_keys": []
+      },
+      {
+        "name": "debt_terms",
+        "columns": [
+          {
+            "name": "account_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "apr_milli",
+            "type": "integer",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "due_day",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "interest_method",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "minimum_floor_minor",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "minimum_minor",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "minimum_percent_milli",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "minimum_rule",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "promo_apr_milli",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "promo_until",
+            "type": "date",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "rate_can_change",
+            "type": "boolean",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [
+          [
+            "account_id"
+          ]
+        ],
+        "indexes": [],
+        "foreign_keys": [
+          {
+            "columns": [
+              "account_id"
+            ],
+            "references": {
+              "table": "accounts",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          }
+        ]
+      },
+      {
         "name": "failed_jobs",
         "columns": [
           {
@@ -803,6 +1233,201 @@
           ]
         ],
         "foreign_keys": []
+      },
+      {
+        "name": "goal_entries",
+        "columns": [
+          {
+            "name": "amount_minor",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "date",
+            "type": "date",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "goal_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "memo",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "transaction_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "goal_id",
+            "date"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "goal_id"
+            ],
+            "references": {
+              "table": "goals",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          },
+          {
+            "columns": [
+              "transaction_id"
+            ],
+            "references": {
+              "table": "transactions",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "set null"
+          }
+        ]
+      },
+      {
+        "name": "goals",
+        "columns": [
+          {
+            "name": "account_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "is_emergency",
+            "type": "boolean",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "money",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "position",
+            "type": "integer",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "starts_on",
+            "type": "date",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "nullable": false,
+            "default": "active"
+          },
+          {
+            "name": "target_date",
+            "type": "date",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "target_minor",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "target_months",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "status"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "account_id"
+            ],
+            "references": {
+              "table": "accounts",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "restrict"
+          }
+        ]
       },
       {
         "name": "import_rows",
@@ -1542,6 +2167,130 @@
         "foreign_keys": []
       },
       {
+        "name": "planned_items",
+        "columns": [
+          {
+            "name": "account_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "amount_minor",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "category_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "date",
+            "type": "date",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "transaction_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "transfer_account_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "date"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "account_id"
+            ],
+            "references": {
+              "table": "accounts",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "restrict"
+          },
+          {
+            "columns": [
+              "category_id"
+            ],
+            "references": {
+              "table": "categories",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "set null"
+          },
+          {
+            "columns": [
+              "transaction_id"
+            ],
+            "references": {
+              "table": "transactions",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "set null"
+          },
+          {
+            "columns": [
+              "transfer_account_id"
+            ],
+            "references": {
+              "table": "accounts",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "restrict"
+          }
+        ]
+      },
+      {
         "name": "reconciliations",
         "columns": [
           {
@@ -1752,6 +2501,12 @@
             "default": null
           },
           {
+            "name": "ends_on",
+            "type": "date",
+            "nullable": true,
+            "default": null
+          },
+          {
             "name": "id",
             "type": "integer",
             "nullable": false,
@@ -1891,6 +2646,12 @@
             "name": "recurring_item_id",
             "type": "integer",
             "nullable": false,
+            "default": null
+          },
+          {
+            "name": "skipped_at",
+            "type": "datetime",
+            "nullable": true,
             "default": null
           },
           {

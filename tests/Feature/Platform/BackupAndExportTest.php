@@ -44,7 +44,12 @@ class BackupAndExportTest extends TestCase
         'recurring_items', 'recurring_occurrences', 'recurring_dismissals', 'sample_rows',
         // Keep 0.3
         'reconciliations',
+        // Keep 0.4
+        'goals', 'goal_entries', 'debt_terms', 'debt_plans', 'debt_plan_debts', 'planned_items', 'attachments',
     ];
+
+    /** Keep 0.4's new tables (KEEP_0.4_PLAN.md, section I). */
+    private const KEEP_0_4_TABLES = ['goals', 'goal_entries', 'debt_terms', 'debt_plans', 'debt_plan_debts', 'planned_items', 'attachments'];
 
     public function test_every_one_of_keeps_tables_travels_in_an_export_and_a_backup(): void
     {
@@ -152,7 +157,7 @@ class BackupAndExportTest extends TestCase
         $this->reconcileOneStatement();
         $rows = $this->snapshot();
 
-        foreach (array_slice(self::KEEP_TABLES, 11) as $table) {
+        foreach (array_diff(array_slice(self::KEEP_TABLES, 11), self::KEEP_0_4_TABLES) as $table) {
             $this->assertNotEmpty($rows[$table], "{$table} has rows to carry");
         }
 
@@ -161,6 +166,92 @@ class BackupAndExportTest extends TestCase
         $this->assertSame(0, $exit, $output);
         $this->assertSame($rows, $this->snapshot());
         $this->assertSame('$2,300.60', app(BudgetService::class)->envelope('2026-10')->toAssign->format());
+    }
+
+    /**
+     * Keep 0.4's seven new tables, every one with rows, and the new columns of
+     * the four changed tables set away from their defaults, come back from an
+     * export and from a backup exactly as they were. (The attachments' files
+     * themselves travel once Keep registers its attachments store, plan step
+     * 10; this proves their rows.)
+     */
+    public function test_keep_0_4s_tables_and_columns_come_back_from_an_export_and_a_backup(): void
+    {
+        $this->buildTheHousehold();
+        $this->addKeep04Rows();
+        $rows = $this->snapshot();
+
+        foreach (self::KEEP_0_4_TABLES as $table) {
+            $this->assertNotEmpty($rows[$table], "{$table} has rows to carry");
+        }
+
+        $keyPath = app(KeySource::class)->defaultKeyFilePath();
+        $this->assertTrue(BackupKeyFile::create($keyPath));
+        [$exit, $output] = $this->runCommand('anvil:backup');
+        $this->assertSame(0, $exit, $output);
+        $backups = glob(dirname($keyPath).DIRECTORY_SEPARATOR.'backups'.DIRECTORY_SEPARATOR.'*.anvilbak') ?: [];
+        $this->assertCount(1, $backups);
+        $kept = sys_get_temp_dir().DIRECTORY_SEPARATOR.'keep-backup-'.bin2hex(random_bytes(6));
+        mkdir($kept, 0700, true);
+        copy($backups[0], $kept.DIRECTORY_SEPARATOR.'backup.anvilbak');
+        copy($keyPath, $kept.DIRECTORY_SEPARATOR.'backup.key');
+        $this->beforeApplicationDestroyed(static function () use ($kept): void {
+            @unlink($kept.DIRECTORY_SEPARATOR.'backup.anvilbak');
+            @unlink($kept.DIRECTORY_SEPARATOR.'backup.key');
+            @rmdir($kept);
+        });
+
+        // From an export.
+        [$exit, $output] = $this->runCommand('anvil:import', ['file' => $this->exportThenWipe()]);
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame($rows, $this->snapshot());
+
+        // From the backup made before (the wipe makes an export too, so the first one goes).
+        @unlink($this->dataDirectory().DIRECTORY_SEPARATOR.'exports'.DIRECTORY_SEPARATOR.'export.zip');
+        $this->exportThenWipe();
+        [$exit, $output] = $this->runCommand('anvil:backup:restore', [
+            'file' => $kept.DIRECTORY_SEPARATOR.'backup.anvilbak',
+            '--key-file' => $kept.DIRECTORY_SEPARATOR.'backup.key',
+        ]);
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame($rows, $this->snapshot());
+    }
+
+    /**
+     * A row in each of Keep 0.4's tables, and the new columns of categories,
+     * accounts, recurring items and their occurrences set, on the household.
+     */
+    private function addKeep04Rows(): void
+    {
+        $now = '2026-10-24 09:00:00';
+        $account = static fn (string $name): int => (int) Account::query()->where('name', $name)->value('id');
+        $checking = $account('Everyday Checking');
+        $savings = $account('Joint Savings');
+        $visa = $account('Travel Rewards Visa');
+        $transfer = (int) Transaction::query()->whereNotNull('transfer_peer_id')->orderBy('id')->value('id');
+        $groceries = (int) DB::table('categories')->where('name', 'Groceries')->value('id');
+
+        $goal = DB::table('goals')->insertGetId(['name' => 'San Diego trip', 'target_minor' => 150000, 'target_months' => null, 'target_date' => '2026-11-14', 'money' => 'earmark', 'account_id' => $savings, 'is_emergency' => false, 'starts_on' => '2026-06-04', 'status' => 'active', 'position' => 1, 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('goals')->insert(['name' => 'Emergency fund', 'target_minor' => null, 'target_months' => 4, 'target_date' => null, 'money' => 'whole', 'account_id' => $account('Emergency Fund'), 'is_emergency' => true, 'starts_on' => '2026-10-24', 'status' => 'active', 'position' => 0, 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('goal_entries')->insert(['goal_id' => $goal, 'date' => '2026-10-04', 'amount_minor' => 40000, 'memo' => 'October', 'transaction_id' => $transfer, 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('goal_entries')->insert(['goal_id' => $goal, 'date' => '2026-10-05', 'amount_minor' => -500, 'memo' => null, 'transaction_id' => null, 'created_at' => $now, 'updated_at' => $now]);
+
+        $terms = ['apr_milli' => 22990, 'interest_method' => 'daily', 'promo_apr_milli' => 0, 'promo_until' => '2027-03-31', 'rate_can_change' => true, 'minimum_rule' => 'percent', 'minimum_minor' => null, 'minimum_percent_milli' => 2000, 'minimum_floor_minor' => 3500, 'due_day' => 21];
+        DB::table('debt_terms')->insert(['account_id' => $visa, ...$terms, 'created_at' => $now, 'updated_at' => $now]);
+        $plan = DB::table('debt_plans')->insertGetId(['name' => 'Snowball from October 24', 'strategy' => 'snowball', 'extra_minor' => 20000, 'budget_minor' => 23500, 'starts_on' => '2026-10-24', 'status' => 'active', 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('debt_plan_debts')->insert(['debt_plan_id' => $plan, 'account_id' => $visa, 'position' => 1, 'start_balance_minor' => 128457, ...$terms, 'created_at' => $now, 'updated_at' => $now]);
+
+        DB::table('planned_items')->insert(['date' => '2026-11-18', 'account_id' => $checking, 'amount_minor' => -21200, 'name' => 'Car registration', 'category_id' => null, 'transfer_account_id' => null, 'transaction_id' => null, 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('planned_items')->insert(['date' => '2026-10-04', 'account_id' => $checking, 'amount_minor' => -40000, 'name' => 'To savings', 'category_id' => null, 'transfer_account_id' => $savings, 'transaction_id' => $transfer, 'created_at' => $now, 'updated_at' => $now]);
+
+        DB::table('attachments')->insert(['transaction_id' => $transfer, 'original_name' => 'receipt.pdf', 'media_type' => 'application/pdf', 'size_bytes' => 1234, 'sha256' => str_repeat('ab', 32), 'added_by' => null, 'created_at' => $now, 'updated_at' => $now]);
+
+        DB::table('categories')->where('id', $groceries)->update(['essential' => true]);
+        DB::table('accounts')->where('id', $account('Wallet cash'))->update(['in_cash_flow' => true, 'cushion_minor' => 2500, 'low_balance_warning' => true]);
+        DB::table('accounts')->where('id', $savings)->update(['in_cash_flow' => false]);
+
+        $item = DB::table('recurring_items')->insertGetId(['name' => 'Riverside Piano Studio', 'kind' => 'bill', 'payee' => 'Riverside Piano Studio', 'account_id' => $checking, 'category_id' => null, 'transfer_account_id' => null, 'rhythm' => 'monthly', 'month_days' => null, 'amount_minor' => -12000, 'about' => false, 'next_date' => '2026-11-19', 'status' => 'active', 'cancelled_on' => null, 'review' => false, 'added' => 'by_hand', 'anchor_day' => 19, 'ends_on' => '2026-12-31', 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('recurring_occurrences')->insert(['recurring_item_id' => $item, 'due_date' => '2026-11-19', 'transaction_id' => null, 'skipped_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
     }
 
     // ---------------------------------------------------------------------

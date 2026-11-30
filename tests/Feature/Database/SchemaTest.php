@@ -61,7 +61,7 @@ class SchemaTest extends TestCase
 
     public function test_keeps_tables_are_there(): void
     {
-        foreach (['anvil_schema_fingerprint', 'accounts', 'account_ofx_ids', 'category_groups', 'categories', 'transactions', 'imports', 'import_statements', 'import_rows', 'csv_mappings', 'remembered_deletions', 'activity_history', 'keep_settings', 'rules', 'transaction_splits', 'budget_amounts', 'budget_rollovers', 'budget_moves', 'recurring_items', 'recurring_occurrences', 'recurring_dismissals', 'sample_rows', 'reconciliations'] as $table) {
+        foreach (['anvil_schema_fingerprint', 'accounts', 'account_ofx_ids', 'category_groups', 'categories', 'transactions', 'imports', 'import_statements', 'import_rows', 'csv_mappings', 'remembered_deletions', 'activity_history', 'keep_settings', 'rules', 'transaction_splits', 'budget_amounts', 'budget_rollovers', 'budget_moves', 'recurring_items', 'recurring_occurrences', 'recurring_dismissals', 'sample_rows', 'reconciliations', 'goals', 'goal_entries', 'debt_terms', 'debt_plans', 'debt_plan_debts', 'planned_items', 'attachments'] as $table) {
             $this->assertTrue(Schema::hasTable($table), "{$table} is missing on {$this->engine()}.");
         }
     }
@@ -75,6 +75,40 @@ class SchemaTest extends TestCase
 
         $this->assertTrue(Schema::hasColumn('transactions', 'reconciliation_id'));
         $this->assertTrue(Schema::hasColumn('transactions', 'reconciled_on'));
+    }
+
+    /** Keep 0.4 (plan section I): the seven new tables' columns and the four changed tables' new ones. */
+    public function test_keep_0_4s_tables_and_columns_are_there(): void
+    {
+        $columns = [
+            'goals' => ['name', 'target_minor', 'target_months', 'target_date', 'money', 'account_id', 'is_emergency', 'starts_on', 'status', 'position'],
+            'goal_entries' => ['goal_id', 'date', 'amount_minor', 'memo', 'transaction_id'],
+            'debt_terms' => ['account_id', 'apr_milli', 'interest_method', 'promo_apr_milli', 'promo_until', 'rate_can_change', 'minimum_rule', 'minimum_minor', 'minimum_percent_milli', 'minimum_floor_minor', 'due_day'],
+            'debt_plans' => ['name', 'strategy', 'extra_minor', 'budget_minor', 'starts_on', 'status'],
+            'debt_plan_debts' => ['debt_plan_id', 'account_id', 'position', 'start_balance_minor', 'apr_milli', 'interest_method', 'promo_apr_milli', 'promo_until', 'rate_can_change', 'minimum_rule', 'minimum_minor', 'minimum_percent_milli', 'minimum_floor_minor', 'due_day'],
+            'planned_items' => ['date', 'account_id', 'amount_minor', 'name', 'category_id', 'transfer_account_id', 'transaction_id'],
+            'attachments' => ['transaction_id', 'original_name', 'media_type', 'size_bytes', 'sha256', 'added_by'],
+            'categories' => ['essential'],
+            'accounts' => ['in_cash_flow', 'cushion_minor', 'low_balance_warning'],
+            'recurring_items' => ['ends_on'],
+            'recurring_occurrences' => ['skipped_at'],
+        ];
+
+        foreach ($columns as $table => $names) {
+            foreach ($names as $column) {
+                $this->assertTrue(Schema::hasColumn($table, $column), "{$table}.{$column} is missing on {$this->engine()}.");
+            }
+        }
+
+        // Rates are whole thousandths of a percent, never a decimal column.
+        $description = SchemaFingerprint::describe(DB::connection());
+        foreach ($description['tables'] as $table) {
+            foreach ($table['columns'] as $column) {
+                if (str_ends_with($column['name'], '_milli')) {
+                    $this->assertSame('integer', $column['type'], "{$table['name']}.{$column['name']} must hold whole thousandths of a percent.");
+                }
+            }
+        }
     }
 
     public function test_money_columns_hold_whole_cents_and_no_float_column_exists(): void
