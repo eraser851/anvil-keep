@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $recurring_item_id
  * @property CarbonImmutable $due_date
  * @property int|null $transaction_id
+ * @property CarbonImmutable|null $skipped_at when a person skipped this one occurrence (Keep 0.4, X9)
  * @property-read RecurringItem $item
  * @property-read Transaction|null $transaction
  */
@@ -27,6 +28,7 @@ class RecurringOccurrence extends Model
             'recurring_item_id' => 'integer',
             'due_date' => DateOnly::class,
             'transaction_id' => 'integer',
+            'skipped_at' => 'immutable_datetime',
         ];
     }
 

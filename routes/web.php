@@ -3,6 +3,7 @@
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\BillsController;
 use App\Http\Controllers\BudgetController;
+use App\Http\Controllers\CashFlowController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\GaugeController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\GoalController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\Install\CurrencyController;
+use App\Http\Controllers\PlannedItemController;
 use App\Http\Controllers\ReconciliationController;
 use App\Http\Controllers\RecurringController;
 use App\Http\Controllers\ReportController;
@@ -177,6 +179,19 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::post('/{item}/cancel', 'cancel')->whereNumber('item')->name('cancel');
         Route::post('/{item}/review', 'review')->whereNumber('item')->name('review');
         Route::delete('/{item}', 'destroy')->whereNumber('item')->name('destroy');
+        // Keep 0.4 (X9): one expected date skipped, or the skip undone.
+        Route::post('/{item}/skip', 'skip')->whereNumber('item')->name('skip');
+        Route::post('/{item}/unskip', 'unskip')->whereNumber('item')->name('unskip');
+    });
+    // Keep 0.4 (X9): one-time expected items, counted in cash flow until linked to what paid them.
+    Route::controller(PlannedItemController::class)->prefix('budget/bills/once')->name('planned.')->group(function (): void {
+        Route::get('/new', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{planned}/edit', 'edit')->whereNumber('planned')->name('edit');
+        Route::put('/{planned}', 'update')->whereNumber('planned')->name('update');
+        Route::delete('/{planned}', 'destroy')->whereNumber('planned')->name('destroy');
+        Route::get('/{planned}/link', 'link')->whereNumber('planned')->name('link');
+        Route::post('/{planned}/link', 'saveLink')->whereNumber('planned')->name('link.store');
     });
     Route::controller(RecurringController::class)->prefix('budget/bills/repeats')->name('recurring.')->group(function (): void {
         Route::get('/', 'index')->name('index');
@@ -212,6 +227,17 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::post('/essential', 'saveEssential')->name('gauge.essential.store');
     });
     Route::view('/plan/debt', 'plan.debt')->name('plan.debt');
+
+    // Plan › Cash flow (Keep 0.4, X5 to X8): 30, 60 or 90 days, which accounts, each one's
+    // cushion and warning, and what happened to an overdue bill.
+    Route::controller(CashFlowController::class)->prefix('plan/cash-flow')->group(function (): void {
+        Route::get('/', 'index')->name('cash-flow');
+        Route::get('/accounts', 'choose')->name('cash-flow.choose');
+        Route::post('/accounts', 'accounts')->name('cash-flow.accounts');
+        Route::post('/accounts/{account}', 'line')->whereNumber('account')->name('cash-flow.line');
+        Route::get('/overdue/{item}', 'overdue')->whereNumber('item')->name('cash-flow.overdue');
+        Route::post('/overdue/{item}', 'resolve')->whereNumber('item')->name('cash-flow.overdue.store');
+    });
 
     // Taxes is out of the navigation until it is built (Keep 0.3, W12): an old bookmark gets
     // a plain "not built yet" page, not "Page not found".

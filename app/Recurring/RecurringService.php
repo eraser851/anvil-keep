@@ -39,6 +39,11 @@ use Illuminate\Support\Facades\DB;
  *   yet".
  * - Subscriptions: each active one's cost a year is exact (the amount times
  *   52, 26, 24, 12, 4 or 1); a month is the year over 12, rounded half up.
+ * - Keep 0.4 (plan decision X9): an item can end on a day (no expected date
+ *   after it), and one expected date can be skipped ("Skip this one"): it is
+ *   not expected, not "not seen yet" and not counted in cash flow; a payment
+ *   that comes anyway still pays it. A skipped date that has passed no longer
+ *   holds the next date back.
  */
 final class RecurringService
 {
@@ -138,7 +143,7 @@ final class RecurringService
     {
         return DB::transaction(function () use ($item, $values): RecurringItem {
             $before = $item->snapshot();
-            $this->fill($item, $values + ['rhythm' => $item->rhythm, 'amount' => $item->amount(), 'account_id' => $item->account_id, 'name' => $item->name, 'kind' => $item->kind, 'next_date' => $item->next_date?->format('Y-m-d')]);
+            $this->fill($item, $values + ['rhythm' => $item->rhythm, 'amount' => $item->amount(), 'account_id' => $item->account_id, 'name' => $item->name, 'kind' => $item->kind, 'next_date' => $item->next_date?->format('Y-m-d'), 'ends_on' => $item->ends_on?->format('Y-m-d')]);
             $item->save();
             $after = $item->snapshot();
             $changed = array_keys(array_filter($after, static fn ($v, $k): bool => $before[$k] !== $v, ARRAY_FILTER_USE_BOTH));
@@ -147,7 +152,9 @@ final class RecurringService
                 History::record(Action::RECURRING_EDITED, 'recurring_item', $item->id, array_intersect_key($before, array_flip($changed)), array_intersect_key($after, array_flip($changed)));
             }
 
-            RecurringOccurrence::query()->where('recurring_item_id', $item->id)->delete();
+            // The payments are found again; the skipped dates stay skipped (Keep 0.4).
+            RecurringOccurrence::query()->where('recurring_item_id', $item->id)->whereNull('skipped_at')->delete();
+            RecurringOccurrence::query()->where('recurring_item_id', $item->id)->whereNotNull('skipped_at')->update(['transaction_id' => null]);
             $this->refresh($item, DateOnly::today());
 
             return $item;
@@ -188,6 +195,134 @@ final class RecurringService
         History::record(Action::RECURRING_DELETED, 'recurring_item', $id, $before, null);
     }
 
+    /**
+     * Skip one expected date ("Skip this one", Keep 0.4, X9): it is no longer
+     * expected or counted in cash flow. A date already paid can't be skipped.
+     */
+    public function skip(RecurringItem $item, DateTimeInterface|string $date): void
+    {
+        $day = DateOnly::text($date);
+
+        if (! $item->isActive() || ! $this->isExpectedOn($item, $day)) {
+            throw new KeepException("{$item->name} isn't expected on ".DateOnly::parse($day)->format('M j, Y').'.');
+        }
+
+        $occurrence = RecurringOccurrence::query()->firstOrNew(['recurring_item_id' => $item->id, 'due_date' => $day]);
+
+        if ($occurrence->transaction_id !== null) {
+            throw new KeepException("{$item->name} on ".DateOnly::parse($day)->format('M j').' is already paid.');
+        }
+
+        if ($occurrence->skipped_at !== null) {
+            return;
+        }
+
+        $occurrence->skipped_at = Clock::utc();
+        $occurrence->save();
+        History::record(Action::RECURRING_SKIPPED, 'recurring_item', $item->id, null, ['skipped' => $day]);
+        $this->refresh($item, DateOnly::today());
+    }
+
+    /** Undo a skip: the date is expected again. */
+    public function unskip(RecurringItem $item, DateTimeInterface|string $date): void
+    {
+        $day = DateOnly::text($date);
+        $occurrence = RecurringOccurrence::query()->where('recurring_item_id', $item->id)->where('due_date', $day)->whereNotNull('skipped_at')->first();
+
+        if ($occurrence === null) {
+            return;
+        }
+
+        $paid = $occurrence->transaction_id !== null;
+
+        if ($paid) {
+            $occurrence->skipped_at = null;
+            $occurrence->save();
+        } else {
+            $occurrence->delete();
+        }
+
+        History::record(Action::RECURRING_UNSKIPPED, 'recurring_item', $item->id, ['skipped' => $day], null);
+
+        // A skipped date that had passed is expected again: the next date moves back to it.
+        if (! $paid && $item->isActive() && $item->next_date !== null && $day < $item->next_date->format('Y-m-d')) {
+            $item->next_date = $day;
+            $item->save();
+        }
+
+        $this->refresh($item, DateOnly::today());
+    }
+
+    /**
+     * Mark an expected date paid by a transaction you chose ("It was paid",
+     * Keep 0.4, X7): in the item's account, the same way, not already paying
+     * another date.
+     */
+    public function markPaid(RecurringItem $item, DateTimeInterface|string $date, Transaction $transaction): void
+    {
+        $day = DateOnly::text($date);
+
+        if (! $this->isExpectedOn($item, $day)) {
+            throw new KeepException("{$item->name} isn't expected on ".DateOnly::parse($day)->format('M j, Y').'.');
+        }
+
+        if (! $this->stillPays($item, $transaction)) {
+            throw new KeepException("That transaction can't pay {$item->name}: choose one from {$item->account->name}, the same way.");
+        }
+
+        if (RecurringOccurrence::query()->where('transaction_id', $transaction->id)->where(fn ($q) => $q->where('recurring_item_id', '!=', $item->id)->orWhere('due_date', '!=', $day))->exists()) {
+            throw new KeepException('That transaction already pays another expected date.');
+        }
+
+        RecurringOccurrence::query()->updateOrCreate(['recurring_item_id' => $item->id, 'due_date' => $day], ['transaction_id' => $transaction->id, 'skipped_at' => null]);
+        History::record(Action::RECURRING_PAID, 'recurring_item', $item->id, null, ['date' => $day, 'transaction_id' => $transaction->id]);
+        $this->refresh($item, DateOnly::today());
+    }
+
+    /** Whether one expected date of an item is skipped. */
+    public function isSkipped(RecurringItem $item, DateTimeInterface|string $date): bool
+    {
+        return RecurringOccurrence::query()->where('recurring_item_id', $item->id)->where('due_date', DateOnly::text($date))->whereNotNull('skipped_at')->exists();
+    }
+
+    /**
+     * Every skipped date, by item id, then "YYYY-MM-DD".
+     *
+     * @return array<int, array<string, true>>
+     */
+    public function skippedDates(): array
+    {
+        $dates = [];
+
+        foreach (RecurringOccurrence::query()->whereNotNull('skipped_at')->get(['recurring_item_id', 'due_date']) as $o) {
+            $dates[$o->recurring_item_id][$o->due_date->format('Y-m-d')] = true;
+        }
+
+        return $dates;
+    }
+
+    /**
+     * The item's next date that is still expected: its next date, or the
+     * first after it that isn't skipped; null when none is left (cancelled,
+     * or past its end).
+     */
+    public function nextExpected(RecurringItem $item): ?CarbonImmutable
+    {
+        if (! $item->isActive() || $item->next_date === null) {
+            return null;
+        }
+
+        $skipped = $this->skippedDates()[$item->id] ?? [];
+
+        foreach ($this->schedule($item, $item->next_date, $item->next_date->addMonthsNoOverflow(25)) as $date) {
+            if (! isset($skipped[$date->format('Y-m-d')])) {
+                return $date;
+            }
+        }
+
+        return null;
+    }
+
     // ---------------------------------------------------------------------
     // Expected dates and payments
 
@@ -205,6 +340,15 @@ final class RecurringService
         $from = DateOnly::text($from);
         $to = DateOnly::text($to);
         $dates = [];
+
+        // Keep 0.4 (X9): nothing is expected after the item's end.
+        if ($item->ends_on !== null && $item->ends_on->format('Y-m-d') < $to) {
+            $to = $item->ends_on->format('Y-m-d');
+        }
+
+        if ($from > $to) {
+            return [];
+        }
 
         if ($item->rhythm === Rhythm::TwiceAMonth) {
             $days = array_map('intval', explode(',', (string) ($item->month_days ?: $item->next_date->format('j'))));
@@ -341,17 +485,20 @@ final class RecurringService
         // it no longer pays the item) and not found again is expected again: the
         // next date moves back to it.
         $next = $item->next_date;
-        $lost = RecurringOccurrence::query()->where('recurring_item_id', $item->id)->whereNull('transaction_id')
+        $lost = RecurringOccurrence::query()->where('recurring_item_id', $item->id)->whereNull('transaction_id')->whereNull('skipped_at')
             ->where('due_date', '<', $next->format('Y-m-d'))->orderBy('due_date')->first();
 
         if ($lost !== null) {
             $next = $lost->due_date;
         }
 
-        // The next date moves on past every expected date that was paid.
+        // The next date moves on past every expected date that was paid, and
+        // past a skipped one once its day has gone (Keep 0.4).
         $guard = 0;
+        $todayText = $today->format('Y-m-d');
 
-        while ($guard++ < 60 && RecurringOccurrence::query()->where('recurring_item_id', $item->id)->where('due_date', $next->format('Y-m-d'))->whereNotNull('transaction_id')->exists()) {
+        while ($guard++ < 60 && RecurringOccurrence::query()->where('recurring_item_id', $item->id)->where('due_date', $next->format('Y-m-d'))
+            ->where(fn ($q) => $q->whereNotNull('transaction_id')->orWhere(fn ($s) => $s->whereNotNull('skipped_at')->where('due_date', '<', $todayText)))->exists()) {
             $following = $this->schedule($item, $next->addDay(), $next->addMonthsNoOverflow(13));
             $next = $following[0] ?? $next;
         }
@@ -386,6 +533,7 @@ final class RecurringService
         $today = DateOnly::text($today);
         $entries = [];
         $used = [];
+        $skipped = $this->skippedDates();
 
         foreach ($this->active() as $item) {
             $stored = RecurringOccurrence::query()->with('transaction')->where('recurring_item_id', $item->id)->whereNotNull('transaction_id')->get()->keyBy(fn (RecurringOccurrence $o): string => $o->due_date->format('Y-m-d'));
@@ -408,7 +556,7 @@ final class RecurringService
                 $entries[] = [
                     'date' => $date,
                     'item' => $item,
-                    'status' => $paid !== null ? 'paid' : ($date->format('Y-m-d') < $today ? 'not seen yet' : 'due'),
+                    'status' => $paid !== null ? 'paid' : (isset($skipped[$item->id][$date->format('Y-m-d')]) ? 'skipped' : ($date->format('Y-m-d') < $today ? 'not seen yet' : 'due')),
                     'paid' => $paid,
                 ];
             }
@@ -433,9 +581,14 @@ final class RecurringService
         $out = Money::zero();
         $transfers = Money::zero();
         $in = Money::zero();
+        $skipped = $this->skippedDates();
 
         foreach ($this->active() as $item) {
             foreach ($this->schedule($item, $from, $to) as $date) {
+                if (isset($skipped[$item->id][$date->format('Y-m-d')])) {
+                    continue;
+                }
+
                 $items[] = ['date' => $date, 'item' => $item];
 
                 if ($item->isTransfer()) {
@@ -489,7 +642,7 @@ final class RecurringService
                 'annual' => $annual,
                 'monthly' => Money::ofMinor(BudgetService::halfUp($annual->minor(), 12)),
                 'rise' => $rises[$item->payee.'|'.($item->amount_minor < 0 ? 'out' : 'in')] ?? null,
-                'not_seen_yet' => $item->next_date !== null && $item->next_date->format('Y-m-d') < $today,
+                'not_seen_yet' => $item->next_date !== null && $item->next_date->format('Y-m-d') < $today && ! $this->isSkipped($item, $item->next_date),
             ];
         }
 
@@ -505,9 +658,15 @@ final class RecurringService
     public function notSeenYet(DateTimeInterface|string $today): array
     {
         $today = DateOnly::text($today);
+        $skipped = $this->skippedDates();
+        // An item that has ended keeps its last paid date as its next date (Keep 0.4): that one was seen.
+        $paidNext = RecurringOccurrence::query()->whereNotNull('transaction_id')->join('recurring_items', 'recurring_items.id', '=', 'recurring_occurrences.recurring_item_id')
+            ->whereColumn('recurring_occurrences.due_date', 'recurring_items.next_date')->pluck('recurring_occurrences.recurring_item_id')->flip();
 
         return $this->active()
-            ->filter(fn (RecurringItem $item): bool => $item->next_date !== null && $item->next_date->format('Y-m-d') < $today)
+            ->filter(fn (RecurringItem $item): bool => $item->next_date !== null && $item->next_date->format('Y-m-d') < $today && ! isset($paidNext[$item->id])
+                && ! isset($skipped[$item->id][$item->next_date->format('Y-m-d')])
+                && ($item->ends_on === null || $item->next_date->format('Y-m-d') <= $item->ends_on->format('Y-m-d')))
             ->sortBy(fn (RecurringItem $item): string => $item->next_date->format('Y-m-d').$item->name)
             ->map(fn (RecurringItem $item): array => ['date' => $item->next_date, 'item' => $item, 'status' => 'not seen yet', 'paid' => null])
             ->values()
@@ -544,6 +703,18 @@ final class RecurringService
         }
 
         return $transaction->transfer_peer_id === null;
+    }
+
+    /** Whether a day is one of the item's expected dates. */
+    private function isExpectedOn(RecurringItem $item, string $day): bool
+    {
+        foreach ($this->schedule($item, $day, $day) as $date) {
+            if ($date->format('Y-m-d') === $day) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @param  array<string, mixed>  $values */
@@ -623,6 +794,17 @@ final class RecurringService
             $anchor = $item->exists && $item->anchor_day !== null && $item->next_date?->format('Y-m-d') === $nextText && $item->rhythm === $rhythm
                 ? $item->anchor_day
                 : (int) DateOnly::parse($nextText)->format('j');
+        }
+
+        // Keep 0.4 (X9): the day it ends, optional, not before its next date.
+        if (array_key_exists('ends_on', $values)) {
+            $ends = $values['ends_on'] === null || $values['ends_on'] === '' ? null : DateOnly::text($values['ends_on']);
+
+            if ($ends !== null && $ends < $nextText) {
+                throw new KeepException('Choose an end on or after the next date, '.DateOnly::parse($nextText)->format('M j, Y').'.');
+            }
+
+            $item->ends_on = $ends;
         }
 
         $item->fill([

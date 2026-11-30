@@ -62,6 +62,10 @@
         @endforeach
 
         <p class="muted">{{ implode(' · ', array_filter([$account->kind->label(), $account->institution, $account->last_four === null ? null : 'ending '.$account->last_four, 'opening balance '.$account->openingBalance()->format().' on '.Show::day($account->opening_date)])) }}</p>
+        @unless ($account->isArchived())
+            {{-- Keep 0.4 (X5, X8): its cash-flow switch and cushion. --}}
+            <p class="muted small">Cash flow: {{ App\Plan\CashFlow\CashFlow::includes($account) ? 'counted, with a cushion of '.App\Money\Money::ofMinor($account->cushion_minor ?? 0)->format().(App\Plan\CashFlow\CashFlow::warns($account) ? ' and its warning on' : ' and its warning off') : 'not counted' }}. <a href="{{ App\Plan\CashFlow\CashFlow::includes($account) ? route('cash-flow', ['account' => $account->id]) : route('cash-flow.choose') }}">{{ App\Plan\CashFlow\CashFlow::includes($account) ? 'See its cash flow' : 'Choose the accounts counted' }}</a></p>
+        @endunless
 
         <section class="stat-strip" aria-label="{{ $account->name }} at a glance">
             <div><p>Balance today</p><strong class="amount">{{ $balanceToday->format() }}</strong><small>{{ Show::day($today) }}</small></div>

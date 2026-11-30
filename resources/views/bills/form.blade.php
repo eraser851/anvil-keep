@@ -20,6 +20,10 @@
     <div class="stack-lg narrow">
         @include('partials.status')
 
+        @if ($payFor !== null)
+            <p class="lead">From cash flow: {{ $payFor->name }} has no payment item, so what it owes isn't in the projection.</p>
+        @endif
+
         <section class="panel" aria-label="{{ $item === null ? 'The new bill' : $item->name }}">
             <form class="stack-lg" method="post" action="{{ $item === null ? route('bills.store') : route('bills.update', $item) }}" novalidate>
                 @csrf
@@ -80,8 +84,12 @@
                         @error('amount')<p class="error" id="b-amount-error">{{ $message }}</p>@enderror
                         <label class="choice"><input type="checkbox" name="about" value="1" @checked($values['about'])><span>About: the amount varies</span></label>
                     </div>
-                    <x-anvil-ui::field name="next" label="Next date" type="date" :value="$values['next']" required />
+                    <x-anvil-ui::field name="next" label="Next date" type="date" :value="$values['next']" :help="$reference !== null && $reference['due_day'] !== null ? $payFor->name.'\'s due day is the '.App\Support\DateOnly::parse($reference['next_due'])->format('jS').', from its terms.' : null" required />
+                    <x-anvil-ui::field name="ends_on" label="Ends on" type="date" :optional="true" :value="$values['ends_on']" help="Nothing is expected after this day. Empty: it doesn't end." />
                 </div>
+                @if ($reference !== null)
+                    <p class="help">For reference: {{ $payFor->name }} owes {{ $reference['owed']->format() }} today{{ '' }}@if ($reference['minimum'] !== null); the minimum worked out from its terms for {{ App\Support\Month::name($reference['month']) }} is {{ $reference['minimum']->format() }}@endif. The amount is yours to enter.</p>
+                @endif
 
                 <x-anvil-ui::field name="payee" label="Payee, as your transactions show it" :optional="true" :value="$values['payee']" placeholder="The name, if blank" help="Keep marks a date paid when a transaction to this payee comes within 5 days." autocomplete="off" maxlength="255" />
 

@@ -21,6 +21,7 @@ use App\Models\Goal;
 use App\Models\HistoryEntry;
 use App\Models\Import;
 use App\Models\ImportStatement;
+use App\Models\PlannedItem;
 use App\Models\Reconciliation;
 use App\Models\RecurringItem;
 use App\Models\Rule;
@@ -232,6 +233,8 @@ final class SampleHousehold
             Reconciliation::query()->whereIn('account_id', $accounts)->delete();
             // Goals whose money is in its accounts (Keep 0.4), with their entries; a goal recorded by hand stays.
             Goal::query()->whereIn('account_id', $accounts)->delete();
+            // One-time expected items in or into its accounts (Keep 0.4).
+            PlannedItem::query()->whereIn('account_id', $accounts)->orWhereIn('transfer_account_id', $accounts)->delete();
             Rule::query()->whereIn('id', $this->ids('rules'))->delete();
             Rule::query()->whereIn('account_id', $accounts)->orWhereIn('set_transfer_account_id', $accounts)->delete();
             Import::query()->whereIn('id', $this->ids('imports'))->delete();

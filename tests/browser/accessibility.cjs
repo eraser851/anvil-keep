@@ -387,6 +387,8 @@ async function worker(w, sync, app) {
   await each(w, 'plan: add a goal', cells, at('/plan/goals/new'));
   await each(w, 'plan: add a goal, with errors', cells, async (pg) => { await go(pg, '/plan/goals/new'); return submit(pg, 'Add the goal', { name: '' }); });
   await each(w, 'plan: debt, not built yet', cells, at('/plan/debt'));
+  // Keep 0.4, step 8: Plan › Cash flow with no account included.
+  await each(w, 'plan: cash flow, no account', cells, at('/plan/cash-flow'));
   await each(w, 'taxes, not built yet', cells, at('/taxes'));
   await each(w, 'settings', cells, at('/settings'));
   await each(w, 'settings: appearance', cells, at('/settings/appearance'));
@@ -520,6 +522,22 @@ async function worker(w, sync, app) {
   await each(w, 'plan: change a goal', cells, at(`/plan/goals/${goals.trip}/edit`));
   await each(w, 'plan: emergency fund', cells, at('/plan/emergency-fund'));
   await each(w, 'plan: essential categories', cells, at('/plan/emergency-fund/essential'));
+
+  // Keep 0.4, step 8: cash flow on the sample, Wallet cash's warning on, a one-time item, a skip.
+  if (w.index === 0) fs.writeFileSync(path.join(app.data, 'browser-cash-flow.json'), App.helper(app.env, ['plan-cash-flow']));
+  await sync();
+  const flow = JSON.parse(fs.readFileSync(path.join(app.data, 'browser-cash-flow.json'), 'utf8'));
+  await each(w, 'plan: cash flow', cells, at('/plan/cash-flow'));
+  await each(w, 'plan: cash flow, Wallet cash', cells, at(`/plan/cash-flow?account=${flow.wallet}`));
+  await each(w, 'plan: cash flow, 90 days added up', cells, at('/plan/cash-flow?account=all&days=90&shown=1&everyday=1'));
+  await each(w, 'plan: cash flow, every day', cells, at('/plan/cash-flow?every=1'));
+  await each(w, 'plan: cash flow, the accounts counted', cells, at('/plan/cash-flow/accounts'));
+  if (flow.overdue) await each(w, 'plan: an overdue bill', cells, at(`/plan/cash-flow/overdue/${flow.overdue.item}?date=${flow.overdue.date}`));
+  if (flow.card) await each(w, 'add a card\'s payment', cells, at(`/budget/bills/new?kind=transfer&transfer=${flow.card}&name=Payment`));
+  await each(w, 'bills, a skip and a one-time item', cells, at('/budget/bills'));
+  await each(w, 'add a one-time item', cells, at('/budget/bills/once/new'));
+  await each(w, 'a one-time item, its payment', cells, at(`/budget/bills/once/${flow.once}/link`));
+  await sync();
 
   // Keep 0.3: a statement reconciled and the next one being worked, and another app's file waiting.
   const recon = w.index === 0 ? App.helper(app.env, ['reconcile']) : null;

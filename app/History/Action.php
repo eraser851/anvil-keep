@@ -157,4 +157,26 @@ final class Action
     public const ESSENTIALS_SAVED = 'gauge.essentials_saved';
 
     public const GAUGE_SETTINGS = 'gauge.settings';
+
+    // Keep 0.4, recurring additions and cash flow (X5 to X9).
+
+    /** One expected date skipped ("Skip this one"). */
+    public const RECURRING_SKIPPED = 'recurring.skipped';
+
+    public const RECURRING_UNSKIPPED = 'recurring.unskipped';
+
+    /** An expected date marked paid by a transaction a person chose ("It was paid"). */
+    public const RECURRING_PAID = 'recurring.paid';
+
+    public const PLANNED_ADDED = 'planned_item.added';
+
+    public const PLANNED_EDITED = 'planned_item.edited';
+
+    /** Linked to the transaction that paid it (done), or unlinked. */
+    public const PLANNED_LINKED = 'planned_item.linked';
+
+    public const PLANNED_DELETED = 'planned_item.deleted';
+
+    /** An account's cash-flow switch, cushion or warning. */
+    public const CASH_FLOW_ACCOUNT = 'account.cash_flow';
 }

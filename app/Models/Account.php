@@ -26,6 +26,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string|null $last_four
  * @property CarbonImmutable|null $archived_at
  * @property CarbonImmutable|null $closed_on the day an archived account closed (Keep 0.3, W3)
+ * @property bool|null $in_cash_flow in cash flow or not; null is by its kind (Keep 0.4, X5)
+ * @property int $cushion_minor the low-balance warning's line (Keep 0.4, X8)
+ * @property bool|null $low_balance_warning the warning on or off; null is by its kind (Keep 0.4)
  */
 #[Unguarded]
 class Account extends Model
@@ -38,6 +41,9 @@ class Account extends Model
             'opening_date' => DateOnly::class,
             'archived_at' => 'immutable_datetime',
             'closed_on' => DateOnly::class,
+            'in_cash_flow' => 'boolean',
+            'cushion_minor' => 'integer',
+            'low_balance_warning' => 'boolean',
         ];
     }
 

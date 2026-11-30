@@ -38,16 +38,26 @@
  *
  *   php tests/browser/helper.php plan-essentials
  *       Keep's own (0.4, step 7): the suggested essential categories saved.
+ *
+ *   php tests/browser/helper.php plan-cash-flow
+ *       Keep's own (0.4, step 8): Wallet cash's $25.00 cushion with its warning on, a
+ *       one-time item, the next Spotify skipped. Prints the one-time item's id and an
+ *       overdue bill, as JSON.
  */
 
 use App\Imports\PendingImports;
 use App\Models\Account;
 use App\Models\Goal;
+use App\Models\RecurringItem;
 use App\Money\Money;
+use App\Plan\CashFlow\CashFlow;
+use App\Plan\CashFlow\PlannedItems;
 use App\Plan\Gauge\Gauge;
 use App\Plan\Goals\GoalService;
 use App\Reconcile\ReconciliationService;
+use App\Recurring\RecurringService;
 use App\Settings\HouseholdSettings;
+use App\Support\DateOnly;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Cookie\CookieValuePrefix;
@@ -156,6 +166,36 @@ if ($command === 'plan-essentials') {
     // Keep 0.4: the suggested essential categories saved.
     $gauge = app(Gauge::class);
     $gauge->saveEssentials($gauge->suggestedIds());
+    exit(0);
+}
+
+if ($command === 'plan-cash-flow') {
+    // Keep 0.4: Wallet cash's $25.00 cushion with its warning on; a one-time item; the next
+    // Spotify skipped. Prints an overdue item's id and date (one not seen within the last 45
+    // days), if there is one, and the one-time item's id.
+    $wallet = Account::query()->where('name', 'Wallet cash')->firstOrFail();
+    app(CashFlow::class)->saveAccount($wallet, null, Money::of('25'), true);
+    $checking = Account::query()->where('name', 'Everyday Checking')->firstOrFail();
+    $today = DateOnly::today();
+    $once = app(PlannedItems::class)->add(['date' => $today->addDays(18)->format('Y-m-d'), 'account_id' => $checking->id, 'amount' => Money::of('-212'), 'name' => 'Car registration', 'category_id' => null]);
+    $spotify = RecurringItem::query()->where('name', 'Spotify')->first();
+
+    if ($spotify !== null && $spotify->next_date !== null && $spotify->next_date->greaterThan($today)) {
+        app(RecurringService::class)->skip($spotify, $spotify->next_date);
+    }
+
+    $overdue = null;
+
+    foreach (app(RecurringService::class)->notSeenYet($today) as $entry) {
+        if ($entry['date']->diffInDays($today) <= 45) {
+            $overdue = ['item' => $entry['item']->id, 'date' => $entry['date']->format('Y-m-d')];
+            break;
+        }
+    }
+
+    $card = app(CashFlow::class)->withoutPaymentItem($today->format('Y-m-d'))[0]['account'] ?? null;
+
+    echo json_encode(['once' => $once->id, 'overdue' => $overdue, 'wallet' => $wallet->id, 'card' => $card?->id], JSON_THROW_ON_ERROR);
     exit(0);
 }
 

@@ -114,10 +114,56 @@
                 <div class="panel-heading"><div><p class="eyebrow">Every one</p><h2 id="items-title">Bills, subscriptions and income</h2></div><a href="{{ route('subscriptions') }}">Subscriptions</a></div>
                 <ul class="due-list">
                     @foreach ($items as $item)
-                        <li><span><a href="{{ route('bills.edit', $item) }}">{{ $item->name }}</a> <span class="meta">{{ $item->kindLabel() }} · {{ $item->rhythm->label() }}@if ($item->next_date !== null) · next {{ Show::monthDay($item->next_date) }}@endif</span></span><span class="amount">@include('bills.expected', ['item' => $item])</span></li>
+                        @php
+                            $next = $item->next_date;
+                            $nextText = $next?->format('Y-m-d');
+                            $isSkipped = $nextText !== null && isset($skipped[$item->id][$nextText]);
+                            $ended = $next === null || ($item->ends_on !== null && $nextText > $item->ends_on->format('Y-m-d'));
+                            $then = $nextExpected[$item->id] ?? null;
+                        @endphp
+                        <li @class(['skipped' => $isSkipped])>
+                            <span>
+                                <a href="{{ route('bills.edit', $item) }}">{{ $item->name }}</a>
+                                <span class="meta">{{ $item->kindLabel() }} · {{ $item->rhythm->label() }}@if ($ended) · no date left @elseif ($isSkipped) · next <span class="was">{{ Show::monthDay($next) }}</span> skipped{{ '' }}@if ($then !== null), then {{ Show::monthDay($then) }}@endif @else · next {{ Show::monthDay($next) }}@if ($nextText < $today->format('Y-m-d')) · not seen yet @endif @endif</span>
+                                @if ($item->ends_on !== null)<span class="ends">Ends on {{ Show::shortDay($item->ends_on) }}</span>@endif
+                            </span>
+                            <span class="due-actions">
+                                <span class="amount">@include('bills.expected', ['item' => $item])</span>
+                                @if ($isSkipped)
+                                    <form class="skip-form" method="post" action="{{ route('bills.unskip', $item) }}">@csrf<input type="hidden" name="date" value="{{ $nextText }}"><button type="submit" class="button secondary">Undo<span class="visually-hidden"> the skip of {{ $item->name }}, {{ Show::monthDay($next) }}</span></button></form>
+                                @elseif (! $ended)
+                                    <form class="skip-form" method="post" action="{{ route('bills.skip', $item) }}">@csrf<input type="hidden" name="date" value="{{ $nextText }}"><button type="submit" class="button secondary">Skip this one<span class="visually-hidden">: {{ $item->name }}, {{ Show::monthDay($next) }}</span></button></form>
+                                @endif
+                            </span>
+                        </li>
                     @endforeach
                 </ul>
             </section>
         @endif
+
+        <section class="panel" aria-labelledby="once-title">
+            <div class="panel-heading"><div><p class="eyebrow">Expected once</p><h2 id="once-title">One-time items</h2><p class="muted small">Counted in cash flow on its date until you link the transaction that paid it.</p></div><a class="button secondary" href="{{ route('planned.create') }}">Add a one-time item</a></div>
+            @if ($once->isEmpty())
+                <p class="muted">None. A one-time item is a bill or a payment expected once, such as a car registration fee.</p>
+            @else
+                <div class="table-wrap">
+                    <table class="bill-table stack-table">
+                        <caption class="visually-hidden">One-time expected items</caption>
+                        <thead><tr><th scope="col">Name</th><th scope="col">Date</th><th scope="col">Account</th><th scope="col" class="numeric">Amount</th><th scope="col">Done</th></tr></thead>
+                        <tbody>
+                            @foreach ($once as $o)
+                                <tr>
+                                    <th scope="row"><a href="{{ route('planned.edit', $o) }}">{{ $o->name }}</a>@if ($o->category !== null)<span class="ends">{{ $o->category->label() }}</span>@elseif ($o->transferAccount !== null)<span class="ends">Transfer to {{ $o->transferAccount->name }}</span>@endif</th>
+                                    <td data-label="Date"><time datetime="{{ Show::iso($o->date) }}">{{ Show::shortDay($o->date) }}</time></td>
+                                    <td data-label="Account">{{ $o->account->name }}</td>
+                                    <td class="numeric" data-label="Amount"><span class="amount">{{ $o->amount()->formatSigned() }}</span></td>
+                                    <td data-label="Done">@if ($o->isDone())<a href="{{ route('transactions.edit', $o->transaction_id) }}">Paid {{ Show::monthDay($o->transaction?->date) }}</a> · <a href="{{ route('planned.link', $o) }}">Change<span class="visually-hidden"> the payment of {{ $o->name }}</span></a>@else<a href="{{ route('planned.link', $o) }}">Link the payment<span class="visually-hidden"> of {{ $o->name }}</span></a>@endif</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </section>
     </div>
 @endsection
