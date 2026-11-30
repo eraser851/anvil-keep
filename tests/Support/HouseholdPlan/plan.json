@@ -1,0 +1,430 @@
+{
+  "about": "The Keep 0.4 fixture extension (KEEP_0.4_PLAN.md, 'Fixture additions', decision X14), designed and approved with the mockups (November 16 to 18, 2026) and moved here unchanged. It sits on top of the Moreno household's year (../HouseholdYear/year.json) and its October rows (../HouseholdRows.php), and is used by Keep 0.4's tests only. Amounts are in cents, money out is minus; rates in thousandths of a percent (22.99% is 22990). Every name, rate and institution here is made up. Nothing here changes a 0.2 or 0.3 figure: the new accounts open with an opening balance and no transaction, and the thirteenth month is used by tracking only. expectations.php beside it works out every expected figure (expected.json).",
+  "today": "2026-10-24",
+  "new_accounts": [
+    {
+      "key": "rosa",
+      "name": "Loan from Aunt Rosa",
+      "kind": "loan",
+      "institution": null,
+      "opened": "2026-10-01",
+      "opening": -120000
+    },
+    {
+      "key": "store",
+      "name": "Oakline Home store card",
+      "kind": "credit",
+      "institution": "Oakline Home Furnishings",
+      "opened": "2026-10-01",
+      "opening": -86000
+    }
+  ],
+  "debt_terms": {
+    "visa": {
+      "apr_milli": 22990,
+      "method": "daily",
+      "promo_apr_milli": null,
+      "promo_until": null,
+      "can_change": false,
+      "minimum": {
+        "rule": "percent",
+        "percent_milli": 2000,
+        "floor": 3500
+      },
+      "due_day": 21
+    },
+    "mc": {
+      "apr_milli": 27490,
+      "method": "daily",
+      "promo_apr_milli": null,
+      "promo_until": null,
+      "can_change": false,
+      "minimum": {
+        "rule": "fixed",
+        "amount": 4000
+      },
+      "due_day": 2
+    },
+    "car": {
+      "apr_milli": 6490,
+      "method": "monthly",
+      "promo_apr_milli": null,
+      "promo_until": null,
+      "can_change": false,
+      "minimum": {
+        "rule": "fixed",
+        "amount": 38947
+      },
+      "due_day": 14
+    },
+    "rosa": {
+      "apr_milli": 0,
+      "method": "none",
+      "promo_apr_milli": null,
+      "promo_until": null,
+      "can_change": false,
+      "minimum": {
+        "rule": "fixed",
+        "amount": 10000
+      },
+      "due_day": 1
+    },
+    "store": {
+      "apr_milli": 26990,
+      "method": "daily",
+      "promo_apr_milli": 0,
+      "promo_until": "2027-03-31",
+      "can_change": true,
+      "minimum": {
+        "rule": "percent_plus_interest",
+        "percent_milli": 1000,
+        "floor": 3000
+      },
+      "due_day": 25
+    }
+  },
+  "debt_plans": {
+    "start": "2026-10-24",
+    "extra": 20000,
+    "custom_order": [
+      "rosa",
+      "visa",
+      "store",
+      "mc",
+      "car"
+    ],
+    "never_ends_demo": {
+      "about": "The Travel Rewards Visa alone, with its minimum typed as a fixed $20.00 (less than a month's interest), no extra: to show 'never paid off'.",
+      "debts": [
+        "visa"
+      ],
+      "override_minimum": {
+        "rule": "fixed",
+        "amount": 2000
+      },
+      "extra": 0
+    },
+    "minimums_over_demo": {
+      "about": "A sheet-only case (the fixture never reaches it): the Oakline Home store card alone as if it owed $2,400.00, $30.00 extra. Month 1 (0% promotion) has a $30.00 floor minimum, so the fixed amount is $60.00; when the promotion ends in April 2027 the minimum (1% plus interest) rises above it, and that month pays the minimum anyway and is marked (approved November 18, finding 1).",
+      "debts": [
+        "store"
+      ],
+      "starts": {
+        "store": 240000
+      },
+      "extra": 3000
+    }
+  },
+  "tracked_plan": {
+    "about": "The plan being tracked: started September 30, 2026, snowball, the three debts that existed then, $100.00 extra. Tracking begins with the first full month after the start (October); activity between the start date and month 1 is not tracked (approved November 18, findings 2 and 3).",
+    "start": "2026-09-30",
+    "order": "snowball",
+    "debts": [
+      "visa",
+      "mc",
+      "car"
+    ],
+    "extra": 10000
+  },
+  "goals": [
+    {
+      "key": "emergency",
+      "name": "Emergency fund",
+      "is_emergency": true,
+      "money": "whole",
+      "account": "emg",
+      "target_months": 4,
+      "starts_on": "2026-10-24",
+      "entries": []
+    },
+    {
+      "key": "trip",
+      "name": "San Diego trip",
+      "money": "earmark",
+      "account": "sav",
+      "target": 150000,
+      "target_date": "2026-11-14",
+      "starts_on": "2026-06-04",
+      "entries": [
+        {
+          "date": "2026-06-04",
+          "amount": 40000,
+          "memo": "June",
+          "transfer": "2026-06-04 chk->sav 400.00"
+        },
+        {
+          "date": "2026-08-04",
+          "amount": 40000,
+          "memo": "August",
+          "transfer": "2026-08-04 chk->sav 400.00"
+        },
+        {
+          "date": "2026-10-04",
+          "amount": 40000,
+          "memo": "October",
+          "transfer": "2026-10-04 chk->sav 400.00"
+        }
+      ],
+      "thirteenth_month_entries": [
+        {
+          "date": "2026-11-04",
+          "amount": 30000,
+          "memo": "The rest",
+          "transfer": "2026-11-04 chk->sav 400.00"
+        }
+      ]
+    },
+    {
+      "key": "car",
+      "name": "Next car",
+      "money": "earmark",
+      "account": "sav",
+      "target": 900000,
+      "target_date": "2026-09-30",
+      "starts_on": "2026-01-15",
+      "entries": [
+        {
+          "date": "2026-01-15",
+          "amount": 250000,
+          "memo": "Bonus"
+        },
+        {
+          "date": "2026-04-30",
+          "amount": 200000,
+          "memo": "Tax refund",
+          "transfer": "2026-04-30 chk->sav 2,000.00"
+        },
+        {
+          "date": "2026-06-15",
+          "amount": 200000,
+          "memo": null
+        },
+        {
+          "date": "2026-07-20",
+          "amount": 100000,
+          "memo": null
+        },
+        {
+          "date": "2026-08-20",
+          "amount": -50000,
+          "memo": "Taken back for the dentist"
+        }
+      ]
+    },
+    {
+      "key": "laptop",
+      "name": "New laptop",
+      "money": "by_hand",
+      "account": null,
+      "target": 180000,
+      "target_date": "2027-03-31",
+      "starts_on": "2026-08-01",
+      "entries": [
+        {
+          "date": "2026-08-30",
+          "amount": 30000,
+          "memo": "Cash in the drawer"
+        },
+        {
+          "date": "2026-10-01",
+          "amount": 21244,
+          "memo": "Sold the old tablet"
+        }
+      ]
+    }
+  ],
+  "essential_categories": [
+    "Home › Rent or mortgage",
+    "Bills › Utilities",
+    "Bills › Internet",
+    "Bills › Phone",
+    "Bills › Insurance",
+    "Food › Groceries",
+    "Transportation › Fuel",
+    "Transportation › Transit",
+    "Transportation › Car maintenance",
+    "Health › Pharmacy",
+    "Health › Doctor",
+    "Kids › Childcare",
+    "Kids › School"
+  ],
+  "gauge_typed_figure": 300000,
+  "cash_flow": {
+    "included": [
+      "chk",
+      "cash"
+    ],
+    "cushions": {
+      "chk": 25000,
+      "cash": 2500
+    },
+    "new_recurring": [
+      {
+        "name": "To Joint Savings",
+        "kind": "bill",
+        "payee": "Transfer to Joint Savings",
+        "category": null,
+        "transfer_to": "sav",
+        "account": "chk",
+        "rhythm": "monthly",
+        "amount": -40000,
+        "about": false,
+        "next": "2026-11-04",
+        "status": "active",
+        "added": "by hand"
+      },
+      {
+        "name": "Aunt Rosa",
+        "kind": "bill",
+        "payee": "Rosa Moreno",
+        "category": null,
+        "transfer_to": "rosa",
+        "account": "chk",
+        "rhythm": "monthly",
+        "amount": -10000,
+        "about": false,
+        "next": "2026-11-01",
+        "status": "active",
+        "added": "by hand"
+      }
+    ],
+    "ends_on": {
+      "Riverside Piano Studio": "2026-12-31"
+    },
+    "skipped": [
+      {
+        "item": "Spotify",
+        "date": "2026-11-08",
+        "why": "A free month"
+      }
+    ],
+    "one_time": [
+      {
+        "date": "2026-11-18",
+        "account": "chk",
+        "amount": -21200,
+        "name": "Car registration",
+        "category": "Transportation › Car maintenance"
+      }
+    ],
+    "overdue_window_days": 45,
+    "everyday_days": 90,
+    "warning_on": [
+      "cash"
+    ],
+    "warning_on_about": "Approved November 18 (finding 6): a cash account is left out of the low-balance warning unless switched on. The fixture switches it on for Wallet cash, so the $25.00 cushion (accepted under X14) exercises the warning."
+  },
+  "thirteenth_month": {
+    "about": "Rows from October 25 to November 30, 2026 that touch the debt accounts (and the other side of each transfer), for tracking only. Other everyday rows of the month do not change any tracking figure and are left to the build.",
+    "rows": [
+      {
+        "date": "2026-10-26",
+        "account": "visa",
+        "payee": "Trader Joe's",
+        "amount": -8643,
+        "category": "Food › Groceries"
+      },
+      {
+        "date": "2026-10-28",
+        "account": "mc",
+        "payee": "Disney Plus",
+        "amount": -999,
+        "category": "Fun › Subscriptions"
+      },
+      {
+        "date": "2026-11-03",
+        "account": "visa",
+        "payee": "Chevron",
+        "amount": -4822,
+        "category": "Transportation › Fuel"
+      },
+      {
+        "date": "2026-11-08",
+        "account": "visa",
+        "payee": "Apple.com/Bill",
+        "amount": -299,
+        "category": "Fun › Subscriptions"
+      },
+      {
+        "date": "2026-11-10",
+        "account": "mc",
+        "payee": "Safeway",
+        "amount": -3615,
+        "category": "Food › Groceries"
+      },
+      {
+        "date": "2026-11-12",
+        "account": "visa",
+        "payee": "Rivermark Outfitters",
+        "amount": -21560,
+        "category": "Shopping › Clothing"
+      },
+      {
+        "date": "2026-11-19",
+        "account": "visa",
+        "payee": "STATEMENT CREDIT",
+        "amount": 4000,
+        "category": null
+      },
+      {
+        "date": "2026-11-22",
+        "account": "visa",
+        "payee": "Lucia's Kitchen",
+        "amount": -6375,
+        "category": "Food › Dining out"
+      },
+      {
+        "date": "2026-11-28",
+        "account": "mc",
+        "payee": "Disney Plus",
+        "amount": -999,
+        "category": "Fun › Subscriptions"
+      }
+    ],
+    "transfers": [
+      {
+        "date": "2026-10-27",
+        "from": "chk",
+        "to": "mc",
+        "amount": 31840,
+        "name": "Mastercard autopay (paid the balance in full)"
+      },
+      {
+        "date": "2026-11-01",
+        "from": "chk",
+        "to": "rosa",
+        "amount": 10000,
+        "name": "Aunt Rosa"
+      },
+      {
+        "date": "2026-11-04",
+        "from": "chk",
+        "to": "sav",
+        "amount": 40000,
+        "name": "To Joint Savings"
+      },
+      {
+        "date": "2026-11-14",
+        "from": "chk",
+        "to": "car",
+        "amount": 38947,
+        "name": "Car loan payment"
+      },
+      {
+        "date": "2026-11-27",
+        "from": "chk",
+        "to": "mc",
+        "amount": 999,
+        "name": "Mastercard autopay"
+      }
+    ],
+    "statement_balance": {
+      "account": "car",
+      "date": "2026-11-30",
+      "lender_balance": -1465238,
+      "category": "Bills › Interest and fees",
+      "about": "Typed by the owner from Northfield's November statement; Keep adds one transaction for the difference."
+    },
+    "missed": "No payment into the Travel Rewards Visa in November (its minimum was due Nov 21)."
+  }
+}
