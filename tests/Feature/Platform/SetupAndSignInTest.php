@@ -114,7 +114,7 @@ class SetupAndSignInTest extends TestCase
         $step = new CurrencyStep;
 
         $this->assertSame('EUR', $step->checkSetting('EUR'));
-        $this->assertSame(['business', 'timezone', 'currency'], (new SettingsStore)->carriedFields());
+        $this->assertSame(['business', 'timezone', 'lock_minutes', 'currency'], (new SettingsStore)->carriedFields());
 
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('The setting "currency" must be one of: USD, CAD, EUR, GBP, AUD, NZD, MXN, INR, JPY.');

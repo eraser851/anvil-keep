@@ -2,7 +2,7 @@
 
 Status: describes 0.1, a pre-release, with what 0.3 adds (the time zone, About, the owner-only pages, and the settings for an install reached from other computers).
 
-Most settings live inside the app and are changed with a click: **Settings** leads to General, Appearance, Household, Backups, Updates, Export and About. General, Household, Backups, Updates and Export are for the owner (the first account) only; anyone else who is signed in does not see them and gets a 403. A few are chosen at setup and kept in `settings.json` in the data folder: the database (unless the environment names one), the household's name and address, the time zone, and the currency.
+Most settings live inside the app and are changed with a click: **Settings** leads to General, Security, Appearance, Household, Backups, Updates, Export and About. General, Security, Household, Backups, Updates and Export are for the owner (the first account) only; anyone else who is signed in does not see them and gets a 403. A few are chosen at setup and kept in `settings.json` in the data folder: the database (unless the environment names one), the household's name and address, the time zone, and the currency. Settings › Security adds the app lock's minutes there (`lock_minutes`: 5, 15 or 60; no field when the lock is off, the default), and an export or a backup carries it.
 
 ## The currency
 

@@ -39,7 +39,7 @@ class SettingsOwnerAndAboutTest extends TestCase
     {
         $this->actingAs($this->account('Dana Moreno', 'dana@example.test'));
 
-        $this->assertSame(['General', 'Appearance', 'Household', 'Backups', 'Updates', 'Export', 'About'], $this->settingsLinks());
+        $this->assertSame(['General', 'Security', 'Appearance', 'Household', 'Backups', 'Updates', 'Export', 'About'], $this->settingsLinks());
 
         $this->get(route('general.edit'))->assertOk()->assertSee('<h1>General</h1>', false)->assertSee('Time zone');
         $this->get(route('branding.edit'))->assertOk();
@@ -56,9 +56,10 @@ class SettingsOwnerAndAboutTest extends TestCase
         $page = $this->get(route('settings'))->assertOk();
         $page->assertDontSee('href="'.route('general.edit').'"', false)
             ->assertDontSee('href="'.route('branding.edit').'"', false)
-            ->assertDontSee('href="'.route('export.show').'"', false);
+            ->assertDontSee('href="'.route('export.show').'"', false)
+            ->assertDontSee('href="'.route('security.edit').'"', false);
 
-        foreach (['general.edit', 'branding.edit', 'export.show'] as $name) {
+        foreach (['general.edit', 'security.edit', 'branding.edit', 'export.show'] as $name) {
             $this->get(route($name))->assertForbidden();
         }
 

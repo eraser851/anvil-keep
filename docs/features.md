@@ -108,6 +108,7 @@ Not in the navigation until it is built (Keep 0.3); its old address says it isn'
 Built in 0.1, from the shared platform that Anvil Books also uses, and brought up to date with it for 0.3. General, Household, Backups, Updates and Export are for the owner (the first account) only; Appearance and About are for everyone.
 
 - **General** (for 0.3): the install's time zone, which decides what "today" and "this month" are: a new transaction's date, bills due today, the budget's month, Home's "today" and a report's month that isn't over. Setup proposes the browser's time zone. Your dates themselves never change. An install from before 0.3 stays on UTC until the owner chooses a zone.
+- **Security** (for 0.4, the owner): the app lock. Off unless the owner turns it on; with it on, after 5, 15 or 60 minutes without use the next page asks for your password again. You stay signed in, five wrong passwords in 15 minutes sign you out, and "Lock now" is in the account menu. Without JavaScript the page already on screen stays visible until the next click, which finds the lock.
 - **Appearance:** light, dark or follow the device; the eight themes (Glacier by default), the dark-only Terminal and Hearth, Custom, and Follow Omarchy on a Linux desktop; heading and body fonts; and, for the owner, one look for everyone.
 - **Household:** the household's name (shown at the top of Home), an optional address, a logo and an accent color.
 - **Backups:** encrypted backups with a key file or a passphrase, made every day and whenever you ask, checked after they are made, kept by a retention rule, and restored on a new install's setup page. See [backup and restore](backup-restore.md).
@@ -118,7 +119,7 @@ Built in 0.1, from the shared platform that Anvil Books also uses, and brought u
 - **Setup:** a setup wizard (with a setup code) that asks where the data is kept, makes the owner's account, asks the household's name, its time zone and the install's one currency.
 - **On a phone** (for 0.3): the theme, the mode and signing out fold into one "Theme and account" menu beside the name, so the page's links stay in sight.
 
-Planned for 0.4: attachments and an app lock.
+Planned for 0.4: attachments.
 
 ## Across the whole app
 

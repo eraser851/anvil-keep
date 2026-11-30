@@ -13,6 +13,9 @@
                 @can('manage-general')
                     <li><a href="{{ route('general.edit') }}">General</a></li>
                 @endcan
+                @can('manage-security')
+                    <li><a href="{{ route('security.edit') }}">Security</a></li>
+                @endcan
                 <li><a href="{{ route('appearance.edit') }}">Appearance</a></li>
                 @can('manage-branding')
                     <li><a href="{{ route('branding.edit') }}">Household</a></li>
@@ -36,6 +39,14 @@
                     <div class="panel-heading"><div><p class="eyebrow">General</p><h2 id="general-title">Time zone</h2></div></div>
                     <p>The time zone decides what "today" and "this month" are: a new transaction's date, bills due today, and the budget's month. Your dates themselves never change.</p>
                     <div class="form-actions"><a class="button secondary" href="{{ route('general.edit') }}">General settings</a></div>
+                </section>
+            @endcan
+
+            @can('manage-security')
+                <section class="panel stack" aria-labelledby="security-title">
+                    <div class="panel-heading"><div><p class="eyebrow">Security</p><h2 id="security-title">The app lock</h2></div></div>
+                    <p>After a number of minutes without use, the next page asks for your password again. Off unless you turn it on.</p>
+                    <div class="form-actions"><a class="button secondary" href="{{ route('security.edit') }}">Security settings</a></div>
                 </section>
             @endcan
 

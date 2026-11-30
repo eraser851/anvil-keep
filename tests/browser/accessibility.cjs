@@ -396,6 +396,48 @@ async function worker(w, sync, app) {
     await pg.evaluate(() => { const option = document.querySelector('#field-timezone option'); option.value = 'Mars/Olympus'; option.selected = true; });
     return submit(pg, 'Save');
   });
+  await each(w, 'settings: security', cells, at('/settings/security'));
+  await each(w, 'settings: security, with errors', cells, async (pg) => {
+    await go(pg, '/settings/security');
+    // A choice that is not on the page, as a form that was tampered with would send.
+    await pg.evaluate(() => { const radio = document.querySelector('main input[name="lock"][value="60"]'); radio.value = '30'; radio.checked = true; });
+    return submit(pg, 'Save');
+  });
+
+  // The app lock (the shared platform's, Books 290fc8c): on (60 minutes, so nothing locks by
+  // itself) for these states only, each worker's own session locked with "Lock now", which
+  // while the lock is on is a second submit button in the sidebar footer and in the phone
+  // menu (so the form is submitted directly here). Wrong passwords are not counted here: the
+  // test's cache forgets them after each request; the PHP tests count them.
+  const lockOn = wanted('lock: ');
+  if (w.index === 0 && lockOn) {
+    await go(page, '/settings/security');
+    await submit(page, 'Save', { lock: '60' });
+  }
+  await sync();
+  const locked = async (pg) => {
+    const status = await go(pg, '/lock');
+    if (new URL(pg.url()).pathname === '/lock') return status;
+    const [res] = await Promise.all([
+      pg.waitForNavigation({ waitUntil: 'load' }),
+      pg.evaluate(() => document.querySelector('form[action$="/lock/now"]').submit()),
+    ]);
+    return res ? res.status() : 0;
+  };
+  await each(w, 'lock: locked', cells, locked);
+  await each(w, 'lock: wrong password', cells, async (pg) => { await locked(pg); return submit(pg, 'Unlock', { password: 'not the password' }); });
+  if (lockOn) {
+    await go(page, '/lock');
+    if (new URL(page.url()).pathname === '/lock') await submit(page, 'Unlock', { password: OWNER.password });
+    await expectPath(page, '/', 'unlocking');
+  }
+  await sync();
+  if (w.index === 0 && lockOn) {
+    await go(page, '/settings/security');
+    await submit(page, 'Save', { lock: 'off' });
+  }
+  await sync();
+
   await each(w, 'settings: about', cells, at('/settings/about'));
   await each(w, 'error 404', cells, at('/no-such-page'));
   await each(w, 'error 419', cells, post419);
@@ -499,8 +541,9 @@ async function worker(w, sync, app) {
   if (notOwner) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await go(page, '/');
-    // The sidebar's own Sign out (the phone menu holds a second one, shown up to 1050 px).
-    await page.locator('.sidebar-footer form button[type="submit"]').click();
+    // The sidebar's own Sign out (the phone menu holds a second one, shown up to 1050 px; while the
+    // app lock is on, "Lock now" is another submit button in both, so the logout form is named).
+    await page.locator('.sidebar-footer form[action$="/logout"] button[type="submit"]').click();
     await page.waitForURL('**/login');
     await signIn(page, PERSON);
   }
