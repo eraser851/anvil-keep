@@ -154,7 +154,7 @@ final class Chart
      *
      * @return list<string>
      */
-    private static function axisLabels(int $bottom, int $top, int $step): array
+    public static function axisLabels(int $bottom, int $top, int $step): array
     {
         $labels = [];
 
@@ -189,7 +189,7 @@ final class Chart
      *
      * @return list<string>
      */
-    private static function gridLines(int $steps, int $height): array
+    public static function gridLines(int $steps, int $height): array
     {
         $lines = [];
 
@@ -245,7 +245,7 @@ final class Chart
      *
      * @return array{0: int, 1: int, 2: int} the step, the top and the bottom, in cents
      */
-    private static function steps(int $low, int $high): array
+    public static function steps(int $low, int $high): array
     {
         $unit = 10 ** Currency::current()->digits;
         $spread = max($high - $low, $unit);
@@ -269,7 +269,7 @@ final class Chart
     }
 
     /** "$2k", "−$5k", "$500": an axis label, in the install's currency. */
-    private static function axis(int $minor, int $step): string
+    public static function axis(int $minor, int $step): string
     {
         $unit = 10 ** Currency::current()->digits;
         $major = intdiv(abs($minor), $unit);
@@ -284,7 +284,7 @@ final class Chart
     }
 
     /** A value's length on an axis, in tenths of a pixel, rounded half up. */
-    private static function scale(int $value, int $max, int $length): int
+    public static function scale(int $value, int $max, int $length): int
     {
         if ($max <= 0) {
             return 0;
@@ -294,7 +294,7 @@ final class Chart
     }
 
     /** Tenths of a pixel as SVG writes them: 1234 is "123.4". */
-    private static function px(int $tenths): string
+    public static function px(int $tenths): string
     {
         $sign = $tenths < 0 ? '-' : '';
         $tenths = abs($tenths);

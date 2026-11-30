@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CategoryKind $kind
  * @property int $position
  * @property CarbonImmutable|null $retired_at
+ * @property bool $essential counted in the emergency-fund gauge (Keep 0.4, X4)
  * @property-read CategoryGroup $group
  */
 #[Unguarded]
@@ -30,6 +31,7 @@ class Category extends Model
             'kind' => CategoryKind::class,
             'position' => 'integer',
             'retired_at' => 'immutable_datetime',
+            'essential' => 'boolean',
         ];
     }
 

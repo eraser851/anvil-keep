@@ -5,6 +5,8 @@ use App\Http\Controllers\BillsController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\GaugeController;
+use App\Http\Controllers\GoalController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\Install\CurrencyController;
@@ -189,9 +191,30 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::delete('/', 'destroy')->name('destroy');
     });
 
-    // Plan and Taxes are out of the navigation until they are built (Keep 0.3, W12): an old
-    // bookmark gets a plain "not built yet" page, not "Page not found".
-    Route::view('/plan', 'pages.plan')->name('plan');
+    // Plan › Goals, with the emergency-fund gauge (Keep 0.4, X2 to X4). Plan's place in the
+    // navigation comes with the plan's step 11; Debt says "not built yet" until step 9.
+    Route::get('/plan', [GoalController::class, 'index'])->name('plan');
+    Route::controller(GoalController::class)->prefix('plan/goals')->name('goals.')->group(function (): void {
+        Route::get('/new', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{goal}', 'show')->whereNumber('goal')->name('show');
+        Route::get('/{goal}/edit', 'edit')->whereNumber('goal')->name('edit');
+        Route::put('/{goal}', 'update')->whereNumber('goal')->name('update');
+        Route::post('/{goal}/status', 'status')->whereNumber('goal')->name('status');
+        Route::delete('/{goal}', 'destroy')->whereNumber('goal')->name('destroy');
+        Route::post('/{goal}/entries', 'storeEntry')->whereNumber('goal')->name('entries.store');
+        Route::delete('/{goal}/entries/{entry}', 'destroyEntry')->whereNumber(['goal', 'entry'])->name('entries.destroy');
+    });
+    Route::controller(GaugeController::class)->prefix('plan/emergency-fund')->group(function (): void {
+        Route::get('/', 'show')->name('gauge');
+        Route::post('/', 'save')->name('gauge.save');
+        Route::get('/essential', 'essential')->name('gauge.essential');
+        Route::post('/essential', 'saveEssential')->name('gauge.essential.store');
+    });
+    Route::view('/plan/debt', 'plan.debt')->name('plan.debt');
+
+    // Taxes is out of the navigation until it is built (Keep 0.3, W12): an old bookmark gets
+    // a plain "not built yet" page, not "Page not found".
     Route::view('/taxes', 'pages.taxes')->name('taxes');
 
     // Settings: one page that leads to each of the shared platform's settings pages, and

@@ -382,7 +382,11 @@ async function worker(w, sync, app) {
   await each(w, 'rules, none yet', cells, at('/spending/rules'));
   await each(w, 'add a rule', cells, at('/spending/rules/new'));
   await each(w, 'add a rule, with errors', cells, async (pg) => { await go(pg, '/spending/rules/new'); return submit(pg, 'Make it a rule', { match_text: '' }); });
-  await each(w, 'plan, not built yet', cells, at('/plan'));
+  // Keep 0.4, step 7: Plan › Goals before any goal, the form, and Debt not built yet.
+  await each(w, 'plan: goals, nothing yet', cells, at('/plan'));
+  await each(w, 'plan: add a goal', cells, at('/plan/goals/new'));
+  await each(w, 'plan: add a goal, with errors', cells, async (pg) => { await go(pg, '/plan/goals/new'); return submit(pg, 'Add the goal', { name: '' }); });
+  await each(w, 'plan: debt, not built yet', cells, at('/plan/debt'));
   await each(w, 'taxes, not built yet', cells, at('/taxes'));
   await each(w, 'settings', cells, at('/settings'));
   await each(w, 'settings: appearance', cells, at('/settings/appearance'));
@@ -498,6 +502,24 @@ async function worker(w, sync, app) {
     return status;
   });
   await sync();
+
+  // Keep 0.4, step 7: the fixture's goals on the sample; the gauge's first use, then with the
+  // suggested essential categories saved.
+  if (w.index === 0) fs.writeFileSync(path.join(app.data, 'browser-goals.json'), App.helper(app.env, ['plan-goals']));
+  await sync();
+  const goals = JSON.parse(fs.readFileSync(path.join(app.data, 'browser-goals.json'), 'utf8'));
+  await each(w, 'plan: goals, the gauge first used', cells, at('/plan'));
+  await each(w, 'plan: essential categories, first use', cells, at('/plan/emergency-fund/essential'));
+  await sync();
+  if (w.index === 0) App.helper(app.env, ['plan-essentials']);
+  await sync();
+  await each(w, 'plan: goals', cells, at('/plan'));
+  await each(w, 'plan: a goal', cells, at(`/plan/goals/${goals.trip}`));
+  await each(w, 'plan: a goal whose date has passed', cells, at(`/plan/goals/${goals.car}`));
+  await each(w, 'plan: a goal recorded by hand', cells, at(`/plan/goals/${goals.laptop}`));
+  await each(w, 'plan: change a goal', cells, at(`/plan/goals/${goals.trip}/edit`));
+  await each(w, 'plan: emergency fund', cells, at('/plan/emergency-fund'));
+  await each(w, 'plan: essential categories', cells, at('/plan/emergency-fund/essential'));
 
   // Keep 0.3: a statement reconciled and the next one being worked, and another app's file waiting.
   const recon = w.index === 0 ? App.helper(app.env, ['reconcile']) : null;

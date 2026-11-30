@@ -30,11 +30,22 @@
  *       apart, so the working list and its help can be seen; and a waiting QIF
  *       file from another app (the fixture's sample) for its categories step and
  *       review. Prints the ids and the waiting file's name as JSON.
+ *
+ *   php tests/browser/helper.php plan-goals
+ *       Keep's own (0.4, step 7): with the sample loaded, the fixture's four goals and
+ *       their entries, no essential category marked yet (the gauge's first use).
+ *       Prints their ids as JSON.
+ *
+ *   php tests/browser/helper.php plan-essentials
+ *       Keep's own (0.4, step 7): the suggested essential categories saved.
  */
 
 use App\Imports\PendingImports;
 use App\Models\Account;
+use App\Models\Goal;
 use App\Money\Money;
+use App\Plan\Gauge\Gauge;
+use App\Plan\Goals\GoalService;
 use App\Reconcile\ReconciliationService;
 use App\Settings\HouseholdSettings;
 use Carbon\CarbonImmutable;
@@ -123,10 +134,35 @@ if ($command === 'reconcile') {
     exit(0);
 }
 
+if ($command === 'plan-goals') {
+    // Keep 0.4: with the sample loaded, the fixture's four goals (the emergency fund a whole
+    // account, two earmarked in Joint Savings, one by hand), no essential category marked yet.
+    $service = app(GoalService::class);
+    $account = static fn (string $name): int => Account::query()->where('name', $name)->firstOrFail()->id;
+    $fund = $service->add(['name' => 'Emergency fund', 'target' => null, 'target_months' => 4, 'money' => Goal::WHOLE, 'account_id' => $account('Emergency Fund'), 'is_emergency' => true, 'starts_on' => '2026-10-24']);
+    $trip = $service->add(['name' => 'San Diego trip', 'target' => Money::of('1500'), 'target_date' => '2027-01-14', 'money' => Goal::EARMARK, 'account_id' => $account('Joint Savings'), 'starts_on' => '2026-06-04']);
+    $car = $service->add(['name' => 'Next car', 'target' => Money::of('9000'), 'target_date' => '2026-09-30', 'money' => Goal::EARMARK, 'account_id' => $account('Joint Savings'), 'starts_on' => '2026-01-15']);
+    $laptop = $service->add(['name' => 'New laptop', 'target' => Money::of('1800'), 'target_date' => '2027-03-31', 'money' => Goal::BY_HAND, 'starts_on' => '2026-08-01']);
+
+    foreach ([[$trip, '2026-06-04', '400', 'June'], [$trip, '2026-08-04', '400', 'August'], [$trip, '2026-10-04', '400', 'October'], [$car, '2026-01-15', '2500', 'Bonus'], [$car, '2026-04-30', '2000', 'Tax refund'], [$car, '2026-06-15', '2000', null], [$car, '2026-07-20', '1000', null], [$car, '2026-08-20', '-500', 'Taken back for the dentist'], [$laptop, '2026-08-30', '300', 'Cash in the drawer'], [$laptop, '2026-10-01', '212.44', 'Sold the old tablet']] as [$goal, $date, $amount, $memo]) {
+        $service->addEntry($goal, $date, Money::of($amount), $memo);
+    }
+
+    echo json_encode(['fund' => $fund->id, 'trip' => $trip->id, 'car' => $car->id, 'laptop' => $laptop->id], JSON_THROW_ON_ERROR);
+    exit(0);
+}
+
+if ($command === 'plan-essentials') {
+    // Keep 0.4: the suggested essential categories saved.
+    $gauge = app(Gauge::class);
+    $gauge->saveEssentials($gauge->suggestedIds());
+    exit(0);
+}
+
 if ($command === 'budget-mode' && in_array($argv[2] ?? '', ['classic', 'envelope'], true)) {
     app(HouseholdSettings::class)->setBudgetMode($argv[2]);
     exit(0);
 }
 
-fwrite(STDERR, "Usage: php tests/browser/helper.php custom-cookie <json> | add-person <name> <email> | ids | budget-mode <classic|envelope> | reconcile\n");
+fwrite(STDERR, "Usage: php tests/browser/helper.php custom-cookie <json> | add-person <name> <email> | ids | budget-mode <classic|envelope> | reconcile | plan-goals | plan-essentials | plan-cash-flow\n");
 exit(2);

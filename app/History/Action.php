@@ -137,4 +137,24 @@ final class Action
 
     /** A reconciled transaction's amount, date or account changed, or it was deleted: "Changed since". */
     public const RECONCILIATION_CHANGED = 'reconciliation.changed';
+
+    // Keep 0.4, goals and the emergency-fund gauge (X2 to X4).
+
+    public const GOAL_ADDED = 'goal.added';
+
+    public const GOAL_EDITED = 'goal.edited';
+
+    /** Marked reached, archived or made active again: only ever by a person. */
+    public const GOAL_STATUS = 'goal.status';
+
+    public const GOAL_DELETED = 'goal.deleted';
+
+    public const GOAL_ENTRY_ADDED = 'goal.entry_added';
+
+    public const GOAL_ENTRY_DELETED = 'goal.entry_deleted';
+
+    /** The essential categories saved, with the gauge's source and typed figure. */
+    public const ESSENTIALS_SAVED = 'gauge.essentials_saved';
+
+    public const GAUGE_SETTINGS = 'gauge.settings';
 }

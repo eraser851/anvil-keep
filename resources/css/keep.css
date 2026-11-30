@@ -2444,3 +2444,416 @@ kbd {
   display: block;
   margin-top: 4px;
 }
+
+/* ===== Keep 0.4, steps 7 and 8: Plan (goals, the emergency-fund gauge, cash flow) =====
+ * From the approved sheets (mockups/keep-0.4, XM3 to XM21, XM42 and XM43), colored from
+ * the theme's tokens only. Nothing is told by color alone: the gauge's number and "below
+ * your target" are words, the line you set is dashed and named, the lowest day has a ring,
+ * a day below the line has a marker and its words. */
+
+.finding {
+  margin: 8px 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.how {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.how ol,
+.how ul {
+  margin: 4px 0 0;
+  padding-left: 1.2rem;
+}
+
+details.how > summary {
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.typed-mark {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px dashed var(--muted);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.inline-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.inline-choices legend {
+  margin-bottom: 6px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 24px;
+}
+
+.controls .field select {
+  width: auto;
+  min-width: min(13rem, 100%);
+  max-width: 100%;
+}
+
+.figure-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 12px 24px;
+  margin: 0;
+}
+
+.figure-row > div {
+  min-width: 0;
+}
+
+.figure-row dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.figure-row dd {
+  margin: 2px 0 0;
+  font-family: var(--font-numbers);
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.figure-row dd small {
+  display: block;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+/* The gauge: a bar, the number in text, a labelled tick at the target. */
+.gauge {
+  display: grid;
+  grid-template-columns: minmax(9rem, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 28px;
+}
+
+.gauge-number {
+  margin: 0;
+}
+
+.gauge-number strong {
+  display: block;
+  font-family: var(--font-numbers);
+  font-size: 2.2rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.gauge-number span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.gauge svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.gauge .g-track {
+  fill: var(--paper);
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.gauge .g-fill {
+  fill: var(--accent);
+}
+
+.gauge .g-target {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.gauge text {
+  fill: var(--muted);
+  font-family: var(--font-body);
+}
+
+.gauge .g-target-label {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+.gauge-line {
+  margin: 4px 0 0;
+}
+
+.gauge .g-narrow {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .gauge {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gauge .g-wide {
+    display: none;
+  }
+
+  .gauge .g-narrow {
+    display: block;
+  }
+}
+
+/* Goals */
+.goal-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.goal-list > li {
+  display: grid;
+  gap: 6px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.goal-list > li:last-child {
+  border-bottom: 0;
+}
+
+.goal-top,
+.goal-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 18px;
+}
+
+.goal-top a {
+  font-weight: 600;
+}
+
+.goal-bottom {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.goal-bottom .meter {
+  flex: 1 1 10rem;
+  max-width: 22rem;
+  margin-top: 0;
+}
+
+.goal-where {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Plan's line charts: the line you set dashed, the lowest day ringed. */
+.chart .cushion {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.chart .low-mark {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.swatch.dashed {
+  height: 0;
+  border-top: 2px dashed var(--ink);
+  border-radius: 0;
+  background: none;
+}
+
+.swatch.ring {
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: none;
+}
+
+/* Cash flow: the days as a table, and as a list on a phone. */
+.event-list {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-list > li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.event-list .ev-day {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+
+.event-list ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.event-list ul li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Up to 900 px the days are a list: the table's five columns don't fit beside the sidebar. */
+@media (max-width: 900px) {
+  .event-table {
+    display: none;
+  }
+
+  .event-list {
+    display: block;
+  }
+}
+
+.ev-note {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.row-low th,
+.row-low td {
+  font-weight: 700;
+}
+
+.below-line {
+  font-weight: 700;
+}
+
+.below-line::before {
+  content: "\25BC\00A0";
+  color: var(--danger);
+  font-size: 0.7rem;
+}
+
+/* Bills: "Ends on", "Skip this one" and Undo. */
+.due-list .ends,
+.bill-table .ends {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.due-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.skip-form {
+  display: inline;
+}
+
+.skipped .was {
+  text-decoration: line-through;
+}
+
+.bill-table tbody th {
+  color: var(--ink);
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.bill-table tbody th .ends {
+  font-weight: 400;
+}
+
+/* The gauge's months under the bar, one equal slot each (the bar runs from the middle
+ * of the first slot to the middle of the last), and the target's tick in the key. */
+.gauge-ticks {
+  display: flex;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.gauge-ticks li {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+}
+
+.gauge-key {
+  margin: 6px 0 0;
+}
+
+.swatch.tick {
+  width: 2px;
+  height: 14px;
+  border-radius: 0;
+  background: var(--ink);
+}
+
+/* Plan's charts: under the drawing, the first and last date (or every month, on a wide
+ * screen, when there are a dozen or fewer). */
+.chart-ends {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.chart-ends.plan-ends-narrow {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .chart-months.plan-every {
+    display: none;
+  }
+
+  .chart-ends.plan-ends-narrow {
+    display: flex;
+  }
+}
+
+/* Cash flow: a day's second and later events carry the date for a screen reader only. */
+.report-table tr.same-day th,
+.report-table tr.same-day td {
+  border-top: 0;
+}

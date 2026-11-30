@@ -17,6 +17,7 @@ use App\Models\BudgetMove;
 use App\Models\BudgetRollover;
 use App\Models\Category;
 use App\Models\CategoryGroup;
+use App\Models\Goal;
 use App\Models\HistoryEntry;
 use App\Models\Import;
 use App\Models\ImportStatement;
@@ -229,6 +230,8 @@ final class SampleHousehold
 
             // Statements reconciled in its accounts since (Keep 0.3): they go with the accounts.
             Reconciliation::query()->whereIn('account_id', $accounts)->delete();
+            // Goals whose money is in its accounts (Keep 0.4), with their entries; a goal recorded by hand stays.
+            Goal::query()->whereIn('account_id', $accounts)->delete();
             Rule::query()->whereIn('id', $this->ids('rules'))->delete();
             Rule::query()->whereIn('account_id', $accounts)->orWhereIn('set_transfer_account_id', $accounts)->delete();
             Import::query()->whereIn('id', $this->ids('imports'))->delete();
