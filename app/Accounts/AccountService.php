@@ -9,6 +9,8 @@ use App\History\History;
 use App\Imports\Ofx\OfxAccountRef;
 use App\Models\Account;
 use App\Models\AccountOfxId;
+use App\Models\DebtPlan;
+use App\Models\DebtPlanDebt;
 use App\Models\Reconciliation;
 use App\Models\Transaction;
 use App\Money\Money;
@@ -218,6 +220,17 @@ final class AccountService
                 $account->name,
                 $count,
                 $count === 1 ? 'transaction' : 'transactions',
+            ));
+        }
+
+        // A debt plan keeps its debts' accounts (Keep 0.4): the plan's snapshot names them.
+        $plan = DebtPlan::query()->whereIn('id', DebtPlanDebt::query()->where('account_id', $account->id)->select('debt_plan_id'))->orderByDesc('id')->value('name');
+
+        if ($plan !== null) {
+            throw new KeepException(sprintf(
+                "%s is in a debt plan (%s), so it can't be deleted. Archive it instead: the plan and its schedule stay.",
+                $account->name,
+                $plan,
             ));
         }
 

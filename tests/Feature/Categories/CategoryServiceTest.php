@@ -33,7 +33,7 @@ class CategoryServiceTest extends TestCase
 
     public function test_the_starter_set_is_one_level_of_groups_each_with_its_kind(): void
     {
-        $this->assertSame(29, $this->categories()->installStarterSet());
+        $this->assertSame(30, $this->categories()->installStarterSet());
         $this->assertSame(0, $this->categories()->installStarterSet(), 'The starter set is added only once.');
 
         $groups = CategoryGroup::query()->orderBy('position')->get();

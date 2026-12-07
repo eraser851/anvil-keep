@@ -80,6 +80,10 @@
             </div>
         </section>
 
+        @if ($debt !== null)
+            @include('plan.debt-account', ['debt' => $debt])
+        @endif
+
         <div class="grid-2">
             <section class="panel" aria-labelledby="asof-title">
                 <div class="panel-heading"><div><p class="eyebrow">Any date</p><h2 id="asof-title">Balance on a date</h2></div></div>

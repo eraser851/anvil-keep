@@ -17,7 +17,8 @@ final class StarterCategories
         return [
             ['name' => 'Income', 'kind' => CategoryKind::In, 'categories' => ['Paycheck', 'Interest', 'Gifts received', 'Other income']],
             ['name' => 'Home', 'kind' => CategoryKind::Out, 'categories' => ['Rent or mortgage', 'Home improvement', 'Furniture']],
-            ['name' => 'Bills', 'kind' => CategoryKind::Out, 'categories' => ['Utilities', 'Internet', 'Phone', 'Insurance']],
+            // Interest and fees: Keep 0.4 (X13), for a loan's interest brought in from its statement.
+            ['name' => 'Bills', 'kind' => CategoryKind::Out, 'categories' => ['Utilities', 'Internet', 'Phone', 'Insurance', 'Interest and fees']],
             ['name' => 'Food', 'kind' => CategoryKind::Out, 'categories' => ['Groceries', 'Dining out']],
             ['name' => 'Transportation', 'kind' => CategoryKind::Out, 'categories' => ['Fuel', 'Transit', 'Rideshare', 'Car maintenance']],
             ['name' => 'Shopping', 'kind' => CategoryKind::Out, 'categories' => ['Household', 'Clothing']],

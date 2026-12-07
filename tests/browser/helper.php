@@ -43,15 +43,27 @@
  *       Keep's own (0.4, step 8): Wallet cash's $25.00 cushion with its warning on, a
  *       one-time item, the next Spotify skipped. Prints the one-time item's id and an
  *       overdue bill, as JSON.
+ *
+ *   php tests/browser/helper.php plan-debt <some|all|kept>
+ *       Keep's own (0.4, step 9): with the sample loaded, the debts' terms (the two cards,
+ *       then the car loan too), then a plan kept and tracked from the end of the month
+ *       before last and two plans kept from snapshots (never paid off; minimums above the
+ *       monthly amount). Prints the ids as JSON.
  */
 
 use App\Imports\PendingImports;
 use App\Models\Account;
+use App\Models\DebtPlan;
+use App\Models\DebtPlanDebt;
 use App\Models\Goal;
 use App\Models\RecurringItem;
 use App\Money\Money;
 use App\Plan\CashFlow\CashFlow;
 use App\Plan\CashFlow\PlannedItems;
+use App\Plan\Debt\InterestMethod;
+use App\Plan\Debt\MinimumRule;
+use App\Plan\Debt\Planner;
+use App\Plan\Debt\Terms;
 use App\Plan\Gauge\Gauge;
 use App\Plan\Goals\GoalService;
 use App\Reconcile\ReconciliationService;
@@ -199,10 +211,54 @@ if ($command === 'plan-cash-flow') {
     exit(0);
 }
 
+if ($command === 'plan-debt' && in_array($argv[2] ?? '', ['some', 'all', 'kept'], true)) {
+    // Keep 0.4: the debt planner on the sample. "some": the fixture's terms on the two cards,
+    // none on the car loan. "all": the car loan's terms too. "kept": a plan kept and tracked,
+    // started at the end of the month before last (so one month has ended), and two plans
+    // kept from snapshots the sample never reaches on its own, set aside: the Travel Rewards
+    // Visa alone at a fixed $20.00 (never paid off), and the car loan alone on a store card's
+    // promotion ending (minimums above the monthly amount). Prints ids as JSON.
+    $planner = app(Planner::class);
+    $account = static fn (string $name): Account => Account::query()->where('name', $name)->firstOrFail();
+    $visa = $account('Travel Rewards Visa');
+    $mc = $account('Everyday Cash Mastercard');
+    $car = $account('Car loan');
+
+    if ($argv[2] === 'some' || $argv[2] === 'all') {
+        $planner->saveTerms($visa, new Terms(22990, InterestMethod::Daily, MinimumRule::Percent, minimumPercentMilli: 2000, minimumFloor: Money::of('35'), dueDay: 21));
+        $planner->saveTerms($mc, new Terms(27490, InterestMethod::Daily, MinimumRule::Fixed, minimumAmount: Money::of('40'), dueDay: 2));
+
+        if ($argv[2] === 'all') {
+            $planner->saveTerms($car, new Terms(6490, InterestMethod::Monthly, MinimumRule::Fixed, minimumAmount: Money::of('389.47'), dueDay: 14));
+        }
+
+        echo json_encode(['visa' => $visa->id, 'mc' => $mc->id, 'car' => $car->id], JSON_THROW_ON_ERROR);
+        exit(0);
+    }
+
+    $today = DateOnly::today();
+    $snapshot = static function (Account $account, int $owed, int $extra, Terms $terms) use ($planner): int {
+        $plan = DebtPlan::query()->create(['name' => 'Snowball from '.DateOnly::today()->format('F j, Y'), 'strategy' => 'snowball', 'extra_minor' => $extra, 'budget_minor' => 0, 'starts_on' => DateOnly::today()->format('Y-m-d'), 'status' => DebtPlan::ARCHIVED]);
+        DebtPlanDebt::query()->create(['debt_plan_id' => $plan->id, 'account_id' => $account->id, 'position' => 1, 'start_balance_minor' => $owed, ...$terms->columns()]);
+        $plan->budget_minor = $planner->scheduleOf($plan)->budget->minor();
+        $plan->save();
+
+        return $plan->id;
+    };
+    $never = $snapshot($visa, 128457, 0, new Terms(22990, InterestMethod::Daily, MinimumRule::Fixed, minimumAmount: Money::of('20'), dueDay: 21));
+    $promoEnds = $today->addMonths(5)->endOfMonth()->format('Y-m-d');
+    $over = $snapshot($car, 240000, 3000, new Terms(26990, InterestMethod::Daily, MinimumRule::PercentPlusInterest, promoAprMilli: 0, promoUntil: $promoEnds, rateCanChange: true, minimumPercentMilli: 1000, minimumFloor: Money::of('30'), dueDay: 25));
+    $start = $today->startOfMonth()->subMonths(1)->subDay()->format('Y-m-d');
+    $tracked = $planner->keep($planner->draft(['shown' => 1, 'starts_on' => $start, 'extra' => '100.00', 'debts' => [$visa->id, $mc->id, $car->id]], $today->format('Y-m-d')));
+
+    echo json_encode(['tracked' => $tracked->id, 'never' => $never, 'over' => $over], JSON_THROW_ON_ERROR);
+    exit(0);
+}
+
 if ($command === 'budget-mode' && in_array($argv[2] ?? '', ['classic', 'envelope'], true)) {
     app(HouseholdSettings::class)->setBudgetMode($argv[2]);
     exit(0);
 }
 
-fwrite(STDERR, "Usage: php tests/browser/helper.php custom-cookie <json> | add-person <name> <email> | ids | budget-mode <classic|envelope> | reconcile | plan-goals | plan-essentials | plan-cash-flow\n");
+fwrite(STDERR, "Usage: php tests/browser/helper.php custom-cookie <json> | add-person <name> <email> | ids | budget-mode <classic|envelope> | reconcile | plan-goals | plan-essentials | plan-cash-flow | plan-debt <some|all|kept>\n");
 exit(2);

@@ -11,9 +11,12 @@ use App\Money\Money;
 use App\Plan\Debt\Debt;
 use App\Plan\Debt\InterestMethod;
 use App\Plan\Debt\MinimumRule;
+use App\Plan\Debt\StatementBalance;
 use App\Plan\Debt\Terms;
 use App\Recurring\RecurringService;
 use App\Recurring\Rhythm;
+use App\Transactions\TransactionService;
+use App\Transactions\TransferService;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -33,9 +36,11 @@ use RuntimeException;
  * the cushions and Wallet cash's warning, the two recurring transfers added
  * by hand, Riverside Piano Studio's end date, Spotify's skipped November 8,
  * the one-time Car registration, and the tracked plan (snowball from
- * September 30, its start balances from Keep's own ledger). The thirteenth
- * month's rows (October 25 to November 30, for tracking only) and the three
- * attachments are added by the steps that use them (plan steps 9 and 10).
+ * September 30, its start balances from Keep's own ledger).
+ * addTheThirteenthMonth() adds the rows of October 25 to November 30 that
+ * touch the debt accounts and the statement's balance on the car loan, for
+ * the tracking tests only (plan step 9). The three attachments are added by
+ * the step that uses them (plan step 10).
  */
 trait BuildsThePlan
 {
@@ -170,6 +175,32 @@ trait BuildsThePlan
         }
 
         $this->at('2026-10-24 13:20');
+    }
+
+    /**
+     * The thirteenth month (October 25 to November 30, 2026), for the tracking
+     * tests only (plan step 9): the rows that touch the debt accounts and the
+     * transfers (both sides), typed through Keep's services, then, on
+     * December 1, "Update to the statement's balance" on the car loan through
+     * the helper itself, as the person signed in would.
+     */
+    protected function addTheThirteenthMonth(bool $withStatement = true): void
+    {
+        $m13 = $this->planData['thirteenth_month'] ?? $this->planJson()['thirteenth_month'];
+        $this->at('2026-12-01 09:00');
+
+        foreach ($m13['rows'] as $r) {
+            app(TransactionService::class)->add($this->accounts[$r['account']], $r['date'], Money::ofMinor($r['amount']), $r['payee'], $this->category($r['category'])?->id);
+        }
+
+        foreach ($m13['transfers'] as $t) {
+            app(TransferService::class)->add($this->accounts[$t['from']], $this->accounts[$t['to']], $t['date'], Money::ofMinor($t['amount']), $t['name']);
+        }
+
+        if ($withStatement) {
+            $sb = $m13['statement_balance'];
+            app(StatementBalance::class)->add($this->accounts[$sb['account']], Money::ofMinor(-$sb['lender_balance']), $sb['date']);
+        }
     }
 
     /**

@@ -42,6 +42,9 @@
                         @if ($d['line'] !== null)
                             <line class="cushion" x1="0" x2="{{ $d['w'] }}" y1="{{ $d['line'] }}" y2="{{ $d['line'] }}" vector-effect="non-scaling-stroke"></line>
                         @endif
+                        @if (($d['second'] ?? null) !== null)
+                            <polyline class="line second" points="{{ $d['second'] }}"></polyline>
+                        @endif
                         <polyline class="line" points="{{ $d['points'] }}"></polyline>
                         @foreach ($d['dots'] as $dot)
                             <circle class="dot" cx="{{ $dot['cx'] }}" cy="{{ $dot['cy'] }}" r="4"><title>{{ $dot['title'] }}</title></circle>

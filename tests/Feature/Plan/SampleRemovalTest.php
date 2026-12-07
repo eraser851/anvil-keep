@@ -3,12 +3,20 @@
 namespace Tests\Feature\Plan;
 
 use App\Models\Account;
+use App\Models\DebtPlan;
+use App\Models\DebtTerm;
 use App\Models\Goal;
 use App\Models\PlannedItem;
 use App\Money\Money;
 use App\Plan\CashFlow\PlannedItems;
+use App\Plan\Debt\InterestMethod;
+use App\Plan\Debt\MinimumRule;
+use App\Plan\Debt\Planner;
+use App\Plan\Debt\Terms;
 use App\Plan\Goals\GoalService;
 use App\Sample\SampleHousehold;
+use App\Support\DateOnly;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\RunsOnEngines;
 use Tests\Support\LoadsTheSample;
 use Tests\TestCase;
@@ -16,7 +24,9 @@ use Tests\TestCase;
 /**
  * Keep 0.4: removing the sample household removes the goals whose money is in
  * its accounts and the one-time items in them (they hold its accounts), and
- * keeps a goal recorded by hand, which is the person's own.
+ * keeps a goal recorded by hand, which is the person's own. It removes the
+ * debt plans with a debt in its accounts, the one tracked and one set aside,
+ * with their snapshots, and its accounts' terms (step 9).
  */
 class SampleRemovalTest extends TestCase
 {
@@ -38,5 +48,30 @@ class SampleRemovalTest extends TestCase
         $this->assertSame(0, Account::query()->count());
         $this->assertSame(['Laptop'], Goal::query()->pluck('name')->all());
         $this->assertSame(0, PlannedItem::query()->count());
+    }
+
+    public function test_the_sample_goes_with_its_debt_plans_and_terms(): void
+    {
+        $this->loadTheSample();
+        $planner = app(Planner::class);
+        $today = DateOnly::today()->format('Y-m-d');
+        $owed = $planner->owedToday($today);
+        $this->assertNotSame([], $owed, 'the sample has debts');
+
+        foreach ($owed as $c) {
+            $planner->saveTerms($c['account'], new Terms(1999, InterestMethod::Daily, MinimumRule::Fixed, minimumAmount: Money::of('40')));
+        }
+
+        // A plan kept, then another: the first is set aside, both hold the sample's accounts.
+        $planner->keep($planner->draft([], $today));
+        $planner->keep($planner->draft(['order' => 'avalanche'], $today));
+        $this->assertSame(['archived', 'active'], DebtPlan::query()->orderBy('id')->pluck('status')->all());
+
+        app(SampleHousehold::class)->remove();
+
+        $this->assertSame(0, Account::query()->count());
+        $this->assertSame(0, DebtPlan::query()->count());
+        $this->assertSame(0, DB::table('debt_plan_debts')->count());
+        $this->assertSame(0, DebtTerm::query()->count());
     }
 }

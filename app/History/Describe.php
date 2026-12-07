@@ -62,7 +62,14 @@ final class Describe
 
         return match ($entry->action) {
             Action::TRANSACTION_IMPORTED => [self::imported($new, $accountName)],
-            Action::TRANSACTION_ADDED => [sprintf(
+            Action::TRANSACTION_ADDED => isset($new['statement_balance']) ? [sprintf(
+                'Added with <q>Update to the statement\'s balance</q> in %s: %s on %s, the difference between the statement\'s balance, %s, and Keep\'s, %s.',
+                e($accountName($new['account_id'] ?? null)),
+                e(self::amount($new['amount'] ?? null)),
+                e(Show::day($new['date'] ?? null)),
+                e(self::balance($new['statement_balance'])),
+                e(self::balance($new['keep_balance'] ?? null)),
+            )] : [sprintf(
                 '%s in %s: %s on %s.',
                 ($new['source'] ?? null) === 'other_side' ? 'Added by Keep as the other side of a transfer,' : 'Added by hand',
                 e($accountName($new['account_id'] ?? null)),

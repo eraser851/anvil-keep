@@ -2857,3 +2857,230 @@ details.how > summary {
 .report-table tr.same-day td {
   border-top: 0;
 }
+
+/* ===== Keep 0.4, step 9: the debt planner (comparison, schedule, tracking) =====
+ * From the approved sheets (mockups/keep-0.4, XM23 to XM34), colored from the theme's
+ * tokens only. The order chosen is named in words ("Your choice"), not only by its
+ * border; minimums only is dotted and named in the legend; ahead and behind are words
+ * with a marker beside them. */
+
+.compare {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1100px) {
+  .compare {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .compare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.compare-card {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+
+.compare-card.is-chosen {
+  border-left: 4px solid var(--accent);
+}
+
+.compare-card h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.compare-card .order-line {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.compare-card .facts {
+  font-size: 0.875rem;
+}
+
+.compare-card .help {
+  display: block;
+}
+
+.order-list {
+  margin: 0;
+  padding-left: 1.4rem;
+}
+
+.order-list li {
+  padding: 6px 0;
+}
+
+.order-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.order-row .cluster .button {
+  padding-inline: 12px;
+}
+
+.term-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chart .line.second {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.swatch.dotted {
+  height: 0;
+  border-top: 2px dotted var(--ink);
+  border-radius: 0;
+  background: none;
+}
+
+.sched-table tbody th[scope="rowgroup"],
+.track-table tbody th[scope="rowgroup"] {
+  padding-top: 14px;
+  color: var(--ink);
+  font-size: 0.9rem;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+}
+
+.sched-table tbody th[scope="row"],
+.track-table tbody th[scope="row"] {
+  color: var(--ink);
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.sched-table .month-total td,
+.sched-table .month-total th {
+  border-bottom: 2px solid var(--line);
+  font-weight: 600;
+}
+
+.sched-table .paid-off td,
+.sched-table .paid-off th {
+  font-weight: 700;
+}
+
+/* The schedule on a phone: one debt per line, its four figures under its name. */
+@media (max-width: 700px) {
+  .sched-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .sched-table,
+  .sched-table tbody {
+    display: block;
+  }
+
+  .sched-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .sched-table th[scope="row"],
+  .sched-table th[scope="rowgroup"] {
+    flex: 0 0 100%;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+
+  .sched-table td {
+    display: block;
+    flex: 1 0 4.25rem;
+    padding: 0;
+    border: 0;
+    font-size: 0.8rem;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .sched-table td.numeric {
+    text-align: left;
+  }
+
+  .sched-table td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+
+  .sched-table .month-total td,
+  .sched-table .month-total th {
+    border-bottom: 0;
+  }
+}
+
+.track-table thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+.track-table th,
+.track-table td {
+  padding-inline: 8px;
+}
+
+.track-table .ahead,
+.track-table .behind {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.track-table .behind::before {
+  content: "\25BC\00A0";
+  color: var(--danger);
+  font-size: 0.7rem;
+}
+
+.track-table .ahead::before {
+  content: "\25B2\00A0";
+  color: var(--success);
+  font-size: 0.7rem;
+}
+
+/* The total owed by month: three columns that fit a phone (less padding, headings wrap). */
+.owed-table thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+@media (max-width: 700px) {
+  .owed-table th,
+  .owed-table td {
+    padding-inline: 4px;
+  }
+}

@@ -17,6 +17,9 @@ use App\Models\BudgetMove;
 use App\Models\BudgetRollover;
 use App\Models\Category;
 use App\Models\CategoryGroup;
+use App\Models\DebtPlan;
+use App\Models\DebtPlanDebt;
+use App\Models\DebtTerm;
 use App\Models\Goal;
 use App\Models\HistoryEntry;
 use App\Models\Import;
@@ -235,6 +238,10 @@ final class SampleHousehold
             Goal::query()->whereIn('account_id', $accounts)->delete();
             // One-time expected items in or into its accounts (Keep 0.4).
             PlannedItem::query()->whereIn('account_id', $accounts)->orWhereIn('transfer_account_id', $accounts)->delete();
+            // Debt plans with a debt in its accounts, kept or set aside, with their snapshots,
+            // and those accounts' terms (Keep 0.4): a plan's debts hold their accounts.
+            DebtPlan::query()->whereIn('id', DebtPlanDebt::query()->whereIn('account_id', $accounts)->select('debt_plan_id'))->delete();
+            DebtTerm::query()->whereIn('account_id', $accounts)->delete();
             Rule::query()->whereIn('id', $this->ids('rules'))->delete();
             Rule::query()->whereIn('account_id', $accounts)->orWhereIn('set_transfer_account_id', $accounts)->delete();
             Import::query()->whereIn('id', $this->ids('imports'))->delete();

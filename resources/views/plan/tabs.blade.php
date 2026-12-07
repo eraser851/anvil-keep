@@ -7,6 +7,6 @@
     <ul class="tabs">
         <li><a href="{{ route('plan') }}" @if (request()->routeIs('plan', 'goals.*', 'gauge', 'gauge.*')) aria-current="page" @endif>Goals</a></li>
         <li><a href="{{ route('cash-flow') }}" @if (request()->routeIs('cash-flow', 'cash-flow.*')) aria-current="page" @endif>Cash flow</a></li>
-        <li><a href="{{ route('plan.debt') }}" @if (request()->routeIs('plan.debt')) aria-current="page" @endif>Debt</a></li>
+        <li><a href="{{ route('plan.debt') }}" @if (request()->routeIs('plan.debt', 'plan.debt.*')) aria-current="page" @endif>Debt</a></li>
     </ul>
 </nav>

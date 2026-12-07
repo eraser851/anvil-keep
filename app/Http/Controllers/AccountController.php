@@ -173,6 +173,8 @@ class AccountController extends Controller
             'page' => $page,
             'perPage' => self::PER_PAGE,
             'categories' => app(CategoryService::class)->choosable(),
+            // Keep 0.4 (X10 to X13): a loan's or a card's terms, its place in the plan tracked.
+            'debt' => DebtController::accountPanel($account, $today->format('Y-m-d')),
         ] + $this->reconciling($account));
     }
 

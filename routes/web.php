@@ -5,6 +5,7 @@ use App\Http\Controllers\BillsController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CashFlowController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\DebtController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\GaugeController;
 use App\Http\Controllers\GoalController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\SampleDataController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SpendingController;
 use App\Http\Controllers\SplitController;
+use App\Http\Controllers\StatementBalanceController;
 use App\Http\Controllers\SubscriptionsController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\TransferController;
@@ -207,7 +209,7 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
     });
 
     // Plan › Goals, with the emergency-fund gauge (Keep 0.4, X2 to X4). Plan's place in the
-    // navigation comes with the plan's step 11; Debt says "not built yet" until step 9.
+    // navigation comes with the plan's step 11.
     Route::get('/plan', [GoalController::class, 'index'])->name('plan');
     Route::controller(GoalController::class)->prefix('plan/goals')->name('goals.')->group(function (): void {
         Route::get('/new', 'create')->name('create');
@@ -226,7 +228,20 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::get('/essential', 'essential')->name('gauge.essential');
         Route::post('/essential', 'saveEssential')->name('gauge.essential.store');
     });
-    Route::view('/plan/debt', 'plan.debt')->name('plan.debt');
+    // Plan › Debt (Keep 0.4, X10 to X13): the debts' terms, a plan worked out with the three
+    // orders side by side, its schedule, keeping it and tracking it, the plans kept before.
+    Route::controller(DebtController::class)->prefix('plan/debt')->group(function (): void {
+        Route::get('/', 'index')->name('plan.debt');
+        Route::get('/new', 'create')->name('plan.debt.new');
+        Route::get('/schedule', 'schedule')->name('plan.debt.schedule');
+        Route::post('/plans', 'store')->name('plan.debt.store');
+        Route::get('/plans/{plan}', 'show')->whereNumber('plan')->name('plan.debt.show');
+        Route::get('/terms/{account}', 'terms')->whereNumber('account')->name('plan.debt.terms');
+        Route::put('/terms/{account}', 'saveTerms')->whereNumber('account')->name('plan.debt.terms.store');
+    });
+    // "Update to the statement's balance" on a loan's or a card's page (X13).
+    Route::get('/accounts/{account}/statement-balance', [StatementBalanceController::class, 'show'])->whereNumber('account')->name('accounts.statement');
+    Route::post('/accounts/{account}/statement-balance', [StatementBalanceController::class, 'store'])->whereNumber('account')->name('accounts.statement.store');
 
     // Plan › Cash flow (Keep 0.4, X5 to X8): 30, 60 or 90 days, which accounts, each one's
     // cushion and warning, and what happened to an overdue bill.

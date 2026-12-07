@@ -31,7 +31,7 @@ class CommandsTest extends TestCase
         [$exit, $output] = $this->command('keep:account:add', ['name' => 'Everyday Checking', '--opening' => '3046.32', '--on' => '2026-09-30', '--last-four' => '4417']);
         $this->assertSame(0, $exit, $output);
         $this->assertStringContainsString('Added Everyday Checking', $output);
-        $this->assertStringContainsString('Added the 29 starter categories.', $output);
+        $this->assertStringContainsString('Added the 30 starter categories.', $output);
 
         $file = base_path('tests/fixtures/imports/northfield-checking-oct-2026.csv');
 

@@ -382,11 +382,11 @@ async function worker(w, sync, app) {
   await each(w, 'rules, none yet', cells, at('/spending/rules'));
   await each(w, 'add a rule', cells, at('/spending/rules/new'));
   await each(w, 'add a rule, with errors', cells, async (pg) => { await go(pg, '/spending/rules/new'); return submit(pg, 'Make it a rule', { match_text: '' }); });
-  // Keep 0.4, step 7: Plan › Goals before any goal, the form, and Debt not built yet.
+  // Keep 0.4, step 7: Plan › Goals before any goal, the form; step 9: Debt with no debts.
   await each(w, 'plan: goals, nothing yet', cells, at('/plan'));
   await each(w, 'plan: add a goal', cells, at('/plan/goals/new'));
   await each(w, 'plan: add a goal, with errors', cells, async (pg) => { await go(pg, '/plan/goals/new'); return submit(pg, 'Add the goal', { name: '' }); });
-  await each(w, 'plan: debt, not built yet', cells, at('/plan/debt'));
+  await each(w, 'plan: debt, no loans or cards', cells, at('/plan/debt'));
   // Keep 0.4, step 8: Plan › Cash flow with no account included.
   await each(w, 'plan: cash flow, no account', cells, at('/plan/cash-flow'));
   await each(w, 'taxes, not built yet', cells, at('/taxes'));
@@ -537,6 +537,36 @@ async function worker(w, sync, app) {
   await each(w, 'bills, a skip and a one-time item', cells, at('/budget/bills'));
   await each(w, 'add a one-time item', cells, at('/budget/bills/once/new'));
   await each(w, 'a one-time item, its payment', cells, at(`/budget/bills/once/${flow.once}/link`));
+  await sync();
+
+  // Keep 0.4, step 9: the debt planner on the sample. Two debts with terms, then all three: a
+  // plan worked out, your own order, its schedule; the terms form; a card's page and the
+  // statement's balance; then a plan kept and tracked, and two plans kept from snapshots the
+  // sample never reaches on its own (never paid off; minimums above the monthly amount).
+  if (w.index === 0) fs.writeFileSync(path.join(app.data, 'browser-debt.json'), App.helper(app.env, ['plan-debt', 'some']));
+  await sync();
+  const debt = JSON.parse(fs.readFileSync(path.join(app.data, 'browser-debt.json'), 'utf8'));
+  await each(w, 'plan: debt, debts without terms', cells, at('/plan/debt'));
+  await each(w, 'plan: debt, add its terms', cells, at(`/plan/debt/terms/${debt.car}`));
+  await each(w, 'plan: debt, terms with errors', cells, async (pg) => { await go(pg, `/plan/debt/terms/${debt.car}`); return submit(pg, 'Save the terms', { apr: 'abc', due_day: '40' }); });
+  await sync();
+  if (w.index === 0) App.helper(app.env, ['plan-debt', 'all']);
+  await sync();
+  await each(w, 'plan: debt, a new plan', cells, at('/plan/debt?shown=1&extra=200.00&order=snowball'));
+  await each(w, 'plan: debt, your own order', cells, at(`/plan/debt?shown=1&extra=200.00&order=custom&own[]=${debt.car}&own[]=${debt.visa}&own[]=${debt.mc}`));
+  await each(w, 'plan: debt, the schedule', cells, at('/plan/debt/schedule?shown=1&extra=200.00&order=snowball'));
+  await each(w, 'plan: an account, its debt terms', cells, at(`/accounts/${debt.visa}`));
+  await each(w, 'plan: the statement\'s balance', cells, at(`/accounts/${debt.car}/statement-balance`));
+  await each(w, 'plan: the statement\'s balance, worked out', cells, async (pg) => { await go(pg, `/accounts/${debt.car}/statement-balance`); return submit(pg, 'Work out the difference', { balance: '15000.00' }); });
+  await sync();
+  if (w.index === 0) fs.writeFileSync(path.join(app.data, 'browser-debt-kept.json'), App.helper(app.env, ['plan-debt', 'kept']));
+  await sync();
+  const kept = JSON.parse(fs.readFileSync(path.join(app.data, 'browser-debt-kept.json'), 'utf8'));
+  await each(w, 'plan: debt, tracking', cells, at('/plan/debt'));
+  await each(w, 'plan: debt, a kept plan', cells, at(`/plan/debt/plans/${kept.tracked}`));
+  await each(w, 'plan: debt, never paid off', cells, at(`/plan/debt/plans/${kept.never}`));
+  await each(w, 'plan: debt, minimums above the monthly amount', cells, at(`/plan/debt/plans/${kept.over}`));
+  await each(w, 'plan: debt, starting again', cells, at(`/plan/debt/new?from=${kept.tracked}`));
   await sync();
 
   // Keep 0.3: a statement reconciled and the next one being worked, and another app's file waiting.

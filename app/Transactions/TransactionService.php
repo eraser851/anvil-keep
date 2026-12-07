@@ -41,7 +41,12 @@ final class TransactionService
         private readonly Balances $balances,
     ) {}
 
-    /** Add a transaction typed by hand. */
+    /**
+     * Add a transaction typed by hand.
+     *
+     * @param  array<string, string>  $why  what the history adds about why it was added
+     *                                      (Keep 0.4: the statement-balance helper's two balances)
+     */
     public function add(
         Account $account,
         DateTimeInterface|string $date,
@@ -49,13 +54,14 @@ final class TransactionService
         string $payee,
         ?int $categoryId = null,
         ?string $memo = null,
+        array $why = [],
     ): Transaction {
         $date = DateOnly::text($date);
         self::checkPlacement($account, $date);
         self::checkAmount($amount);
         $category = $this->categories->forNewUse($categoryId);
 
-        return DB::transaction(function () use ($account, $date, $amount, $payee, $category, $memo): Transaction {
+        return DB::transaction(function () use ($account, $date, $amount, $payee, $category, $memo, $why): Transaction {
             $transaction = Transaction::query()->create([
                 'account_id' => $account->id,
                 'date' => $date,
@@ -68,7 +74,7 @@ final class TransactionService
                 'category_source' => $category === null ? null : Transaction::BY_YOU,
             ]);
 
-            History::record(Action::TRANSACTION_ADDED, 'transaction', $transaction->id, null, self::described($transaction), [
+            History::record(Action::TRANSACTION_ADDED, 'transaction', $transaction->id, null, self::described($transaction) + $why, [
                 'account_id' => $account->id,
             ]);
 

@@ -34,14 +34,20 @@ final class PlanChart
      * @param  Money|null  $line  the dashed line: a target or a cushion
      * @param  int|null  $low  the index of the point to ring (the lowest day)
      * @param  array{0: string, 1: string}  $ends  the words under the first and the last point
+     * @param  list<Money>|null  $second  a second series at the same points, drawn dotted (the debt planner's
+     *                                    "minimums only" beside the plan chosen); missing points are $0.00
      * @return array{title: string, desc: string, axis: list<string>, months: list<array{text: string, skip: bool}>, ends: array{0: string, 1: string}, drawings: array<string, array<string, mixed>>}
      */
-    public static function line(array $points, ?Money $line, ?int $low, string $title, string $desc, array $ends): array
+    public static function line(array $points, ?Money $line, ?int $low, string $title, string $desc, array $ends, ?array $second = null): array
     {
         $values = array_map(static fn (array $p): int => $p['value']->minor(), $points);
 
         if ($line !== null) {
             $values[] = $line->minor();
+        }
+
+        foreach ($second ?? [] as $v) {
+            $values[] = $v->minor();
         }
 
         [$step, $top, $bottom] = Chart::steps(min([0, ...$values]), max([0, ...$values]));
@@ -67,6 +73,18 @@ final class PlanChart
                 }
             }
 
+            $others = null;
+
+            if ($second !== null) {
+                $others = [];
+
+                foreach (array_keys($points) as $i) {
+                    $others[] = Chart::px($i * $slot + intdiv($slot, 2)).','.Chart::px($y(($second[$i] ?? Money::zero())->minor()));
+                }
+
+                $others = implode(' ', $others);
+            }
+
             $ring = null;
 
             if ($low !== null && isset($points[$low])) {
@@ -78,6 +96,7 @@ final class PlanChart
                 'zero' => Chart::px($y(0)),
                 'line' => $line === null ? null : Chart::px($y($line->minor())),
                 'points' => implode(' ', $coords),
+                'second' => $others,
                 'dots' => $dots,
                 'ring' => $ring,
             ];

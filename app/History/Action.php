@@ -179,4 +179,15 @@ final class Action
 
     /** An account's cash-flow switch, cushion or warning. */
     public const CASH_FLOW_ACCOUNT = 'account.cash_flow';
+
+    // Keep 0.4, the debt planner (X10 to X13).
+
+    /** A loan's or a card's terms typed or changed (on the account). */
+    public const DEBT_TERMS_SAVED = 'account.debt_terms';
+
+    /** A plan kept to be tracked: its start, order, extra amount, monthly amount and debts. */
+    public const DEBT_PLAN_STARTED = 'debt_plan.started';
+
+    /** A plan set aside, read-only, when another was started from today. */
+    public const DEBT_PLAN_ARCHIVED = 'debt_plan.archived';
 }

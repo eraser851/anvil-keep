@@ -4,6 +4,7 @@ namespace App\Plan\Debt;
 
 use App\Money\Money;
 use DateTimeImmutable;
+use DateTimeInterface;
 use DateTimeZone;
 use InvalidArgumentException;
 
@@ -69,6 +70,58 @@ final readonly class Terms
         if ($dueDay !== null && ($dueDay < 1 || $dueDay > 31)) {
             throw new InvalidArgumentException('The due day must be from 1 to 31.');
         }
+    }
+
+    /**
+     * Terms from a debt_terms row or a plan's copy of them (debt_plan_debts),
+     * as an array or an object with the same columns.
+     *
+     * @param  array<string, mixed>|object  $row
+     */
+    public static function fromRow(array|object $row): self
+    {
+        $row = (array) $row;
+        $day = $row['promo_until'] ?? null;
+
+        if ($day instanceof DateTimeInterface) {
+            $day = $day->format('Y-m-d');
+        }
+
+        return new self(
+            aprMilli: (int) $row['apr_milli'],
+            method: InterestMethod::from((string) $row['interest_method']),
+            minimumRule: MinimumRule::from((string) $row['minimum_rule']),
+            promoAprMilli: ($row['promo_apr_milli'] ?? null) === null ? null : (int) $row['promo_apr_milli'],
+            promoUntil: $day === null ? null : substr((string) $day, 0, 10),
+            rateCanChange: (bool) ($row['rate_can_change'] ?? false),
+            minimumAmount: ($row['minimum_minor'] ?? null) === null ? null : Money::ofMinor((int) $row['minimum_minor']),
+            minimumPercentMilli: ($row['minimum_percent_milli'] ?? null) === null ? null : (int) $row['minimum_percent_milli'],
+            minimumFloor: ($row['minimum_floor_minor'] ?? null) === null ? null : Money::ofMinor((int) $row['minimum_floor_minor']),
+            dueDay: ($row['due_day'] ?? null) === null ? null : (int) $row['due_day'],
+        );
+    }
+
+    /**
+     * The columns debt_terms and a plan's copy keep them in.
+     *
+     * @return array<string, int|string|bool|null>
+     */
+    public function columns(): array
+    {
+        $fixed = $this->minimumRule === MinimumRule::Fixed;
+
+        return [
+            'apr_milli' => $this->aprMilli,
+            'interest_method' => $this->method->value,
+            'promo_apr_milli' => $this->promoAprMilli,
+            'promo_until' => $this->promoUntil,
+            'rate_can_change' => $this->rateCanChange,
+            'minimum_rule' => $this->minimumRule->value,
+            'minimum_minor' => $fixed ? $this->minimumAmount?->minor() : null,
+            'minimum_percent_milli' => $fixed ? null : $this->minimumPercentMilli,
+            'minimum_floor_minor' => $fixed ? null : $this->minimumFloor?->minor(),
+            'due_day' => $this->dueDay,
+        ];
     }
 
     /** The rate a month uses, in thousandths of a percent, and whether it is the promotional one. */

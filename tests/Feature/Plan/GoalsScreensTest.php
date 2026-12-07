@@ -116,7 +116,7 @@ class GoalsScreensTest extends TestCase
 
         $this->get(route('plan'))->assertOk()->assertSee('Save toward something')->assertSee('Add a goal')
             ->assertSee('The emergency-fund gauge shows here once one goal is marked as the emergency fund.');
-        $this->get(route('plan.debt'))->assertOk()->assertSee("The debt planner isn't built yet", false);
+        $this->get(route('plan.debt'))->assertOk()->assertSee('No loans or cards with a balance');
 
         $form = $this->get(route('goals.create'))->assertOk()->assertSee('Where its money is')
             ->assertSee('Set aside inside an account')->assertSee('A whole account')->assertSee("No account: I'll record it by hand", false)
