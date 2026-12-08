@@ -190,4 +190,12 @@ final class Action
 
     /** A plan set aside, read-only, when another was started from today. */
     public const DEBT_PLAN_ARCHIVED = 'debt_plan.archived';
+
+    // Keep 0.4, attachments (X15). Kept in the transaction's own history.
+
+    /** A file attached to a transaction: its name, type, size as stored and hash. */
+    public const ATTACHMENT_ADDED = 'attachment.added';
+
+    /** A file removed from a transaction ("Remove"). */
+    public const ATTACHMENT_REMOVED = 'attachment.removed';
 }

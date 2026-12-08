@@ -21,6 +21,7 @@ final class UndoPreview
      * @param  list<Transaction>  $otherSidesRemoved  other sides Keep added for them, which go too
      * @param  list<Transaction>  $otherSidesUnlinked  other sides from another import or typed, which stay unlinked
      * @param  int  $deletedSince  rows it added that were deleted since, already gone
+     * @param  int  $attachments  files attached to what goes (Keep 0.4), which go with it
      */
     public function __construct(
         public readonly Import $import,
@@ -32,6 +33,7 @@ final class UndoPreview
         public readonly array $otherSidesRemoved,
         public readonly array $otherSidesUnlinked,
         public readonly int $deletedSince,
+        public readonly int $attachments = 0,
     ) {}
 
     /** The balance change for one account, or null when the undo doesn't touch it. */

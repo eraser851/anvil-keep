@@ -12,6 +12,7 @@ use App\Http\Controllers\Concerns\RefusesPlainly;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\Transaction;
+use App\Models\User;
 use App\Money\AmountEntry;
 use App\Money\AmountException;
 use App\Money\AmountParser;
@@ -118,7 +119,7 @@ class TransactionController extends Controller
 
     private function page(Request $request, Transaction $transaction, bool $splitting): View
     {
-        $transaction->load(['account', 'category.group', 'peer.account', 'import', 'splits.category.group']);
+        $transaction->load(['account', 'category.group', 'peer.account', 'import', 'splits.category.group', 'attachments']);
         $amount = $transaction->amount();
         $split = $transaction->splits->isNotEmpty();
         $rows = [];
@@ -142,6 +143,9 @@ class TransactionController extends Controller
             'accounts' => Account::query()->where(fn ($q) => $q->whereNull('archived_at')->orWhere('id', $transaction->account_id))->orderBy('name')->get(),
             'categories' => $this->categories->choosable(),
             'history' => Describe::entries(History::of('transaction', $transaction->id)),
+            // Keep 0.4 (X15): who added each file, and a file refused for its size before anything ran.
+            'adders' => User::query()->whereKey($transaction->attachments->pluck('added_by')->filter()->unique())->pluck('name', 'id')->all(),
+            'tooLarge' => $request->boolean('too_large'),
             'values' => [
                 'account' => old('account', $transaction->account_id),
                 'date' => old('date', $transaction->date->format('Y-m-d')),

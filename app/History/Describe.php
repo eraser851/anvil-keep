@@ -2,6 +2,8 @@
 
 namespace App\History;
 
+use Anvil\Platform\Backup\BackupFormat;
+use App\Attachments\AttachmentType;
 use App\Models\Account;
 use App\Models\HistoryEntry;
 use App\Models\Import;
@@ -84,7 +86,19 @@ final class Describe
             Action::TRANSACTION_BY_RULE => [self::byRule($entry, $old, $new, $accountName)],
             Action::TRANSACTION_MATCHED => [sprintf('Matched with row %d of %s: it took the bank\'s text, <q>%s</q>, and its id. The payee, category and memo stayed yours.', (int) ($new['import_line'] ?? 0), self::file($new), e((string) ($new['bank_text'] ?? '')))],
             Action::TRANSACTION_UNMATCHED => [sprintf('The match with row %d of %s was undone with that import: the bank\'s text and id were taken off.', (int) ($new['import_line'] ?? 0), self::file($new))],
-            Action::TRANSACTION_DELETED => ['Deleted.'],
+            Action::TRANSACTION_DELETED => isset($old['attachments']) && $old['attachments'] !== [] ? [sprintf(
+                'Deleted, with %s: %s.',
+                count((array) $old['attachments']) === 1 ? 'its attachment' : 'its '.count((array) $old['attachments']).' attachments',
+                e(Show::list(array_map('strval', (array) $old['attachments']))),
+            )] : ['Deleted.'],
+            Action::ATTACHMENT_ADDED => [sprintf(
+                'Attached %s (%s, %s%s).',
+                e((string) ($new['name'] ?? 'a file')),
+                e(AttachmentType::label((string) ($new['media_type'] ?? ''))),
+                e(BackupFormat::size((int) ($new['size_bytes'] ?? 0))),
+                ! empty($new['reencoded']) ? ', drawn again without its hidden data' : '',
+            )],
+            Action::ATTACHMENT_REMOVED => [sprintf('Removed the attachment %s.', e((string) ($old['name'] ?? 'a file')))],
             Action::RECONCILIATION_STARTED => [sprintf('Started reconciling the statement of %s, %s.', e(Show::monthDay($new['statement_date'] ?? null)), e(self::balance($new['closing_balance'] ?? null)))],
             Action::RECONCILIATION_EDITED => [sprintf('The statement was typed again: it ends on %s at %s (it was %s at %s).', e(Show::monthDay($new['statement_date'] ?? null)), e(self::balance($new['closing_balance'] ?? null)), e(Show::monthDay($old['statement_date'] ?? null)), e(self::balance($old['closing_balance'] ?? null)))],
             Action::RECONCILIATION_TICKED => [sprintf('Ticks saved on the statement of %s: %d ticked, %d unticked; %d ticked in all, a difference of %s.', e(Show::monthDay($new['statement_date'] ?? null)), count((array) ($new['ticked'] ?? [])), count((array) ($new['unticked'] ?? [])), (int) ($new['ticked_count'] ?? 0), e(self::balance($new['difference'] ?? null)))],

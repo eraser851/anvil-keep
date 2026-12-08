@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BillsController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CashFlowController;
@@ -94,6 +95,15 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::put('/{transaction}', 'update')->whereNumber('transaction')->name('update');
         Route::get('/{transaction}/delete', 'confirmDelete')->whereNumber('transaction')->name('delete');
         Route::delete('/{transaction}', 'destroy')->whereNumber('transaction')->name('destroy');
+    });
+
+    // Files kept with a transaction (Keep 0.4, X15): attach, open or download, and remove after
+    // asking. A file is only ever found under its own transaction (scoped bindings).
+    Route::controller(AttachmentController::class)->prefix('transactions/{transaction}/attachments')->whereNumber('transaction')->name('transactions.attachments.')->scopeBindings()->group(function (): void {
+        Route::post('/', 'store')->name('store');
+        Route::get('/{attachment}', 'show')->whereNumber('attachment')->name('show');
+        Route::get('/{attachment}/remove', 'confirmRemove')->whereNumber('attachment')->name('remove');
+        Route::delete('/{attachment}', 'destroy')->whereNumber('attachment')->name('destroy');
     });
 
     Route::controller(TransferController::class)->group(function (): void {

@@ -2,8 +2,14 @@
 
 @use('App\Support\Show')
 
-@section('title', 'Delete this transaction?')
-@section('heading', 'Delete this transaction?')
+@php
+    // Keep 0.4 (X15): "and its 2 attachments?"
+    $files = $preview['attachments'];
+    $question = $files === [] ? 'Delete this transaction?' : 'Delete this transaction and '.(count($files) === 1 ? 'its attachment?' : 'its '.count($files).' attachments?');
+@endphp
+
+@section('title', $question)
+@section('heading', $question)
 
 @section('eyebrow')
     <x-crumbs :trail="['Spending' => route('spending'), $transaction->account->name => route('accounts.show', $transaction->account), $transaction->payee => route('transactions.edit', $transaction), 'Delete' => null]" />
@@ -26,6 +32,10 @@
             </dl>
 
             <p>{{ $transaction->account->name }}'s balance goes from <strong class="amount">{{ $preview['balance_before']->format() }}</strong> to <strong class="amount">{{ $preview['balance_after']->format() }}</strong>.</p>
+
+            @if ($files !== [] || $preview['other_side_attachments'] > 0)
+                <div class="notice warning" role="note"><strong>{{ $files === [] ? 'The other side has files attached' : (count($files) === 1 ? 'A file is attached to it' : count($files).' files are attached to it') }}</strong>@if ($files !== []){{ Show::list($files) }} {{ count($files) === 1 ? 'is' : 'are' }} removed with it.@endif @if ($preview['other_side_attachments'] > 0)The other side's {{ Show::count($preview['other_side_attachments'], 'file') }} {{ $preview['other_side_attachments'] === 1 ? 'goes' : 'go' }} with it too.@endif Each is deleted from the data folder unless another transaction has the same file attached; a backup made before now still has {{ count($files) + $preview['other_side_attachments'] === 1 ? 'it' : 'them' }}.</div>
+            @endif
 
             @if ($preview['imported'])
                 <div class="notice info" role="note"><strong>It came from an import</strong>If a file you import later has this transaction in it again, Keep shows it as a possible duplicate of the one you deleted, so it doesn't quietly come back.</div>
@@ -52,7 +62,7 @@
                 @if ($transaction->isReconciled())
                     <input type="hidden" name="reconciled_ok" value="1">
                 @endif
-                <button type="submit" class="button danger">{{ $transaction->isReconciled() ? 'Delete it anyway' : 'Delete transaction' }}</button>
+                <button type="submit" class="button danger">{{ $transaction->isReconciled() ? 'Delete it anyway' : ($files === [] ? 'Delete transaction' : 'Delete transaction and files') }}</button>
                 <a class="button secondary" href="{{ $back ?? route('transactions.edit', $transaction) }}">{{ $transaction->isReconciled() ? 'Keep it as reconciled' : 'Keep it' }}</a>
             </form>
         </section>

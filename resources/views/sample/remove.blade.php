@@ -24,6 +24,9 @@
             <ul>
                 <li>{{ Show::count($summary['accounts'], 'account') }} ({{ $summary['open'] }} open, {{ $summary['archived'] }} archived) and their {{ Show::count($summary['transactions'], 'transaction') }};</li>
                 <li>{{ Show::count($summary['imports'], 'import') }}, with their rows;</li>
+                @if (($summary['attachments'] ?? 0) > 0)
+                    <li>{{ Show::count($summary['attachments'], 'file') }} you attached to its transactions, deleted from the data folder;</li>
+                @endif
                 @if ($summary['categories'] !== [])
                     <li>the {{ count($summary['categories']) === 1 ? 'category' : 'categories' }} it added ({{ Show::list($summary['categories']) }});</li>
                 @endif

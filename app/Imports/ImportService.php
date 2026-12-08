@@ -5,6 +5,7 @@ namespace App\Imports;
 use Anvil\Core\Clock;
 use App\Accounts\AccountKind;
 use App\Accounts\AccountService;
+use App\Attachments\AttachmentService;
 use App\Balances\Balances;
 use App\History\Action;
 use App\History\History;
@@ -19,6 +20,7 @@ use App\Imports\Ofx\OfxReader;
 use App\Imports\Ofx\OfxStatement;
 use App\Models\Account;
 use App\Models\AccountOfxId;
+use App\Models\Attachment;
 use App\Models\Category;
 use App\Models\CsvMapping;
 use App\Models\Import;
@@ -315,6 +317,8 @@ final class ImportService
             $otherSides,
             $unlinked,
             max(0, $added - $transactions->count()),
+            // Keep 0.4 (X15): files attached to what goes, which go with it.
+            Attachment::query()->whereIn('transaction_id', [...$transactions->modelKeys(), ...array_map(fn (Transaction $t): int => $t->id, $otherSides)])->count(),
         );
     }
 
@@ -337,6 +341,13 @@ final class ImportService
             $summary = $this->undoPreview($import);
             $batch = History::batch();
             $removed = [];
+            // Keep 0.4 (X15): the attachments of what goes go with it (the database's cascade);
+            // their stored files once this is saved, unless another row uses them.
+            $attachments = app(AttachmentService::class);
+            $attachments->forgetUnused(AttachmentService::hashesOf([
+                ...$import->transactions()->pluck('id')->map(fn ($id): int => (int) $id)->all(),
+                ...array_map(fn (Transaction $t): int => $t->id, $summary->otherSidesRemoved),
+            ]));
 
             foreach ($import->transactions()->orderBy('id')->get() as $transaction) {
                 $peer = $transaction->peer;
@@ -385,7 +396,7 @@ final class ImportService
                 'other_sides_removed' => count($summary->otherSidesRemoved),
                 'other_sides_unlinked' => count($summary->otherSidesUnlinked),
                 'unmatched' => $unmatched,
-            ], ['import_id' => $import->id, 'account_id' => $import->account_id, 'batch' => $batch]);
+            ] + ($summary->attachments > 0 ? ['attachments_removed' => $summary->attachments] : []), ['import_id' => $import->id, 'account_id' => $import->account_id, 'batch' => $batch]);
 
             return $summary;
         });

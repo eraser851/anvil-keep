@@ -42,6 +42,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read Category|null $category
  * @property-read Transaction|null $peer
  * @property-read Collection<int, TransactionSplit> $splits
+ * @property-read Collection<int, Attachment> $attachments
  */
 #[Unguarded]
 class Transaction extends Model
@@ -151,6 +152,16 @@ class Transaction extends Model
     public function splits(): HasMany
     {
         return $this->hasMany(TransactionSplit::class)->orderBy('position')->orderBy('id');
+    }
+
+    /**
+     * Files kept with it, such as a receipt (Keep 0.4, X15), oldest first.
+     *
+     * @return HasMany<Attachment, $this>
+     */
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(Attachment::class)->orderBy('id');
     }
 
     /** @return BelongsTo<Rule, $this> */

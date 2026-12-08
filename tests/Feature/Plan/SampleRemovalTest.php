@@ -2,11 +2,14 @@
 
 namespace Tests\Feature\Plan;
 
+use App\Attachments\AttachmentService;
 use App\Models\Account;
+use App\Models\Attachment;
 use App\Models\DebtPlan;
 use App\Models\DebtTerm;
 use App\Models\Goal;
 use App\Models\PlannedItem;
+use App\Models\Transaction;
 use App\Money\Money;
 use App\Plan\CashFlow\PlannedItems;
 use App\Plan\Debt\InterestMethod;
@@ -19,6 +22,7 @@ use App\Support\DateOnly;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\RunsOnEngines;
 use Tests\Support\LoadsTheSample;
+use Tests\Support\MakesReceipts;
 use Tests\TestCase;
 
 /**
@@ -26,11 +30,13 @@ use Tests\TestCase;
  * its accounts and the one-time items in them (they hold its accounts), and
  * keeps a goal recorded by hand, which is the person's own. It removes the
  * debt plans with a debt in its accounts, the one tracked and one set aside,
- * with their snapshots, and its accounts' terms (step 9).
+ * with their snapshots, and its accounts' terms (step 9). Files attached to
+ * its transactions go with them, from the data folder too (step 10).
  */
 class SampleRemovalTest extends TestCase
 {
     use LoadsTheSample;
+    use MakesReceipts;
     use RunsOnEngines;
 
     public function test_the_sample_goes_with_its_goals_and_one_time_items(): void
@@ -73,5 +79,34 @@ class SampleRemovalTest extends TestCase
         $this->assertSame(0, DebtPlan::query()->count());
         $this->assertSame(0, DB::table('debt_plan_debts')->count());
         $this->assertSame(0, DebtTerm::query()->count());
+    }
+
+    public function test_the_sample_goes_with_its_attachments_and_their_files(): void
+    {
+        $this->loadTheSample();
+        $transactions = Transaction::query()->orderBy('id')->limit(2)->get();
+        $files = $this->attachTheThreeReceipts($transactions[0]);
+        // The same PDF on a second transaction is one stored file, used twice.
+        app(AttachmentService::class)->add($transactions[1], 'warranty-copy.pdf', $files['given']['pdf']);
+        $paths = array_map(fn (string $hash): string => $this->storedPath($hash), [$files['jpeg']->sha256, $files['png']->sha256, $files['pdf']->sha256]);
+
+        foreach ($paths as $path) {
+            $this->assertFileExists($path);
+        }
+
+        // The confirmation says the files go too.
+        $this->get(route('sample.remove'))->assertOk()
+            ->assertSeeText('4 files you attached to its transactions, deleted from the data folder;');
+
+        $this->delete(route('sample.destroy'))->assertRedirect();
+
+        $this->assertSame(0, Account::query()->count());
+        $this->assertSame(0, Attachment::query()->count());
+
+        foreach ($paths as $path) {
+            $this->assertFileDoesNotExist($path);
+        }
+
+        $this->assertSame([], AttachmentService::store()->hashes());
     }
 }

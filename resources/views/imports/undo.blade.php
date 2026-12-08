@@ -33,6 +33,10 @@
                 <p class="muted">{{ Show::count($summary->deletedSince, 'transaction') }} it added {{ $summary->deletedSince === 1 ? 'was' : 'were' }} deleted since, so {{ $summary->deletedSince === 1 ? 'it is' : 'they are' }} already gone.</p>
             @endif
 
+            @if ($summary->attachments > 0)
+                <div class="notice warning" role="note"><strong>{{ $summary->attachments === 1 ? 'A file is attached to one of them' : $summary->attachments.' files are attached to them' }}</strong>{{ $summary->attachments === 1 ? 'It is removed with its transaction' : 'They are removed with their transactions' }}, and deleted from the data folder unless another transaction uses the same file. A backup made before the undo still has {{ $summary->attachments === 1 ? 'it' : 'them' }}.</div>
+            @endif
+
             @if ($changed)
                 <div class="notice warning" role="note"><strong>Some of them have changed since</strong>
                     <ul>

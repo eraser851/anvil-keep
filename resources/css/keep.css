@@ -3084,3 +3084,85 @@ details.how > summary {
     padding-inline: 4px;
   }
 }
+
+/* ===== Keep 0.4, step 10: attachments on a transaction (X15; XM34 to XM37) =====
+ * From the approved sheets: one row per file with a drawn file icon (decoration only),
+ * its name, type, size and when it was added, then Open or Download and Remove. On a
+ * phone the two actions go under the name, full width of the row. */
+
+.attach-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attach-list > li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.attach-list > li:last-child {
+  border-bottom: 0;
+}
+
+.attach-list .file-icon {
+  width: 44px;
+  height: 44px;
+  color: var(--muted);
+}
+
+.attach-list .file-name,
+.facts .file-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.attach-list .file-meta {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.attach-list .cluster {
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+/* "Remove" is a link with room around it, so it is a full-size target on a phone. */
+.attach-list .attach-remove {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 6px;
+}
+
+.attach-form {
+  margin-top: 12px;
+}
+
+/* The refusal is the file field's error (class "error", named by its aria-describedby),
+ * drawn as the sheets' notice rather than the small red line under a field. */
+.attach-form .notice.error {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.attach-form input[type="file"] {
+  max-width: 100%;
+}
+
+@media (max-width: 700px) {
+  .attach-list > li {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .attach-list .cluster {
+    grid-column: 2;
+  }
+}

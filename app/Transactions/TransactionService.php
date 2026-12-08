@@ -3,6 +3,7 @@
 namespace App\Transactions;
 
 use Anvil\Core\Clock;
+use App\Attachments\AttachmentService;
 use App\Balances\Balances;
 use App\Categories\CategoryService;
 use App\History\Action;
@@ -287,19 +288,23 @@ final class TransactionService
     /**
      * What deleting a transaction would do, for the confirm page.
      *
-     * @return array{balance_before: Money, balance_after: Money, imported: bool, other_side: string|null}
+     * @return array{balance_before: Money, balance_after: Money, imported: bool, other_side: string|null, attachments: list<string>, other_side_attachments: int}
      */
     public function deletePreview(Transaction $transaction): array
     {
         $account = $transaction->account;
         $before = $this->balances->current($account);
         $peer = $transaction->peer;
+        $otherSideGoes = $peer !== null && $peer->source === Transaction::OTHER_SIDE;
 
         return [
             'balance_before' => $before,
             'balance_after' => $before->minus($transaction->amount()),
             'imported' => $transaction->isImported(),
-            'other_side' => $peer === null ? null : ($peer->source === Transaction::OTHER_SIDE ? 'deleted' : 'unlinked'),
+            'other_side' => $peer === null ? null : ($otherSideGoes ? 'deleted' : 'unlinked'),
+            // Keep 0.4 (X15): its files go with it, and so do the other side's when that goes too.
+            'attachments' => $transaction->attachments()->pluck('original_name')->map(fn ($n): string => (string) $n)->all(),
+            'other_side_attachments' => $otherSideGoes ? $peer->attachments()->count() : 0,
         ];
     }
 
@@ -312,6 +317,16 @@ final class TransactionService
         DB::transaction(function () use ($transaction): void {
             $transaction->refresh();
             $peer = $transaction->transfer_peer_id === null ? null : Transaction::query()->find($transaction->transfer_peer_id);
+
+            // Keep 0.4 (X15): the attachments' rows go with the transactions (the database's
+            // cascade); their stored files go once this is saved, unless another row uses them.
+            $ids = [$transaction->id];
+
+            if ($peer !== null && $peer->source === Transaction::OTHER_SIDE) {
+                $ids[] = $peer->id;
+            }
+
+            app(AttachmentService::class)->forgetUnused(AttachmentService::hashesOf($ids));
 
             if ($peer !== null) {
                 $transaction->transfer_peer_id = null;
@@ -354,7 +369,8 @@ final class TransactionService
         }
 
         ReconciledChanges::deleting($transaction);
-        $before = self::described($transaction) + $extra;
+        $files = $transaction->attachments()->pluck('original_name')->map(fn ($n): string => (string) $n)->all();
+        $before = self::described($transaction) + $extra + ($files === [] ? [] : ['attachments' => $files]);
         $id = $transaction->id;
         $transaction->delete();
 

@@ -49,14 +49,22 @@
  *       then the car loan too), then a plan kept and tracked from the end of the month
  *       before last and two plans kept from snapshots (never paid off; minimums above the
  *       monthly amount). Prints the ids as JSON.
+ *
+ *   php tests/browser/helper.php attachments
+ *       Keep's own (0.4, step 10): with the sample loaded, the fixture's three receipts
+ *       attached to Costco on October 18 (made by the tests, not real documents), and ten
+ *       PDFs on another transaction, the most one holds. Prints the ids as JSON.
  */
 
+use App\Attachments\AttachmentService;
 use App\Imports\PendingImports;
 use App\Models\Account;
 use App\Models\DebtPlan;
 use App\Models\DebtPlanDebt;
 use App\Models\Goal;
 use App\Models\RecurringItem;
+use App\Models\Transaction;
+use App\Models\User;
 use App\Money\Money;
 use App\Plan\CashFlow\CashFlow;
 use App\Plan\CashFlow\PlannedItems;
@@ -75,6 +83,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Tests\Support\MakesReceipts;
 
 require __DIR__.'/../../vendor/autoload.php';
 
@@ -255,10 +264,42 @@ if ($command === 'plan-debt' && in_array($argv[2] ?? '', ['some', 'all', 'kept']
     exit(0);
 }
 
+if ($command === 'attachments') {
+    // Keep 0.4: the fixture's three receipts (a JPEG with GPS data, a PNG, a PDF; made by the
+    // tests' own MakesReceipts, never real documents) attached to Costco on October 18, by the
+    // owner; and ten PDFs on Trader Joe's on October 2, the most one transaction holds.
+    // Prints the ids as JSON.
+    auth()->setUser(User::query()->orderBy('id')->firstOrFail());
+    $receipts = new class
+    {
+        use MakesReceipts;
+
+        public function attach(Transaction $transaction): array
+        {
+            return $this->attachTheThreeReceipts($transaction);
+        }
+
+        public function pdf(string $line): string
+        {
+            return $this->receiptPdf($line);
+        }
+    };
+    $costco = Transaction::query()->where('payee', 'Costco')->where('date', '2026-10-18')->firstOrFail();
+    $full = Transaction::query()->where('payee', 'Trader Joe S')->where('date', '2026-10-02')->firstOrFail();
+    $three = $receipts->attach($costco);
+
+    for ($i = 1; $i <= AttachmentService::MAX_PER_TRANSACTION; $i++) {
+        app(AttachmentService::class)->add($full, "statement-page-{$i}.pdf", $receipts->pdf("Made-up statement, page {$i}"));
+    }
+
+    echo json_encode(['costco' => $costco->id, 'pdf' => $three['pdf']->id, 'jpeg' => $three['jpeg']->id, 'full' => $full->id, 'import' => $costco->import_id], JSON_THROW_ON_ERROR);
+    exit(0);
+}
+
 if ($command === 'budget-mode' && in_array($argv[2] ?? '', ['classic', 'envelope'], true)) {
     app(HouseholdSettings::class)->setBudgetMode($argv[2]);
     exit(0);
 }
 
-fwrite(STDERR, "Usage: php tests/browser/helper.php custom-cookie <json> | add-person <name> <email> | ids | budget-mode <classic|envelope> | reconcile | plan-goals | plan-essentials | plan-cash-flow | plan-debt <some|all|kept>\n");
+fwrite(STDERR, "Usage: php tests/browser/helper.php custom-cookie <json> | add-person <name> <email> | ids | budget-mode <classic|envelope> | reconcile | plan-goals | plan-essentials | plan-cash-flow | plan-debt <some|all|kept> | attachments\n");
 exit(2);

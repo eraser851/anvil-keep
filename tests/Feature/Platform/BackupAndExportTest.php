@@ -9,6 +9,7 @@ use Anvil\Platform\SettingsStore;
 use Anvil\Platform\SetupCode;
 use Anvil\Platform\Transfer\Exporter;
 use Anvil\Platform\Transfer\TableCatalog;
+use App\Attachments\AttachmentService;
 use App\Budget\BudgetService;
 use App\Models\Account;
 use App\Models\Transaction;
@@ -23,6 +24,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\Concerns\RunsOnEngines;
 use Tests\Support\BuildsTheHousehold;
 use Tests\Support\LoadsTheSample;
+use Tests\Support\MakesReceipts;
 use Tests\TestCase;
 
 /**
@@ -34,6 +36,7 @@ class BackupAndExportTest extends TestCase
 {
     use BuildsTheHousehold;
     use LoadsTheSample;
+    use MakesReceipts;
     use RunsOnEngines;
 
     private const KEEP_TABLES = [
@@ -171,9 +174,8 @@ class BackupAndExportTest extends TestCase
     /**
      * Keep 0.4's seven new tables, every one with rows, and the new columns of
      * the four changed tables set away from their defaults, come back from an
-     * export and from a backup exactly as they were. (The attachments' files
-     * themselves travel once Keep registers its attachments store, plan step
-     * 10; this proves their rows.)
+     * export and from a backup exactly as they were. (This proves the
+     * attachments' rows; their files are proved by the test above it.)
      */
     public function test_keep_0_4s_tables_and_columns_come_back_from_an_export_and_a_backup(): void
     {
@@ -215,6 +217,82 @@ class BackupAndExportTest extends TestCase
         ]);
         $this->assertSame(0, $exit, $output);
         $this->assertSame($rows, $this->snapshot());
+    }
+
+    /**
+     * Keep 0.4, step 10: the files themselves travel. The fixture's three
+     * receipts are attached, an export and a backup are made, the install is
+     * wiped and its data folder's files deleted, and each comes back byte for
+     * byte, under its rows, and opens.
+     */
+    public function test_attached_files_come_back_byte_for_byte_from_an_export_and_a_backup(): void
+    {
+        $this->buildTheHousehold();
+        $this->dropTheTransfers();
+        $files = $this->attachTheThreeReceipts(Transaction::query()->where('payee', 'Costco')->orderBy('id')->firstOrFail());
+        $stored = [];
+
+        foreach (['jpeg', 'png', 'pdf'] as $kind) {
+            $stored[$files[$kind]->sha256] = (string) file_get_contents($this->storedPath($files[$kind]->sha256));
+        }
+
+        $this->assertCount(3, $stored);
+        $this->assertSame($files['given']['pdf'], $stored[$files['pdf']->sha256]);
+        $rows = $this->snapshot();
+
+        $keyPath = app(KeySource::class)->defaultKeyFilePath();
+        $this->assertTrue(BackupKeyFile::create($keyPath));
+        [$exit, $output] = $this->runCommand('anvil:backup');
+        $this->assertSame(0, $exit, $output);
+        $backups = glob(dirname($keyPath).DIRECTORY_SEPARATOR.'backups'.DIRECTORY_SEPARATOR.'*.anvilbak') ?: [];
+        $this->assertCount(1, $backups);
+        $kept = sys_get_temp_dir().DIRECTORY_SEPARATOR.'keep-backup-'.bin2hex(random_bytes(6));
+        mkdir($kept, 0700, true);
+        copy($backups[0], $kept.DIRECTORY_SEPARATOR.'backup.anvilbak');
+        copy($keyPath, $kept.DIRECTORY_SEPARATOR.'backup.key');
+        $this->beforeApplicationDestroyed(static function () use ($kept): void {
+            @unlink($kept.DIRECTORY_SEPARATOR.'backup.anvilbak');
+            @unlink($kept.DIRECTORY_SEPARATOR.'backup.key');
+            @rmdir($kept);
+        });
+
+        $wipeTheFiles = function () use ($stored): void {
+            foreach (array_keys($stored) as $hash) {
+                unlink($this->storedPath($hash));
+            }
+
+            $this->assertSame([], AttachmentService::store()->hashes());
+        };
+
+        $theyAreBack = function () use ($rows, $stored, $files): void {
+            $this->assertSame($rows, $this->snapshot());
+            $this->assertEqualsCanonicalizing(array_keys($stored), AttachmentService::store()->hashes());
+
+            foreach ($stored as $hash => $bytes) {
+                $this->assertSame($bytes, file_get_contents($this->storedPath($hash)), "{$hash} came back as it was");
+            }
+
+            $this->get(route('transactions.attachments.show', [$files['transaction']->id, $files['pdf']->id]))->assertOk()
+                ->assertHeader('Content-Type', 'application/pdf');
+        };
+
+        // From an export.
+        $export = $this->exportThenWipe();
+        $wipeTheFiles();
+        [$exit, $output] = $this->runCommand('anvil:import', ['file' => $export]);
+        $this->assertSame(0, $exit, $output);
+        $theyAreBack();
+
+        // From the backup made before.
+        @unlink($this->dataDirectory().DIRECTORY_SEPARATOR.'exports'.DIRECTORY_SEPARATOR.'export.zip');
+        $this->exportThenWipe();
+        $wipeTheFiles();
+        [$exit, $output] = $this->runCommand('anvil:backup:restore', [
+            'file' => $kept.DIRECTORY_SEPARATOR.'backup.anvilbak',
+            '--key-file' => $kept.DIRECTORY_SEPARATOR.'backup.key',
+        ]);
+        $this->assertSame(0, $exit, $output);
+        $theyAreBack();
     }
 
     /**

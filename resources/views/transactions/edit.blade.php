@@ -103,6 +103,11 @@
                 @endif
             </section>
 
+            {{-- Keep 0.4 (X15): the files kept with it. --}}
+            @unless ($splitting)
+                @include('transactions.attachments', ['transaction' => $transaction, 'adders' => $adders, 'tooLarge' => $tooLarge])
+            @endunless
+
             @if ($effect !== [])
                 <section class="panel" aria-labelledby="effect-title">
                     <div class="panel-heading"><div><p class="eyebrow">In {{ $transaction->date->format('F') }}</p><h2 id="effect-title">What the split changes</h2></div></div>

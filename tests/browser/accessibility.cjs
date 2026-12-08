@@ -569,6 +569,31 @@ async function worker(w, sync, app) {
   await each(w, 'plan: debt, starting again', cells, at(`/plan/debt/new?from=${kept.tracked}`));
   await sync();
 
+  // Keep 0.4, step 10: files kept with transactions (XM34 to XM37). The fixture's three
+  // receipts on Costco, ten files on another transaction; then each refusal: a ZIP named as
+  // a PDF and an eleventh file, sent from the page as a person would, and the page a file
+  // over 10 MB is sent back to (refused by the server's request limit before Keep sees it).
+  // None is added.
+  if (w.index === 0) fs.writeFileSync(path.join(app.data, 'browser-attachments.json'), App.helper(app.env, ['attachments']));
+  await sync();
+  const files = JSON.parse(fs.readFileSync(path.join(app.data, 'browser-attachments.json'), 'utf8'));
+  const attach = (id, name, buffer) => async (pg) => {
+    await go(pg, `/transactions/${id}`);
+    await pg.locator('main input[type="file"][name="file"]').setInputFiles({ name, mimeType: 'application/pdf', buffer });
+    return submit(pg, 'Attach');
+  };
+  await each(w, 'a transaction with three files', cells, at(`/transactions/${files.costco}`));
+  await each(w, 'attach: not the type its name says', cells, attach(files.costco, 'receipt.pdf', Buffer.concat([Buffer.from('PK\x03\x04', 'latin1'), Buffer.alloc(60)])));
+  // The page a body over the server's limit is sent back to. (Sending 11 MB from the page
+  // here left PHP's one-request-at-a-time test server now and then too slow for the next
+  // state's requests; the redirect itself has its PHP test.)
+  await each(w, 'attach: too large', cells, at(`/transactions/${files.costco}?too_large=1`));
+  await each(w, 'attach: ten files already', cells, attach(files.full, 'one-more.pdf', Buffer.from('%PDF-1.4\n%%EOF\n')));
+  await each(w, 'remove a file', cells, at(`/transactions/${files.costco}/attachments/${files.pdf}/remove`));
+  await each(w, 'delete a transaction with files', cells, at(`/transactions/${files.costco}/delete`));
+  if (files.import) await each(w, 'undo an import with files', cells, at(`/imports/${files.import}/undo`));
+  await sync();
+
   // Keep 0.3: a statement reconciled and the next one being worked, and another app's file waiting.
   const recon = w.index === 0 ? App.helper(app.env, ['reconcile']) : null;
   if (w.index === 0) fs.writeFileSync(path.join(app.data, 'browser-reconcile.json'), recon);

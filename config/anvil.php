@@ -164,10 +164,20 @@ return [
     | terms, the debt plans and their debts, the one-time expected items and
     | the attachments' rows) travels in every export and backup.
     |
+    | "file_stores": the stored files that travel with them (the shared
+    | platform's FileStore; export format 2). Keep 0.4's attachments (plan
+    | decision X15): files kept with a transaction, in the data folder's
+    | "attachments" folder, named by their SHA-256. 10 MB is the largest new
+    | file it takes; a file already stored always goes into a backup, and a
+    | restore puts back whatever files the backup holds.
+    |
     */
 
     'transfer' => [
         'excluded_tables' => $product->excludedTables,
+        'file_stores' => [
+            'attachments' => ['max_bytes' => 10485760],
+        ],
     ],
 
     /*

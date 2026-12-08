@@ -4,6 +4,7 @@ namespace App\Sample;
 
 use Anvil\Core\Clock;
 use App\Accounts\AccountKind;
+use App\Attachments\AttachmentService;
 use App\Budget\BudgetService;
 use App\Categories\CategoryKind;
 use App\Categories\CategoryService;
@@ -12,6 +13,7 @@ use App\History\History;
 use App\Imports\RowStatus;
 use App\Imports\StatementPreview;
 use App\Models\Account;
+use App\Models\Attachment;
 use App\Models\BudgetAmount;
 use App\Models\BudgetMove;
 use App\Models\BudgetRollover;
@@ -181,7 +183,7 @@ final class SampleHousehold
     /**
      * What removing it deletes, counted from the sample itself.
      *
-     * @return array{accounts: int, open: int, archived: int, transactions: int, imports: int, categories: list<string>, budget_months: int, moves: int, rules: int, recurring: int}
+     * @return array{accounts: int, open: int, archived: int, transactions: int, imports: int, categories: list<string>, budget_months: int, moves: int, rules: int, recurring: int, attachments: int}
      */
     public function summary(): array
     {
@@ -201,6 +203,8 @@ final class SampleHousehold
             'moves' => BudgetMove::query()->whereIn('id', $this->ids('budget_moves'))->whereNotNull('from_category_id')->count(),
             'rules' => count($this->ids('rules')),
             'recurring' => count($this->ids('recurring_items')),
+            // Keep 0.4: files attached to its transactions since, which go with them.
+            'attachments' => Attachment::query()->whereIn('transaction_id', Transaction::query()->whereIn('account_id', $accounts->modelKeys())->select('id'))->count(),
         ];
     }
 
@@ -210,6 +214,10 @@ final class SampleHousehold
         DB::transaction(function (): void {
             $accounts = $this->ids('accounts');
             $transactions = Transaction::query()->whereIn('account_id', $accounts)->pluck('id')->all();
+
+            // Files attached to its transactions since (Keep 0.4): their rows go with the
+            // transactions, their stored files once this is saved, unless another row uses them.
+            app(AttachmentService::class)->forgetUnused(AttachmentService::hashesOf(array_map('intval', $transactions)));
 
             HistoryEntry::query()->whereIn('id', $this->ids('activity_history'))->delete();
             HistoryEntry::query()->whereIn('account_id', $accounts)->delete();
