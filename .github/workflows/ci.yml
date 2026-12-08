@@ -367,13 +367,14 @@ jobs:
   # The sample (Harbor, Glacier, High contrast and Custom; light and dark; 320 and 1280 px:
   # 143 page states x 16 cells = 2,288 renders) on a pull request, and by hand when the whole
   # matrix is not asked for. At 1,488 renders it took 20.8 minutes on GitHub on November 16,
-  # 2026 (about 72 renders a minute with 4 workers on the 2-core runner), so about 32 now;
-  # its limit is 45. Not on a push and not nightly.
+  # 2026 (about 72 renders a minute with 4 workers on the 2-core runner), but at 2,144 renders
+  # it took 43.6 minutes on December 8, 2026 (about 49 a minute), so about 47 now; its limit
+  # is 75 (45 until then). Not on a push and not nightly.
   browser:
     name: Browser test (accessibility, sample)
     if: ${{ !cancelled() && github.event_name != 'push' && github.event_name != 'schedule' && !inputs.whole_browser_matrix }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
 
     steps:
       - name: Check out the repository
@@ -421,16 +422,17 @@ jobs:
   # The whole matrix (every theme, light and dark, Terminal and Hearth dark only, at 320, 390,
   # 768 and 1280 px: 143 page states x 88 cells = 12,584 renders), only when asked for: by
   # hand with the whole_browser_matrix box ticked, and when release.yml calls this workflow. In
-  # one job it ran out its 120 minutes unfinished on November 17, 2026 (at the sample's rate it
-  # would now need about 175), so it runs in 4 parallel parts, each a run of 22 consecutive
-  # cells (--shard=i/4): 3,146 renders, about 44 minutes at the sample's rate, under a limit
-  # of 60. Locally the four parts took 23 to 24 minutes each, side by side (December 8, 2026).
+  # one job it ran out its 120 minutes unfinished on November 17, 2026 (at the sample's rate of
+  # December 8, 2026, about 49 renders a minute, it would now need about 256), so it runs in 4
+  # parallel parts, each a run of 22 consecutive cells (--shard=i/4): 3,146 renders, about 64
+  # minutes at that rate, under a limit of 90 (60 until December 8, 2026). Locally the four
+  # parts took 23 to 24 minutes each, side by side (December 8, 2026).
   # A part that fails does not stop the others.
   browser-whole:
     name: Browser test (accessibility, whole matrix, part ${{ matrix.shard }} of 4)
     if: ${{ !cancelled() && inputs.whole_browser_matrix }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
