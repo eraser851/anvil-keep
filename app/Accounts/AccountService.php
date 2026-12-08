@@ -11,6 +11,8 @@ use App\Models\Account;
 use App\Models\AccountOfxId;
 use App\Models\DebtPlan;
 use App\Models\DebtPlanDebt;
+use App\Models\Goal;
+use App\Models\PlannedItem;
 use App\Models\Reconciliation;
 use App\Models\Transaction;
 use App\Money\Money;
@@ -231,6 +233,30 @@ final class AccountService
                 "%s is in a debt plan (%s), so it can't be deleted. Archive it instead: the plan and its schedule stay.",
                 $account->name,
                 $plan,
+            ));
+        }
+
+        // A goal whose money is in it keeps it (Keep 0.4, X2): the database refuses to delete
+        // an account a goal names, so Keep says so first, and what to do instead.
+        $goal = Goal::query()->where('account_id', $account->id)->orderBy('id')->value('name');
+
+        if ($goal !== null) {
+            throw new KeepException(sprintf(
+                "%s holds the money of a goal (%s), so it can't be deleted. Archive it instead: the goal stays and says the account is archived. Or change or delete the goal first.",
+                $account->name,
+                $goal,
+            ));
+        }
+
+        // So does a one-time expected item in it or into it (Keep 0.4, X9).
+        $item = PlannedItem::query()->where('account_id', $account->id)->orWhere('transfer_account_id', $account->id)->orderBy('date')->orderBy('id')->first(['name', 'date']);
+
+        if ($item !== null) {
+            throw new KeepException(sprintf(
+                "%s has a one-time expected item (%s, %s), so it can't be deleted. Delete the item in Budget › Bills first, or archive the account instead.",
+                $account->name,
+                $item->name,
+                $item->date->format('M j, Y'),
             ));
         }
 
