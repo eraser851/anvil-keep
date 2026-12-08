@@ -122,14 +122,16 @@ A newer run of the same kind for the same branch or pull request cancels the one
 
 **Minutes per run**, worked out from the jobs' time limits (a job is stopped at its limit, so a run costs at most that), and, for the browser jobs, from the sample's rate on GitHub (above). The sample's limit is 45 minutes; each part of the whole matrix has 60, and the job that checks the parts 5.
 
+A test leg's limit went from 20 to 40 minutes on December 8, 2026: with 0.4's tests both MySQL 8.0 legs were stopped at 20 minutes with no test failing, and one MariaDB leg took 18. The other legs took 4 to 8 minutes, so a run is expected to cost far less than its limits.
+
 | | Jobs | At most |
 |---|---|---|
 | Before: a push to `main` | checks (20), six test legs (6 × 20), the whole browser test (120) | 260 minutes |
 | Now: a push to `main` | checks (20) | 20 minutes |
-| Now: a pull request | checks (20), five test legs (5 × 20), the browser test's sample (45), the sign-off check (5) | 170 minutes |
+| Now: a pull request | checks (20), five test legs (5 × 40), the browser test's sample (45), the sign-off check (5) | 270 minutes |
 | Until November 18, 2026: by hand, nightly or before a release | checks (20), five test legs (5 × 20), the whole browser test in one job (120, and it did not finish) | 240 minutes |
-| Now: nightly, when `main` changed | checks (20), five test legs (5 × 20) | 120 minutes |
-| Now: by hand | checks (20), five test legs (5 × 20), the browser test's sample (45; 21 on record before 0.4, about 32 expected now) | 165 minutes |
-| Now: by hand with the whole matrix, or before a release | checks (20), five test legs (5 × 20), the whole matrix's four parts (4 × 60; about 4 × 44 expected with 0.4's pages) and the job that checks them (5) | 365 minutes by the limits; about 300 expected |
+| Now: nightly, when `main` changed | checks (20), five test legs (5 × 40) | 220 minutes |
+| Now: by hand | checks (20), five test legs (5 × 40), the browser test's sample (45; 21 on record before 0.4, about 32 expected now) | 265 minutes |
+| Now: by hand with the whole matrix, or before a release | checks (20), five test legs (5 × 40), the whole matrix's four parts (4 × 60; about 4 × 44 expected with 0.4's pages) and the job that checks them (5) | 465 minutes by the limits; about 300 expected |
 
 See also: [CHANGELOG](../CHANGELOG.md), [upgrading](upgrade.md), [SECURITY](../SECURITY.md), [the desktop build](../packages/platform/desktop/README.md).

@@ -250,7 +250,9 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && github.event_name != 'push' && (github.event_name != 'schedule' || needs.changes.outputs.changed == 'true') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 40, not 20: on December 8, 2026 both MySQL 8.0 legs were stopped at 20 minutes with no test
+    # failing (87 of 98 test files done), and one MariaDB leg took 18.
+    timeout-minutes: 40
 
     strategy:
       fail-fast: false
