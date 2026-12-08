@@ -1,6 +1,6 @@
 # Release process
 
-Status: written for the first public preview. The release workflow is built and **publishes nothing**; it has not been started on GitHub for Keep. No version has been released, the repository is private, and **no real signing key exists**. Version numbers start at 0.1.0, follow Semantic Versioning, and everything before 1.0 is pre-release; previews are numbered `MAJOR.MINOR.PATCH-preview.N`, such as `0.3.0-preview.1`. A build writes its version into `RELEASE.json` in its copy of the app; a checkout from the repository has none and knows no version.
+Status: written for the first public preview. The release workflow is built and **publishes nothing**; it has not been started on GitHub for Keep. No version has been released, the repository is private, and **no real signing key exists**. Version numbers start at 0.1.0, follow Semantic Versioning, and everything before 1.0 is pre-release; previews are numbered `MAJOR.MINOR.PATCH-preview.N`, such as `0.4.0-preview.1`, the next version meant to be built (no preview of 0.3 was built). A build writes its version into `RELEASE.json` in its copy of the app; a checkout from the repository has none and knows no version.
 
 **What a release offers: two formats.** The Windows installer and the Linux tarball, with the update packages those two installs take. The other formats the shared desktop build can make (the portable ZIP as an install, the AUR package, the single embedded Linux program and the Omarchy integration) stay in the tree and in the desktop trial, and are **not yet released**: the release workflow does not build them and the install pages do not offer them. Keep has no container image.
 
@@ -35,7 +35,7 @@ The formats that are not yet released are built elsewhere, for trying only: the 
 
 The workflow runs only when someone starts it by hand (Actions → **Release (build only, publishes nothing)** → Run workflow). It first runs the whole CI (`ci.yml`, called by the release workflow), and builds nothing unless it passes. It can only read the repository, uses no secret, creates no release or tag, and uploads to no registry. Its inputs:
 
-- **version**, such as `0.3.0-preview.1`;
+- **version**, such as `0.4.0-preview.1`;
 - **frankenphp_version**, `v1.13.1` today: the program is fetched and checked as the desktop workflows fetch it (the digest GitHub publishes, the pinned digest, and the provenance FrankenPHP's own release workflows sign);
 - **trusted_public_keys**: the public keys the update packages trust (below). Left empty, the packages trust the run's throwaway key only, as the Desktop packages workflow's do: fine for trying a build, never for a release;
 - **public_release**: tick it for a public release. The build then stops unless the project contact address is set (`php scripts/check-docs.php --public-release`). A version without a label, such as `1.0.0`, is always treated as public; a preview is not, unless this is ticked.
@@ -94,6 +94,14 @@ Not done yet, and not automated. Once the repository is public:
 - **On GitHub, for Keep:** the Desktop packages workflow built Keep's portable packages, and the desktop trial's folder, embedded and Windows jobs passed (October 26 and 27, 2026). The same release workflow, in Anvil Books, built its installer, tarball, update packages, bill of materials and notices on GitHub when it still built every format (October 27, 2026).
 - **Not done yet:** Keep's release workflow on GitHub, Keep's install trials (tarball, AUR package, installer), a signing with a real key (none exists), and the first public release.
 
+### For `0.4.0-preview.1`
+
+The checklist above is **not complete** for this version. What was checked, and what was not, on `main` at `273c7ea` (0.4 built, before its docs):
+
+- **Checked on a developer's computer (Windows, SQLite, PHP 8.4), December 8, 2026:** `scripts/ci-local.ps1` whole (12 steps passed; the MySQL and MariaDB steps skipped, with no server set); the suite on SQLite, 621 tests and 26,416 assertions; the shared packages against the lock (336 files at Books `fbedc9a`); the strict forbidden-content scan with the private denylist (975 files); `composer audit` and `npm audit`, none; the 0.4 figures against their independent scripts; and the whole browser matrix in four parts, 12,584 renders (143 page states × 88 cells), no findings.
+- **Not checked:** the suite on MySQL 8 and MariaDB 11.8 (no database server was allowed on that computer; the 0.4 tables use only the portable schema builder, which is an argument, not a run); CI on GitHub, Keep's desktop trial and the release workflow (GitHub Actions has been unavailable to the project since November 18, 2026); Anvil Books' own suite, not run again for this version; `php scripts/check-actions.php` without `--report` (11 lines still name an action by tag); a real print. Items 1 and 2 of the checklist wait for these.
+- The docs written for 0.4 afterwards were checked again with the suite, the docs, link and notices checks, the shared-packages check and the strict scan; the figures are in the changelog.
+
 ## What CI runs, and what it costs
 
 GitHub counts Actions minutes for each job, rounded up to the whole minute. The workflow `.github/workflows/ci.yml` is shaped so that an ordinary push costs one job:
@@ -106,9 +114,9 @@ GitHub counts Actions minutes for each job, rounded up to the whole minute. The 
 | Nightly (06:17 UTC) | The checks and the five other test legs (SQLite, MySQL and MariaDB on PHP 8.3 and 8.4), but only when `main` has a commit from the last 24 hours; otherwise one small job finds that out and nothing else runs. **No browser test.** |
 | Before a release | Everything, with the whole browser matrix in its four parts: the release workflow calls CI with `whole_browser_matrix: true` and builds nothing unless it passes. |
 
-**The whole browser matrix is run locally** (`npm run test:browser`, about 50 minutes with 4 workers on a developer's computer) **before each commit that touches a screen.** GitHub runs it only when asked for and before a release. Until November 18, 2026 the nightly run started it whenever `main` had changed: on November 17 it ran out its 120 minutes on GitHub unfinished, and those minutes used up the account's allowance.
+**The whole browser matrix is run locally** (`npm run test:browser`; on December 8, 2026, as four parts side by side, `--shard=1/4` to `4/4` with 4 workers each, about 23 to 24 minutes on a developer's computer) **before each commit that touches a screen.** GitHub runs it only when asked for and before a release. Until November 18, 2026 the nightly run started it whenever `main` had changed: on November 17 it ran out its 120 minutes on GitHub unfinished, and those minutes used up the account's allowance.
 
-**The whole matrix on GitHub, in four parts.** It is 8,536 renders (97 page states in 88 theme, mode and width cells; 8,184 and 93 before the app lock's four states, November 19, 2026). GitHub's 2-core runner did the pull-request sample (1,488 renders) in 20.8 minutes on November 16, 2026, about 72 renders a minute with 4 workers, so the whole matrix in one job needs about 115 minutes, too close to any sensible limit. CI runs it as four jobs side by side (`npm run test:browser -- --shard=1/4` to `4/4`), each 22 consecutive cells, 2,134 renders: about 29 minutes each at that rate, under a limit of 60. A fifth small job (`tests/browser/shards.cjs`) reads the four reports and fails unless all four are there, no cell was run twice, together they are every cell, and none has findings. Splitting does not save minutes (GitHub counts each job's), but it lets the run finish.
+**The whole matrix on GitHub, in four parts.** It is 12,584 renders (143 page states in 88 theme, mode and width cells, December 8, 2026; 8,184 renders and 93 states before 0.4's pages). GitHub's 2-core runner did the pull-request sample (then 1,488 renders) in 20.8 minutes on November 16, 2026, about 72 renders a minute with 4 workers. At that rate the whole matrix in one job would need about 175 minutes. CI runs it as four jobs side by side (`npm run test:browser -- --shard=1/4` to `4/4`), each 22 consecutive cells, 3,146 renders: about 44 minutes each at that rate, under a limit of 60, but with less to spare than before; the sample is now 2,288 renders (143 states in 16 cells), about 32 minutes at that rate, under its limit of 45. Neither has been timed on GitHub with 0.4's pages, since GitHub Actions has been unavailable to the project since November 18, 2026. A fifth small job (`tests/browser/shards.cjs`) reads the four reports and fails unless all four are there, no cell was run twice, together they are every cell, and none has findings. Splitting does not save minutes (GitHub counts each job's), but it lets the run finish.
 
 A newer run of the same kind for the same branch or pull request cancels the one still running. Dependabot opens at most one pull request a month for each kind of dependency (PHP, JavaScript, GitHub Actions), with every update of that kind in it; security updates still come as soon as they are published.
 
@@ -121,7 +129,7 @@ A newer run of the same kind for the same branch or pull request cancels the one
 | Now: a pull request | checks (20), five test legs (5 × 20), the browser test's sample (45), the sign-off check (5) | 170 minutes |
 | Until November 18, 2026: by hand, nightly or before a release | checks (20), five test legs (5 × 20), the whole browser test in one job (120, and it did not finish) | 240 minutes |
 | Now: nightly, when `main` changed | checks (20), five test legs (5 × 20) | 120 minutes |
-| Now: by hand | checks (20), five test legs (5 × 20), the browser test's sample (45; 21 on record) | 165 minutes |
-| Now: by hand with the whole matrix, or before a release | checks (20), five test legs (5 × 20), the whole matrix's four parts (4 × 60; about 4 × 30 expected) and the job that checks them (5) | 365 minutes by the limits; about 245 expected |
+| Now: by hand | checks (20), five test legs (5 × 20), the browser test's sample (45; 21 on record before 0.4, about 32 expected now) | 165 minutes |
+| Now: by hand with the whole matrix, or before a release | checks (20), five test legs (5 × 20), the whole matrix's four parts (4 × 60; about 4 × 44 expected with 0.4's pages) and the job that checks them (5) | 365 minutes by the limits; about 300 expected |
 
 See also: [CHANGELOG](../CHANGELOG.md), [upgrading](upgrade.md), [SECURITY](../SECURITY.md), [the desktop build](../packages/platform/desktop/README.md).

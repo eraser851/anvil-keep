@@ -1,12 +1,12 @@
 # Frequently asked questions
 
-Status: describes 0.1, a pre-release.
+Status: describes 0.1, a pre-release, with 0.2, 0.3 and 0.4 built in the repository and not released.
 
 Short answers to common questions.
 
 ## Can I install Anvil Keep now?
 
-Not as a release: none has been made, and no package has been published. Version 0.1 runs from a copy of the repository (see [home server or web host](install/home-server.md)), and the Windows and Linux desktop packages can be built but have not been tried for Keep yet. Do not use it for real financial records before a release.
+Not as a release: none has been made, and no package has been published. It runs from a copy of the repository (see [home server or web host](install/home-server.md)). The Windows installer and the Linux tarball can be built by the project's release workflow, which has not been started for Keep; Keep's desktop trial on GitHub has tried the portable folder on Windows and Linux, not the installer or the tarball. Do not use it for real financial records before a release.
 
 ## Will it cost money?
 
@@ -22,11 +22,15 @@ No. There is no telemetry and there are no ads, and the app never checks for upd
 
 ## Who owns my data?
 
-You do. Settings › Export downloads everything as one file, and encrypted backups can be restored on a new install, transfers included. A transaction export in plain formats such as CSV is planned. See [backup and restore](backup-restore.md).
+You do. Settings › Export downloads everything as one file, and encrypted backups can be restored on a new install, transfers included. Built for 0.3 and not released: transactions, budgets and categories as CSV files, from Spending. See [backup and restore](backup-restore.md) and [features](features.md).
 
 ## Does it use AI?
 
 Only if you turn it on. AI is optional and hidden until you set it up, and it only makes drafts. All math is done in code, never by the AI. See [AI providers](ai-providers.md).
+
+## Is it financial advice?
+
+No. Plan's goals, emergency-fund gauge, cash flow and debt planner (built for 0.4, not released) show arithmetic on your own records and how it was done. They do not recommend a target, an amount or which debt to pay first, and a lender's own figures can differ from the planner's. See [how Keep works out the numbers](numbers.md).
 
 ## Will it do my taxes?
 

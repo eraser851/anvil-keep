@@ -6,7 +6,7 @@ Anvil Keep is not affiliated with any other product or company named Anvil.
 
 > **Pre-release. No version has been released.**
 >
-> Version 0.1 keeps track of your accounts, imports the statement files you download from your bank, sorts transactions into categories and shows your balances. Versions 0.2 and 0.3 are built in this repository and are not released: budgets, bills and subscriptions, rules, reconciling against a statement, export, reports and more (below). 0.3 is meant to be the first public preview, `0.3.0-preview.1`; it has not been built as a release yet. It runs from a copy of this repository. The first public release will offer two formats, the Windows installer and the Linux tarball; both can be built by the project's own workflows, and there is no download. Everything on this page marked "planned" is a plan, not a feature. Do not use it to keep real financial records before a release.
+> Version 0.1 keeps track of your accounts, imports the statement files you download from your bank, sorts transactions into categories and shows your balances. Versions 0.2, 0.3 and 0.4 are built in this repository and are not released: budgets, bills and subscriptions, rules, reconciling against a statement, export, reports, savings goals, cash flow, a debt planner, attachments, an app lock and more (below). The next version meant to be built is the preview `0.4.0-preview.1`; it has not been built as a release yet, and no preview of 0.3 was built. It runs from a copy of this repository. The first public release will offer two formats, the Windows installer and the Linux tarball; both can be built by the project's own workflows, and there is no download. Everything on this page marked "planned" is a plan, not a feature. Do not use it to keep real financial records before a release.
 >
 > Everything before 1.0 is pre-release: it may change without notice.
 
@@ -58,16 +58,16 @@ These are settled. They guide every decision, and the project's review rules enf
 
 ## Where things are
 
-Anvil Keep has three places to go, plus Settings. Plan and Taxes join them when they are built (until then they are left out of the navigation).
+Anvil Keep has four places to go, plus Settings. Taxes joins them when it is built (until then it is left out of the navigation).
 
 | Destination | What it is for | In 0.1 |
 |---|---|---|
-| **Home** | A calm summary of where you stand, with a plain promise about where your data is stored. | Today's balances by kind of account, cash, credit cards, what you own less what you owe, and what needs a category. |
-| **Spending** | Accounts, imports, categories, rules, search and reports. | Transactions with filters and search, the month's money in and out by category, accounts, imports, categories, transfers, and categorizing many at once. Built for 0.3, not released: reconciling against a statement, export, importing from another app, and Reports. |
+| **Home** | A calm summary of where you stand, with a plain promise about where your data is stored. | Today's balances by kind of account, cash, credit cards, what you own less what you owe, and what needs a category. Built for 0.4, not released: a line for each account cash flow warns about, and the emergency-fund gauge's line. |
+| **Spending** | Accounts, imports, categories, rules, search and reports. | Transactions with filters and search, the month's money in and out by category, accounts, imports, categories, transfers, and categorizing many at once. Built for 0.3, not released: reconciling against a statement, export, importing from another app, and Reports. Built for 0.4, not released: attachments on a transaction. |
 | **Budget** | Monthly budgets, recurring bills and subscriptions. | Built for 0.2, not released: monthly budgets with rollover and envelope mode, a bill calendar, and what repeats. |
-| **Plan** | Goals, cash flow, getting out of debt, and investments. | Planned, and not in the navigation yet. Net worth over time is in Spending › Reports (built for 0.3, not released). |
+| **Plan** | Goals, cash flow, getting out of debt, and investments. | Built for 0.4, not released: Goals with the emergency-fund gauge, Cash flow, and Debt, the payoff planner. Investments are planned. Net worth over time is in Spending › Reports (built for 0.3, not released). |
 | **Taxes** | Deduction tracking, and a year-end summary for your tax preparer. | Planned, later, and not in the navigation yet. |
-| **Settings** | Households, themes, backups, privacy and AI. | Appearance (eight themes, two dark-only presets and Custom, and a look for everyone), your household's name and logo, encrypted backups, export and updates. |
+| **Settings** | Households, themes, backups, privacy and AI. | Appearance (eight themes, two dark-only presets and Custom, and a look for everyone), your household's name and logo, encrypted backups, export and updates. Built for 0.4, not released: Security, the app lock. |
 
 ## What 0.1 does
 
@@ -87,12 +87,16 @@ In this repository, not released: split transactions, tidy payee names, rules th
 
 In this repository, not released (0.3 is meant to be the first public preview): a time zone for the install (Settings › General), so "today" is your day and not UTC's; Settings › About, with the license and the source code; reconciling an account against a statement, a CSV export of transactions, budgets and categories, importing from another app (YNAB, Mint or Monarch, and QIF files), Spending › Reports (spending by category over time, money in and out, and net worth over time, each with its table and a CSV file), a six-month chart and "What needs doing" on Home, a category picker on each row of the import review, and the budget's pace. See [features](docs/features.md).
 
+## Built for 0.4
+
+In this repository, not released: **Plan** is back in the navigation with three tabs. **Goals:** savings goals with their money in a whole account, earmarked inside one, or recorded by hand, each with what it needs a month and its pace, and the emergency-fund gauge (how many months of your essential spending it covers). **Cash flow:** the next 30, 60 or 90 days of the accounts you pay from, day by day, with a warning when an account would go below the cushion you set. **Debt:** a payoff planner that compares snowball, avalanche and your own order side by side, then tracks the plan you keep against your real balances. Recurring bills gain an end date, "Skip this one" and one-time expected items. **Attachments:** receipts and other files kept with a transaction (PDF, JPEG, PNG or WebP), carried by backups and exports. **The app lock** (Settings › Security): Keep asks for your password again after 5, 15 or 60 minutes without use. Home's "What needs doing" starts with the low-balance warning and the gauge. See [features](docs/features.md) and [how Keep works out the numbers](docs/numbers.md).
+
+**Not financial advice.** The planning tools show arithmetic on your own records and how it was done. They do not tell you what to save, which debt to pay first or what to do with your money, and a lender's own figures can differ from the planner's.
+
 ## What it is meant to do later
 
 All of this is planned. None of it is built.
 
-- Savings goals, including an emergency-fund gauge, and a 30-day cash-flow projection.
-- A get-out-of-debt planner that compares the snowball and avalanche methods, with payoff dates and interest saved.
 - Investments, including crypto, with lots and cost basis.
 - Taxes, later: deduction tracking through the year, and a year-end summary to hand to your tax preparer.
 - Households, and local encryption.
@@ -115,7 +119,7 @@ Databases: SQLite is the default, for one person or one household on one compute
 
 Start with the [documentation index](docs/README.md). Each page says at the top what it describes and how far it is built.
 
-- What it does: [features](docs/features.md), [taxes](docs/taxes.md), [FAQ](docs/faq.md)
+- What it does: [features](docs/features.md), [how Keep works out the numbers](docs/numbers.md), [taxes](docs/taxes.md), [FAQ](docs/faq.md)
 - Installing: [Windows](docs/install/windows.md), [Linux](docs/install/linux.md), [home server or web host](docs/install/home-server.md), [Docker](docs/install/docker.md), [macOS](docs/install/macos.md)
 - Running it: [upgrading](docs/upgrade.md), [backup and restore](docs/backup-restore.md), [databases](docs/databases.md), [configuration](docs/configuration.md), [branding and themes](docs/branding-theming.md)
 - AI: [AI providers](docs/ai-providers.md)

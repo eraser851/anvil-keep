@@ -1,12 +1,13 @@
 # Anvil Keep documentation
 
-Status: describes 0.1, a pre-release, with 0.2 and 0.3 built in the repository and not released. No version has been released.
+Status: describes 0.1, a pre-release, with 0.2, 0.3 and 0.4 built in the repository and not released. No version has been released; the next one meant to be built is the preview `0.4.0-preview.1`.
 
 This is the index of the Anvil Keep documentation. Anvil Keep is a free, open-source, local-first personal finance companion. Version 0.1 keeps track of your accounts, imports the statements you download from your bank (OFX, QFX and CSV), sorts transactions into categories, and shows your balances and the month's spending, on the platform it shares with Anvil Books (setup, sign-in, themes, encrypted backups, export and the desktop app). Each page says plainly what is built, what has only been tested in a certain way, and what is still planned.
 
 ## What it does
 
-- [Features](features.md): what 0.1 does and what is planned, under Home, Spending, Budget, Plan, Taxes and Settings.
+- [Features](features.md): what Keep does and what is planned, under Home, Spending, Budget, Plan, Taxes and Settings.
+- [How Keep works out the numbers](numbers.md): the rules and rounding behind Plan's goals, emergency-fund gauge, cash flow and debt planner.
 - [Taxes](taxes.md): what the tax tools plan to do and what they will not. Anvil Keep organizes information and prints forms. It is not tax advice and does not e-file. (Planned.)
 - [FAQ](faq.md): short answers to common questions.
 

@@ -1,8 +1,8 @@
 # Features
 
-Status: 0.1, a pre-release, with 0.2 and 0.3 built in this repository. The features marked **Built in 0.1**, **Built for 0.2** and **Built for 0.3** exist and are tested, with the fixes of 0.3's first step (marked "Keep 0.3"); what is marked **Planned for 0.4** is the next version's plan and is not built. No version has been released: 0.3 is meant to be the first preview (`0.3.0-preview.1`), and it has not been built as a release yet.
+Status: 0.1, a pre-release, with 0.2, 0.3 and 0.4 built in this repository. The features marked **Built in 0.1**, **Built for 0.2**, **Built for 0.3** and **Built for 0.4** exist and are tested, with the fixes of 0.3's first step (marked "Keep 0.3"). No version has been released: the next one meant to be built is the preview `0.4.0-preview.1`, and it has not been built as a release yet. Neither has a preview of 0.3.
 
-This page lists what Anvil Keep does and what the next version plans, grouped under its destinations (Home, Spending and Budget; Plan and Taxes join them when they are built) and Settings. It is written in plain language, with no accounting jargon.
+This page lists what Anvil Keep does, grouped under its destinations (Home, Spending, Budget and Plan; Taxes joins them when it is built) and Settings. It is written in plain language, with no accounting jargon.
 
 ## Home
 
@@ -24,6 +24,11 @@ Built for 0.3:
 - **What needs doing,** first, above the figures: how many transactions need a category (with the first few payees), each bill, subscription or paycheck not seen yet (with its date and amount), each category over its budget this month (by how much), and each statement to deal with: a reconciliation not finished, one changed since it was finished, or an account's next statement once its end date has passed (for accounts reconciled before). Each line links to where it is done; with nothing to do, it says so.
 - **The figures** are Cash, Credit cards and **Net worth** (what you own less what you owe); the count of what needs a category moved into the list above.
 - **Six months of money in and out** as a small chart (money in solid, money out striped, the month that isn't over marked with an asterisk and drawn lighter), with a link to the report.
+
+Built for 0.4:
+
+- **What needs doing** starts with the **low-balance warning**: one line for each account that cash flow warns about, earliest first ("Wallet cash may go below your cushion on Nov 22", with the projected balance, the cushion and the cause, and for a cash account that its warning is switched on), each linked to that account's cash flow. It follows the cash-flow view as it first opens (30 days, everyday spending on).
+- Then **the emergency-fund gauge's line**, once the gauge has a number ("Emergency fund: 1.7 months of essentials", with the target or "No target set"), linked to the gauge. Home gains no new chart.
 
 ## Spending
 
@@ -79,6 +84,14 @@ Built for 0.3:
 - **Subscriptions:** the payee Keep matches is under each name, and the notes (a price that went up, not seen yet, marked to review) are a column of plain text with a small mark.
 - **Archiving and retiring** say what stays: an archived account's history stays in every past month (the budget, the reports and net worth don't change), and one with money on it is archived once settled, at a zero balance or on the day it closed; a category with transactions or a budget can't be deleted, and is retired instead.
 
+Built for 0.4:
+
+- **Attachments** on a transaction's page: receipts and other files kept with the transaction, PDF, JPEG, PNG or WebP, up to 10 MB each and ten per transaction. Each is listed with its type, size, the day it was added and by whom; a picture opens in the browser and a PDF is always downloaded, never shown in the page; **Remove** asks first. The type is read from the file itself, not from its name: a file whose name and contents disagree is refused and the page says what it really is, as are a file over 10 MB, an eleventh file and the same file twice on one transaction. Pictures are drawn again when added, turned the way the phone held them, so hidden data such as where a phone took them is not kept. Deleting a transaction, undoing an import or removing the sample household says how many files go with it. Every addition and removal is in the transaction's history. See [privacy](privacy.md).
+- **A loan's or a card's page** shows its terms for the debt planner, its place in the plan you keep and next month's minimum, and offers **Update to the statement's balance** (see [how Keep works out the numbers](numbers.md#the-debt-planner)). A new starter category, Bills › Interest and fees, holds what that adds; an install made before it gets it the first time it is needed.
+- **An account's page** says whether it is counted in cash flow, with its cushion.
+- **Deleting an account** that a goal or a one-time expected item holds, or that is in a debt plan, is refused with the reason in words and what to do instead (archive it, or change the goal or item first).
+- **A split transaction's delete page** lists each line's category and amount, where it used to say "Needs a category".
+
 ## Budget
 
 Budget has two tabs: Month and Bills. Built for 0.2:
@@ -93,11 +106,21 @@ Budget has two tabs: Month and Bills. Built for 0.2:
 - **Pace, near the limit and groups that fold** (Keep 0.3): in the current month a mark across every category's bar shows today's place in the month; a category with 90% or more of what's available spent, and not over, is amber with "$1.80 left" in words; over is red with "Over by". Each group is a disclosure, open by default, that folds to its line of Available (what was carried in included), Spent and Left; it works without a script. On a phone each category is two lines: its name and what's left, then the bar and "spent of available".
 - **What repeats:** Keep looks through the last 25 months of your history for the same payee at about the same amount on a steady rhythm (every week, every two weeks, twice a month, monthly, every three months or every year), after three sightings (two for yearly), and proposes each one for you to confirm or dismiss; a dismissed one isn't offered again. You can add one by hand too, including a regular transfer such as a card's autopay.
 
+Built for 0.4:
+
+- **An end date** for a recurring item ("Ends on"): nothing is expected after it, on Bills or in cash flow.
+- **Skip this one:** one expected date of an item can be skipped, and the skip undone, from Bills or from cash flow.
+- **One-time expected items** on Bills: a date, an account, an amount and a name (and, if you want, a category or the other account of a transfer), such as a car registration. Cash flow counts each one until it is linked to the transaction that paid it.
+- **A card's payment** can be added from cash flow: the Bills form opens with the card's due date and, for reference, a minimum from its terms when it has them; the amount is left for you to type.
+
 ## Plan
 
-Not in the navigation until it is built (Keep 0.3); its old address says it isn't built yet. Net worth over time is in Spending › Reports.
+Plan has three tabs: Goals, Cash flow and Debt. Built for 0.4. Every figure on them is arithmetic, with the method written on the page; nothing on them is advice. See [how Keep works out the numbers](numbers.md) for every rule and rounding. Net worth over time is in Spending › Reports.
 
-Planned for 0.4: goals with an emergency-fund gauge, a 30-day cash-flow projection, and a get-out-of-debt planner comparing the snowball and avalanche methods.
+- **Goals:** savings goals, each with a target amount, an optional date, and its money in a whole account, earmarked inside an account, or recorded by hand. Each shows what it holds and the percentage, what it needs a month to reach its date (or that the date has passed), its pace over the last 3 complete months, saved at each month end as a chart with its sentence and its table, and its entries. An account holding less than its earmarks says so, and Keep never cuts an earmark for you. "Mark as reached" is offered once a goal holds its target, and never set by Keep.
+- **The emergency-fund gauge,** at the top of Goals: how many months of essential spending the goal you mark as the emergency fund covers, drawn as a bar with the number in words. Essential spending is the money out in the categories you mark essential (a suggested set is offered; nothing is marked until you save) plus your recurring payments into loans, averaged over the last 6 complete months and shown as a table; or this month's budget; or a figure you type, marked "typed by you". The target is yours, in months or as an amount, with no default.
+- **Cash flow:** the next 30 days (or 60 or 90, marked less certain) of the accounts you pay from, or all of them added up: your confirmed bills, income and transfers on their dates, an overdue one from the last 45 days assumed tomorrow (with "It was paid" and "Skip this one"), one-time expected items, and everyday spending from the last 90 days, spread evenly (switchable off). The low point, and **the low-balance warning**: the first day an account goes below its cushion ($0.00 unless you set one), with the cause. The warning is on for every kind of account but cash, which you can switch on. A card with no payment item is listed, with "Add its payment". As a chart with its sentence and table, and the days with something on them (or every day); a list of days on a phone.
+- **Debt:** the debt planner. Each loan and card you owe money on gets its terms, typed once (the rate, worked monthly, daily or not at all; a promotional rate to a date; whether it can change; the minimum and the due day). A plan from a start date, the debts in it and an extra amount is worked out three ways side by side, snowball, avalanche and your own order (moved with Up and Down), with minimums only as a baseline: the months to debt-free, the month, the interest and the total paid, the total owed by month as a chart with its sentence and table, and the schedule month by month and debt by debt. **Keep this plan** tracks it each month once the month has ended: ahead or behind by balance, and paid against planned, with a missed payment and a card's new spending said in words. "Start again from today" keeps the old plan, read-only. Nothing on the page says which order to choose, and the page lists what the planner does not model.
 
 ## Taxes
 
@@ -105,21 +128,19 @@ Not in the navigation until it is built (Keep 0.3); its old address says it isn'
 
 ## Settings
 
-Built in 0.1, from the shared platform that Anvil Books also uses, and brought up to date with it for 0.3. General, Household, Backups, Updates and Export are for the owner (the first account) only; Appearance and About are for everyone.
+Built in 0.1, from the shared platform that Anvil Books also uses, and brought up to date with it for 0.3 and 0.4. General, Security, Household, Backups, Updates and Export are for the owner (the first account) only; Appearance and About are for everyone.
 
 - **General** (for 0.3): the install's time zone, which decides what "today" and "this month" are: a new transaction's date, bills due today, the budget's month, Home's "today" and a report's month that isn't over. Setup proposes the browser's time zone. Your dates themselves never change. An install from before 0.3 stays on UTC until the owner chooses a zone.
-- **Security** (for 0.4, the owner): the app lock. Off unless the owner turns it on; with it on, after 5, 15 or 60 minutes without use the next page asks for your password again. You stay signed in, five wrong passwords in 15 minutes sign you out, and "Lock now" is in the account menu. Without JavaScript the page already on screen stays visible until the next click, which finds the lock.
+- **Security** (for 0.4): the app lock, one setting for the whole install. Off unless the owner turns it on; with it on, after 5, 15 or 60 minutes without use the next page asks for your password again (each person unlocks with their own). You stay signed in; a form sent while locked is kept, not saved, and you are asked to send it again after unlocking (passwords and files in it are not kept); five wrong passwords in 15 minutes sign you out; and "Lock now" is in the account menu. Without JavaScript the page already on screen stays visible until the next click, which finds the lock. The desktop app does not sign you in by itself, but it stays signed in for up to two hours without use, even when its window is closed and opened again, so the lock is what protects a screen left unattended there.
 - **Appearance:** light, dark or follow the device; the eight themes (Glacier by default), the dark-only Terminal and Hearth, Custom, and Follow Omarchy on a Linux desktop; heading and body fonts; and, for the owner, one look for everyone.
 - **Household:** the household's name (shown at the top of Home), an optional address, a logo and an accent color.
-- **Backups:** encrypted backups with a key file or a passphrase, made every day and whenever you ask, checked after they are made, kept by a retention rule, and restored on a new install's setup page. See [backup and restore](backup-restore.md).
-- **Export:** everything in the install as one file, to bring into another install of the same version.
+- **Backups:** encrypted backups with a key file or a passphrase, made every day and whenever you ask, checked after they are made, kept by a retention rule, and restored on a new install's setup page. From 0.4 they carry the attachments too. See [backup and restore](backup-restore.md).
+- **Export:** everything in the install as one file, attachments included (from 0.4), to bring into another install of the same version.
 - **Updates:** installing a newer desktop version from an update package you downloaded.
 - **About** (for 0.3): the version, the license, a link to the source code, the main third-party parts with their licenses (and every one in the notices file a release carries), and, for the owner, the data folder and the program folder.
 - **Sign-in, setup and the sidebar:** the sign-in and setup forms beside a panel with Keep's icon and its one line (a compact header above the form on a phone); for people who manage backups, a quiet line in the sidebar that says when the last backup was made, or that one failed or is overdue, with a link to Backups.
 - **Setup:** a setup wizard (with a setup code) that asks where the data is kept, makes the owner's account, asks the household's name, its time zone and the install's one currency.
 - **On a phone** (for 0.3): the theme, the mode and signing out fold into one "Theme and account" menu beside the name, so the page's links stay in sight.
-
-Planned for 0.4: attachments.
 
 ## Across the whole app
 

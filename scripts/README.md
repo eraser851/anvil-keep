@@ -126,10 +126,10 @@ The test suite does the same comparison in PHP (`tests/Feature/PackagesTest.php`
 changed: packages/ui/src/Color.php
 missing: packages/platform/src/AppKey.php
 extra: packages/core/src/Extra.php
-FAIL: 3 files in packages/core, packages/platform and packages/ui differ from packages/SHARED.lock (anvil-books f98abb1): 1 changed, 1 missing, 1 extra. ...
+FAIL: 3 files in packages/core, packages/platform and packages/ui differ from packages/SHARED.lock (anvil-books fbedc9a): 1 changed, 1 missing, 1 extra. ...
 ```
 
-A clean copy prints `PASS: 327 files in packages/core, packages/platform and packages/ui match packages/SHARED.lock (anvil-books f98abb1).`
+A clean copy prints `PASS: 336 files in packages/core, packages/platform and packages/ui match packages/SHARED.lock (anvil-books fbedc9a).`
 
 ### Exit codes
 
@@ -391,7 +391,7 @@ A failing step prints `FAIL:` with its name, then the last 60 lines of that step
 
 ## The browser test
 
-`tests/browser/accessibility.cjs` (`npm run test:browser`) is Keep's standing browser test, adopted from Anvil Books' (`tests/browser` at Books `5b156ba`, brought up to Books `f5d4234`; the shared code it tests is now at Books `f98abb1`). It is not one of the scripts in this folder, but **the whole matrix is run locally before each commit that touches a screen**, and before a release. CI runs it too: the sample on pull requests and when started by hand (the `browser` job); the whole matrix, in four parallel parts, only when started by hand with the `whole_browser_matrix` box ticked and before a release (`browser-whole` and `browser-whole-result`). Not on a push, and not nightly.
+`tests/browser/accessibility.cjs` (`npm run test:browser`) is Keep's standing browser test, adopted from Anvil Books' (`tests/browser` at Books `5b156ba`, brought up to Books `f5d4234`; the shared code it tests is now at Books `fbedc9a`). It is not one of the scripts in this folder, but **the whole matrix is run locally before each commit that touches a screen**, and before a release. CI runs it too: the sample on pull requests and when started by hand (the `browser` job); the whole matrix, in four parallel parts, only when started by hand with the `whole_browser_matrix` box ticked and before a release (`browser-whole` and `browser-whole-result`). Not on a push, and not nightly.
 
 ### What it does
 
