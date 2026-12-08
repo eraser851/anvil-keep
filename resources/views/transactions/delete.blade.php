@@ -25,7 +25,12 @@
                 <dt>Account</dt><dd>{{ $transaction->account->name }}</dd>
                 <dt>Payee</dt><dd>{{ $transaction->payee }}</dd>
                 <dt>Amount</dt><dd><span class="amount">{{ $transaction->amount()->formatSigned() }}</span></dd>
-                <dt>Category</dt><dd>{{ $transaction->isTransfer() ? 'Transfer' : ($transaction->category?->label() ?? 'Needs a category') }}</dd>
+                {{-- A split transaction has no category of its own: its lines have (Keep 0.4, step 11). --}}
+                @if (! $transaction->isTransfer() && $transaction->splits->isNotEmpty())
+                    <dt>Category</dt><dd>Split: @foreach ($transaction->splits as $line){{ $line->category?->label() ?? 'Needs a category' }} <span class="amount">{{ $line->amount()->formatSigned() }}</span>{{ $loop->last ? '' : '; ' }}@endforeach</dd>
+                @else
+                    <dt>Category</dt><dd>{{ $transaction->isTransfer() ? 'Transfer' : ($transaction->category?->label() ?? 'Needs a category') }}</dd>
+                @endif
                 @if ($transaction->isImported() && $transaction->import !== null)
                     <dt>From</dt><dd>{{ $transaction->import->file_name }}, imported {{ Show::day($transaction->import->imported_at) }}</dd>
                 @endif

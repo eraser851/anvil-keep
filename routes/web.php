@@ -218,8 +218,8 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::delete('/', 'destroy')->name('destroy');
     });
 
-    // Plan › Goals, with the emergency-fund gauge (Keep 0.4, X2 to X4). Plan's place in the
-    // navigation comes with the plan's step 11.
+    // Plan › Goals, with the emergency-fund gauge (Keep 0.4, X2 to X4). Plan is in the
+    // navigation again from the plan's step 11 (X18); /plan is its Goals tab.
     Route::get('/plan', [GoalController::class, 'index'])->name('plan');
     Route::controller(GoalController::class)->prefix('plan/goals')->name('goals.')->group(function (): void {
         Route::get('/new', 'create')->name('create');

@@ -2,11 +2,16 @@
 
 namespace App\Support;
 
+use App\Accounts\AccountKind;
 use App\Balances\Balances;
 use App\Budget\BudgetMonth;
 use App\Models\Account;
 use App\Models\Reconciliation;
 use App\Models\Transaction;
+use App\Plan\CashFlow\AccountProjection;
+use App\Plan\CashFlow\CashFlow;
+use App\Plan\Gauge\Gauge;
+use App\Plan\Gauge\GaugeFigures;
 use App\Reconcile\ReconciliationService;
 use App\Recurring\RecurringService;
 use Carbon\CarbonImmutable;
@@ -16,6 +21,11 @@ use Illuminate\Support\HtmlString;
  * Home's "What needs doing" (Keep 0.3, the design critique of November 13;
  * mockup question WM13), in this order:
  *
+ * - Keep 0.4 (X8, X4, X18; mockup XM1): the low-balance warning, one line
+ *   for each account that cash flow warns about in its default view (its
+ *   horizon and everyday spending as the Cash flow tab opens), the earliest
+ *   first; then the emergency-fund gauge's one line, once it has a number.
+ *   Home gains no chart;
  * - transactions that need a category, with the first few payees;
  * - bills, subscriptions and paychecks not seen yet;
  * - categories over their budget this month;
@@ -32,6 +42,8 @@ final class WhatNeedsDoing
         private readonly Balances $balances,
         private readonly RecurringService $recurring,
         private readonly ReconciliationService $reconciliations,
+        private readonly CashFlow $cashFlow,
+        private readonly Gauge $gauge,
     ) {}
 
     /**
@@ -39,7 +51,7 @@ final class WhatNeedsDoing
      */
     public function items(CarbonImmutable $today, ?BudgetMonth $budget): array
     {
-        $items = [];
+        $items = [...$this->warnings($today), ...$this->gaugeLine($today)];
         $need = $this->balances->needCategory();
 
         if ($need > 0) {
@@ -114,5 +126,62 @@ final class WhatNeedsDoing
         }
 
         return $items;
+    }
+
+    /**
+     * The low-balance warning (X8): "Wallet cash may go below your cushion on
+     * Nov 22", with the projected balance, the cushion and the cause.
+     *
+     * @return list<array{what: string, href: string, detail: string|HtmlString}>
+     */
+    private function warnings(CarbonImmutable $today): array
+    {
+        if ($this->cashFlow->accounts()->isEmpty()) {
+            return [];
+        }
+
+        $projection = $this->cashFlow->project($today->format('Y-m-d'), $this->cashFlow->defaultHorizon(), $this->cashFlow->defaultEveryday());
+
+        return array_map(static function (AccountProjection $p): array {
+            $w = $p->warning;
+            $zero = $p->cushion->isZero();
+            $detail = 'Projected <span class="amount">'.e($w['balance']->format()).'</span>, '
+                .($zero ? 'below zero' : 'below <span class="amount">'.e($p->cushion->format()).'</span>')
+                .', from '.($w['cause'] === null ? 'everyday spending' : e($w['cause']).' that day').'.'
+                .($p->account->kind === AccountKind::Cash ? ' The warning is switched on for this cash account.' : '');
+
+            return [
+                'what' => $p->account->name.' may go below '.($zero ? 'zero' : 'your cushion').' on '.Show::monthDay($w['date']),
+                'href' => route('cash-flow', ['account' => $p->account->id]),
+                'detail' => new HtmlString($detail),
+            ];
+        }, $projection->warnings());
+    }
+
+    /**
+     * The emergency-fund gauge's one line (X4): "Emergency fund: 1.7 months of
+     * essentials", with the target. Nothing until the gauge has a number.
+     *
+     * @return list<array{what: string, href: string, detail: string|HtmlString}>
+     */
+    private function gaugeLine(CarbonImmutable $today): array
+    {
+        $gauge = $this->gauge->figures($today->format('Y-m-d'));
+
+        if ($gauge->state !== GaugeFigures::READY) {
+            return [];
+        }
+
+        $detail = match (true) {
+            $gauge->targetMonths !== null => 'Target '.Show::count($gauge->targetMonths, 'month'),
+            $gauge->targetAmount !== null => new HtmlString('Target <span class="amount">'.e($gauge->targetAmount->format()).'</span>'),
+            default => 'No target set',
+        };
+
+        return [[
+            'what' => 'Emergency fund: '.$gauge->months().' months of essentials',
+            'href' => route('gauge'),
+            'detail' => $detail,
+        ]];
     }
 }

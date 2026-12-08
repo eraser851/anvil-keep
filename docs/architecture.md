@@ -15,7 +15,7 @@ How Keep is wired to it, as Books is:
 - `product.json` describes Keep: its name and ids (`keep`, `anvil-keep`), its theme (Glacier), its desktop data folder (`anvil-keep`) and port (48081, so Keep and Books can run on one computer), its words ("household", "finances"), the tables an export leaves out (none), and the answers the desktop trial gives Keep's own setup step. `config/anvil.php` reads it.
 - `bootstrap/providers.php` lists Keep's provider, then the design system's and the platform's; `bootstrap/app.php` hands the middleware and the exception handling to `Anvil\Platform\Wiring`.
 - `resources/css/app.css` and `resources/js/app.js` import the shared stylesheets and scripts, then Keep's own (`keep.css`, `keep.js`).
-- Keep gives the platform its home page (the `home` route), its sidebar (`resources/views/partials/navigation.blade.php`: Home, Spending and Budget, then Settings; Plan and Taxes join when they are built), its error pages (`resources/views/errors/`, from Books) and its own setup step: the currency (`App\Install\CurrencyStep`).
+- Keep gives the platform its home page (the `home` route), its sidebar (`resources/views/partials/navigation.blade.php`: Home, Spending, Budget and Plan, then Settings; Taxes joins when it is built), its error pages (`resources/views/errors/`, from Books) and its own setup step: the currency (`App\Install\CurrencyStep`).
 
 ## Keep's own code
 

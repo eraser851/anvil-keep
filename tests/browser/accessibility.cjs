@@ -465,6 +465,8 @@ async function worker(w, sync, app) {
   await each(w, 'accounts', cells, at('/accounts'));
   await each(w, 'an account', cells, at(`/accounts/${ids.checking}`));
   await each(w, 'a split transaction', cells, at(`/transactions/${ids.costco}`));
+  // Keep 0.4, step 11: a split transaction's delete page lists its lines (it said "Needs a category").
+  await each(w, 'delete a split transaction', cells, at(`/transactions/${ids.costco}/delete`));
   await each(w, 'a split, rebalancing', cells, at(`/transactions/${ids.costco}/rebalance?amount=231.58&direction=out`));
   await each(w, 'splitting a transaction', cells, at(`/transactions/${ids.plain}/split`));
   await each(w, 'a transfer', cells, at(`/transactions/${ids.transfer}`));
@@ -537,6 +539,14 @@ async function worker(w, sync, app) {
   await each(w, 'bills, a skip and a one-time item', cells, at('/budget/bills'));
   await each(w, 'add a one-time item', cells, at('/budget/bills/once/new'));
   await each(w, 'a one-time item, its payment', cells, at(`/budget/bills/once/${flow.once}/link`));
+  // Keep 0.4, step 11 (XM1): Home leads with the low-balance warning and the gauge's line
+  // (Wallet cash's cushion raised for it, then put back).
+  await sync();
+  if (w.index === 0) App.helper(app.env, ['plan-home', 'on']);
+  await sync();
+  await each(w, 'home with the plan\'s two lines', cells, at('/'));
+  await sync();
+  if (w.index === 0) App.helper(app.env, ['plan-home', 'off']);
   await sync();
 
   // Keep 0.4, step 9: the debt planner on the sample. Two debts with terms, then all three: a

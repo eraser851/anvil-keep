@@ -4,15 +4,16 @@ namespace App\Support;
 
 /**
  * The sidebar: the destinations, then Settings apart (mockup question KM3:
- * Accounts, Imports and Categories are tabs under Spending). Plan and Taxes
- * leave it until they are built (Keep 0.3, plan decision W12); their
- * addresses answer with a "not built yet" page. Each item is a named route and
- * the route names that mark it as the current page.
+ * Accounts, Imports and Categories are tabs under Spending). Taxes is out of
+ * it until it is built (Keep 0.3, plan decision W12); its address answers
+ * with a "not built yet" page. Plan returns in Keep 0.4 (X18) with three tabs:
+ * Goals (the emergency-fund gauge at the top), Cash flow and Debt. Each item
+ * is a named route and the route names that mark it as the current page.
  */
 class Navigation
 {
     /**
-     * The destinations, in display order: Home, Spending and Budget.
+     * The destinations, in display order: Home, Spending, Budget and Plan.
      *
      * @return list<array{label: string, route: string, current: list<string>}>
      */
@@ -21,7 +22,8 @@ class Navigation
         return [
             ['label' => 'Home', 'route' => 'home', 'current' => ['home']],
             ['label' => 'Spending', 'route' => 'spending', 'current' => ['spending', 'spending.*', 'accounts.*', 'imports.*', 'categories.*', 'transactions.*', 'transfers.*', 'rules.*', 'subscriptions', 'reports.*']],
-            ['label' => 'Budget', 'route' => 'budget', 'current' => ['budget', 'budget.*', 'bills.*', 'recurring.*']],
+            ['label' => 'Budget', 'route' => 'budget', 'current' => ['budget', 'budget.*', 'bills.*', 'recurring.*', 'planned.*']],
+            ['label' => 'Plan', 'route' => 'plan', 'current' => ['plan', 'plan.*', 'goals.*', 'gauge', 'gauge.*', 'cash-flow', 'cash-flow.*']],
         ];
     }
 

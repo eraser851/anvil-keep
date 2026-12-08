@@ -11,22 +11,23 @@ use Tests\TestCase;
 /**
  * The sidebar: the destinations, then Settings apart (mockup question KM3),
  * in the shared layout's shell. Plan and Taxes left it in Keep 0.3 (W12;
- * see NotBuiltYetTest).
+ * see NotBuiltYetTest); Plan returns in Keep 0.4 (X18, mockup XM1), with
+ * Goals, Cash flow and Debt as its tabs.
  */
 class NavigationTest extends TestCase
 {
     use ParsesHtml;
     use RunsOnEngines;
 
-    private const ORDER = ['Home', 'Spending', 'Budget', 'Settings'];
+    private const ORDER = ['Home', 'Spending', 'Budget', 'Plan', 'Settings'];
 
-    private const ROUTES = ['home', 'spending', 'budget', 'settings'];
+    private const ROUTES = ['home', 'spending', 'budget', 'plan', 'settings'];
 
-    public function test_the_navigation_has_three_destinations_plus_settings_in_order(): void
+    public function test_the_navigation_has_four_destinations_plus_settings_in_order(): void
     {
         $navigation = new Navigation;
 
-        $this->assertSame(['Home', 'Spending', 'Budget'], array_column($navigation->destinations(), 'label'));
+        $this->assertSame(['Home', 'Spending', 'Budget', 'Plan'], array_column($navigation->destinations(), 'label'));
         $this->assertSame('Settings', $navigation->settings()['label']);
         $this->assertSame(self::ORDER, array_column($navigation->all(), 'label'));
     }
@@ -36,7 +37,7 @@ class NavigationTest extends TestCase
         $xpath = $this->xpath($this->htmlDocument($this->get(route('home'))->assertOk()->getContent()));
         $links = $xpath->query('//nav[@aria-label="Main"]//a');
 
-        $this->assertSame(4, $links->length);
+        $this->assertSame(5, $links->length);
 
         $labels = [];
         $hrefs = [];
@@ -51,11 +52,11 @@ class NavigationTest extends TestCase
         $this->assertSame(array_map(fn (string $name): string => route($name), self::ROUTES), $hrefs);
     }
 
-    public function test_the_first_three_links_are_the_destinations_and_settings_is_apart(): void
+    public function test_the_first_four_links_are_the_destinations_and_settings_is_apart(): void
     {
         $xpath = $this->xpath($this->htmlDocument($this->get(route('home'))->getContent()));
 
-        $this->assertSame(3, $xpath->query('//nav[@aria-label="Main"]/ul[1]//a')->length);
+        $this->assertSame(4, $xpath->query('//nav[@aria-label="Main"]/ul[1]//a')->length);
         $this->assertSame(1, $xpath->query('//nav[@aria-label="Main"]/ul[2]//a')->length);
         $this->assertSame('Settings', trim($xpath->query('//nav[@aria-label="Main"]/ul[2]//a')->item(0)->textContent));
     }
@@ -88,7 +89,22 @@ class NavigationTest extends TestCase
         $this->assertSame(['Settings'], $current(route('settings')));
     }
 
-    public function test_the_brand_leads_home_and_is_not_a_fifth_link(): void
+    public function test_plan_is_current_on_each_of_its_tabs_and_their_pages(): void
+    {
+        $current = fn (string $url): array => array_map(
+            static fn (DOMElement $a): string => trim($a->textContent),
+            iterator_to_array($this->xpath($this->htmlDocument($this->get($url)->assertOk()->getContent()))->query('//nav[@aria-label="Main"]//a[@aria-current="page"]')),
+        );
+
+        foreach (['plan', 'goals.create', 'gauge', 'gauge.essential', 'cash-flow', 'cash-flow.choose', 'plan.debt', 'plan.debt.new'] as $name) {
+            $this->assertSame(['Plan'], $current(route($name)), "Plan is not marked current on {$name}.");
+        }
+
+        // Bills' one-time items are Budget's, not Plan's, though cash flow counts them.
+        $this->assertSame(['Budget'], $current(route('planned.create')));
+    }
+
+    public function test_the_brand_leads_home_and_is_not_a_sixth_link(): void
     {
         $xpath = $this->xpath($this->htmlDocument($this->get(route('home'))->getContent()));
         $brand = $xpath->query('//a[@class="brand"]');

@@ -8,8 +8,8 @@ use Tests\TestCase;
 
 /**
  * Budget is real from Keep 0.2; Plan and Taxes left the navigation in Keep
- * 0.3 (W12, see NotBuiltYetTest). Settings leads to the shared platform's
- * settings pages.
+ * 0.3 (W12, see NotBuiltYetTest), and Plan returned in Keep 0.4 (X18).
+ * Settings leads to the shared platform's settings pages.
  */
 class PagesTest extends TestCase
 {

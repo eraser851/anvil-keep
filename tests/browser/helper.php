@@ -44,6 +44,11 @@
  *       one-time item, the next Spotify skipped. Prints the one-time item's id and an
  *       overdue bill, as JSON.
  *
+ *   php tests/browser/helper.php plan-home <on|off>
+ *       Keep's own (0.4, step 11): Wallet cash's cushion raised to $1,000.00 (on), so
+ *       Home has the low-balance warning line beside the gauge's, or back to $25.00
+ *       (off). Prints the accounts cash flow warns about, as JSON.
+ *
  *   php tests/browser/helper.php plan-debt <some|all|kept>
  *       Keep's own (0.4, step 9): with the sample loaded, the debts' terms (the two cards,
  *       then the car loan too), then a plan kept and tracked from the end of the month
@@ -220,6 +225,17 @@ if ($command === 'plan-cash-flow') {
     exit(0);
 }
 
+if ($command === 'plan-home' && in_array($argv[2] ?? '', ['on', 'off'], true)) {
+    // Keep 0.4, step 11: a cushion above what Wallet cash holds, so the warning is on Home.
+    $cashFlow = app(CashFlow::class);
+    $wallet = Account::query()->where('name', 'Wallet cash')->firstOrFail();
+    $cashFlow->saveAccount($wallet, null, Money::of($argv[2] === 'on' ? '1000' : '25'), true);
+    $projection = $cashFlow->project(DateOnly::today()->format('Y-m-d'), $cashFlow->defaultHorizon(), $cashFlow->defaultEveryday());
+
+    echo json_encode(['warned' => array_map(static fn ($p): string => $p->account->name, $projection->warnings())], JSON_THROW_ON_ERROR);
+    exit(0);
+}
+
 if ($command === 'plan-debt' && in_array($argv[2] ?? '', ['some', 'all', 'kept'], true)) {
     // Keep 0.4: the debt planner on the sample. "some": the fixture's terms on the two cards,
     // none on the car loan. "all": the car loan's terms too. "kept": a plan kept and tracked,
@@ -301,5 +317,5 @@ if ($command === 'budget-mode' && in_array($argv[2] ?? '', ['classic', 'envelope
     exit(0);
 }
 
-fwrite(STDERR, "Usage: php tests/browser/helper.php custom-cookie <json> | add-person <name> <email> | ids | budget-mode <classic|envelope> | reconcile | plan-goals | plan-essentials | plan-cash-flow | plan-debt <some|all|kept> | attachments\n");
+fwrite(STDERR, "Usage: php tests/browser/helper.php custom-cookie <json> | add-person <name> <email> | ids | budget-mode <classic|envelope> | reconcile | plan-goals | plan-essentials | plan-cash-flow | plan-home <on|off> | plan-debt <some|all|kept> | attachments\n");
 exit(2);

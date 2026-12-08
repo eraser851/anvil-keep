@@ -264,7 +264,7 @@ class TransactionController extends Controller
 
     public function confirmDelete(Transaction $transaction): View
     {
-        $transaction->load(['account', 'category.group', 'peer.account', 'import']);
+        $transaction->load(['account', 'category.group', 'peer.account', 'import', 'splits.category.group']);
 
         return view('transactions.delete', [
             'transaction' => $transaction,

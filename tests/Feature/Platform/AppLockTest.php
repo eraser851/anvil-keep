@@ -3,6 +3,7 @@
 namespace Tests\Feature\Platform;
 
 use Anvil\Platform\SettingsStore;
+use App\Models\Goal;
 use App\Models\User;
 use DOMElement;
 use Illuminate\Support\Carbon;
@@ -17,7 +18,9 @@ use Tests\TestCase;
  * adds around it: Settings > Security is on Keep's Settings page and counts as
  * Settings in the sidebar, Keep's own pages are locked like the platform's,
  * "Lock now" is in both account menus while the lock is on, and the lock page
- * shows nothing of the household.
+ * shows nothing of the household. Keep 0.4, step 11 (the plan's "Done
+ * when"): five wrong passwords on the lock page sign out, and a Keep form
+ * sent while locked is held, never carried out, and refilled after unlocking.
  */
 class AppLockTest extends TestCase
 {
@@ -86,6 +89,37 @@ class AppLockTest extends TestCase
         $this->get(route('home'))->assertOk();
         $this->post(route('lock.now'))->assertRedirect(route('lock.show'));
         $this->get(route('spending'))->assertRedirect(route('lock.show'));
+    }
+
+    public function test_five_wrong_passwords_on_keeps_lock_page_sign_out(): void
+    {
+        app(SettingsStore::class)->updateLockMinutes(5);
+        $this->get(route('plan'))->assertOk();
+        Carbon::setTestNow(Carbon::now()->addMinutes(6));
+        $this->get(route('cash-flow'))->assertRedirect(route('lock.show'));
+
+        for ($try = 1; $try <= 4; $try++) {
+            $this->post(route('lock.unlock'), ['password' => 'not the password'])->assertRedirect(route('lock.show'));
+            $this->assertAuthenticated();
+        }
+
+        $this->post(route('lock.unlock'), ['password' => 'not the password'])->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->get(route('plan'))->assertRedirect(route('login'));
+    }
+
+    public function test_a_keep_form_sent_while_locked_is_held_not_saved_and_refilled_after_unlocking(): void
+    {
+        app(SettingsStore::class)->updateLockMinutes(5);
+        $this->get(route('goals.create'))->assertOk();
+        Carbon::setTestNow(Carbon::now()->addMinutes(6));
+
+        $this->post(route('goals.store'), ['name' => 'Held goal', 'target' => '500.00', 'money' => 'by_hand'])->assertRedirect(route('lock.show'));
+        $this->assertSame(0, Goal::query()->count(), 'nothing a locked session sends is carried out');
+
+        $this->post(route('lock.unlock'), ['password' => self::PASSWORD])->assertRedirect(route('goals.create'));
+        $this->get(route('goals.create'))->assertOk()->assertSee('value="Held goal"', false);
+        $this->assertSame(0, Goal::query()->count(), 'and not after unlocking either: it is sent again by the person');
     }
 
     private function lockNowForms(): int
