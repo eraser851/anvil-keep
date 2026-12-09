@@ -235,10 +235,10 @@ class WorkflowShapeTest extends TestCase
         $this->assertStringContainsString('php artisan anvil:schema:fingerprint --check', $checks);
     }
 
-    public function test_the_browser_sample_has_45_minutes_and_each_part_of_the_whole_matrix_60(): void
+    public function test_the_browser_sample_has_75_minutes_and_each_part_of_the_whole_matrix_90(): void
     {
-        $this->assertStringContainsString("\n    timeout-minutes: 45\n", $this->block($this->ci(), 'browser', 2));
-        $this->assertStringContainsString("\n    timeout-minutes: 60\n", $this->block($this->ci(), 'browser-whole', 2));
+        $this->assertStringContainsString("\n    timeout-minutes: 75\n", $this->block($this->ci(), 'browser', 2));
+        $this->assertStringContainsString("\n    timeout-minutes: 90\n", $this->block($this->ci(), 'browser-whole', 2));
         $this->assertStringContainsString("\n    timeout-minutes: 5\n", $this->block($this->ci(), 'browser-whole-result', 2));
     }
 
