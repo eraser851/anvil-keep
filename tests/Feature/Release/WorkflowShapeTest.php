@@ -12,7 +12,8 @@ use Tests\TestCase;
  * pull request (once), by hand, nightly when main changed, and before every
  * release build. The browser test's sample runs on a pull request and by hand;
  * the whole browser matrix, in four parallel parts, only by hand when asked for
- * and before every release build, never nightly. The release build holds the two formats the
+ * and before every release build, never nightly; both keep the server's logs when something
+ * failed. The release build holds the two formats the
  * first public release offers (the Windows installer and the Linux tarball) and
  * the update packages they take; the other formats stay in the tree and in the
  * desktop trial. The files are read as text: there is no YAML reader here.
@@ -159,6 +160,30 @@ class WorkflowShapeTest extends TestCase
         $this->assertStringContainsString('needs: browser-whole', $result);
         $this->assertStringContainsString('pattern: browser-report-whole-*', $result);
         $this->assertStringContainsString('node tests/browser/shards.cjs "$RUNNER_TEMP/browser-reports" --of=4', $result);
+    }
+
+    public function test_the_browser_jobs_keep_the_server_logs_when_something_failed(): void
+    {
+        // tests/browser/server-logs.cjs copies them only when a page answered 500 or more, a server
+        // stopped by itself, or the run failed or was stopped; a clean run leaves no folder.
+        $step = "      - name: Keep the server logs (when something failed)\n"
+            ."        if: always()\n"
+            ."        uses: actions/upload-artifact@v7\n"
+            ."        with:\n"
+            ."          name: %s\n"
+            ."          path: \${{ runner.temp }}/browser-server-logs\n"
+            ."          if-no-files-found: ignore\n"
+            ."          retention-days: 7\n";
+
+        $browser = $this->block($this->ci(), 'browser', 2);
+        $this->assertStringContainsString('run: node tests/browser/server-logs-check.cjs', $browser);
+        $this->assertStringContainsString('npm run test:browser -- --sample --out="$RUNNER_TEMP/browser-report" --logs="$RUNNER_TEMP/browser-server-logs"', $browser);
+        $this->assertStringContainsString(sprintf($step, 'browser-server-logs'), $browser);
+
+        $whole = $this->block($this->ci(), 'browser-whole', 2);
+        $this->assertStringContainsString('npm run test:browser -- --shard="$SHARD/4" --out="$RUNNER_TEMP/browser-report" --logs="$RUNNER_TEMP/browser-server-logs"', $whole);
+        // Not browser-report-whole-*: the job that checks the four parts downloads that pattern.
+        $this->assertStringContainsString(sprintf($step, 'browser-server-logs-whole-${{ matrix.shard }}-of-4'), $whole);
     }
 
     public function test_a_superseded_run_of_the_same_ref_is_cancelled(): void

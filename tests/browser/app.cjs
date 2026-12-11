@@ -5,7 +5,9 @@
 //
 // Nothing here touches a real install: the data folder is a new empty folder under
 // the system's temporary folder (or ANVIL_BROWSER_DATA_DIR, which must be empty and
-// outside the repository), and it is removed at the end unless --keep is given.
+// outside the repository), and it is removed at the end unless --keep is given. When a
+// page answered 500 or more, a server stopped by itself, or the run failed or was
+// interrupted, the browser test first copies the install's logs out (server-logs.cjs).
 // Every setting the app reads is set in the environment of the processes started
 // here, so a developer's own .env file cannot change what is tested.
 //
@@ -86,6 +88,9 @@ function environment(data, port) {
     // limited. The limits themselves have their own PHP tests.
     CACHE_STORE: 'array',
     QUEUE_CONNECTION: 'sync',
+    // Every exception the app reports (at error level) goes with its stack trace to
+    // storage/logs/laravel.log in the data folder; server-logs.cjs copies it out when a
+    // page answers 500 or a run fails. The app's own defaults are not changed.
     LOG_CHANNEL: 'single',
     LOG_LEVEL: 'warning',
     MAIL_MAILER: 'log',
@@ -133,7 +138,7 @@ function assertPortFree(port) {
 function startServer(env, port, logFile) {
   const out = fs.openSync(logFile, 'a');
   const child = spawn(php(), ['-S', `127.0.0.1:${port}`, SERVER_PHP], { cwd: path.join(REPO, 'public'), env, stdio: ['ignore', out, out], windowsHide: true });
-  return { child, base: `http://127.0.0.1:${port}`, port };
+  return { child, base: `http://127.0.0.1:${port}`, port, logFile };
 }
 
 /**
@@ -169,6 +174,8 @@ async function start({ count = 1, port = 48190 } = {}) {
     if (gone) throw new Error(`The server for port ${gone.port} stopped; see its log in ${data}.`);
   } catch (error) {
     await stop({ servers, data, keep: true });
+    // The install is kept, so the caller can copy its logs (server-logs.cjs) before it says why.
+    error.install = { data, env, servers };
     throw error;
   }
   return { data, env, servers };
@@ -176,6 +183,8 @@ async function start({ count = 1, port = 48190 } = {}) {
 
 async function stop({ servers, data, keep = false }) {
   for (const s of servers) {
+    // A server stopped here is not one that stopped by itself (server-logs.cjs).
+    s.stopping = true;
     if (s.child.exitCode === null) {
       s.child.kill();
       await new Promise((r) => { s.child.once('exit', r); setTimeout(r, 3000); });

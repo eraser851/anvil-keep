@@ -11,8 +11,8 @@
 #           on MySQL and MariaDB (the two database servers run as service containers). PHP 8.4
 #           on SQLite is the checks job's own test step.
 #   browser the standing browser test (tests/browser/accessibility.cjs) on the built app with
-#           SQLite and the sample household: a fixed sample (2,288 renders). It is not in
-#           scripts/ci-local.
+#           SQLite and the sample household: a fixed sample (2,288 renders), after the self-check
+#           of its server logs (tests/browser/server-logs-check.cjs). It is not in scripts/ci-local.
 #   browser-whole, browser-whole-result
 #           the whole browser matrix (every theme, mode and width: 12,584 renders), in 4
 #           parallel parts (--shard=1/4 to 4/4), then one job that checks the parts add up
@@ -364,6 +364,14 @@ jobs:
   # (Playwright's "chrome" channel), so no browser is downloaded. Each report is kept as an
   # artifact for 14 days.
   #
+  # A page that answers 500 or more (but maintenance mode's 503), or a PHP server that stops by
+  # itself, is printed in the log at once with the app's own log and the server's output, and
+  # is a finding (tests/browser/server-logs.cjs). When that happens, or the run fails or is
+  # stopped, the install's logs (redacted) are copied out before its data folder is removed,
+  # and kept as an artifact for 7 days: browser-server-logs for the sample,
+  # browser-server-logs-whole-<part>-of-4 for the whole matrix. A clean run copies nothing, so
+  # it uploads nothing.
+  #
   # The sample (Harbor, Glacier, High contrast and Custom; light and dark; 320 and 1280 px:
   # 143 page states x 16 cells = 2,288 renders) on a pull request, and by hand when the whole
   # matrix is not asked for. At 1,488 renders it took 20.8 minutes on GitHub on November 16,
@@ -406,10 +414,17 @@ jobs:
       - name: Chrome is there
         run: google-chrome --version
 
+      # A 500 forced on a throwaway install (its database file overwritten from outside the app)
+      # must be printed with the app's log and stack trace, and its logs copied out.
+      - name: The browser test's server logs (self-check)
+        env:
+          ANVIL_PHP: php
+        run: node tests/browser/server-logs-check.cjs
+
       - name: Browser test (the sample)
         env:
           ANVIL_PHP: php
-        run: npm run test:browser -- --sample --out="$RUNNER_TEMP/browser-report"
+        run: npm run test:browser -- --sample --out="$RUNNER_TEMP/browser-report" --logs="$RUNNER_TEMP/browser-server-logs"
 
       - name: Keep the report
         if: always()
@@ -418,6 +433,16 @@ jobs:
           name: browser-report
           path: ${{ runner.temp }}/browser-report
           retention-days: 14
+
+      # Only there when a page answered 500 or more, a server stopped, or the run failed or was stopped.
+      - name: Keep the server logs (when something failed)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-server-logs
+          path: ${{ runner.temp }}/browser-server-logs
+          if-no-files-found: ignore
+          retention-days: 7
 
   # The whole matrix (every theme, light and dark, Terminal and Hearth dark only, at 320, 390,
   # 768 and 1280 px: 143 page states x 88 cells = 12,584 renders), only when asked for: by
@@ -472,7 +497,7 @@ jobs:
         env:
           ANVIL_PHP: php
           SHARD: ${{ matrix.shard }}
-        run: npm run test:browser -- --shard="$SHARD/4" --out="$RUNNER_TEMP/browser-report"
+        run: npm run test:browser -- --shard="$SHARD/4" --out="$RUNNER_TEMP/browser-report" --logs="$RUNNER_TEMP/browser-server-logs"
 
       - name: Keep the report
         if: always()
@@ -481,6 +506,17 @@ jobs:
           name: browser-report-whole-${{ matrix.shard }}-of-4
           path: ${{ runner.temp }}/browser-report
           retention-days: 14
+
+      # Only there when a page answered 500 or more, a server stopped, or the run failed or was
+      # stopped. Not named browser-report-whole-*, so browser-whole-result does not download it.
+      - name: Keep the server logs (when something failed)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-server-logs-whole-${{ matrix.shard }}-of-4
+          path: ${{ runner.temp }}/browser-server-logs
+          if-no-files-found: ignore
+          retention-days: 7
 
   # The four parts together: each part's report is there, no cell was run twice, together they
   # are every cell, and none has findings (tests/browser/shards.cjs). A part that timed out

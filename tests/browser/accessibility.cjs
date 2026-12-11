@@ -19,6 +19,10 @@
 //                                 tests/browser/shards.cjs checks the parts add up)
 //            --report-only        exit 0 even when there are findings (a baseline run)
 //            --keep               keep the temporary data folder for a look afterwards
+//            --logs=<folder>      where the server's logs are copied when a page answers
+//                                 500 or more, a server stops by itself, or the run fails
+//                                 or is interrupted (default: <the --out folder>/server-logs;
+//                                 see server-logs.cjs, which also says what is redacted)
 //   environment: ANVIL_PHP (default "php"), ANVIL_CHROME (a browser to use instead of
 //   the installed Chrome), ANVIL_BROWSER_DATA_DIR (an empty folder for the data).
 //
@@ -34,7 +38,9 @@
 //     error summaries that link to their fields, the skip link to main as the first
 //     stop, no text outside the landmarks, and targets of at least 24 px;
 //   - no console errors, script errors, Content Security Policy violations or failed
-//     requests, and the theme and mode asked for are the ones the page shows.
+//     requests, and the theme and mode asked for are the ones the page shows;
+//   - no response of 500 or more (but maintenance mode's 503): each one is a finding,
+//     and is printed at once with the app's log and the server's output (server-logs.cjs).
 // And once per page (the first theme, light, at 1280 px), with forced colors on (a
 // Windows contrast theme): every stop in the tab order still shows an outline, and
 // the chosen theme card and the current page keep their mark.
@@ -56,6 +62,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const { AxeBuilder } = require('@axe-core/playwright');
 const App = require('./app.cjs');
+const { ServerLogs } = require('./server-logs.cjs');
 const { layout, focusState, gaps, forcedMarks } = require('./page-checks.cjs');
 
 const ALL_THEMES = ['harbor', 'fern', 'clay', 'glacier', 'orchid', 'volt', 'saffron', 'lagoon', 'contrast', 'terminal', 'hearth', 'custom'];
@@ -87,6 +94,7 @@ const OUT = path.resolve(opt('out') || fs.mkdtempSync(path.join(os.tmpdir(), 'an
 const REPORT_ONLY = argv.includes('--report-only');
 const PORT = Number(opt('port') || 48190);
 const KEEP = argv.includes('--keep');
+const LOGS = path.resolve(opt('logs') || path.join(OUT, 'server-logs'));
 const SHARD = (() => {
   const s = opt('shard');
   if (s === null) return null;
@@ -111,6 +119,12 @@ const cellName = (c) => `${c.theme} ${c.mode} ${c.width}`;
 const shardLine = () => (SHARD ? `Part ${SHARD.index} of ${SHARD.of}: ${CELLS.length} of the ${ALL_CELLS.length} cells, from ${cellName(CELLS[0])} to ${cellName(CELLS[CELLS.length - 1])}.` : null);
 
 const wanted = (name) => !PAGES || PAGES.some((p) => name.startsWith(p));
+
+/** The server's own error output (server-logs.cjs); maintenance mode's 503 is meant. */
+const narrowed = PAGES || opt('themes') || opt('modes') || opt('widths');
+const logs = new ServerLogs({ folder: LOGS, run: SHARD ? `part ${SHARD.index} of ${SHARD.of}` : narrowed ? 'a narrowed run' : sample ? 'sample' : 'whole matrix' });
+let maintenance = false;
+logs.expect((status) => maintenance && status === 503);
 
 // ---------- One render ----------
 
@@ -153,10 +167,13 @@ async function check(w, name, cell, prepare) {
   await setLook(w, cell);
   await page.setViewportSize({ width: cell.width, height: 900 });
   w.log = { console: [], errors: [], failed: [] };
+  w.state = `${name}, ${cellName(cell)}`;
   const status = await prepare(page);
   await page.evaluate(() => document.fonts.ready);
   const where = { page: name, theme: cell.theme, mode: cell.mode, width: cell.width };
   renders++;
+
+  if (status >= 500 && !(maintenance && status === 503)) add({ ...where, rule: 'server-error', source: 'server', target: `HTTP ${status}`, detail: `HTTP ${status} for ${new URL(page.url()).pathname}; the app's log and the server's output are printed above and copied to ${LOGS}` });
 
   const shown = await page.evaluate(() => [document.documentElement.dataset.palette, document.documentElement.dataset.theme]);
   const wantedMode = DARK_ONLY.includes(cell.theme) ? 'dark' : cell.mode;
@@ -228,6 +245,7 @@ async function each(w, name, cells, prepare) {
       add({ page: name, theme: cell.theme, mode: cell.mode, width: cell.width, rule: 'test-error', source: 'test', target: name, detail: String(error.message).split('\n')[0] });
     }
   }
+  w.state = `between page states, after "${name}"`;
 }
 
 // ---------- Steps through the app ----------
@@ -660,11 +678,11 @@ async function worker(w, sync, app) {
   await sync();
 
   // Maintenance mode, last.
-  if (w.index === 0 && wanted('error 503')) App.artisan(app.env, ['down']);
+  if (w.index === 0 && wanted('error 503')) { App.artisan(app.env, ['down']); maintenance = true; }
   await sync();
   await each(w, 'error 503 (maintenance)', cells, at('/'));
   await sync();
-  if (w.index === 0 && wanted('error 503')) App.artisan(app.env, ['up']);
+  if (w.index === 0 && wanted('error 503')) { App.artisan(app.env, ['up']); maintenance = false; }
 }
 
 function summarise(meta) {
@@ -731,15 +749,48 @@ function summarise(meta) {
   return { lines, instances: all.length };
 }
 
+/** What an interruption (Ctrl+C, or the CI runner stopping the job) has to clean up. */
+const running = { app: null, browser: null, stopping: false };
+
+// Interrupted: the logs are copied out before the data folder goes, then the servers stop.
+// (Playwright is launched with its own SIGINT and SIGTERM handling off, which would exit at
+// once and leave the data folder; the browser is closed here instead.)
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, async () => {
+    if (running.stopping) return;
+    running.stopping = true;
+    if (running.app) {
+      // Ctrl+C reaches the PHP servers too: their stopping now is not a server error.
+      for (const s of running.app.servers) s.stopping = true;
+      logs.collect({ kind: 'interrupted', detail: `the run got ${signal}` });
+      if (running.browser) await Promise.race([running.browser.close().catch(() => {}), new Promise((r) => setTimeout(r, 5000))]);
+      await App.stop({ ...running.app, keep: KEEP });
+    }
+    process.exit(130);
+  });
+}
+
 (async () => {
   const startedAt = new Date();
   if (SHARD) console.log(shardLine());
-  const app = await App.start({ count: WORKERS, port: PORT });
+  let app;
+  try {
+    app = await App.start({ count: WORKERS, port: PORT });
+  } catch (error) {
+    // A server that could not start: its output says why (app.cjs keeps that install, as before).
+    if (error.install) logs.use(error.install).collect({ kind: 'start-failed', detail: String(error.message).split('\n')[0] });
+    throw error;
+  }
+  running.app = app;
+  logs.use(app);
   let browser;
   let exitCode = 1;
+  let failure = null;
+  let instances = 0;
   try {
     const customCookie = App.helper(app.env, ['custom-cookie', JSON.stringify(CUSTOM)]);
-    browser = await chromium.launch(process.env.ANVIL_CHROME ? { executablePath: process.env.ANVIL_CHROME } : { channel: 'chrome' });
+    browser = await chromium.launch({ ...(process.env.ANVIL_CHROME ? { executablePath: process.env.ANVIL_CHROME } : { channel: 'chrome' }), handleSIGINT: false, handleSIGTERM: false });
+    running.browser = browser;
     const workers = [];
     for (let index = 0; index < WORKERS; index++) {
       const base = app.servers[index].base;
@@ -755,6 +806,7 @@ function summarise(meta) {
       page.on('pageerror', (e) => w.log.errors.push(e.message));
       page.on('requestfailed', (r) => { if (!/^data:/.test(r.url())) w.log.failed.push(`${r.method()} ${new URL(r.url()).pathname} ${r.failure() ? r.failure().errorText : ''}`); });
       page.on('response', (r) => { if (r.request().resourceType() !== 'document' && r.status() >= 400) w.log.failed.push(`${r.request().method()} ${new URL(r.url()).pathname} ${r.status()}`); });
+      logs.attach(page, w);
       workers.push(w);
     }
     const sync = barrier(WORKERS);
@@ -775,12 +827,21 @@ function summarise(meta) {
       shard: SHARD ? { index: SHARD.index, of: SHARD.of, cells: CELLS.map(cellName), allCells: ALL_CELLS.length } : null,
       result: findings.length ? 'FINDINGS' : 'PASS',
     };
-    const { lines, instances } = summarise(meta);
-    console.log(lines.slice(0, lines.indexOf('Every finding, by rule and page:')).join('\n'));
+    const summary = summarise(meta);
+    instances = summary.instances;
+    console.log(summary.lines.slice(0, summary.lines.indexOf('Every finding, by rule and page:')).join('\n'));
     console.log(`\nReport: ${path.join(OUT, 'browser-report.txt')}`);
     exitCode = instances && !REPORT_ONLY ? 1 : 0;
+  } catch (error) {
+    failure = error;
+    throw error;
   } finally {
+    if (running.stopping) await new Promise(() => {}); // the signal handler is cleaning up and exits
     if (browser) await browser.close();
+    // Before the data folder is removed: the logs, when there was a server error or the run failed.
+    if (failure || exitCode !== 0 || logs.serverErrors().length) {
+      logs.collect({ kind: failure || exitCode !== 0 ? 'run-failed' : 'run-finished', detail: failure ? `the test stopped: ${String(failure.message).split('\n')[0]}` : `${instances} finding(s)${logs.serverErrors().length ? `, ${logs.serverErrors().length} server error(s)` : ''}` });
+    }
     await App.stop({ ...app, keep: KEEP });
     if (KEEP) console.log(`Data folder kept: ${app.data}`);
   }
