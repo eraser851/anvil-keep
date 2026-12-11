@@ -32,6 +32,13 @@ final class CategoryService
     /**
      * Add the starter set to an install that has no categories yet. Returns
      * how many categories were added (none when some already exist).
+     *
+     * Two first pages at once (two tabs, two people, the browser test's four
+     * workers just after setup) both find no group in the quick look below. So
+     * the change takes the database's write lock before it looks again, and the
+     * second one waits for the first and then adds nothing. Without that, on
+     * SQLite the second failed at once with "database is locked" (a transaction
+     * that has read cannot wait for a writer) and the page was a 500.
      */
     public function installStarterSet(): int
     {
@@ -40,6 +47,12 @@ final class CategoryService
         }
 
         return DB::transaction(function (): int {
+            $this->takeWriteLock();
+
+            if (CategoryGroup::query()->lockForUpdate()->exists()) {
+                return 0;
+            }
+
             $count = 0;
 
             foreach (StarterCategories::groups() as $position => $definition) {
@@ -52,7 +65,22 @@ final class CategoryService
             }
 
             return $count;
-        });
+        }, 3);
+    }
+
+    /**
+     * SQLite: a write that changes nothing, as the change's first statement, so it
+     * holds the write lock before it reads. A transaction that starts by writing
+     * waits for another writer (the busy timeout, Anvil\Platform\Support\SqliteSafety);
+     * one that read first and then writes cannot, and fails at once. The other
+     * databases lock with lockForUpdate(), and a deadlock there is tried again
+     * (DB::transaction's attempts).
+     */
+    private function takeWriteLock(): void
+    {
+        if (DB::connection()->getDriverName() === 'sqlite') {
+            DB::update('update category_groups set position = position where 0 = 1');
+        }
     }
 
     public function addGroup(string $name, CategoryKind $kind, ?int $position = null): CategoryGroup
