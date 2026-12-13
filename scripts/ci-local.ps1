@@ -276,6 +276,7 @@ if (-not (Invoke-Step 'Markdown links, notices, workflow actions, the clock and 
     Invoke-Cmd 'php' @('scripts/bill-of-materials.php', 'check-notices')
     Invoke-Cmd 'php' @('scripts/check-actions.php', '--report')
     Invoke-Cmd 'php' @('scripts/check-clock.php')
+    Invoke-Cmd 'php' @('scripts/check-quantities.php')
     Invoke-Cmd 'php' @('scripts/check-docs.php')
 })) { Stop-Run }
 

@@ -1,5 +1,5 @@
 {
-  "fingerprint": "10e3f0f694ed6c2b2c1de217d630531e1c0981d7ae054b323cc038ef6e079a66",
+  "fingerprint": "830f5192f89895594f67858aaea4f9ce3659179a1c6f47d7ad3ef5ee8ce30e54",
   "description": {
     "format": 1,
     "tables": [
@@ -171,6 +171,12 @@
             "type": "date",
             "nullable": false,
             "default": null
+          },
+          {
+            "name": "tax_advantaged",
+            "type": "boolean",
+            "nullable": false,
+            "default": "0"
           },
           {
             "name": "updated_at",
@@ -1430,6 +1436,89 @@
         ]
       },
       {
+        "name": "holding_methods",
+        "columns": [
+          {
+            "name": "account_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "fixed_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "method",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "security_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [
+          [
+            "account_id",
+            "security_id"
+          ]
+        ],
+        "indexes": [],
+        "foreign_keys": [
+          {
+            "columns": [
+              "account_id"
+            ],
+            "references": {
+              "table": "accounts",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          },
+          {
+            "columns": [
+              "security_id"
+            ],
+            "references": {
+              "table": "securities",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          }
+        ]
+      },
+      {
         "name": "import_rows",
         "columns": [
           {
@@ -1965,6 +2054,380 @@
         ]
       },
       {
+        "name": "investment_activities",
+        "columns": [
+          {
+            "name": "account_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "acquired_on",
+            "type": "date",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "amount_minor",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "basis_minor",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "basis_unknown",
+            "type": "boolean",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "date",
+            "type": "date",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "external_id",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "fee_minor",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "fee_quantity",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "import_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "import_line",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "kind",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "memo",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "new_name",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "new_symbol",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "old_name",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "old_symbol",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "other_account_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "other_quantity",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "other_security_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "peer_activity_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "price",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "quantity",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "ratio_new",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "ratio_old",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "security_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "transaction_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [
+          [
+            "peer_activity_id"
+          ]
+        ],
+        "indexes": [
+          [
+            "account_id",
+            "date"
+          ],
+          [
+            "import_id"
+          ],
+          [
+            "security_id",
+            "date"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "account_id"
+            ],
+            "references": {
+              "table": "accounts",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "restrict"
+          },
+          {
+            "columns": [
+              "import_id"
+            ],
+            "references": {
+              "table": "imports",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "restrict"
+          },
+          {
+            "columns": [
+              "other_account_id"
+            ],
+            "references": {
+              "table": "accounts",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "restrict"
+          },
+          {
+            "columns": [
+              "other_security_id"
+            ],
+            "references": {
+              "table": "securities",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "restrict"
+          },
+          {
+            "columns": [
+              "peer_activity_id"
+            ],
+            "references": {
+              "table": "investment_activities",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "set null"
+          },
+          {
+            "columns": [
+              "security_id"
+            ],
+            "references": {
+              "table": "securities",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "restrict"
+          },
+          {
+            "columns": [
+              "transaction_id"
+            ],
+            "references": {
+              "table": "transactions",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "restrict"
+          }
+        ]
+      },
+      {
+        "name": "investment_mappings",
+        "columns": [
+          {
+            "name": "account_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "actions",
+            "type": "text",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "columns",
+            "type": "text",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "columns_key",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "date_format",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "sign_rule",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [
+          [
+            "account_id"
+          ]
+        ],
+        "indexes": [],
+        "foreign_keys": [
+          {
+            "columns": [
+              "account_id"
+            ],
+            "references": {
+              "table": "accounts",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          }
+        ]
+      },
+      {
         "name": "job_batches",
         "columns": [
           {
@@ -2136,6 +2599,203 @@
         ],
         "indexes": [],
         "foreign_keys": []
+      },
+      {
+        "name": "lot_picks",
+        "columns": [
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "origin_activity_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "quantity",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "sale_activity_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [],
+        "foreign_keys": [
+          {
+            "columns": [
+              "origin_activity_id"
+            ],
+            "references": {
+              "table": "investment_activities",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          },
+          {
+            "columns": [
+              "sale_activity_id"
+            ],
+            "references": {
+              "table": "investment_activities",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          }
+        ]
+      },
+      {
+        "name": "lots",
+        "columns": [
+          {
+            "name": "account_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "acquired_on",
+            "type": "date",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "basis_open_minor",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "basis_original_minor",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "basis_unknown",
+            "type": "boolean",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "origin_activity_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "quantity_open",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "quantity_original",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "security_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "account_id",
+            "security_id"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "account_id"
+            ],
+            "references": {
+              "table": "accounts",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          },
+          {
+            "columns": [
+              "origin_activity_id"
+            ],
+            "references": {
+              "table": "investment_activities",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          },
+          {
+            "columns": [
+              "security_id"
+            ],
+            "references": {
+              "table": "securities",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          }
+        ]
       },
       {
         "name": "password_reset_tokens",
@@ -2969,6 +3629,112 @@
         ]
       },
       {
+        "name": "sale_pieces",
+        "columns": [
+          {
+            "name": "acquired_on",
+            "type": "date",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "basis_minor",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "origin_activity_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "proceeds_minor",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "quantity",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "sale_activity_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "sold_on",
+            "type": "date",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "term",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "sold_on"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "origin_activity_id"
+            ],
+            "references": {
+              "table": "investment_activities",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          },
+          {
+            "columns": [
+              "sale_activity_id"
+            ],
+            "references": {
+              "table": "investment_activities",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          }
+        ]
+      },
+      {
         "name": "sample_rows",
         "columns": [
           {
@@ -3001,6 +3767,140 @@
           ]
         ],
         "foreign_keys": []
+      },
+      {
+        "name": "securities",
+        "columns": [
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "retired_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "scale",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "symbol",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "type",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "symbol"
+          ]
+        ],
+        "foreign_keys": []
+      },
+      {
+        "name": "security_prices",
+        "columns": [
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "date",
+            "type": "date",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "price",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "security_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "source",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [
+          [
+            "security_id",
+            "date"
+          ]
+        ],
+        "indexes": [],
+        "foreign_keys": [
+          {
+            "columns": [
+              "security_id"
+            ],
+            "references": {
+              "table": "securities",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          }
+        ]
       },
       {
         "name": "sessions",
@@ -3221,6 +4121,12 @@
             "default": null
           },
           {
+            "name": "investment_activity_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
             "name": "memo",
             "type": "text",
             "nullable": true,
@@ -3303,6 +4209,9 @@
           ],
           [
             "import_id"
+          ],
+          [
+            "investment_activity_id"
           ]
         ],
         "foreign_keys": [

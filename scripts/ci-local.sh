@@ -208,6 +208,7 @@ step_links() {
         run_cmd php scripts/bill-of-materials.php check-notices &&
         run_cmd php scripts/check-actions.php --report &&
         run_cmd php scripts/check-clock.php &&
+        run_cmd php scripts/check-quantities.php &&
         run_cmd php scripts/check-docs.php
 }
 

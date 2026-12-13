@@ -113,6 +113,10 @@ These come from the project's principles. A pull request that breaks one will no
 
 An install has a time zone of its own (Settings › General), and what is stored stays as it is: a plain date for a transaction, a UTC timestamp for a moment. So code never asks the system clock what "today" or "this month" is: `now()`, `today()`, `Carbon::now()` and `date()` say it is already tomorrow during a United States evening. Ask the shared clock instead, [`Anvil\Core\Clock`](packages/core/src/Clock.php), or Keep's helpers that read it: `DateOnly::today()` for today as a stored day, `Month::current()` for this month, `Clock::date()` for today's date as text, and `Clock::utc()` for a timestamp that is stored. `php scripts/check-clock.php` checks this, in CI too. A test of anything that depends on the date should try 11 p.m. in `America/Chicago`.
 
+## Quantities and prices are exact text
+
+A quantity of a security or a coin (up to 18 decimal places) and a price (up to 12) are stored as text in plain decimal form, because SQLite has no exact decimal column. Work with them as `App\Money\Quantity` and `App\Money\Price`, never as floats, and never add them up, compare them or sort them in SQL: a database would treat them as text ("10" before "9") or as floating-point numbers. A figure in money worked out from a quantity is rounded once, half up, to the cent. `php scripts/check-quantities.php` checks the SQL, in CI too.
+
 ## Check for forbidden content before you commit
 
 Two copies of the same check, `scripts/scan-forbidden.ps1` (Windows PowerShell) and `scripts/scan-forbidden.sh` (bash), look for secrets, private files and private names. Run one before every commit:

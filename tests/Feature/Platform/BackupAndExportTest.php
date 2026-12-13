@@ -11,6 +11,7 @@ use Anvil\Platform\Transfer\Exporter;
 use Anvil\Platform\Transfer\TableCatalog;
 use App\Attachments\AttachmentService;
 use App\Budget\BudgetService;
+use App\Invest\Lots;
 use App\Models\Account;
 use App\Models\Transaction;
 use App\Money\Money;
@@ -23,6 +24,7 @@ use Illuminate\Support\Facades\Schema;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\Concerns\RunsOnEngines;
 use Tests\Support\BuildsTheHousehold;
+use Tests\Support\InvestFixture;
 use Tests\Support\LoadsTheSample;
 use Tests\Support\MakesReceipts;
 use Tests\TestCase;
@@ -49,10 +51,15 @@ class BackupAndExportTest extends TestCase
         'reconciliations',
         // Keep 0.4
         'goals', 'goal_entries', 'debt_terms', 'debt_plans', 'debt_plan_debts', 'planned_items', 'attachments',
+        // Keep 0.5
+        'securities', 'security_prices', 'investment_activities', 'lot_picks', 'holding_methods', 'lots', 'sale_pieces', 'investment_mappings',
     ];
 
     /** Keep 0.4's new tables (KEEP_0.4_PLAN.md, section I). */
     private const KEEP_0_4_TABLES = ['goals', 'goal_entries', 'debt_terms', 'debt_plans', 'debt_plan_debts', 'planned_items', 'attachments'];
+
+    /** Keep 0.5's new tables (KEEP_0.5_PLAN.md, section K). */
+    private const KEEP_0_5_TABLES = ['securities', 'security_prices', 'investment_activities', 'lot_picks', 'holding_methods', 'lots', 'sale_pieces', 'investment_mappings'];
 
     public function test_every_one_of_keeps_tables_travels_in_an_export_and_a_backup(): void
     {
@@ -160,7 +167,7 @@ class BackupAndExportTest extends TestCase
         $this->reconcileOneStatement();
         $rows = $this->snapshot();
 
-        foreach (array_diff(array_slice(self::KEEP_TABLES, 11), self::KEEP_0_4_TABLES) as $table) {
+        foreach (array_diff(array_slice(self::KEEP_TABLES, 11), self::KEEP_0_4_TABLES, self::KEEP_0_5_TABLES) as $table) {
             $this->assertNotEmpty($rows[$table], "{$table} has rows to carry");
         }
 
@@ -217,6 +224,62 @@ class BackupAndExportTest extends TestCase
         ]);
         $this->assertSame(0, $exit, $output);
         $this->assertSame($rows, $this->snapshot());
+    }
+
+    /**
+     * Keep 0.5's eight new tables, every one with rows (the household's
+     * investments, their lots and sale pieces worked out, a price, a mapping),
+     * and the two new columns set, come back from an export and from a backup
+     * exactly as they were: the derived tables too, so a restore needs no
+     * rebuild, and the ether's 18 decimal places to the last digit.
+     */
+    public function test_keep_0_5s_tables_and_columns_come_back_from_an_export_and_a_backup(): void
+    {
+        $this->buildTheHousehold();
+        $ids = $this->addKeep05Rows();
+        $rows = $this->snapshot();
+
+        foreach (self::KEEP_0_5_TABLES as $table) {
+            $this->assertNotEmpty($rows[$table], "{$table} has rows to carry");
+        }
+
+        $keyPath = app(KeySource::class)->defaultKeyFilePath();
+        $this->assertTrue(BackupKeyFile::create($keyPath));
+        [$exit, $output] = $this->runCommand('anvil:backup');
+        $this->assertSame(0, $exit, $output);
+        $backups = glob(dirname($keyPath).DIRECTORY_SEPARATOR.'backups'.DIRECTORY_SEPARATOR.'*.anvilbak') ?: [];
+        $this->assertCount(1, $backups);
+        $kept = sys_get_temp_dir().DIRECTORY_SEPARATOR.'keep-backup-'.bin2hex(random_bytes(6));
+        mkdir($kept, 0700, true);
+        copy($backups[0], $kept.DIRECTORY_SEPARATOR.'backup.anvilbak');
+        copy($keyPath, $kept.DIRECTORY_SEPARATOR.'backup.key');
+        $this->beforeApplicationDestroyed(static function () use ($kept): void {
+            @unlink($kept.DIRECTORY_SEPARATOR.'backup.anvilbak');
+            @unlink($kept.DIRECTORY_SEPARATOR.'backup.key');
+            @rmdir($kept);
+        });
+
+        $eth = fn (): array => DB::table('lots')->where('security_id', $ids['securities']['ETH'])->orderBy('id')->pluck('quantity_open')->map(static fn (mixed $q): string => (string) $q)->all();
+
+        // From an export.
+        [$exit, $output] = $this->runCommand('anvil:import', ['file' => $this->exportThenWipe()]);
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame($rows, $this->snapshot());
+        $this->assertSame(['0.651234567890123456', '0.001234567890123456'], $eth());
+
+        // From the backup made before (the wipe makes an export too, so the first one goes).
+        @unlink($this->dataDirectory().DIRECTORY_SEPARATOR.'exports'.DIRECTORY_SEPARATOR.'export.zip');
+        $this->exportThenWipe();
+        [$exit, $output] = $this->runCommand('anvil:backup:restore', [
+            'file' => $kept.DIRECTORY_SEPARATOR.'backup.anvilbak',
+            '--key-file' => $kept.DIRECTORY_SEPARATOR.'backup.key',
+        ]);
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame($rows, $this->snapshot());
+        $this->assertSame(['0.651234567890123456', '0.001234567890123456'], $eth());
+
+        // The lots restored are the ones a replay works out again: nothing to rebuild.
+        $this->assertCount(26, app(Lots::class)->replay()->lots);
     }
 
     /**
@@ -330,6 +393,30 @@ class BackupAndExportTest extends TestCase
 
         $item = DB::table('recurring_items')->insertGetId(['name' => 'Riverside Piano Studio', 'kind' => 'bill', 'payee' => 'Riverside Piano Studio', 'account_id' => $checking, 'category_id' => null, 'transfer_account_id' => null, 'rhythm' => 'monthly', 'month_days' => null, 'amount_minor' => -12000, 'about' => false, 'next_date' => '2026-11-19', 'status' => 'active', 'cancelled_on' => null, 'review' => false, 'added' => 'by_hand', 'anchor_day' => 19, 'ends_on' => '2026-12-31', 'created_at' => $now, 'updated_at' => $now]);
         DB::table('recurring_occurrences')->insert(['recurring_item_id' => $item, 'due_date' => '2026-11-19', 'transaction_id' => null, 'skipped_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
+    }
+
+    /**
+     * The household's investments (tests/Support/HouseholdInvest) in Keep 0.5's
+     * tables, with their lots and sale pieces worked out, one price, one
+     * mapping, and each new column set: a trade leg marked on a transaction
+     * that its activity names.
+     *
+     * @return array{accounts: array<string, int>, securities: array<string, int>, activities: array<string, int>}
+     */
+    private function addKeep05Rows(): array
+    {
+        $now = '2026-10-24 09:00:00';
+        $ids = InvestFixture::insert();
+        app(Lots::class)->rebuild();
+
+        DB::table('security_prices')->insert(['security_id' => $ids['securities']['ETH'], 'date' => '2026-10-31', 'price' => '2712.987654321000', 'source' => 'price_csv', 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('investment_mappings')->insert(['account_id' => $ids['accounts']['brk'], 'columns_key' => str_repeat('cd', 32), 'columns' => '["Trade Date","Action","Symbol"]', 'actions' => '{"Buy":"buy","Reinvestment":"reinvested_dividend"}', 'sign_rule' => 'by_action', 'date_format' => 'Y-m-d', 'created_at' => $now, 'updated_at' => $now]);
+
+        // The QRTZ buy of October 13, 2026: its cash row, named by the activity and marked as a trade leg.
+        $cash = DB::table('transactions')->insertGetId(['account_id' => $ids['accounts']['brk'], 'date' => '2026-10-13', 'amount_minor' => -31195, 'payee' => 'Buy QRTZ', 'source' => 'typed', 'investment_activity_id' => $ids['activities']['a36'], 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('investment_activities')->where('id', $ids['activities']['a36'])->update(['transaction_id' => $cash]);
+
+        return $ids;
     }
 
     // ---------------------------------------------------------------------

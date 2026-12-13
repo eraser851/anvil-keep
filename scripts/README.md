@@ -238,6 +238,51 @@ When it is clean it prints `PASS: N files checked; no direct clock call outside 
 | 1 | At least one, or a problem with an allowance. |
 | 2 | Setup or usage error: unknown option, the folder cannot be found, or no code found to check. |
 
+## The quantities check
+
+`check-quantities.php` checks that no Keep code does arithmetic on a quantity or a price in SQL. Quantities of securities and coins (up to 18 decimal places) and prices (up to 12) are stored as text in plain decimal form, because SQLite has no exact decimal column. A database that adds, averages, compares or sorts them works on text or on floating-point numbers: "10" sorts before "9", and 0.1 + 0.2 is not 0.3. Their arithmetic is exact decimals in PHP, `App\Money\Quantity` and `App\Money\Price`. Run it after you change PHP or Blade code. It is Keep's own; Anvil Books has no quantities.
+
+### What it checks
+
+It reads the PHP and Blade files under `app/`, `routes/`, `resources/views/` and `database/`. The columns are `quantity`, `quantity_original`, `quantity_open`, `other_quantity`, `fee_quantity` and `price`. Comments are left out first; quoted strings are kept, because a column's name is a string. A line fails if it has:
+
+1. `->sum()`, `->avg()`, `->average()`, `->min()`, `->max()`, `->increment()` or `->decrement()` of one of those columns (in SQL, and on a collection too, where PHP would add them as floating-point numbers);
+2. `->orderBy()`, `->orderByDesc()`, `->latest()`, `->oldest()` or `->reorder()` by one of them;
+3. `->where()`, `->orWhere()`, `->having()` or `->orHaving()` comparing one of them with `<`, `>`, `<=` or `>=`, or `->whereBetween()` and the like on one;
+4. raw SQL (`DB::raw()`, `->selectRaw()`, `->whereRaw()`, `->havingRaw()`, `->orderByRaw()`, `->groupByRaw()`, `DB::select()`, `DB::statement()` and the like) that names one of them;
+5. a quoted string with `SUM(`, `AVG(`, `MIN(`, `MAX(`, `TOTAL(` or `CAST(` and one of them in it.
+
+Reading and writing the text, and asking whether it equals a value, are fine. It reads one line at a time and does not run the code, so a column name held in a variable is not found.
+
+### Allowing one line
+
+Put a comment with `quantity-ok:` and the reason on the line, or on the line above it. Each allowed line is printed as a `NOTE:`; an allowance with no reason, or one that allows nothing, fails. Today no line needs one.
+
+### How to run it
+
+```
+php scripts/check-quantities.php
+```
+
+Add `--root DIR` to check another folder.
+
+### What you see
+
+```
+app/Invest/Holdings.php:31: adds up or changes a quantity or price with ->sum()
+FAIL: 1 line with SQL arithmetic on a quantity or price, or an allowance problem, in 365 files checked. Work with App\Money\Quantity and App\Money\Price in PHP instead (see scripts/README.md).
+```
+
+When it is clean it prints `PASS: N files checked; no SQL arithmetic on a quantity or price (M allowed with a reason).`
+
+### Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | No SQL arithmetic on a quantity or price. |
+| 1 | At least one, or a problem with an allowance. |
+| 2 | Setup or usage error: unknown option, the folder cannot be found, or no code found to check. |
+
 ## The docs check
 
 `check-docs.php` checks that the docs say what is true today, for a reader who was not there while the project was built. Run it after you change any Markdown file or workflow. CI and the local CI scripts run it. It is Anvil Books' script, unchanged: everything product-specific comes from `product.json`.
@@ -328,7 +373,7 @@ It stops at the first step that fails.
 | 9 | schema fingerprint (fresh SQLite migrate, --check) | `php artisan migrate --force` on a new temporary SQLite file, then `php artisan anvil:schema:fingerprint --check` |
 | 10 | front-end build (npm run build) | `npm run build` |
 | 11 | palette contrast and the accent ramp | `php artisan anvil:contrast` (every theme's contrast pairs, and each accent kept apart from its theme's danger, warning and success colors) and `php artisan anvil:ramp --check` |
-| 12 | Markdown links, notices, workflow actions, the clock and the docs | `php scripts/check-links.php`, `php scripts/bill-of-materials.php check-notices` ([the release scripts](#the-release-scripts)), `php scripts/check-actions.php --report` (report only for now: see [the workflow actions check](#the-workflow-actions-check)), `php scripts/check-clock.php` ([the clock check](#the-clock-check)) and `php scripts/check-docs.php` ([the docs check](#the-docs-check)) |
+| 12 | Markdown links, notices, workflow actions, the clock and the docs | `php scripts/check-links.php`, `php scripts/bill-of-materials.php check-notices` ([the release scripts](#the-release-scripts)), `php scripts/check-actions.php --report` (report only for now: see [the workflow actions check](#the-workflow-actions-check)), `php scripts/check-clock.php` ([the clock check](#the-clock-check)), `php scripts/check-quantities.php` ([the quantities check](#the-quantities-check)) and `php scripts/check-docs.php` ([the docs check](#the-docs-check)) |
 | 13 | forbidden-content scan | the scan described above, with `-RequireDenylist` (`--require-denylist` in bash) only if the denylist file exists; otherwise it runs without that flag and prints a `NOTE:` line |
 | 14 | dependency audits (composer audit, npm audit) | `composer audit` and `npm audit --audit-level=high` |
 

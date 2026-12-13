@@ -227,6 +227,11 @@ jobs:
       - name: No direct clock calls outside the shared clock
         run: php scripts/check-clock.php
 
+      # Quantities and prices (Keep 0.5) are plain decimal text, worked with exact decimals in PHP. A sum,
+      # an average, a comparison or a sort of one of them in SQL, or in raw SQL, fails here.
+      - name: No SQL arithmetic on a quantity or price
+        run: php scripts/check-quantities.php
+
       # The license texts of what the desktop program holds are gathered once per pinned FrankenPHP version:
       # the version the workflows pin must have its folder, whole.
       - name: Third-party notices for the pinned FrankenPHP (packages/platform/desktop/notices)

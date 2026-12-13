@@ -3,6 +3,7 @@
 namespace Tests\Feature\Database;
 
 use Anvil\Core\SchemaFingerprint;
+use Anvil\Platform\Transfer\TableCatalog;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -61,7 +62,7 @@ class SchemaTest extends TestCase
 
     public function test_keeps_tables_are_there(): void
     {
-        foreach (['anvil_schema_fingerprint', 'accounts', 'account_ofx_ids', 'category_groups', 'categories', 'transactions', 'imports', 'import_statements', 'import_rows', 'csv_mappings', 'remembered_deletions', 'activity_history', 'keep_settings', 'rules', 'transaction_splits', 'budget_amounts', 'budget_rollovers', 'budget_moves', 'recurring_items', 'recurring_occurrences', 'recurring_dismissals', 'sample_rows', 'reconciliations', 'goals', 'goal_entries', 'debt_terms', 'debt_plans', 'debt_plan_debts', 'planned_items', 'attachments'] as $table) {
+        foreach (['anvil_schema_fingerprint', 'accounts', 'account_ofx_ids', 'category_groups', 'categories', 'transactions', 'imports', 'import_statements', 'import_rows', 'csv_mappings', 'remembered_deletions', 'activity_history', 'keep_settings', 'rules', 'transaction_splits', 'budget_amounts', 'budget_rollovers', 'budget_moves', 'recurring_items', 'recurring_occurrences', 'recurring_dismissals', 'sample_rows', 'reconciliations', 'goals', 'goal_entries', 'debt_terms', 'debt_plans', 'debt_plan_debts', 'planned_items', 'attachments', 'securities', 'security_prices', 'investment_activities', 'lot_picks', 'holding_methods', 'lots', 'sale_pieces', 'investment_mappings'] as $table) {
             $this->assertTrue(Schema::hasTable($table), "{$table} is missing on {$this->engine()}.");
         }
     }
@@ -109,6 +110,59 @@ class SchemaTest extends TestCase
                 }
             }
         }
+    }
+
+    /** Keep 0.5 (plan section K): the eight new tables, the two new columns, and their keys. */
+    public function test_keep_0_5s_tables_columns_and_keys_are_there(): void
+    {
+        $columns = [
+            'securities' => ['symbol', 'name', 'type', 'scale', 'retired_at'],
+            'security_prices' => ['security_id', 'date', 'price', 'source'],
+            'investment_activities' => ['account_id', 'security_id', 'kind', 'date', 'acquired_on', 'quantity', 'price', 'amount_minor', 'fee_minor', 'basis_minor', 'basis_unknown', 'ratio_new', 'ratio_old', 'other_account_id', 'peer_activity_id', 'other_security_id', 'other_quantity', 'fee_quantity', 'old_symbol', 'new_symbol', 'old_name', 'new_name', 'transaction_id', 'import_id', 'import_line', 'external_id', 'memo'],
+            'lot_picks' => ['sale_activity_id', 'origin_activity_id', 'quantity'],
+            'holding_methods' => ['account_id', 'security_id', 'method', 'fixed_at'],
+            'lots' => ['account_id', 'security_id', 'origin_activity_id', 'acquired_on', 'quantity_original', 'quantity_open', 'basis_original_minor', 'basis_open_minor', 'basis_unknown'],
+            'sale_pieces' => ['sale_activity_id', 'origin_activity_id', 'quantity', 'proceeds_minor', 'basis_minor', 'acquired_on', 'sold_on', 'term'],
+            'investment_mappings' => ['account_id', 'columns_key', 'columns', 'actions', 'sign_rule', 'date_format'],
+            'accounts' => ['tax_advantaged'],
+            'transactions' => ['investment_activity_id'],
+        ];
+
+        foreach ($columns as $table => $names) {
+            foreach ($names as $column) {
+                $this->assertTrue(Schema::hasColumn($table, $column), "{$table}.{$column} is missing on {$this->engine()}.");
+            }
+        }
+
+        $tables = [];
+        foreach (SchemaFingerprint::describe(DB::connection())['tables'] as $table) {
+            $tables[$table['name']] = $table;
+        }
+        $type = static fn (string $table, string $column): ?string => array_column($tables[$table]['columns'], 'type', 'name')[$column] ?? null;
+        $keys = static fn (string $table): array => array_map(static fn (array $fk): string => implode(',', $fk['columns']).' > '.$fk['references']['table'].' '.$fk['on_delete'], $tables[$table]['foreign_keys']);
+
+        // Quantities and prices are text in plain decimal form on every engine, never a number column (Y4).
+        foreach (['security_prices.price', 'investment_activities.quantity', 'investment_activities.price', 'investment_activities.other_quantity', 'investment_activities.fee_quantity', 'lot_picks.quantity', 'lots.quantity_original', 'lots.quantity_open', 'sale_pieces.quantity'] as $column) {
+            [$table, $name] = explode('.', $column);
+            $this->assertSame('string', $type($table, $name), "{$column} must hold plain decimal text.");
+        }
+
+        $this->assertSame([['security_id', 'date']], $tables['security_prices']['unique']);
+        $this->assertContains(['account_id', 'security_id'], $tables['holding_methods']['unique']);
+        $this->assertEqualsCanonicalizing(
+            ['account_id > accounts restrict', 'security_id > securities restrict', 'other_account_id > accounts restrict', 'peer_activity_id > investment_activities set null', 'other_security_id > securities restrict', 'transaction_id > transactions restrict', 'import_id > imports restrict'],
+            $keys('investment_activities'),
+        );
+        $this->assertEqualsCanonicalizing(['sale_activity_id > investment_activities cascade', 'origin_activity_id > investment_activities cascade'], $keys('lot_picks'));
+        $this->assertEqualsCanonicalizing(['sale_activity_id > investment_activities cascade', 'origin_activity_id > investment_activities cascade'], $keys('sale_pieces'));
+        $this->assertContains('origin_activity_id > investment_activities cascade', $keys('lots'));
+        $this->assertContains('security_id > securities cascade', $keys('security_prices'));
+
+        // A trade leg's mark points back at its activity without a foreign key: two tables that point at each
+        // other could not be exported or imported (the shared platform's table catalog refuses a circle).
+        $this->assertNotContains('investment_activity_id > investment_activities restrict', $keys('transactions'));
+        $this->assertSame([], array_filter($keys('transactions'), static fn (string $k): bool => str_starts_with($k, 'investment_activity_id')));
+        $this->assertContains('investment_activities', TableCatalog::read(DB::connection())->names());
     }
 
     public function test_money_columns_hold_whole_cents_and_no_float_column_exists(): void
