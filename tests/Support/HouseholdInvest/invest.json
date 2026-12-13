@@ -1,0 +1,107 @@
+{
+  "about": "The Keep 0.5 fixture extension (KEEP_0.5_PLAN.md, 'Fixture additions (Y20)', with the rules as amended December 13, 2026, and Tony's decisions of that day: value rounded once per holding; an interest payment, a reverse split with cash in lieu and a symbol change added). It sits on top of the Moreno household's year (../HouseholdYear/year.json), its October rows (../HouseholdRows.php) and the 0.4 extension (../HouseholdPlan/plan.json), and is used by Keep 0.5's tests only. Money is in cents, money out is minus. Quantities and prices are text in plain decimal form, never numbers. Every security name, symbol, price and institution is made up, except the coins BTC and ETH, kept for their decimal places (their prices are made up too). Dates are trade dates. Nothing here changes a 0.2 to 0.4 figure: the four new accounts open with their cash on October 31, 2025 and no transfer from the household's accounts; the HSA keeps its rows. expectations.php beside it works out every expected figure (expected.json); WORKED.md shows the working by hand.",
+  "today": "2026-10-24",
+  "opening_date": "2025-10-31",
+  "months": ["2025-11", "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10"],
+  "new_accounts": [
+    {"key": "brk", "name": "Harborview Brokerage", "kind": "brokerage", "institution": "Larkspur Securities", "tax_advantaged": false, "opened": "2025-10-31", "opening_cash": 1500000},
+    {"key": "ira", "name": "Retirement IRA", "kind": "retirement", "institution": "Larkspur Securities", "tax_advantaged": true, "opened": "2025-10-31", "opening_cash": 800000},
+    {"key": "exch", "name": "Coin exchange", "kind": "crypto_exchange", "institution": "Tidewater Digital", "tax_advantaged": false, "opened": "2025-10-31", "opening_cash": 2000000},
+    {"key": "wal", "name": "Hardware wallet", "kind": "crypto_wallet", "institution": null, "tax_advantaged": false, "opened": "2025-10-31", "opening_cash": 0}
+  ],
+  "changed_accounts": [
+    {"key": "hsa", "kind_from": "other", "kind": "retirement", "tax_advantaged": true, "changed_on": "2026-10-05", "about": "Keep has no HSA kind; the HSA becomes a retirement-kind account, and its tick is on, as for retirement accounts and HSAs. Its rows stay."}
+  ],
+  "securities": [
+    {"symbol": "HLI", "name": "Harbor Lane Industries", "type": "stock", "scale": 6},
+    {"symbol": "QRTZ", "name": "Quartzline Systems", "type": "stock", "scale": 6},
+    {"symbol": "OBCO", "name": "Old Bridge Company", "type": "stock", "scale": 6},
+    {"symbol": "LNTN", "name": "Lantern Mills", "type": "stock", "scale": 6, "about": "Renamed LNMG, Lantern Mills Group, on August 3, 2026 (a37). The fixture names a security by its first symbol throughout; Keep by its id."},
+    {"symbol": "MWIDX", "name": "Meadowridge Index Fund (a mutual fund)", "type": "fund", "scale": 6},
+    {"symbol": "TGTM", "name": "Tallgrass Total Market ETF", "type": "etf", "scale": 6},
+    {"symbol": "PNWD", "name": "Pinewood Labs", "type": "stock", "scale": 6},
+    {"symbol": "BTC", "name": "Bitcoin", "type": "crypto", "scale": 8},
+    {"symbol": "ETH", "name": "Ether", "type": "crypto", "scale": 18}
+  ],
+  "methods": [
+    {"account": "brk", "symbol": "MWIDX", "method": "average"}
+  ],
+  "prices_file": "samples/prices.csv",
+  "fee_category": "Bills › Interest and fees",
+  "activities": [
+    {"id": "a01", "account": "brk", "date": "2025-10-31", "kind": "opening", "symbol": "HLI", "quantity": "30", "basis": 271530, "acquired": "2024-03-12"},
+    {"id": "a02", "account": "brk", "date": "2025-10-31", "kind": "opening", "symbol": "QRTZ", "quantity": "25", "basis": 118075, "acquired": "2024-06-03"},
+    {"id": "a03", "account": "brk", "date": "2025-10-31", "kind": "opening", "symbol": "QRTZ", "quantity": "15", "basis": 79560, "acquired": "2025-03-31", "memo": "acquired on a month's last day"},
+    {"id": "a04", "account": "brk", "date": "2025-10-31", "kind": "opening", "symbol": "QRTZ", "quantity": "20", "basis": 101480, "acquired": "2025-04-30", "memo": "acquired on a month's last day; sold on its anniversary, so short term"},
+    {"id": "a05", "account": "brk", "date": "2025-10-31", "kind": "opening", "symbol": "OBCO", "quantity": "50", "basis": null, "acquired": "2024-09-09", "memo": "moved in from elsewhere; basis unknown"},
+    {"id": "a06", "account": "brk", "date": "2025-10-31", "kind": "opening", "symbol": "LNTN", "quantity": "20", "basis": 41000, "acquired": "2025-01-15", "memo": "never priced"},
+    {"id": "a07", "account": "brk", "date": "2025-10-31", "kind": "opening", "symbol": "MWIDX", "quantity": "52.345678", "basis": 261728, "acquired": "2025-02-03"},
+    {"id": "a08", "account": "exch", "date": "2025-11-12", "kind": "buy", "symbol": "BTC", "quantity": "0.05", "amount": 451230, "fee": 2256},
+    {"id": "a09", "account": "brk", "date": "2025-11-18", "kind": "buy", "symbol": "HLI", "quantity": "10", "price": "102.35", "amount": 102350, "fee": 495},
+    {"id": "a10", "account": "ira", "date": "2025-12-02", "kind": "buy", "symbol": "TGTM", "quantity": "30", "price": "81.20", "amount": 243600, "fee": 0},
+    {"id": "a11", "account": "brk", "date": "2025-12-08", "kind": "buy", "symbol": "MWIDX", "quantity": "19.230769", "price": "52.00", "amount": 100000, "fee": 0},
+    {"id": "a12", "account": "brk", "date": "2025-12-15", "kind": "dividend", "symbol": "HLI", "amount": 1920, "memo": "$0.48 a share on 40 shares"},
+    {"id": "a13", "account": "brk", "date": "2025-12-19", "kind": "sell", "symbol": "QRTZ", "quantity": "5", "price": "56.90", "amount": 28450, "fee": 495},
+    {"id": "a14", "account": "exch", "date": "2025-12-29", "kind": "sell", "symbol": "BTC", "quantity": "0.01", "amount": 87500, "fee": 438},
+    {"id": "a15", "account": "exch", "date": "2026-01-20", "kind": "buy", "symbol": "BTC", "quantity": "0.08", "amount": 704000, "fee": 3520},
+    {"id": "a16", "account": "brk", "date": "2026-01-30", "kind": "fee", "symbol": null, "amount": 7500, "category": "Bills › Interest and fees", "memo": "Account maintenance fee"},
+    {"id": "a17", "account": "brk", "date": "2026-02-10", "kind": "sell", "symbol": "OBCO", "quantity": "50", "price": "12.02", "amount": 60100, "fee": 495},
+    {"id": "a18", "account": "exch", "date": "2026-03-09", "kind": "buy", "symbol": "BTC", "quantity": "0.035", "amount": 269850, "fee": 1349},
+    {"id": "a19", "account": "brk", "date": "2026-03-16", "kind": "reinvested_dividend", "symbol": "HLI", "quantity": "0.197673", "price": "97.13", "amount": 1920, "memo": "$0.48 a share on 40 shares, reinvested"},
+    {"id": "a20", "account": "brk", "date": "2026-04-06", "kind": "buy", "symbol": "MWIDX", "quantity": "27.22323", "price": "55.10", "amount": 150000, "fee": 0},
+    {"id": "a21", "account": "exch", "date": "2026-04-22", "kind": "trade", "symbol": "BTC", "quantity": "0.02", "got_symbol": "ETH", "got_quantity": "0.651234567890123456", "value": 170240, "fee": 0, "memo": "ETH for BTC: BTC given, ETH got"},
+    {"id": "a22", "account": "brk", "date": "2026-04-30", "kind": "sell", "symbol": "QRTZ", "quantity": "20", "price": "58.75", "amount": 117500, "fee": 495, "picks": [{"lot": "a03", "quantity": "8"}, {"lot": "a04", "quantity": "12"}], "memo": "chosen lots, named to the broker at the sale"},
+    {"id": "a23", "account": "brk", "date": "2026-06-01", "kind": "split", "symbol": "HLI", "ratio_new": 4, "ratio_old": 1},
+    {"id": "a24", "account": "brk", "date": "2026-06-01", "kind": "split", "symbol": "MWIDX", "ratio_new": 4, "ratio_old": 1},
+    {"id": "a25", "account": "brk", "date": "2026-06-15", "kind": "dividend", "symbol": "HLI", "amount": 1929, "memo": "$0.12 a share on 160.790692 shares"},
+    {"id": "a26", "account": "ira", "date": "2026-07-09", "kind": "sell", "symbol": "TGTM", "quantity": "10", "price": "88.05", "amount": 88050, "fee": 0},
+    {"id": "a27", "account": "exch", "date": "2026-07-31", "kind": "received", "symbol": "ETH", "quantity": "0.001234567890123456", "value": 321, "memo": "staking reward; value when received"},
+    {"id": "a28", "account": "brk", "date": "2026-08-14", "kind": "sell", "symbol": "HLI", "quantity": "130", "price": "27.15", "amount": 352950, "fee": 495, "memo": "first in, first out: a lot over a year old and one under"},
+    {"id": "a29", "account": "exch", "date": "2026-08-20", "kind": "transfer_out", "symbol": "BTC", "quantity": "0.12345678", "other_account": "wal", "peer": "a30", "fee_quantity": "0.000012", "fee_value": 114, "memo": "withdrawal to the wallet; the network fee is a small sale"},
+    {"id": "a30", "account": "wal", "date": "2026-08-20", "kind": "transfer_in", "symbol": "BTC", "quantity": "0.12344478", "other_account": "exch", "peer": "a29"},
+    {"id": "a31", "account": "brk", "date": "2026-09-15", "kind": "dividend", "symbol": "HLI", "amount": 369, "memo": "$0.12 a share on 30.790692 shares"},
+    {"id": "a32", "account": "brk", "date": "2026-09-21", "kind": "sell", "symbol": "MWIDX", "quantity": "230", "price": "14.20", "amount": 326600, "fee": 0, "memo": "average cost; oldest shares first for the term"},
+    {"id": "a33", "account": "wal", "date": "2026-09-28", "kind": "transfer_out", "symbol": "BTC", "quantity": "0.04", "other_account": "exch", "peer": "a34", "fee_quantity": "0", "fee_value": 0, "memo": "part sent back; no network fee in the fixture"},
+    {"id": "a34", "account": "exch", "date": "2026-09-28", "kind": "transfer_in", "symbol": "BTC", "quantity": "0.04", "other_account": "wal", "peer": "a33"},
+    {"id": "a35", "account": "hsa", "date": "2026-10-05", "kind": "buy", "symbol": "MWIDX", "quantity": "135.135135", "price": "14.80", "amount": 200000, "fee": 0},
+    {"id": "a36", "account": "brk", "date": "2026-10-13", "kind": "buy", "symbol": "QRTZ", "quantity": "5", "price": "61.40", "amount": 30700, "fee": 495},
+    {"id": "a37", "account": "brk", "date": "2026-08-03", "kind": "symbol_change", "symbol": "LNTN", "new_symbol": "LNMG", "new_name": "Lantern Mills Group", "memo": "the symbol and name change; lots, basis and dates untouched"},
+    {"id": "a38", "account": "brk", "date": "2026-05-12", "kind": "buy", "symbol": "PNWD", "quantity": "250", "price": "3.10", "amount": 77500, "fee": 495},
+    {"id": "a39", "account": "brk", "date": "2026-06-22", "kind": "buy", "symbol": "PNWD", "quantity": "125", "price": "2.85", "amount": 35625, "fee": 495},
+    {"id": "a40", "account": "brk", "date": "2026-07-20", "kind": "split", "symbol": "PNWD", "ratio_new": 1, "ratio_old": 10, "memo": "a 1-for-10 reverse split: 375 shares become 37.5"},
+    {"id": "a41", "account": "brk", "date": "2026-07-20", "kind": "cash_in_lieu", "symbol": "PNWD", "quantity": "0.5", "amount": 1470, "memo": "cash for the half share the reverse split left; taken from the earliest lot (Keep's documented choice)"},
+    {"id": "a42", "account": "brk", "date": "2026-09-30", "kind": "interest", "symbol": null, "amount": 837, "category": "Income › Interest", "memo": "Interest on the cash"}
+  ],
+  "imports": {
+    "brokerage": {
+      "file": "samples/brokerage-activity.csv",
+      "account": "brk",
+      "columns": {"date": "Trade Date", "action": "Action", "symbol": "Symbol", "description": "Description", "quantity": "Quantity", "price": "Price", "amount": "Amount", "fee": "Fee"},
+      "actions": {"Buy": "buy", "Sell": "sell", "Dividend": "dividend", "Reinvestment": "reinvested_dividend", "Fee": "fee", "Cash in Lieu": "cash_in_lieu", "Interest": "interest"},
+      "sign": "a sale's and a cash in lieu's quantity is minus; the amount is the cash, money out minus",
+      "id_column": null,
+      "fee_category": "Bills › Interest and fees",
+      "about": "Opening positions, splits and symbol changes are typed by hand; the generic importer has no ratio or new-symbol column."
+    },
+    "exchange": {
+      "file": "samples/exchange-activity.csv",
+      "account": "exch",
+      "columns": {"id": "ID", "date": "Date", "action": "Type", "symbol": "Asset", "quantity": "Quantity", "value": "USD Value", "fee_symbol": "Fee Asset", "fee_quantity": "Fee Quantity", "fee_value": "Fee USD", "other_symbol": "Other Asset", "other_quantity": "Other Quantity"},
+      "actions": {"Buy": "buy", "Sell": "sell", "Convert": "trade", "Staking Reward": "received", "Withdrawal": "transfer_out", "Deposit": "transfer_in"},
+      "transfer_account": "wal",
+      "sign": "a sale's, a conversion's and a withdrawal's quantity is minus",
+      "id_column": "ID",
+      "about": "The wallet has no file: its side of each transfer is typed by hand."
+    },
+    "positions": {
+      "file": "samples/brokerage-positions.csv",
+      "account": "brk",
+      "as_of": "2026-10-31",
+      "columns": {"symbol": "Symbol", "description": "Description", "quantity": "Quantity", "price": "Price", "value": "Market Value"}
+    },
+    "prices": {
+      "file": "samples/prices.csv",
+      "columns": {"date": "Date", "symbol": "Symbol", "price": "Price"}
+    }
+  }
+}

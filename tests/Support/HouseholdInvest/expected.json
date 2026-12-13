@@ -1,0 +1,4068 @@
+{
+    "about": "Worked out by tests/Support/HouseholdInvest/expectations.php from invest.json and samples/, with the other accounts' balances from ../HouseholdYear/expected.json and ../HouseholdPlan/expected.json, without Keep's code. Cents; money out is minus in cash; quantities and prices are text at their scale.",
+    "counts": {
+        "securities": 9,
+        "activities": 42,
+        "lots_made": 26,
+        "lots_open_at_end": 20,
+        "sale_pieces": 13,
+        "price_rows": 96,
+        "prices_read": 95
+    },
+    "headline": {
+        "summary_2025": {
+            "short": {
+                "proceeds": 87062,
+                "basis": 90697,
+                "gain": -3635,
+                "pieces": 1
+            },
+            "long": {
+                "proceeds": 27955,
+                "basis": 23615,
+                "gain": 4340,
+                "pieces": 1
+            }
+        },
+        "summary_2026": {
+            "short": {
+                "proceeds": 298416,
+                "basis": 296360,
+                "gain": 2056,
+                "pieces": 6
+            },
+            "long": {
+                "proceeds": 669468,
+                "basis": 585083,
+                "gain": 84385,
+                "pieces": 3
+            }
+        },
+        "network_fee_piece": {
+            "sale": "a29",
+            "what": "network fee",
+            "account": "exch",
+            "symbol": "BTC",
+            "origin": "a08",
+            "quantity": "0.00001200",
+            "acquired": "2025-11-12",
+            "sold": "2026-08-20",
+            "proceeds": 114,
+            "basis": 109,
+            "gain": 5,
+            "term": "short",
+            "basis_missing": false,
+            "tax_advantaged": false
+        },
+        "cash_in_lieu_piece": {
+            "sale": "a41",
+            "what": "cash in lieu",
+            "account": "brk",
+            "symbol": "PNWD",
+            "origin": "a38",
+            "quantity": "0.500000",
+            "acquired": "2026-05-12",
+            "sold": "2026-07-20",
+            "proceeds": 1470,
+            "basis": 1560,
+            "gain": -90,
+            "term": "short",
+            "basis_missing": false,
+            "tax_advantaged": false
+        },
+        "unrealized_2026_10_31": {
+            "value": 2715453,
+            "basis_open": 2342859,
+            "gain": 372594,
+            "gain_percent": "15.9"
+        },
+        "net_worth_2026_10_31": 6688570,
+        "net_worth_before_investments_2026_10_31": 989320
+    },
+    "term_cases": [
+        {
+            "acquired": "2023-02-28",
+            "sold": "2024-02-29",
+            "anniversary": "2024-02-29",
+            "term": "short"
+        },
+        {
+            "acquired": "2023-02-28",
+            "sold": "2024-03-01",
+            "anniversary": "2024-02-29",
+            "term": "long"
+        },
+        {
+            "acquired": "2024-02-29",
+            "sold": "2025-02-28",
+            "anniversary": "2025-02-28",
+            "term": "short"
+        },
+        {
+            "acquired": "2024-02-29",
+            "sold": "2025-03-01",
+            "anniversary": "2025-02-28",
+            "term": "long"
+        },
+        {
+            "acquired": "2024-01-31",
+            "sold": "2025-01-31",
+            "anniversary": "2025-01-31",
+            "term": "short"
+        },
+        {
+            "acquired": "2024-01-31",
+            "sold": "2025-02-01",
+            "anniversary": "2025-01-31",
+            "term": "long"
+        },
+        {
+            "acquired": "2025-03-10",
+            "sold": "2026-03-10",
+            "anniversary": "2026-03-10",
+            "term": "short"
+        },
+        {
+            "acquired": "2025-03-10",
+            "sold": "2026-03-11",
+            "anniversary": "2026-03-10",
+            "term": "long"
+        },
+        {
+            "acquired": "2025-04-30",
+            "sold": "2026-04-30",
+            "anniversary": "2026-04-30",
+            "term": "short"
+        },
+        {
+            "acquired": "2025-04-30",
+            "sold": "2026-05-01",
+            "anniversary": "2026-04-30",
+            "term": "long"
+        },
+        {
+            "acquired": "2027-02-28",
+            "sold": "2028-02-29",
+            "anniversary": "2028-02-29",
+            "term": "short"
+        },
+        {
+            "acquired": "2027-02-28",
+            "sold": "2028-03-01",
+            "anniversary": "2028-02-29",
+            "term": "long"
+        }
+    ],
+    "symbols": {
+        "HLI": [
+            {
+                "from": null,
+                "symbol": "HLI",
+                "name": "Harbor Lane Industries"
+            }
+        ],
+        "QRTZ": [
+            {
+                "from": null,
+                "symbol": "QRTZ",
+                "name": "Quartzline Systems"
+            }
+        ],
+        "OBCO": [
+            {
+                "from": null,
+                "symbol": "OBCO",
+                "name": "Old Bridge Company"
+            }
+        ],
+        "LNTN": [
+            {
+                "from": null,
+                "symbol": "LNTN",
+                "name": "Lantern Mills"
+            },
+            {
+                "from": "2026-08-03",
+                "symbol": "LNMG",
+                "name": "Lantern Mills Group"
+            }
+        ],
+        "MWIDX": [
+            {
+                "from": null,
+                "symbol": "MWIDX",
+                "name": "Meadowridge Index Fund (a mutual fund)"
+            }
+        ],
+        "TGTM": [
+            {
+                "from": null,
+                "symbol": "TGTM",
+                "name": "Tallgrass Total Market ETF"
+            }
+        ],
+        "PNWD": [
+            {
+                "from": null,
+                "symbol": "PNWD",
+                "name": "Pinewood Labs"
+            }
+        ],
+        "BTC": [
+            {
+                "from": null,
+                "symbol": "BTC",
+                "name": "Bitcoin"
+            }
+        ],
+        "ETH": [
+            {
+                "from": null,
+                "symbol": "ETH",
+                "name": "Ether"
+            }
+        ]
+    },
+    "steps": [
+        {
+            "activity": "a01",
+            "with": null,
+            "date": "2025-10-31",
+            "kind": "opening",
+            "account": "brk",
+            "symbol": "HLI",
+            "shown_as": "HLI",
+            "lots_after": {
+                "brk|HLI": [
+                    {
+                        "origin": "a01",
+                        "acquired": "2024-03-12",
+                        "quantity_open": "30.000000",
+                        "basis_open": 271530
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a02",
+            "with": null,
+            "date": "2025-10-31",
+            "kind": "opening",
+            "account": "brk",
+            "symbol": "QRTZ",
+            "shown_as": "QRTZ",
+            "lots_after": {
+                "brk|QRTZ": [
+                    {
+                        "origin": "a02",
+                        "acquired": "2024-06-03",
+                        "quantity_open": "25.000000",
+                        "basis_open": 118075
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a03",
+            "with": null,
+            "date": "2025-10-31",
+            "kind": "opening",
+            "account": "brk",
+            "symbol": "QRTZ",
+            "shown_as": "QRTZ",
+            "lots_after": {
+                "brk|QRTZ": [
+                    {
+                        "origin": "a02",
+                        "acquired": "2024-06-03",
+                        "quantity_open": "25.000000",
+                        "basis_open": 118075
+                    },
+                    {
+                        "origin": "a03",
+                        "acquired": "2025-03-31",
+                        "quantity_open": "15.000000",
+                        "basis_open": 79560
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a04",
+            "with": null,
+            "date": "2025-10-31",
+            "kind": "opening",
+            "account": "brk",
+            "symbol": "QRTZ",
+            "shown_as": "QRTZ",
+            "lots_after": {
+                "brk|QRTZ": [
+                    {
+                        "origin": "a02",
+                        "acquired": "2024-06-03",
+                        "quantity_open": "25.000000",
+                        "basis_open": 118075
+                    },
+                    {
+                        "origin": "a03",
+                        "acquired": "2025-03-31",
+                        "quantity_open": "15.000000",
+                        "basis_open": 79560
+                    },
+                    {
+                        "origin": "a04",
+                        "acquired": "2025-04-30",
+                        "quantity_open": "20.000000",
+                        "basis_open": 101480
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a05",
+            "with": null,
+            "date": "2025-10-31",
+            "kind": "opening",
+            "account": "brk",
+            "symbol": "OBCO",
+            "shown_as": "OBCO",
+            "lots_after": {
+                "brk|OBCO": [
+                    {
+                        "origin": "a05",
+                        "acquired": "2024-09-09",
+                        "quantity_open": "50.000000",
+                        "basis_open": null
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a06",
+            "with": null,
+            "date": "2025-10-31",
+            "kind": "opening",
+            "account": "brk",
+            "symbol": "LNTN",
+            "shown_as": "LNTN",
+            "lots_after": {
+                "brk|LNTN": [
+                    {
+                        "origin": "a06",
+                        "acquired": "2025-01-15",
+                        "quantity_open": "20.000000",
+                        "basis_open": 41000
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a07",
+            "with": null,
+            "date": "2025-10-31",
+            "kind": "opening",
+            "account": "brk",
+            "symbol": "MWIDX",
+            "shown_as": "MWIDX",
+            "lots_after": {
+                "brk|MWIDX": [
+                    {
+                        "origin": "a07",
+                        "acquired": "2025-02-03",
+                        "quantity_open": "52.345678",
+                        "basis_open": 261728
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a08",
+            "with": null,
+            "date": "2025-11-12",
+            "kind": "buy",
+            "account": "exch",
+            "symbol": "BTC",
+            "shown_as": "BTC",
+            "lots_after": {
+                "exch|BTC": [
+                    {
+                        "origin": "a08",
+                        "acquired": "2025-11-12",
+                        "quantity_open": "0.05000000",
+                        "basis_open": 453486
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a09",
+            "with": null,
+            "date": "2025-11-18",
+            "kind": "buy",
+            "account": "brk",
+            "symbol": "HLI",
+            "shown_as": "HLI",
+            "lots_after": {
+                "brk|HLI": [
+                    {
+                        "origin": "a01",
+                        "acquired": "2024-03-12",
+                        "quantity_open": "30.000000",
+                        "basis_open": 271530
+                    },
+                    {
+                        "origin": "a09",
+                        "acquired": "2025-11-18",
+                        "quantity_open": "10.000000",
+                        "basis_open": 102845
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a10",
+            "with": null,
+            "date": "2025-12-02",
+            "kind": "buy",
+            "account": "ira",
+            "symbol": "TGTM",
+            "shown_as": "TGTM",
+            "lots_after": {
+                "ira|TGTM": [
+                    {
+                        "origin": "a10",
+                        "acquired": "2025-12-02",
+                        "quantity_open": "30.000000",
+                        "basis_open": 243600
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a11",
+            "with": null,
+            "date": "2025-12-08",
+            "kind": "buy",
+            "account": "brk",
+            "symbol": "MWIDX",
+            "shown_as": "MWIDX",
+            "lots_after": {
+                "brk|MWIDX": [
+                    {
+                        "origin": "a07",
+                        "acquired": "2025-02-03",
+                        "quantity_open": "52.345678",
+                        "basis_open": 264541
+                    },
+                    {
+                        "origin": "a11",
+                        "acquired": "2025-12-08",
+                        "quantity_open": "19.230769",
+                        "basis_open": 97187
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a12",
+            "with": null,
+            "date": "2025-12-15",
+            "kind": "dividend",
+            "account": "brk",
+            "symbol": "HLI",
+            "shown_as": "HLI",
+            "lots_after": []
+        },
+        {
+            "activity": "a13",
+            "with": null,
+            "date": "2025-12-19",
+            "kind": "sell",
+            "account": "brk",
+            "symbol": "QRTZ",
+            "shown_as": "QRTZ",
+            "lots_after": {
+                "brk|QRTZ": [
+                    {
+                        "origin": "a02",
+                        "acquired": "2024-06-03",
+                        "quantity_open": "20.000000",
+                        "basis_open": 94460
+                    },
+                    {
+                        "origin": "a03",
+                        "acquired": "2025-03-31",
+                        "quantity_open": "15.000000",
+                        "basis_open": 79560
+                    },
+                    {
+                        "origin": "a04",
+                        "acquired": "2025-04-30",
+                        "quantity_open": "20.000000",
+                        "basis_open": 101480
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a14",
+            "with": null,
+            "date": "2025-12-29",
+            "kind": "sell",
+            "account": "exch",
+            "symbol": "BTC",
+            "shown_as": "BTC",
+            "lots_after": {
+                "exch|BTC": [
+                    {
+                        "origin": "a08",
+                        "acquired": "2025-11-12",
+                        "quantity_open": "0.04000000",
+                        "basis_open": 362789
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a15",
+            "with": null,
+            "date": "2026-01-20",
+            "kind": "buy",
+            "account": "exch",
+            "symbol": "BTC",
+            "shown_as": "BTC",
+            "lots_after": {
+                "exch|BTC": [
+                    {
+                        "origin": "a08",
+                        "acquired": "2025-11-12",
+                        "quantity_open": "0.04000000",
+                        "basis_open": 362789
+                    },
+                    {
+                        "origin": "a15",
+                        "acquired": "2026-01-20",
+                        "quantity_open": "0.08000000",
+                        "basis_open": 707520
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a16",
+            "with": null,
+            "date": "2026-01-30",
+            "kind": "fee",
+            "account": "brk",
+            "symbol": null,
+            "shown_as": null,
+            "lots_after": []
+        },
+        {
+            "activity": "a17",
+            "with": null,
+            "date": "2026-02-10",
+            "kind": "sell",
+            "account": "brk",
+            "symbol": "OBCO",
+            "shown_as": "OBCO",
+            "lots_after": {
+                "brk|OBCO": []
+            }
+        },
+        {
+            "activity": "a18",
+            "with": null,
+            "date": "2026-03-09",
+            "kind": "buy",
+            "account": "exch",
+            "symbol": "BTC",
+            "shown_as": "BTC",
+            "lots_after": {
+                "exch|BTC": [
+                    {
+                        "origin": "a08",
+                        "acquired": "2025-11-12",
+                        "quantity_open": "0.04000000",
+                        "basis_open": 362789
+                    },
+                    {
+                        "origin": "a15",
+                        "acquired": "2026-01-20",
+                        "quantity_open": "0.08000000",
+                        "basis_open": 707520
+                    },
+                    {
+                        "origin": "a18",
+                        "acquired": "2026-03-09",
+                        "quantity_open": "0.03500000",
+                        "basis_open": 271199
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a19",
+            "with": null,
+            "date": "2026-03-16",
+            "kind": "reinvested_dividend",
+            "account": "brk",
+            "symbol": "HLI",
+            "shown_as": "HLI",
+            "lots_after": {
+                "brk|HLI": [
+                    {
+                        "origin": "a01",
+                        "acquired": "2024-03-12",
+                        "quantity_open": "30.000000",
+                        "basis_open": 271530
+                    },
+                    {
+                        "origin": "a09",
+                        "acquired": "2025-11-18",
+                        "quantity_open": "10.000000",
+                        "basis_open": 102845
+                    },
+                    {
+                        "origin": "a19",
+                        "acquired": "2026-03-16",
+                        "quantity_open": "0.197673",
+                        "basis_open": 1920
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a20",
+            "with": null,
+            "date": "2026-04-06",
+            "kind": "buy",
+            "account": "brk",
+            "symbol": "MWIDX",
+            "shown_as": "MWIDX",
+            "lots_after": {
+                "brk|MWIDX": [
+                    {
+                        "origin": "a07",
+                        "acquired": "2025-02-03",
+                        "quantity_open": "52.345678",
+                        "basis_open": 271122
+                    },
+                    {
+                        "origin": "a11",
+                        "acquired": "2025-12-08",
+                        "quantity_open": "19.230769",
+                        "basis_open": 99605
+                    },
+                    {
+                        "origin": "a20",
+                        "acquired": "2026-04-06",
+                        "quantity_open": "27.223230",
+                        "basis_open": 141001
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a21",
+            "with": null,
+            "date": "2026-04-22",
+            "kind": "trade",
+            "account": "exch",
+            "symbol": "BTC",
+            "shown_as": "BTC",
+            "lots_after": {
+                "exch|BTC": [
+                    {
+                        "origin": "a08",
+                        "acquired": "2025-11-12",
+                        "quantity_open": "0.02000000",
+                        "basis_open": 181394
+                    },
+                    {
+                        "origin": "a15",
+                        "acquired": "2026-01-20",
+                        "quantity_open": "0.08000000",
+                        "basis_open": 707520
+                    },
+                    {
+                        "origin": "a18",
+                        "acquired": "2026-03-09",
+                        "quantity_open": "0.03500000",
+                        "basis_open": 271199
+                    }
+                ],
+                "exch|ETH": [
+                    {
+                        "origin": "a21",
+                        "acquired": "2026-04-22",
+                        "quantity_open": "0.651234567890123456",
+                        "basis_open": 170240
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a22",
+            "with": null,
+            "date": "2026-04-30",
+            "kind": "sell",
+            "account": "brk",
+            "symbol": "QRTZ",
+            "shown_as": "QRTZ",
+            "lots_after": {
+                "brk|QRTZ": [
+                    {
+                        "origin": "a02",
+                        "acquired": "2024-06-03",
+                        "quantity_open": "20.000000",
+                        "basis_open": 94460
+                    },
+                    {
+                        "origin": "a03",
+                        "acquired": "2025-03-31",
+                        "quantity_open": "7.000000",
+                        "basis_open": 37128
+                    },
+                    {
+                        "origin": "a04",
+                        "acquired": "2025-04-30",
+                        "quantity_open": "8.000000",
+                        "basis_open": 40592
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a38",
+            "with": null,
+            "date": "2026-05-12",
+            "kind": "buy",
+            "account": "brk",
+            "symbol": "PNWD",
+            "shown_as": "PNWD",
+            "lots_after": {
+                "brk|PNWD": [
+                    {
+                        "origin": "a38",
+                        "acquired": "2026-05-12",
+                        "quantity_open": "250.000000",
+                        "basis_open": 77995
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a23",
+            "with": null,
+            "date": "2026-06-01",
+            "kind": "split",
+            "account": "brk",
+            "symbol": "HLI",
+            "shown_as": "HLI",
+            "lots_after": {
+                "brk|HLI": [
+                    {
+                        "origin": "a01",
+                        "acquired": "2024-03-12",
+                        "quantity_open": "120.000000",
+                        "basis_open": 271530
+                    },
+                    {
+                        "origin": "a09",
+                        "acquired": "2025-11-18",
+                        "quantity_open": "40.000000",
+                        "basis_open": 102845
+                    },
+                    {
+                        "origin": "a19",
+                        "acquired": "2026-03-16",
+                        "quantity_open": "0.790692",
+                        "basis_open": 1920
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a24",
+            "with": null,
+            "date": "2026-06-01",
+            "kind": "split",
+            "account": "brk",
+            "symbol": "MWIDX",
+            "shown_as": "MWIDX",
+            "lots_after": {
+                "brk|MWIDX": [
+                    {
+                        "origin": "a07",
+                        "acquired": "2025-02-03",
+                        "quantity_open": "209.382712",
+                        "basis_open": 271122
+                    },
+                    {
+                        "origin": "a11",
+                        "acquired": "2025-12-08",
+                        "quantity_open": "76.923076",
+                        "basis_open": 99605
+                    },
+                    {
+                        "origin": "a20",
+                        "acquired": "2026-04-06",
+                        "quantity_open": "108.892920",
+                        "basis_open": 141001
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a25",
+            "with": null,
+            "date": "2026-06-15",
+            "kind": "dividend",
+            "account": "brk",
+            "symbol": "HLI",
+            "shown_as": "HLI",
+            "lots_after": []
+        },
+        {
+            "activity": "a39",
+            "with": null,
+            "date": "2026-06-22",
+            "kind": "buy",
+            "account": "brk",
+            "symbol": "PNWD",
+            "shown_as": "PNWD",
+            "lots_after": {
+                "brk|PNWD": [
+                    {
+                        "origin": "a38",
+                        "acquired": "2026-05-12",
+                        "quantity_open": "250.000000",
+                        "basis_open": 77995
+                    },
+                    {
+                        "origin": "a39",
+                        "acquired": "2026-06-22",
+                        "quantity_open": "125.000000",
+                        "basis_open": 36120
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a26",
+            "with": null,
+            "date": "2026-07-09",
+            "kind": "sell",
+            "account": "ira",
+            "symbol": "TGTM",
+            "shown_as": "TGTM",
+            "lots_after": {
+                "ira|TGTM": [
+                    {
+                        "origin": "a10",
+                        "acquired": "2025-12-02",
+                        "quantity_open": "20.000000",
+                        "basis_open": 162400
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a40",
+            "with": null,
+            "date": "2026-07-20",
+            "kind": "split",
+            "account": "brk",
+            "symbol": "PNWD",
+            "shown_as": "PNWD",
+            "lots_after": {
+                "brk|PNWD": [
+                    {
+                        "origin": "a38",
+                        "acquired": "2026-05-12",
+                        "quantity_open": "25.000000",
+                        "basis_open": 77995
+                    },
+                    {
+                        "origin": "a39",
+                        "acquired": "2026-06-22",
+                        "quantity_open": "12.500000",
+                        "basis_open": 36120
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a41",
+            "with": null,
+            "date": "2026-07-20",
+            "kind": "cash_in_lieu",
+            "account": "brk",
+            "symbol": "PNWD",
+            "shown_as": "PNWD",
+            "lots_after": {
+                "brk|PNWD": [
+                    {
+                        "origin": "a38",
+                        "acquired": "2026-05-12",
+                        "quantity_open": "24.500000",
+                        "basis_open": 76435
+                    },
+                    {
+                        "origin": "a39",
+                        "acquired": "2026-06-22",
+                        "quantity_open": "12.500000",
+                        "basis_open": 36120
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a27",
+            "with": null,
+            "date": "2026-07-31",
+            "kind": "received",
+            "account": "exch",
+            "symbol": "ETH",
+            "shown_as": "ETH",
+            "lots_after": {
+                "exch|ETH": [
+                    {
+                        "origin": "a21",
+                        "acquired": "2026-04-22",
+                        "quantity_open": "0.651234567890123456",
+                        "basis_open": 170240
+                    },
+                    {
+                        "origin": "a27",
+                        "acquired": "2026-07-31",
+                        "quantity_open": "0.001234567890123456",
+                        "basis_open": 321
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a37",
+            "with": null,
+            "date": "2026-08-03",
+            "kind": "symbol_change",
+            "account": "brk",
+            "symbol": "LNTN",
+            "shown_as": "LNMG",
+            "lots_after": {
+                "brk|LNTN": [
+                    {
+                        "origin": "a06",
+                        "acquired": "2025-01-15",
+                        "quantity_open": "20.000000",
+                        "basis_open": 41000
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a28",
+            "with": null,
+            "date": "2026-08-14",
+            "kind": "sell",
+            "account": "brk",
+            "symbol": "HLI",
+            "shown_as": "HLI",
+            "lots_after": {
+                "brk|HLI": [
+                    {
+                        "origin": "a09",
+                        "acquired": "2025-11-18",
+                        "quantity_open": "30.000000",
+                        "basis_open": 77134
+                    },
+                    {
+                        "origin": "a19",
+                        "acquired": "2026-03-16",
+                        "quantity_open": "0.790692",
+                        "basis_open": 1920
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a30",
+            "with": "a29",
+            "date": "2026-08-20",
+            "kind": "transfer_in",
+            "account": "wal",
+            "symbol": "BTC",
+            "shown_as": "BTC",
+            "lots_after": {
+                "exch|BTC": [
+                    {
+                        "origin": "a18",
+                        "acquired": "2026-03-09",
+                        "quantity_open": "0.01154322",
+                        "basis_open": 89443
+                    }
+                ],
+                "wal|BTC": [
+                    {
+                        "origin": "a08",
+                        "acquired": "2025-11-12",
+                        "quantity_open": "0.01998800",
+                        "basis_open": 181285
+                    },
+                    {
+                        "origin": "a15",
+                        "acquired": "2026-01-20",
+                        "quantity_open": "0.08000000",
+                        "basis_open": 707520
+                    },
+                    {
+                        "origin": "a18",
+                        "acquired": "2026-03-09",
+                        "quantity_open": "0.02345678",
+                        "basis_open": 181756
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a31",
+            "with": null,
+            "date": "2026-09-15",
+            "kind": "dividend",
+            "account": "brk",
+            "symbol": "HLI",
+            "shown_as": "HLI",
+            "lots_after": []
+        },
+        {
+            "activity": "a32",
+            "with": null,
+            "date": "2026-09-21",
+            "kind": "sell",
+            "account": "brk",
+            "symbol": "MWIDX",
+            "shown_as": "MWIDX",
+            "lots_after": {
+                "brk|MWIDX": [
+                    {
+                        "origin": "a11",
+                        "acquired": "2025-12-08",
+                        "quantity_open": "56.305788",
+                        "basis_open": 72908
+                    },
+                    {
+                        "origin": "a20",
+                        "acquired": "2026-04-06",
+                        "quantity_open": "108.892920",
+                        "basis_open": 141002
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a34",
+            "with": "a33",
+            "date": "2026-09-28",
+            "kind": "transfer_in",
+            "account": "exch",
+            "symbol": "BTC",
+            "shown_as": "BTC",
+            "lots_after": {
+                "wal|BTC": [
+                    {
+                        "origin": "a15",
+                        "acquired": "2026-01-20",
+                        "quantity_open": "0.05998800",
+                        "basis_open": 530534
+                    },
+                    {
+                        "origin": "a18",
+                        "acquired": "2026-03-09",
+                        "quantity_open": "0.02345678",
+                        "basis_open": 181756
+                    }
+                ],
+                "exch|BTC": [
+                    {
+                        "origin": "a08",
+                        "acquired": "2025-11-12",
+                        "quantity_open": "0.01998800",
+                        "basis_open": 181285
+                    },
+                    {
+                        "origin": "a15",
+                        "acquired": "2026-01-20",
+                        "quantity_open": "0.02001200",
+                        "basis_open": 176986
+                    },
+                    {
+                        "origin": "a18",
+                        "acquired": "2026-03-09",
+                        "quantity_open": "0.01154322",
+                        "basis_open": 89443
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a42",
+            "with": null,
+            "date": "2026-09-30",
+            "kind": "interest",
+            "account": "brk",
+            "symbol": null,
+            "shown_as": null,
+            "lots_after": []
+        },
+        {
+            "activity": "a35",
+            "with": null,
+            "date": "2026-10-05",
+            "kind": "buy",
+            "account": "hsa",
+            "symbol": "MWIDX",
+            "shown_as": "MWIDX",
+            "lots_after": {
+                "hsa|MWIDX": [
+                    {
+                        "origin": "a35",
+                        "acquired": "2026-10-05",
+                        "quantity_open": "135.135135",
+                        "basis_open": 200000
+                    }
+                ]
+            }
+        },
+        {
+            "activity": "a36",
+            "with": null,
+            "date": "2026-10-13",
+            "kind": "buy",
+            "account": "brk",
+            "symbol": "QRTZ",
+            "shown_as": "QRTZ",
+            "lots_after": {
+                "brk|QRTZ": [
+                    {
+                        "origin": "a02",
+                        "acquired": "2024-06-03",
+                        "quantity_open": "20.000000",
+                        "basis_open": 94460
+                    },
+                    {
+                        "origin": "a03",
+                        "acquired": "2025-03-31",
+                        "quantity_open": "7.000000",
+                        "basis_open": 37128
+                    },
+                    {
+                        "origin": "a04",
+                        "acquired": "2025-04-30",
+                        "quantity_open": "8.000000",
+                        "basis_open": 40592
+                    },
+                    {
+                        "origin": "a36",
+                        "acquired": "2026-10-13",
+                        "quantity_open": "5.000000",
+                        "basis_open": 31195
+                    }
+                ]
+            }
+        }
+    ],
+    "split_dropped": [],
+    "lots_at_end": {
+        "brk|HLI": [
+            {
+                "origin": "a09",
+                "acquired": "2025-11-18",
+                "quantity_open": "30.000000",
+                "basis_open": 77134
+            },
+            {
+                "origin": "a19",
+                "acquired": "2026-03-16",
+                "quantity_open": "0.790692",
+                "basis_open": 1920
+            }
+        ],
+        "brk|QRTZ": [
+            {
+                "origin": "a02",
+                "acquired": "2024-06-03",
+                "quantity_open": "20.000000",
+                "basis_open": 94460
+            },
+            {
+                "origin": "a03",
+                "acquired": "2025-03-31",
+                "quantity_open": "7.000000",
+                "basis_open": 37128
+            },
+            {
+                "origin": "a04",
+                "acquired": "2025-04-30",
+                "quantity_open": "8.000000",
+                "basis_open": 40592
+            },
+            {
+                "origin": "a36",
+                "acquired": "2026-10-13",
+                "quantity_open": "5.000000",
+                "basis_open": 31195
+            }
+        ],
+        "brk|OBCO": [],
+        "brk|LNTN": [
+            {
+                "origin": "a06",
+                "acquired": "2025-01-15",
+                "quantity_open": "20.000000",
+                "basis_open": 41000
+            }
+        ],
+        "brk|MWIDX": [
+            {
+                "origin": "a11",
+                "acquired": "2025-12-08",
+                "quantity_open": "56.305788",
+                "basis_open": 72908
+            },
+            {
+                "origin": "a20",
+                "acquired": "2026-04-06",
+                "quantity_open": "108.892920",
+                "basis_open": 141002
+            }
+        ],
+        "exch|BTC": [
+            {
+                "origin": "a08",
+                "acquired": "2025-11-12",
+                "quantity_open": "0.01998800",
+                "basis_open": 181285
+            },
+            {
+                "origin": "a15",
+                "acquired": "2026-01-20",
+                "quantity_open": "0.02001200",
+                "basis_open": 176986
+            },
+            {
+                "origin": "a18",
+                "acquired": "2026-03-09",
+                "quantity_open": "0.01154322",
+                "basis_open": 89443
+            }
+        ],
+        "ira|TGTM": [
+            {
+                "origin": "a10",
+                "acquired": "2025-12-02",
+                "quantity_open": "20.000000",
+                "basis_open": 162400
+            }
+        ],
+        "exch|ETH": [
+            {
+                "origin": "a21",
+                "acquired": "2026-04-22",
+                "quantity_open": "0.651234567890123456",
+                "basis_open": 170240
+            },
+            {
+                "origin": "a27",
+                "acquired": "2026-07-31",
+                "quantity_open": "0.001234567890123456",
+                "basis_open": 321
+            }
+        ],
+        "brk|PNWD": [
+            {
+                "origin": "a38",
+                "acquired": "2026-05-12",
+                "quantity_open": "24.500000",
+                "basis_open": 76435
+            },
+            {
+                "origin": "a39",
+                "acquired": "2026-06-22",
+                "quantity_open": "12.500000",
+                "basis_open": 36120
+            }
+        ],
+        "wal|BTC": [
+            {
+                "origin": "a15",
+                "acquired": "2026-01-20",
+                "quantity_open": "0.05998800",
+                "basis_open": 530534
+            },
+            {
+                "origin": "a18",
+                "acquired": "2026-03-09",
+                "quantity_open": "0.02345678",
+                "basis_open": 181756
+            }
+        ],
+        "hsa|MWIDX": [
+            {
+                "origin": "a35",
+                "acquired": "2026-10-05",
+                "quantity_open": "135.135135",
+                "basis_open": 200000
+            }
+        ]
+    },
+    "sale_pieces": [
+        {
+            "sale": "a13",
+            "what": "sale",
+            "account": "brk",
+            "symbol": "QRTZ",
+            "origin": "a02",
+            "quantity": "5.000000",
+            "acquired": "2024-06-03",
+            "sold": "2025-12-19",
+            "proceeds": 27955,
+            "basis": 23615,
+            "gain": 4340,
+            "term": "long",
+            "basis_missing": false,
+            "tax_advantaged": false
+        },
+        {
+            "sale": "a14",
+            "what": "sale",
+            "account": "exch",
+            "symbol": "BTC",
+            "origin": "a08",
+            "quantity": "0.01000000",
+            "acquired": "2025-11-12",
+            "sold": "2025-12-29",
+            "proceeds": 87062,
+            "basis": 90697,
+            "gain": -3635,
+            "term": "short",
+            "basis_missing": false,
+            "tax_advantaged": false
+        },
+        {
+            "sale": "a17",
+            "what": "sale",
+            "account": "brk",
+            "symbol": "OBCO",
+            "origin": "a05",
+            "quantity": "50.000000",
+            "acquired": "2024-09-09",
+            "sold": "2026-02-10",
+            "proceeds": 59605,
+            "basis": null,
+            "gain": null,
+            "term": "long",
+            "basis_missing": true,
+            "tax_advantaged": false
+        },
+        {
+            "sale": "a21",
+            "what": "trade",
+            "account": "exch",
+            "symbol": "BTC",
+            "origin": "a08",
+            "quantity": "0.02000000",
+            "acquired": "2025-11-12",
+            "sold": "2026-04-22",
+            "proceeds": 170240,
+            "basis": 181395,
+            "gain": -11155,
+            "term": "short",
+            "basis_missing": false,
+            "tax_advantaged": false
+        },
+        {
+            "sale": "a22",
+            "what": "sale",
+            "account": "brk",
+            "symbol": "QRTZ",
+            "origin": "a03",
+            "quantity": "8.000000",
+            "acquired": "2025-03-31",
+            "sold": "2026-04-30",
+            "proceeds": 46802,
+            "basis": 42432,
+            "gain": 4370,
+            "term": "long",
+            "basis_missing": false,
+            "tax_advantaged": false
+        },
+        {
+            "sale": "a22",
+            "what": "sale",
+            "account": "brk",
+            "symbol": "QRTZ",
+            "origin": "a04",
+            "quantity": "12.000000",
+            "acquired": "2025-04-30",
+            "sold": "2026-04-30",
+            "proceeds": 70203,
+            "basis": 60888,
+            "gain": 9315,
+            "term": "short",
+            "basis_missing": false,
+            "tax_advantaged": false
+        },
+        {
+            "sale": "a26",
+            "what": "sale",
+            "account": "ira",
+            "symbol": "TGTM",
+            "origin": "a10",
+            "quantity": "10.000000",
+            "acquired": "2025-12-02",
+            "sold": "2026-07-09",
+            "proceeds": 88050,
+            "basis": 81200,
+            "gain": 6850,
+            "term": "short",
+            "basis_missing": false,
+            "tax_advantaged": true
+        },
+        {
+            "sale": "a41",
+            "what": "cash in lieu",
+            "account": "brk",
+            "symbol": "PNWD",
+            "origin": "a38",
+            "quantity": "0.500000",
+            "acquired": "2026-05-12",
+            "sold": "2026-07-20",
+            "proceeds": 1470,
+            "basis": 1560,
+            "gain": -90,
+            "term": "short",
+            "basis_missing": false,
+            "tax_advantaged": false
+        },
+        {
+            "sale": "a28",
+            "what": "sale",
+            "account": "brk",
+            "symbol": "HLI",
+            "origin": "a01",
+            "quantity": "120.000000",
+            "acquired": "2024-03-12",
+            "sold": "2026-08-14",
+            "proceeds": 325343,
+            "basis": 271530,
+            "gain": 53813,
+            "term": "long",
+            "basis_missing": false,
+            "tax_advantaged": false
+        },
+        {
+            "sale": "a28",
+            "what": "sale",
+            "account": "brk",
+            "symbol": "HLI",
+            "origin": "a09",
+            "quantity": "10.000000",
+            "acquired": "2025-11-18",
+            "sold": "2026-08-14",
+            "proceeds": 27112,
+            "basis": 25711,
+            "gain": 1401,
+            "term": "short",
+            "basis_missing": false,
+            "tax_advantaged": false
+        },
+        {
+            "sale": "a29",
+            "what": "network fee",
+            "account": "exch",
+            "symbol": "BTC",
+            "origin": "a08",
+            "quantity": "0.00001200",
+            "acquired": "2025-11-12",
+            "sold": "2026-08-20",
+            "proceeds": 114,
+            "basis": 109,
+            "gain": 5,
+            "term": "short",
+            "basis_missing": false,
+            "tax_advantaged": false
+        },
+        {
+            "sale": "a32",
+            "what": "sale",
+            "account": "brk",
+            "symbol": "MWIDX",
+            "origin": "a07",
+            "quantity": "209.382712",
+            "acquired": "2025-02-03",
+            "sold": "2026-09-21",
+            "proceeds": 297323,
+            "basis": 271121,
+            "gain": 26202,
+            "term": "long",
+            "basis_missing": false,
+            "tax_advantaged": false
+        },
+        {
+            "sale": "a32",
+            "what": "sale",
+            "account": "brk",
+            "symbol": "MWIDX",
+            "origin": "a11",
+            "quantity": "20.617288",
+            "acquired": "2025-12-08",
+            "sold": "2026-09-21",
+            "proceeds": 29277,
+            "basis": 26697,
+            "gain": 2580,
+            "term": "short",
+            "basis_missing": false,
+            "tax_advantaged": false
+        }
+    ],
+    "summaries": {
+        "2025": {
+            "year": "2025",
+            "short": {
+                "proceeds": 87062,
+                "basis": 90697,
+                "gain": -3635,
+                "pieces": 1
+            },
+            "long": {
+                "proceeds": 27955,
+                "basis": 23615,
+                "gain": 4340,
+                "pieces": 1
+            },
+            "left_out_basis_missing": 0,
+            "left_out_tax_advantaged": 0,
+            "received_listed_apart": []
+        },
+        "2026": {
+            "year": "2026",
+            "short": {
+                "proceeds": 298416,
+                "basis": 296360,
+                "gain": 2056,
+                "pieces": 6
+            },
+            "long": {
+                "proceeds": 669468,
+                "basis": 585083,
+                "gain": 84385,
+                "pieces": 3
+            },
+            "left_out_basis_missing": 1,
+            "left_out_tax_advantaged": 1,
+            "received_listed_apart": [
+                {
+                    "activity": "a27",
+                    "account": "exch",
+                    "symbol": "ETH",
+                    "date": "2026-07-31",
+                    "quantity": "0.001234567890123456",
+                    "value": 321,
+                    "memo": "staking reward; value when received"
+                }
+            ]
+        }
+    },
+    "received": [
+        {
+            "activity": "a27",
+            "account": "exch",
+            "symbol": "ETH",
+            "date": "2026-07-31",
+            "quantity": "0.001234567890123456",
+            "value": 321,
+            "memo": "staking reward; value when received"
+        }
+    ],
+    "unrealized": {
+        "date": "2026-10-31",
+        "holdings": [
+            {
+                "account": "brk",
+                "symbol": "HLI",
+                "shown_as": "HLI",
+                "quantity": "30.790692",
+                "price": "28.620000000000",
+                "price_date": "2026-10-31",
+                "old_price": false,
+                "value": 88123,
+                "basis_open": 79054,
+                "label": null,
+                "gain": 9069,
+                "gain_percent": "11.5"
+            },
+            {
+                "account": "brk",
+                "symbol": "QRTZ",
+                "shown_as": "QRTZ",
+                "quantity": "40.000000",
+                "price": "62.300000000000",
+                "price_date": "2026-10-31",
+                "old_price": false,
+                "value": 249200,
+                "basis_open": 203375,
+                "label": null,
+                "gain": 45825,
+                "gain_percent": "22.5"
+            },
+            {
+                "account": "brk",
+                "symbol": "LNTN",
+                "shown_as": "LNMG",
+                "quantity": "20.000000",
+                "price": null,
+                "price_date": null,
+                "old_price": false,
+                "value": 41000,
+                "basis_open": 41000,
+                "label": "at cost (no price)",
+                "gain": 0,
+                "gain_percent": null
+            },
+            {
+                "account": "brk",
+                "symbol": "MWIDX",
+                "shown_as": "MWIDX",
+                "quantity": "165.198708",
+                "price": "14.830000000000",
+                "price_date": "2026-10-31",
+                "old_price": false,
+                "value": 244990,
+                "basis_open": 213910,
+                "label": null,
+                "gain": 31080,
+                "gain_percent": "14.5"
+            },
+            {
+                "account": "exch",
+                "symbol": "BTC",
+                "shown_as": "BTC",
+                "quantity": "0.05154322",
+                "price": "104872.350000000000",
+                "price_date": "2026-10-31",
+                "old_price": false,
+                "value": 540546,
+                "basis_open": 447714,
+                "label": null,
+                "gain": 92832,
+                "gain_percent": "20.7"
+            },
+            {
+                "account": "ira",
+                "symbol": "TGTM",
+                "shown_as": "TGTM",
+                "quantity": "20.000000",
+                "price": "90.150000000000",
+                "price_date": "2026-10-31",
+                "old_price": false,
+                "value": 180300,
+                "basis_open": 162400,
+                "label": null,
+                "gain": 17900,
+                "gain_percent": "11.0"
+            },
+            {
+                "account": "exch",
+                "symbol": "ETH",
+                "shown_as": "ETH",
+                "quantity": "0.652469135780246912",
+                "price": "2712.987654321000",
+                "price_date": "2026-10-31",
+                "old_price": false,
+                "value": 177014,
+                "basis_open": 170561,
+                "label": null,
+                "gain": 6453,
+                "gain_percent": "3.8"
+            },
+            {
+                "account": "brk",
+                "symbol": "PNWD",
+                "shown_as": "PNWD",
+                "quantity": "37.000000",
+                "price": "32.100000000000",
+                "price_date": "2026-10-31",
+                "old_price": false,
+                "value": 118770,
+                "basis_open": 112555,
+                "label": null,
+                "gain": 6215,
+                "gain_percent": "5.5"
+            },
+            {
+                "account": "wal",
+                "symbol": "BTC",
+                "shown_as": "BTC",
+                "quantity": "0.08344478",
+                "price": "104872.350000000000",
+                "price_date": "2026-10-31",
+                "old_price": false,
+                "value": 875105,
+                "basis_open": 712290,
+                "label": null,
+                "gain": 162815,
+                "gain_percent": "22.9"
+            },
+            {
+                "account": "hsa",
+                "symbol": "MWIDX",
+                "shown_as": "MWIDX",
+                "quantity": "135.135135",
+                "price": "14.830000000000",
+                "price_date": "2026-10-31",
+                "old_price": false,
+                "value": 200405,
+                "basis_open": 200000,
+                "label": null,
+                "gain": 405,
+                "gain_percent": "0.2"
+            }
+        ],
+        "accounts": {
+            "brk": {
+                "value": 742083,
+                "basis_open": 649894,
+                "gain": 92189,
+                "gain_percent": "14.2"
+            },
+            "exch": {
+                "value": 717560,
+                "basis_open": 618275,
+                "gain": 99285,
+                "gain_percent": "16.1"
+            },
+            "ira": {
+                "value": 180300,
+                "basis_open": 162400,
+                "gain": 17900,
+                "gain_percent": "11.0"
+            },
+            "wal": {
+                "value": 875105,
+                "basis_open": 712290,
+                "gain": 162815,
+                "gain_percent": "22.9"
+            },
+            "hsa": {
+                "value": 200405,
+                "basis_open": 200000,
+                "gain": 405,
+                "gain_percent": "0.2"
+            }
+        },
+        "total": {
+            "value": 2715453,
+            "basis_open": 2342859,
+            "gain": 372594,
+            "gain_percent": "15.9"
+        }
+    },
+    "month_ends": [
+        {
+            "date": "2025-11-30",
+            "accounts": {
+                "brk": {
+                    "cash": 1397155,
+                    "holdings": {
+                        "HLI": {
+                            "shown_as": "HLI",
+                            "quantity": "40.000000",
+                            "price": "101.800000000000",
+                            "price_date": "2025-11-30",
+                            "old_price": false,
+                            "value": 407200,
+                            "basis_open": 374375,
+                            "label": null
+                        },
+                        "QRTZ": {
+                            "shown_as": "QRTZ",
+                            "quantity": "60.000000",
+                            "price": "55.200000000000",
+                            "price_date": "2025-11-30",
+                            "old_price": false,
+                            "value": 331200,
+                            "basis_open": 299115,
+                            "label": null
+                        },
+                        "OBCO": {
+                            "shown_as": "OBCO",
+                            "quantity": "50.000000",
+                            "price": "12.400000000000",
+                            "price_date": "2025-11-30",
+                            "old_price": false,
+                            "value": 62000,
+                            "basis_open": null,
+                            "label": null
+                        },
+                        "LNTN": {
+                            "shown_as": "LNTN",
+                            "quantity": "20.000000",
+                            "price": null,
+                            "price_date": null,
+                            "old_price": false,
+                            "value": 41000,
+                            "basis_open": 41000,
+                            "label": "at cost (no price)"
+                        },
+                        "MWIDX": {
+                            "shown_as": "MWIDX",
+                            "quantity": "52.345678",
+                            "price": "50.850000000000",
+                            "price_date": "2025-11-30",
+                            "old_price": false,
+                            "value": 266178,
+                            "basis_open": 261728,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 1107578,
+                    "value": 2504733
+                },
+                "ira": {
+                    "cash": 800000,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 800000
+                },
+                "exch": {
+                    "cash": 1546514,
+                    "holdings": {
+                        "BTC": {
+                            "shown_as": "BTC",
+                            "quantity": "0.05000000",
+                            "price": "91250.000000000000",
+                            "price_date": "2025-11-30",
+                            "old_price": false,
+                            "value": 456250,
+                            "basis_open": 453486,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 456250,
+                    "value": 2002764
+                },
+                "wal": {
+                    "cash": 0,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 0
+                },
+                "hsa": {
+                    "cash": 273498,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 273498
+                }
+            },
+            "net_worth_before": -49075,
+            "net_worth": 5258422
+        },
+        {
+            "date": "2025-12-31",
+            "accounts": {
+                "brk": {
+                    "cash": 1327030,
+                    "holdings": {
+                        "HLI": {
+                            "shown_as": "HLI",
+                            "quantity": "40.000000",
+                            "price": "104.250000000000",
+                            "price_date": "2025-12-31",
+                            "old_price": false,
+                            "value": 417000,
+                            "basis_open": 374375,
+                            "label": null
+                        },
+                        "QRTZ": {
+                            "shown_as": "QRTZ",
+                            "quantity": "55.000000",
+                            "price": "56.850000000000",
+                            "price_date": "2025-12-31",
+                            "old_price": false,
+                            "value": 312675,
+                            "basis_open": 275500,
+                            "label": null
+                        },
+                        "OBCO": {
+                            "shown_as": "OBCO",
+                            "quantity": "50.000000",
+                            "price": "12.150000000000",
+                            "price_date": "2025-12-31",
+                            "old_price": false,
+                            "value": 60750,
+                            "basis_open": null,
+                            "label": null
+                        },
+                        "LNTN": {
+                            "shown_as": "LNTN",
+                            "quantity": "20.000000",
+                            "price": null,
+                            "price_date": null,
+                            "old_price": false,
+                            "value": 41000,
+                            "basis_open": 41000,
+                            "label": "at cost (no price)"
+                        },
+                        "MWIDX": {
+                            "shown_as": "MWIDX",
+                            "quantity": "71.576447",
+                            "price": "52.100000000000",
+                            "price_date": "2025-12-31",
+                            "old_price": false,
+                            "value": 372913,
+                            "basis_open": 361728,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 1204338,
+                    "value": 2531368
+                },
+                "ira": {
+                    "cash": 556400,
+                    "holdings": {
+                        "TGTM": {
+                            "shown_as": "TGTM",
+                            "quantity": "30.000000",
+                            "price": "81.450000000000",
+                            "price_date": "2025-12-31",
+                            "old_price": false,
+                            "value": 244350,
+                            "basis_open": 243600,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 244350,
+                    "value": 800750
+                },
+                "exch": {
+                    "cash": 1633576,
+                    "holdings": {
+                        "BTC": {
+                            "shown_as": "BTC",
+                            "quantity": "0.04000000",
+                            "price": "87640.500000000000",
+                            "price_date": "2025-12-31",
+                            "old_price": false,
+                            "value": 350562,
+                            "basis_open": 362789,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 350562,
+                    "value": 1984138
+                },
+                "wal": {
+                    "cash": 0,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 0
+                },
+                "hsa": {
+                    "cash": 273498,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 273498
+                }
+            },
+            "net_worth_before": 47984,
+            "net_worth": 5364240
+        },
+        {
+            "date": "2026-01-31",
+            "accounts": {
+                "brk": {
+                    "cash": 1319530,
+                    "holdings": {
+                        "HLI": {
+                            "shown_as": "HLI",
+                            "quantity": "40.000000",
+                            "price": "99.600000000000",
+                            "price_date": "2026-01-31",
+                            "old_price": false,
+                            "value": 398400,
+                            "basis_open": 374375,
+                            "label": null
+                        },
+                        "QRTZ": {
+                            "shown_as": "QRTZ",
+                            "quantity": "55.000000",
+                            "price": "57.400000000000",
+                            "price_date": "2026-01-31",
+                            "old_price": false,
+                            "value": 315700,
+                            "basis_open": 275500,
+                            "label": null
+                        },
+                        "OBCO": {
+                            "shown_as": "OBCO",
+                            "quantity": "50.000000",
+                            "price": "11.900000000000",
+                            "price_date": "2026-01-31",
+                            "old_price": false,
+                            "value": 59500,
+                            "basis_open": null,
+                            "label": null
+                        },
+                        "LNTN": {
+                            "shown_as": "LNTN",
+                            "quantity": "20.000000",
+                            "price": null,
+                            "price_date": null,
+                            "old_price": false,
+                            "value": 41000,
+                            "basis_open": 41000,
+                            "label": "at cost (no price)"
+                        },
+                        "MWIDX": {
+                            "shown_as": "MWIDX",
+                            "quantity": "71.576447",
+                            "price": "52.750000000000",
+                            "price_date": "2026-01-31",
+                            "old_price": false,
+                            "value": 377566,
+                            "basis_open": 361728,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 1192166,
+                    "value": 2511696
+                },
+                "ira": {
+                    "cash": 556400,
+                    "holdings": {
+                        "TGTM": {
+                            "shown_as": "TGTM",
+                            "quantity": "30.000000",
+                            "price": "82.300000000000",
+                            "price_date": "2026-01-31",
+                            "old_price": false,
+                            "value": 246900,
+                            "basis_open": 243600,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 246900,
+                    "value": 803300
+                },
+                "exch": {
+                    "cash": 926056,
+                    "holdings": {
+                        "BTC": {
+                            "shown_as": "BTC",
+                            "quantity": "0.12000000",
+                            "price": "88410.250000000000",
+                            "price_date": "2026-01-31",
+                            "old_price": false,
+                            "value": 1060923,
+                            "basis_open": 1070309,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 1060923,
+                    "value": 1986979
+                },
+                "wal": {
+                    "cash": 0,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 0
+                },
+                "hsa": {
+                    "cash": 373498,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 373498
+                }
+            },
+            "net_worth_before": 81552,
+            "net_worth": 5383527
+        },
+        {
+            "date": "2026-02-28",
+            "accounts": {
+                "brk": {
+                    "cash": 1379135,
+                    "holdings": {
+                        "HLI": {
+                            "shown_as": "HLI",
+                            "quantity": "40.000000",
+                            "price": "96.400000000000",
+                            "price_date": "2026-02-28",
+                            "old_price": false,
+                            "value": 385600,
+                            "basis_open": 374375,
+                            "label": null
+                        },
+                        "QRTZ": {
+                            "shown_as": "QRTZ",
+                            "quantity": "55.000000",
+                            "price": "58.100000000000",
+                            "price_date": "2026-02-28",
+                            "old_price": false,
+                            "value": 319550,
+                            "basis_open": 275500,
+                            "label": null
+                        },
+                        "LNTN": {
+                            "shown_as": "LNTN",
+                            "quantity": "20.000000",
+                            "price": null,
+                            "price_date": null,
+                            "old_price": false,
+                            "value": 41000,
+                            "basis_open": 41000,
+                            "label": "at cost (no price)"
+                        },
+                        "MWIDX": {
+                            "shown_as": "MWIDX",
+                            "quantity": "71.576447",
+                            "price": "53.400000000000",
+                            "price_date": "2026-02-28",
+                            "old_price": false,
+                            "value": 382218,
+                            "basis_open": 361728,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 1128368,
+                    "value": 2507503
+                },
+                "ira": {
+                    "cash": 556400,
+                    "holdings": {
+                        "TGTM": {
+                            "shown_as": "TGTM",
+                            "quantity": "30.000000",
+                            "price": "83.100000000000",
+                            "price_date": "2026-02-28",
+                            "old_price": false,
+                            "value": 249300,
+                            "basis_open": 243600,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 249300,
+                    "value": 805700
+                },
+                "exch": {
+                    "cash": 926056,
+                    "holdings": {
+                        "BTC": {
+                            "shown_as": "BTC",
+                            "quantity": "0.12000000",
+                            "price": "82305.750000000000",
+                            "price_date": "2026-02-28",
+                            "old_price": false,
+                            "value": 987669,
+                            "basis_open": 1070309,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 987669,
+                    "value": 1913725
+                },
+                "wal": {
+                    "cash": 0,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 0
+                },
+                "hsa": {
+                    "cash": 354998,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 354998
+                }
+            },
+            "net_worth_before": 144255,
+            "net_worth": 5371183
+        },
+        {
+            "date": "2026-03-31",
+            "accounts": {
+                "brk": {
+                    "cash": 1379135,
+                    "holdings": {
+                        "HLI": {
+                            "shown_as": "HLI",
+                            "quantity": "40.197673",
+                            "price": "97.900000000000",
+                            "price_date": "2026-03-31",
+                            "old_price": false,
+                            "value": 393535,
+                            "basis_open": 376295,
+                            "label": null
+                        },
+                        "QRTZ": {
+                            "shown_as": "QRTZ",
+                            "quantity": "55.000000",
+                            "price": "58.100000000000",
+                            "price_date": "2026-02-28",
+                            "old_price": true,
+                            "value": 319550,
+                            "basis_open": 275500,
+                            "label": null
+                        },
+                        "LNTN": {
+                            "shown_as": "LNTN",
+                            "quantity": "20.000000",
+                            "price": null,
+                            "price_date": null,
+                            "old_price": false,
+                            "value": 41000,
+                            "basis_open": 41000,
+                            "label": "at cost (no price)"
+                        },
+                        "MWIDX": {
+                            "shown_as": "MWIDX",
+                            "quantity": "71.576447",
+                            "price": "54.650000000000",
+                            "price_date": "2026-03-31",
+                            "old_price": false,
+                            "value": 391165,
+                            "basis_open": 361728,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 1145250,
+                    "value": 2524385
+                },
+                "ira": {
+                    "cash": 556400,
+                    "holdings": {
+                        "TGTM": {
+                            "shown_as": "TGTM",
+                            "quantity": "30.000000",
+                            "price": "84.250000000000",
+                            "price_date": "2026-03-31",
+                            "old_price": false,
+                            "value": 252750,
+                            "basis_open": 243600,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 252750,
+                    "value": 809150
+                },
+                "exch": {
+                    "cash": 654857,
+                    "holdings": {
+                        "BTC": {
+                            "shown_as": "BTC",
+                            "quantity": "0.15500000",
+                            "price": "78950.000000000000",
+                            "price_date": "2026-03-31",
+                            "old_price": false,
+                            "value": 1223725,
+                            "basis_open": 1341508,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 1223725,
+                    "value": 1878582
+                },
+                "wal": {
+                    "cash": 0,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 0
+                },
+                "hsa": {
+                    "cash": 354998,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 354998
+                }
+            },
+            "net_worth_before": 331137,
+            "net_worth": 5543254
+        },
+        {
+            "date": "2026-04-30",
+            "accounts": {
+                "brk": {
+                    "cash": 1346140,
+                    "holdings": {
+                        "HLI": {
+                            "shown_as": "HLI",
+                            "quantity": "40.197673",
+                            "price": "100.150000000000",
+                            "price_date": "2026-04-30",
+                            "old_price": false,
+                            "value": 402580,
+                            "basis_open": 376295,
+                            "label": null
+                        },
+                        "QRTZ": {
+                            "shown_as": "QRTZ",
+                            "quantity": "35.000000",
+                            "price": "58.900000000000",
+                            "price_date": "2026-04-30",
+                            "old_price": false,
+                            "value": 206150,
+                            "basis_open": 172180,
+                            "label": null
+                        },
+                        "LNTN": {
+                            "shown_as": "LNTN",
+                            "quantity": "20.000000",
+                            "price": null,
+                            "price_date": null,
+                            "old_price": false,
+                            "value": 41000,
+                            "basis_open": 41000,
+                            "label": "at cost (no price)"
+                        },
+                        "MWIDX": {
+                            "shown_as": "MWIDX",
+                            "quantity": "98.799677",
+                            "price": "55.300000000000",
+                            "price_date": "2026-04-30",
+                            "old_price": false,
+                            "value": 546362,
+                            "basis_open": 511728,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 1196092,
+                    "value": 2542232
+                },
+                "ira": {
+                    "cash": 556400,
+                    "holdings": {
+                        "TGTM": {
+                            "shown_as": "TGTM",
+                            "quantity": "30.000000",
+                            "price": "85.400000000000",
+                            "price_date": "2026-04-30",
+                            "old_price": false,
+                            "value": 256200,
+                            "basis_open": 243600,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 256200,
+                    "value": 812600
+                },
+                "exch": {
+                    "cash": 654857,
+                    "holdings": {
+                        "BTC": {
+                            "shown_as": "BTC",
+                            "quantity": "0.13500000",
+                            "price": "85600.400000000000",
+                            "price_date": "2026-04-30",
+                            "old_price": false,
+                            "value": 1155605,
+                            "basis_open": 1160113,
+                            "label": null
+                        },
+                        "ETH": {
+                            "shown_as": "ETH",
+                            "quantity": "0.651234567890123456",
+                            "price": "2614.073125000000",
+                            "price_date": "2026-04-30",
+                            "old_price": false,
+                            "value": 170237,
+                            "basis_open": 170240,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 1325842,
+                    "value": 1980699
+                },
+                "wal": {
+                    "cash": 0,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 0
+                },
+                "hsa": {
+                    "cash": 354998,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 354998
+                }
+            },
+            "net_worth_before": 719257,
+            "net_worth": 6054788
+        },
+        {
+            "date": "2026-05-31",
+            "accounts": {
+                "brk": {
+                    "cash": 1268145,
+                    "holdings": {
+                        "HLI": {
+                            "shown_as": "HLI",
+                            "quantity": "40.197673",
+                            "price": "105.800000000000",
+                            "price_date": "2026-05-31",
+                            "old_price": false,
+                            "value": 425291,
+                            "basis_open": 376295,
+                            "label": null
+                        },
+                        "QRTZ": {
+                            "shown_as": "QRTZ",
+                            "quantity": "35.000000",
+                            "price": "59.350000000000",
+                            "price_date": "2026-05-31",
+                            "old_price": false,
+                            "value": 207725,
+                            "basis_open": 172180,
+                            "label": null
+                        },
+                        "LNTN": {
+                            "shown_as": "LNTN",
+                            "quantity": "20.000000",
+                            "price": null,
+                            "price_date": null,
+                            "old_price": false,
+                            "value": 41000,
+                            "basis_open": 41000,
+                            "label": "at cost (no price)"
+                        },
+                        "MWIDX": {
+                            "shown_as": "MWIDX",
+                            "quantity": "98.799677",
+                            "price": "56.120000000000",
+                            "price_date": "2026-05-31",
+                            "old_price": false,
+                            "value": 554464,
+                            "basis_open": 511728,
+                            "label": null
+                        },
+                        "PNWD": {
+                            "shown_as": "PNWD",
+                            "quantity": "250.000000",
+                            "price": "3.050000000000",
+                            "price_date": "2026-05-31",
+                            "old_price": false,
+                            "value": 76250,
+                            "basis_open": 77995,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 1304730,
+                    "value": 2572875
+                },
+                "ira": {
+                    "cash": 556400,
+                    "holdings": {
+                        "TGTM": {
+                            "shown_as": "TGTM",
+                            "quantity": "30.000000",
+                            "price": "86.050000000000",
+                            "price_date": "2026-05-31",
+                            "old_price": false,
+                            "value": 258150,
+                            "basis_open": 243600,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 258150,
+                    "value": 814550
+                },
+                "exch": {
+                    "cash": 654857,
+                    "holdings": {
+                        "BTC": {
+                            "shown_as": "BTC",
+                            "quantity": "0.13500000",
+                            "price": "92130.100000000000",
+                            "price_date": "2026-05-31",
+                            "old_price": false,
+                            "value": 1243756,
+                            "basis_open": 1160113,
+                            "label": null
+                        },
+                        "ETH": {
+                            "shown_as": "ETH",
+                            "quantity": "0.651234567890123456",
+                            "price": "2690.550000000000",
+                            "price_date": "2026-05-31",
+                            "old_price": false,
+                            "value": 175218,
+                            "basis_open": 170240,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 1418974,
+                    "value": 2073831
+                },
+                "wal": {
+                    "cash": 0,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 0
+                },
+                "hsa": {
+                    "cash": 350788,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 350788
+                }
+            },
+            "net_worth_before": 758707,
+            "net_worth": 6219963
+        },
+        {
+            "date": "2026-06-30",
+            "accounts": {
+                "brk": {
+                    "cash": 1233954,
+                    "holdings": {
+                        "HLI": {
+                            "shown_as": "HLI",
+                            "quantity": "160.790692",
+                            "price": "26.950000000000",
+                            "price_date": "2026-06-30",
+                            "old_price": false,
+                            "value": 433331,
+                            "basis_open": 376295,
+                            "label": null
+                        },
+                        "QRTZ": {
+                            "shown_as": "QRTZ",
+                            "quantity": "35.000000",
+                            "price": "60.200000000000",
+                            "price_date": "2026-06-30",
+                            "old_price": false,
+                            "value": 210700,
+                            "basis_open": 172180,
+                            "label": null
+                        },
+                        "LNTN": {
+                            "shown_as": "LNTN",
+                            "quantity": "20.000000",
+                            "price": null,
+                            "price_date": null,
+                            "old_price": false,
+                            "value": 41000,
+                            "basis_open": 41000,
+                            "label": "at cost (no price)"
+                        },
+                        "MWIDX": {
+                            "shown_as": "MWIDX",
+                            "quantity": "395.198708",
+                            "price": "14.080000000000",
+                            "price_date": "2026-06-30",
+                            "old_price": false,
+                            "value": 556440,
+                            "basis_open": 511728,
+                            "label": null
+                        },
+                        "PNWD": {
+                            "shown_as": "PNWD",
+                            "quantity": "375.000000",
+                            "price": "2.900000000000",
+                            "price_date": "2026-06-30",
+                            "old_price": false,
+                            "value": 108750,
+                            "basis_open": 114115,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 1350221,
+                    "value": 2584175
+                },
+                "ira": {
+                    "cash": 556400,
+                    "holdings": {
+                        "TGTM": {
+                            "shown_as": "TGTM",
+                            "quantity": "30.000000",
+                            "price": "87.300000000000",
+                            "price_date": "2026-06-30",
+                            "old_price": false,
+                            "value": 261900,
+                            "basis_open": 243600,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 261900,
+                    "value": 818300
+                },
+                "exch": {
+                    "cash": 654857,
+                    "holdings": {
+                        "BTC": {
+                            "shown_as": "BTC",
+                            "quantity": "0.13500000",
+                            "price": "96480.000000000000",
+                            "price_date": "2026-06-30",
+                            "old_price": false,
+                            "value": 1302480,
+                            "basis_open": 1160113,
+                            "label": null
+                        },
+                        "ETH": {
+                            "shown_as": "ETH",
+                            "quantity": "0.651234567890123456",
+                            "price": "2780.900000000000",
+                            "price_date": "2026-06-30",
+                            "old_price": false,
+                            "value": 181102,
+                            "basis_open": 170240,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 1483582,
+                    "value": 2138439
+                },
+                "wal": {
+                    "cash": 0,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 0
+                },
+                "hsa": {
+                    "cash": 350788,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 350788
+                }
+            },
+            "net_worth_before": 734956,
+            "net_worth": 6275870
+        },
+        {
+            "date": "2026-07-31",
+            "accounts": {
+                "brk": {
+                    "cash": 1235424,
+                    "holdings": {
+                        "HLI": {
+                            "shown_as": "HLI",
+                            "quantity": "160.790692",
+                            "price": "27.400000000000",
+                            "price_date": "2026-07-31",
+                            "old_price": false,
+                            "value": 440566,
+                            "basis_open": 376295,
+                            "label": null
+                        },
+                        "QRTZ": {
+                            "shown_as": "QRTZ",
+                            "quantity": "35.000000",
+                            "price": "60.750000000000",
+                            "price_date": "2026-07-31",
+                            "old_price": false,
+                            "value": 212625,
+                            "basis_open": 172180,
+                            "label": null
+                        },
+                        "LNTN": {
+                            "shown_as": "LNTN",
+                            "quantity": "20.000000",
+                            "price": null,
+                            "price_date": null,
+                            "old_price": false,
+                            "value": 41000,
+                            "basis_open": 41000,
+                            "label": "at cost (no price)"
+                        },
+                        "MWIDX": {
+                            "shown_as": "MWIDX",
+                            "quantity": "395.198708",
+                            "price": "14.210000000000",
+                            "price_date": "2026-07-31",
+                            "old_price": false,
+                            "value": 561577,
+                            "basis_open": 511728,
+                            "label": null
+                        },
+                        "PNWD": {
+                            "shown_as": "PNWD",
+                            "quantity": "37.000000",
+                            "price": "29.150000000000",
+                            "price_date": "2026-07-31",
+                            "old_price": false,
+                            "value": 107855,
+                            "basis_open": 112555,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 1363623,
+                    "value": 2599047
+                },
+                "ira": {
+                    "cash": 644450,
+                    "holdings": {
+                        "TGTM": {
+                            "shown_as": "TGTM",
+                            "quantity": "20.000000",
+                            "price": "88.100000000000",
+                            "price_date": "2026-07-31",
+                            "old_price": false,
+                            "value": 176200,
+                            "basis_open": 162400,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 176200,
+                    "value": 820650
+                },
+                "exch": {
+                    "cash": 654857,
+                    "holdings": {
+                        "BTC": {
+                            "shown_as": "BTC",
+                            "quantity": "0.13500000",
+                            "price": "98215.550000000000",
+                            "price_date": "2026-07-31",
+                            "old_price": false,
+                            "value": 1325910,
+                            "basis_open": 1160113,
+                            "label": null
+                        },
+                        "ETH": {
+                            "shown_as": "ETH",
+                            "quantity": "0.652469135780246912",
+                            "price": "2601.123456789000",
+                            "price_date": "2026-07-31",
+                            "old_price": false,
+                            "value": 169715,
+                            "basis_open": 170561,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 1495625,
+                    "value": 2150482
+                },
+                "wal": {
+                    "cash": 0,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 0
+                },
+                "hsa": {
+                    "cash": 350788,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 350788
+                }
+            },
+            "net_worth_before": 804397,
+            "net_worth": 6374576
+        },
+        {
+            "date": "2026-08-31",
+            "accounts": {
+                "brk": {
+                    "cash": 1587879,
+                    "holdings": {
+                        "HLI": {
+                            "shown_as": "HLI",
+                            "quantity": "30.790692",
+                            "price": "27.850000000000",
+                            "price_date": "2026-08-31",
+                            "old_price": false,
+                            "value": 85752,
+                            "basis_open": 79054,
+                            "label": null
+                        },
+                        "QRTZ": {
+                            "shown_as": "QRTZ",
+                            "quantity": "35.000000",
+                            "price": "61.100000000000",
+                            "price_date": "2026-08-31",
+                            "old_price": false,
+                            "value": 213850,
+                            "basis_open": 172180,
+                            "label": null
+                        },
+                        "LNTN": {
+                            "shown_as": "LNMG",
+                            "quantity": "20.000000",
+                            "price": null,
+                            "price_date": null,
+                            "old_price": false,
+                            "value": 41000,
+                            "basis_open": 41000,
+                            "label": "at cost (no price)"
+                        },
+                        "MWIDX": {
+                            "shown_as": "MWIDX",
+                            "quantity": "395.198708",
+                            "price": "14.360000000000",
+                            "price_date": "2026-08-31",
+                            "old_price": false,
+                            "value": 567505,
+                            "basis_open": 511728,
+                            "label": null
+                        },
+                        "PNWD": {
+                            "shown_as": "PNWD",
+                            "quantity": "37.000000",
+                            "price": "30.400000000000",
+                            "price_date": "2026-08-31",
+                            "old_price": false,
+                            "value": 112480,
+                            "basis_open": 112555,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 1020587,
+                    "value": 2608466
+                },
+                "ira": {
+                    "cash": 644450,
+                    "holdings": {
+                        "TGTM": {
+                            "shown_as": "TGTM",
+                            "quantity": "20.000000",
+                            "price": "88.950000000000",
+                            "price_date": "2026-08-31",
+                            "old_price": false,
+                            "value": 177900,
+                            "basis_open": 162400,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 177900,
+                    "value": 822350
+                },
+                "exch": {
+                    "cash": 654857,
+                    "holdings": {
+                        "BTC": {
+                            "shown_as": "BTC",
+                            "quantity": "0.01154322",
+                            "price": "95060.200000000000",
+                            "price_date": "2026-08-31",
+                            "old_price": false,
+                            "value": 109730,
+                            "basis_open": 89443,
+                            "label": null
+                        },
+                        "ETH": {
+                            "shown_as": "ETH",
+                            "quantity": "0.652469135780246912",
+                            "price": "2555.400000000000",
+                            "price_date": "2026-08-31",
+                            "old_price": false,
+                            "value": 166732,
+                            "basis_open": 170561,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 276462,
+                    "value": 931319
+                },
+                "wal": {
+                    "cash": 0,
+                    "holdings": {
+                        "BTC": {
+                            "shown_as": "BTC",
+                            "quantity": "0.12344478",
+                            "price": "95060.200000000000",
+                            "price_date": "2026-08-31",
+                            "old_price": false,
+                            "value": 1173469,
+                            "basis_open": 1070561,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 1173469,
+                    "value": 1173469
+                },
+                "hsa": {
+                    "cash": 341288,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 341288
+                }
+            },
+            "net_worth_before": 830315,
+            "net_worth": 6365919
+        },
+        {
+            "date": "2026-09-30",
+            "accounts": {
+                "brk": {
+                    "cash": 1915685,
+                    "holdings": {
+                        "HLI": {
+                            "shown_as": "HLI",
+                            "quantity": "30.790692",
+                            "price": "28.100000000000",
+                            "price_date": "2026-09-30",
+                            "old_price": false,
+                            "value": 86522,
+                            "basis_open": 79054,
+                            "label": null
+                        },
+                        "QRTZ": {
+                            "shown_as": "QRTZ",
+                            "quantity": "35.000000",
+                            "price": "61.850000000000",
+                            "price_date": "2026-09-30",
+                            "old_price": false,
+                            "value": 216475,
+                            "basis_open": 172180,
+                            "label": null
+                        },
+                        "LNTN": {
+                            "shown_as": "LNMG",
+                            "quantity": "20.000000",
+                            "price": null,
+                            "price_date": null,
+                            "old_price": false,
+                            "value": 41000,
+                            "basis_open": 41000,
+                            "label": "at cost (no price)"
+                        },
+                        "MWIDX": {
+                            "shown_as": "MWIDX",
+                            "quantity": "165.198708",
+                            "price": "14.250000000000",
+                            "price_date": "2026-09-30",
+                            "old_price": false,
+                            "value": 235408,
+                            "basis_open": 213910,
+                            "label": null
+                        },
+                        "PNWD": {
+                            "shown_as": "PNWD",
+                            "quantity": "37.000000",
+                            "price": "31.250000000000",
+                            "price_date": "2026-09-30",
+                            "old_price": false,
+                            "value": 115625,
+                            "basis_open": 112555,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 695030,
+                    "value": 2610715
+                },
+                "ira": {
+                    "cash": 644450,
+                    "holdings": {
+                        "TGTM": {
+                            "shown_as": "TGTM",
+                            "quantity": "20.000000",
+                            "price": "89.400000000000",
+                            "price_date": "2026-09-30",
+                            "old_price": false,
+                            "value": 178800,
+                            "basis_open": 162400,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 178800,
+                    "value": 823250
+                },
+                "exch": {
+                    "cash": 654857,
+                    "holdings": {
+                        "BTC": {
+                            "shown_as": "BTC",
+                            "quantity": "0.05154322",
+                            "price": "101340.800000000000",
+                            "price_date": "2026-09-30",
+                            "old_price": false,
+                            "value": 522343,
+                            "basis_open": 447714,
+                            "label": null
+                        },
+                        "ETH": {
+                            "shown_as": "ETH",
+                            "quantity": "0.652469135780246912",
+                            "price": "2640.750000000000",
+                            "price_date": "2026-09-30",
+                            "old_price": false,
+                            "value": 172301,
+                            "basis_open": 170561,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 694644,
+                    "value": 1349501
+                },
+                "wal": {
+                    "cash": 0,
+                    "holdings": {
+                        "BTC": {
+                            "shown_as": "BTC",
+                            "quantity": "0.08344478",
+                            "price": "101340.800000000000",
+                            "price_date": "2026-09-30",
+                            "old_price": false,
+                            "value": 845636,
+                            "basis_open": 712290,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 845636,
+                    "value": 845636
+                },
+                "hsa": {
+                    "cash": 341288,
+                    "holdings": [],
+                    "holdings_value": 0,
+                    "value": 341288
+                }
+            },
+            "net_worth_before": 1068095,
+            "net_worth": 6697197
+        },
+        {
+            "date": "2026-10-31",
+            "accounts": {
+                "brk": {
+                    "cash": 1884490,
+                    "holdings": {
+                        "HLI": {
+                            "shown_as": "HLI",
+                            "quantity": "30.790692",
+                            "price": "28.620000000000",
+                            "price_date": "2026-10-31",
+                            "old_price": false,
+                            "value": 88123,
+                            "basis_open": 79054,
+                            "label": null
+                        },
+                        "QRTZ": {
+                            "shown_as": "QRTZ",
+                            "quantity": "40.000000",
+                            "price": "62.300000000000",
+                            "price_date": "2026-10-31",
+                            "old_price": false,
+                            "value": 249200,
+                            "basis_open": 203375,
+                            "label": null
+                        },
+                        "LNTN": {
+                            "shown_as": "LNMG",
+                            "quantity": "20.000000",
+                            "price": null,
+                            "price_date": null,
+                            "old_price": false,
+                            "value": 41000,
+                            "basis_open": 41000,
+                            "label": "at cost (no price)"
+                        },
+                        "MWIDX": {
+                            "shown_as": "MWIDX",
+                            "quantity": "165.198708",
+                            "price": "14.830000000000",
+                            "price_date": "2026-10-31",
+                            "old_price": false,
+                            "value": 244990,
+                            "basis_open": 213910,
+                            "label": null
+                        },
+                        "PNWD": {
+                            "shown_as": "PNWD",
+                            "quantity": "37.000000",
+                            "price": "32.100000000000",
+                            "price_date": "2026-10-31",
+                            "old_price": false,
+                            "value": 118770,
+                            "basis_open": 112555,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 742083,
+                    "value": 2626573
+                },
+                "ira": {
+                    "cash": 644450,
+                    "holdings": {
+                        "TGTM": {
+                            "shown_as": "TGTM",
+                            "quantity": "20.000000",
+                            "price": "90.150000000000",
+                            "price_date": "2026-10-31",
+                            "old_price": false,
+                            "value": 180300,
+                            "basis_open": 162400,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 180300,
+                    "value": 824750
+                },
+                "exch": {
+                    "cash": 654857,
+                    "holdings": {
+                        "BTC": {
+                            "shown_as": "BTC",
+                            "quantity": "0.05154322",
+                            "price": "104872.350000000000",
+                            "price_date": "2026-10-31",
+                            "old_price": false,
+                            "value": 540546,
+                            "basis_open": 447714,
+                            "label": null
+                        },
+                        "ETH": {
+                            "shown_as": "ETH",
+                            "quantity": "0.652469135780246912",
+                            "price": "2712.987654321000",
+                            "price_date": "2026-10-31",
+                            "old_price": false,
+                            "value": 177014,
+                            "basis_open": 170561,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 717560,
+                    "value": 1372417
+                },
+                "wal": {
+                    "cash": 0,
+                    "holdings": {
+                        "BTC": {
+                            "shown_as": "BTC",
+                            "quantity": "0.08344478",
+                            "price": "104872.350000000000",
+                            "price_date": "2026-10-31",
+                            "old_price": false,
+                            "value": 875105,
+                            "basis_open": 712290,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 875105,
+                    "value": 875105
+                },
+                "hsa": {
+                    "cash": 141288,
+                    "holdings": {
+                        "MWIDX": {
+                            "shown_as": "MWIDX",
+                            "quantity": "135.135135",
+                            "price": "14.830000000000",
+                            "price_date": "2026-10-31",
+                            "old_price": false,
+                            "value": 200405,
+                            "basis_open": 200000,
+                            "label": null
+                        }
+                    },
+                    "holdings_value": 200405,
+                    "value": 341693
+                }
+            },
+            "net_worth_before": 989320,
+            "net_worth": 6688570
+        }
+    ],
+    "cash": {
+        "exch": [
+            {
+                "date": "2025-11-12",
+                "amount": -453486,
+                "what": "buy BTC",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a08"
+            },
+            {
+                "date": "2025-12-29",
+                "amount": 87062,
+                "what": "sell BTC",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a14"
+            },
+            {
+                "date": "2026-01-20",
+                "amount": -707520,
+                "what": "buy BTC",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a15"
+            },
+            {
+                "date": "2026-03-09",
+                "amount": -271199,
+                "what": "buy BTC",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a18"
+            }
+        ],
+        "brk": [
+            {
+                "date": "2025-11-18",
+                "amount": -102845,
+                "what": "buy HLI",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a09"
+            },
+            {
+                "date": "2025-12-08",
+                "amount": -100000,
+                "what": "buy MWIDX",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a11"
+            },
+            {
+                "date": "2025-12-15",
+                "amount": 1920,
+                "what": "dividend HLI",
+                "trade_leg": false,
+                "category": "Income › Dividends",
+                "activity": "a12"
+            },
+            {
+                "date": "2025-12-19",
+                "amount": 27955,
+                "what": "sell QRTZ",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a13"
+            },
+            {
+                "date": "2026-01-30",
+                "amount": -7500,
+                "what": "Account maintenance fee",
+                "trade_leg": false,
+                "category": "Bills › Interest and fees",
+                "activity": "a16"
+            },
+            {
+                "date": "2026-02-10",
+                "amount": 59605,
+                "what": "sell OBCO",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a17"
+            },
+            {
+                "date": "2026-03-16",
+                "amount": 1920,
+                "what": "dividend HLI (reinvested)",
+                "trade_leg": false,
+                "category": "Income › Dividends",
+                "activity": "a19"
+            },
+            {
+                "date": "2026-03-16",
+                "amount": -1920,
+                "what": "reinvestment HLI",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a19"
+            },
+            {
+                "date": "2026-04-06",
+                "amount": -150000,
+                "what": "buy MWIDX",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a20"
+            },
+            {
+                "date": "2026-04-30",
+                "amount": 117005,
+                "what": "sell QRTZ",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a22"
+            },
+            {
+                "date": "2026-05-12",
+                "amount": -77995,
+                "what": "buy PNWD",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a38"
+            },
+            {
+                "date": "2026-06-15",
+                "amount": 1929,
+                "what": "dividend HLI",
+                "trade_leg": false,
+                "category": "Income › Dividends",
+                "activity": "a25"
+            },
+            {
+                "date": "2026-06-22",
+                "amount": -36120,
+                "what": "buy PNWD",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a39"
+            },
+            {
+                "date": "2026-07-20",
+                "amount": 1470,
+                "what": "cash in lieu PNWD",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a41"
+            },
+            {
+                "date": "2026-08-14",
+                "amount": 352455,
+                "what": "sell HLI",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a28"
+            },
+            {
+                "date": "2026-09-15",
+                "amount": 369,
+                "what": "dividend HLI",
+                "trade_leg": false,
+                "category": "Income › Dividends",
+                "activity": "a31"
+            },
+            {
+                "date": "2026-09-21",
+                "amount": 326600,
+                "what": "sell MWIDX",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a32"
+            },
+            {
+                "date": "2026-09-30",
+                "amount": 837,
+                "what": "Interest on the cash",
+                "trade_leg": false,
+                "category": "Income › Interest",
+                "activity": "a42"
+            },
+            {
+                "date": "2026-10-13",
+                "amount": -31195,
+                "what": "buy QRTZ",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a36"
+            }
+        ],
+        "ira": [
+            {
+                "date": "2025-12-02",
+                "amount": -243600,
+                "what": "buy TGTM",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a10"
+            },
+            {
+                "date": "2026-07-09",
+                "amount": 88050,
+                "what": "sell TGTM",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a26"
+            }
+        ],
+        "hsa": [
+            {
+                "date": "2026-10-05",
+                "amount": -200000,
+                "what": "buy MWIDX",
+                "trade_leg": true,
+                "category": null,
+                "activity": "a35"
+            }
+        ]
+    },
+    "income_and_spending_by_month": {
+        "2025-11": {
+            "money_in_added": [],
+            "money_out_added": [],
+            "trade_legs_left_out": -556331,
+            "trade_legs": [
+                {
+                    "date": "2025-11-12",
+                    "account": "exch",
+                    "amount": -453486,
+                    "what": "buy BTC"
+                },
+                {
+                    "date": "2025-11-18",
+                    "account": "brk",
+                    "amount": -102845,
+                    "what": "buy HLI"
+                }
+            ]
+        },
+        "2025-12": {
+            "money_in_added": {
+                "Income › Dividends": 1920
+            },
+            "money_out_added": [],
+            "trade_legs_left_out": -228583,
+            "trade_legs": [
+                {
+                    "date": "2025-12-29",
+                    "account": "exch",
+                    "amount": 87062,
+                    "what": "sell BTC"
+                },
+                {
+                    "date": "2025-12-08",
+                    "account": "brk",
+                    "amount": -100000,
+                    "what": "buy MWIDX"
+                },
+                {
+                    "date": "2025-12-19",
+                    "account": "brk",
+                    "amount": 27955,
+                    "what": "sell QRTZ"
+                },
+                {
+                    "date": "2025-12-02",
+                    "account": "ira",
+                    "amount": -243600,
+                    "what": "buy TGTM"
+                }
+            ]
+        },
+        "2026-01": {
+            "money_in_added": [],
+            "money_out_added": {
+                "Bills › Interest and fees": 7500
+            },
+            "trade_legs_left_out": -707520,
+            "trade_legs": [
+                {
+                    "date": "2026-01-20",
+                    "account": "exch",
+                    "amount": -707520,
+                    "what": "buy BTC"
+                }
+            ]
+        },
+        "2026-02": {
+            "money_in_added": [],
+            "money_out_added": [],
+            "trade_legs_left_out": 59605,
+            "trade_legs": [
+                {
+                    "date": "2026-02-10",
+                    "account": "brk",
+                    "amount": 59605,
+                    "what": "sell OBCO"
+                }
+            ]
+        },
+        "2026-03": {
+            "money_in_added": {
+                "Income › Dividends": 1920
+            },
+            "money_out_added": [],
+            "trade_legs_left_out": -273119,
+            "trade_legs": [
+                {
+                    "date": "2026-03-09",
+                    "account": "exch",
+                    "amount": -271199,
+                    "what": "buy BTC"
+                },
+                {
+                    "date": "2026-03-16",
+                    "account": "brk",
+                    "amount": -1920,
+                    "what": "reinvestment HLI"
+                }
+            ]
+        },
+        "2026-04": {
+            "money_in_added": [],
+            "money_out_added": [],
+            "trade_legs_left_out": -32995,
+            "trade_legs": [
+                {
+                    "date": "2026-04-06",
+                    "account": "brk",
+                    "amount": -150000,
+                    "what": "buy MWIDX"
+                },
+                {
+                    "date": "2026-04-30",
+                    "account": "brk",
+                    "amount": 117005,
+                    "what": "sell QRTZ"
+                }
+            ]
+        },
+        "2026-05": {
+            "money_in_added": [],
+            "money_out_added": [],
+            "trade_legs_left_out": -77995,
+            "trade_legs": [
+                {
+                    "date": "2026-05-12",
+                    "account": "brk",
+                    "amount": -77995,
+                    "what": "buy PNWD"
+                }
+            ]
+        },
+        "2026-06": {
+            "money_in_added": {
+                "Income › Dividends": 1929
+            },
+            "money_out_added": [],
+            "trade_legs_left_out": -36120,
+            "trade_legs": [
+                {
+                    "date": "2026-06-22",
+                    "account": "brk",
+                    "amount": -36120,
+                    "what": "buy PNWD"
+                }
+            ]
+        },
+        "2026-07": {
+            "money_in_added": [],
+            "money_out_added": [],
+            "trade_legs_left_out": 89520,
+            "trade_legs": [
+                {
+                    "date": "2026-07-20",
+                    "account": "brk",
+                    "amount": 1470,
+                    "what": "cash in lieu PNWD"
+                },
+                {
+                    "date": "2026-07-09",
+                    "account": "ira",
+                    "amount": 88050,
+                    "what": "sell TGTM"
+                }
+            ]
+        },
+        "2026-08": {
+            "money_in_added": [],
+            "money_out_added": [],
+            "trade_legs_left_out": 352455,
+            "trade_legs": [
+                {
+                    "date": "2026-08-14",
+                    "account": "brk",
+                    "amount": 352455,
+                    "what": "sell HLI"
+                }
+            ]
+        },
+        "2026-09": {
+            "money_in_added": {
+                "Income › Dividends": 369,
+                "Income › Interest": 837
+            },
+            "money_out_added": [],
+            "trade_legs_left_out": 326600,
+            "trade_legs": [
+                {
+                    "date": "2026-09-21",
+                    "account": "brk",
+                    "amount": 326600,
+                    "what": "sell MWIDX"
+                }
+            ]
+        },
+        "2026-10": {
+            "money_in_added": [],
+            "money_out_added": [],
+            "trade_legs_left_out": -231195,
+            "trade_legs": [
+                {
+                    "date": "2026-10-13",
+                    "account": "brk",
+                    "amount": -31195,
+                    "what": "buy QRTZ"
+                },
+                {
+                    "date": "2026-10-05",
+                    "account": "hsa",
+                    "amount": -200000,
+                    "what": "buy MWIDX"
+                }
+            ]
+        }
+    },
+    "october_2026": {
+        "total_out": 515223,
+        "total_in": 642448,
+        "budget_spent_all": 515223,
+        "budget_spent_in_budgeted": 507598,
+        "budget_left": 229518,
+        "trade_legs_left_out": [
+            {
+                "date": "2026-10-13",
+                "account": "brk",
+                "amount": -31195,
+                "what": "buy QRTZ"
+            },
+            {
+                "date": "2026-10-05",
+                "account": "hsa",
+                "amount": -200000,
+                "what": "buy MWIDX"
+            }
+        ],
+        "if_legs_counted_total_out": 746418
+    },
+    "imports": {
+        "brokerage": {
+            "rows": 20,
+            "imported": [
+                {
+                    "line": 2,
+                    "date": "2025-11-18",
+                    "kind": "buy",
+                    "symbol": "HLI",
+                    "quantity": "10.000000",
+                    "amount": 102350,
+                    "fee": 495,
+                    "activity": "a09"
+                },
+                {
+                    "line": 3,
+                    "date": "2025-12-08",
+                    "kind": "buy",
+                    "symbol": "MWIDX",
+                    "quantity": "19.230769",
+                    "amount": 100000,
+                    "fee": 0,
+                    "activity": "a11"
+                },
+                {
+                    "line": 4,
+                    "date": "2025-12-15",
+                    "kind": "dividend",
+                    "symbol": "HLI",
+                    "quantity": null,
+                    "amount": 1920,
+                    "activity": "a12"
+                },
+                {
+                    "line": 6,
+                    "date": "2025-12-19",
+                    "kind": "sell",
+                    "symbol": "QRTZ",
+                    "quantity": "5.000000",
+                    "amount": 28450,
+                    "fee": 495,
+                    "activity": "a13"
+                },
+                {
+                    "line": 7,
+                    "date": "2026-01-30",
+                    "kind": "fee",
+                    "symbol": null,
+                    "quantity": null,
+                    "amount": 7500,
+                    "activity": "a16"
+                },
+                {
+                    "line": 8,
+                    "date": "2026-02-10",
+                    "kind": "sell",
+                    "symbol": "OBCO",
+                    "quantity": "50.000000",
+                    "amount": 60100,
+                    "fee": 495,
+                    "activity": "a17"
+                },
+                {
+                    "line": 9,
+                    "date": "2026-03-16",
+                    "kind": "reinvested_dividend",
+                    "symbol": "HLI",
+                    "quantity": "0.197673",
+                    "amount": 1920,
+                    "activity": "a19"
+                },
+                {
+                    "line": 10,
+                    "date": "2026-04-06",
+                    "kind": "buy",
+                    "symbol": "MWIDX",
+                    "quantity": "27.223230",
+                    "amount": 150000,
+                    "fee": 0,
+                    "activity": "a20"
+                },
+                {
+                    "line": 11,
+                    "date": "2026-04-30",
+                    "kind": "sell",
+                    "symbol": "QRTZ",
+                    "quantity": "20.000000",
+                    "amount": 117500,
+                    "fee": 495,
+                    "activity": "a22",
+                    "note": "imported as first in, first out; changed afterwards to the chosen lots"
+                },
+                {
+                    "line": 13,
+                    "date": "2026-05-12",
+                    "kind": "buy",
+                    "symbol": "PNWD",
+                    "quantity": "250.000000",
+                    "amount": 77500,
+                    "fee": 495,
+                    "activity": "a38"
+                },
+                {
+                    "line": 14,
+                    "date": "2026-06-15",
+                    "kind": "dividend",
+                    "symbol": "HLI",
+                    "quantity": null,
+                    "amount": 1929,
+                    "activity": "a25"
+                },
+                {
+                    "line": 15,
+                    "date": "2026-06-22",
+                    "kind": "buy",
+                    "symbol": "PNWD",
+                    "quantity": "125.000000",
+                    "amount": 35625,
+                    "fee": 495,
+                    "activity": "a39"
+                },
+                {
+                    "line": 16,
+                    "date": "2026-07-20",
+                    "kind": "cash_in_lieu",
+                    "symbol": "PNWD",
+                    "quantity": "0.500000",
+                    "amount": 1470,
+                    "activity": "a41"
+                },
+                {
+                    "line": 17,
+                    "date": "2026-08-14",
+                    "kind": "sell",
+                    "symbol": "HLI",
+                    "quantity": "130.000000",
+                    "amount": 352950,
+                    "fee": 495,
+                    "activity": "a28"
+                },
+                {
+                    "line": 18,
+                    "date": "2026-09-15",
+                    "kind": "dividend",
+                    "symbol": "HLI",
+                    "quantity": null,
+                    "amount": 369,
+                    "activity": "a31"
+                },
+                {
+                    "line": 19,
+                    "date": "2026-09-21",
+                    "kind": "sell",
+                    "symbol": "MWIDX",
+                    "quantity": "230.000000",
+                    "amount": 326600,
+                    "fee": 0,
+                    "activity": "a32"
+                },
+                {
+                    "line": 20,
+                    "date": "2026-09-30",
+                    "kind": "interest",
+                    "symbol": null,
+                    "quantity": null,
+                    "amount": 837,
+                    "activity": "a42"
+                },
+                {
+                    "line": 21,
+                    "date": "2026-10-13",
+                    "kind": "buy",
+                    "symbol": "QRTZ",
+                    "quantity": "5.000000",
+                    "amount": 30700,
+                    "fee": 495,
+                    "activity": "a36"
+                }
+            ],
+            "duplicates": [
+                {
+                    "line": 5,
+                    "same_as_line": 4,
+                    "key": "2025-12-15|dividend|HLI||19.20"
+                }
+            ],
+            "unknown_actions": [
+                {
+                    "line": 12,
+                    "action": "Journal"
+                }
+            ],
+            "refused": [],
+            "sign_flipped": [
+                {
+                    "line": 8,
+                    "kind": "sell",
+                    "quantity": "50",
+                    "read_as": "50.000000"
+                }
+            ]
+        },
+        "exchange": {
+            "rows": 12,
+            "imported": [
+                {
+                    "line": 2,
+                    "date": "2025-11-12",
+                    "kind": "buy",
+                    "symbol": "BTC",
+                    "quantity": "0.05000000",
+                    "amount": 451230,
+                    "fee": 2256,
+                    "activity": "a08"
+                },
+                {
+                    "line": 3,
+                    "date": "2025-12-29",
+                    "kind": "sell",
+                    "symbol": "BTC",
+                    "quantity": "0.01000000",
+                    "amount": 87500,
+                    "fee": 438,
+                    "activity": "a14"
+                },
+                {
+                    "line": 4,
+                    "date": "2026-01-20",
+                    "kind": "buy",
+                    "symbol": "BTC",
+                    "quantity": "0.08000000",
+                    "amount": 704000,
+                    "fee": 3520,
+                    "activity": "a15"
+                },
+                {
+                    "line": 6,
+                    "date": "2026-03-09",
+                    "kind": "buy",
+                    "symbol": "BTC",
+                    "quantity": "0.03500000",
+                    "amount": 269850,
+                    "fee": 1349,
+                    "activity": "a18"
+                },
+                {
+                    "line": 7,
+                    "date": "2026-04-22",
+                    "kind": "trade",
+                    "symbol": "BTC",
+                    "quantity": "0.02000000",
+                    "got_symbol": "ETH",
+                    "got_quantity": "0.651234567890123456",
+                    "value": 170240,
+                    "fee": 0,
+                    "activity": "a21"
+                },
+                {
+                    "line": 11,
+                    "date": "2026-07-31",
+                    "kind": "received",
+                    "symbol": "ETH",
+                    "quantity": "0.001234567890123456",
+                    "value": 321,
+                    "activity": "a27"
+                },
+                {
+                    "line": 12,
+                    "date": "2026-08-20",
+                    "kind": "transfer_out",
+                    "symbol": "BTC",
+                    "quantity": "0.12345678",
+                    "fee_quantity": "0.00001200",
+                    "fee_value": 114,
+                    "other_account": "wal",
+                    "activity": "a29"
+                },
+                {
+                    "line": 13,
+                    "date": "2026-09-28",
+                    "kind": "transfer_in",
+                    "symbol": "BTC",
+                    "quantity": "0.04000000",
+                    "other_account": "wal",
+                    "activity": "a34"
+                }
+            ],
+            "duplicates": [
+                {
+                    "line": 5,
+                    "same_as_line": 4,
+                    "key": "TX-1003"
+                }
+            ],
+            "unknown_actions": [
+                {
+                    "line": 9,
+                    "action": "Dust Conversion"
+                }
+            ],
+            "refused": [
+                {
+                    "line": 8,
+                    "reason": "Coin for coin needs a dollar value."
+                },
+                {
+                    "line": 10,
+                    "reason": "The network fee needs a dollar value."
+                }
+            ],
+            "sign_flipped": [
+                {
+                    "line": 3,
+                    "kind": "sell",
+                    "quantity": "0.01000000",
+                    "read_as": "0.01000000"
+                }
+            ]
+        },
+        "prices": {
+            "rows": 96,
+            "read": 95,
+            "per_symbol": {
+                "HLI": 12,
+                "QRTZ": 11,
+                "OBCO": 12,
+                "MWIDX": 12,
+                "TGTM": 12,
+                "BTC": 12,
+                "ETH": 12,
+                "PNWD": 12
+            },
+            "unknown_symbols_skipped": [
+                {
+                    "line": 85,
+                    "date": "2026-10-31",
+                    "symbol": "ZZZQ",
+                    "price": "10.00"
+                }
+            ],
+            "month_ends_without_a_price": [
+                {
+                    "symbol": "QRTZ",
+                    "date": "2026-03-31"
+                },
+                {
+                    "symbol": "LNTN",
+                    "date": "2025-11-30"
+                },
+                {
+                    "symbol": "LNTN",
+                    "date": "2025-12-31"
+                },
+                {
+                    "symbol": "LNTN",
+                    "date": "2026-01-31"
+                },
+                {
+                    "symbol": "LNTN",
+                    "date": "2026-02-28"
+                },
+                {
+                    "symbol": "LNTN",
+                    "date": "2026-03-31"
+                },
+                {
+                    "symbol": "LNTN",
+                    "date": "2026-04-30"
+                },
+                {
+                    "symbol": "LNTN",
+                    "date": "2026-05-31"
+                },
+                {
+                    "symbol": "LNTN",
+                    "date": "2026-06-30"
+                },
+                {
+                    "symbol": "LNTN",
+                    "date": "2026-07-31"
+                },
+                {
+                    "symbol": "LNTN",
+                    "date": "2026-08-31"
+                },
+                {
+                    "symbol": "LNTN",
+                    "date": "2026-09-30"
+                },
+                {
+                    "symbol": "LNTN",
+                    "date": "2026-10-31"
+                }
+            ],
+            "never_priced": [
+                "LNTN"
+            ]
+        },
+        "positions": {
+            "as_of": "2026-10-31",
+            "rows": 5,
+            "keep_quantities": {
+                "HLI": "30.790692",
+                "QRTZ": "40.000000",
+                "LNMG": "20.000000",
+                "MWIDX": "165.198708",
+                "PNWD": "37.000000"
+            },
+            "differences": [
+                {
+                    "symbol": "MWIDX",
+                    "keep": "165.198708",
+                    "file": "165.512300",
+                    "line": 5
+                }
+            ],
+            "prices_set": [
+                {
+                    "symbol": "HLI",
+                    "date": "2026-10-31",
+                    "price": "28.620000000000"
+                },
+                {
+                    "symbol": "QRTZ",
+                    "date": "2026-10-31",
+                    "price": "62.300000000000"
+                },
+                {
+                    "symbol": "MWIDX",
+                    "date": "2026-10-31",
+                    "price": "14.830000000000"
+                },
+                {
+                    "symbol": "PNWD",
+                    "date": "2026-10-31",
+                    "price": "32.100000000000"
+                }
+            ]
+        }
+    },
+    "checks": {
+        "total": 99,
+        "failed": []
+    }
+}
