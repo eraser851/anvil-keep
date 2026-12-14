@@ -194,6 +194,7 @@ class ScreensMarkupTest extends TestCase
             'prices, none yet' => route('plan.investments.prices'),
             'import prices' => route('plan.investments.prices.import'),
             'import a positions file' => route('plan.investments.prices.import', ['kind' => 'positions']),
+            'import activity' => route('plan.investments.activity.import'),
         ];
         foreach (ActivityForm::KINDS as $kind) {
             $pages["the {$kind} form"] = route('plan.investments.activity.form', [$kind, 'account' => $brokerage->id, 'security' => $qrtz->id]);
@@ -224,6 +225,16 @@ class ScreensMarkupTest extends TestCase
             $this->post(route('plan.investments.prices.import.columns.store', $token[1]), ['symbol' => 'Symbol', 'date' => 'Date', 'format' => 'YYYY-MM-DD', 'price' => 'Price', 'quantity' => 'Quantity', 'value' => 'Market Value'])->assertRedirect(route('plan.investments.prices.import.preview', $token[1]));
             $this->assertMarkup((string) $this->get(route('plan.investments.prices.import.preview', $token[1]))->assertOk()->assertSee('flag-mark', false)->getContent(), "{$label}'s preview");
         }
+
+        // Keep 0.5, step 10: an activity file through its columns and actions and its review, with
+        // a duplicate, an unknown action, an unknown symbol, a flipped sign and a refused coin trade.
+        $csv = "Date,Action,Symbol,Quantity,Amount\n2026-05-01,Buy,QRTZ,2,-120.00\n2026-05-01,Buy,QRTZ,2,-120.00\n2026-05-04,Journal,,,0\n2026-05-05,Buy,ZZZQ,1,-1\n2026-05-06,Sell,QRTZ,1,61.00\n2026-05-07,Convert,QRTZ,1,\n";
+        $upload = $this->post(route('plan.investments.activity.import.upload'), ['account' => $brokerage->id, 'file' => UploadedFile::fake()->createWithContent('activity.csv', $csv)]);
+        preg_match('~/import/([0-9a-f]{32})/~', (string) $upload->headers->get('Location'), $token);
+        $this->assertMarkup((string) $this->get(route('plan.investments.activity.import.map', $token[1]))->assertOk()->assertSee('Unknown: its rows')->getContent(), 'an activity file\'s columns and actions');
+        $this->post(route('plan.investments.activity.import.map.store', $token[1]), ['col_date' => 'Date', 'col_action' => 'Action', 'col_symbol' => 'Symbol', 'col_quantity' => 'Quantity', 'col_amount' => 'Amount', 'format' => 'YYYY-MM-DD', 'decimal' => '.', 'sign' => 'minus', 'action' => ['buy', '', 'sell', 'trade']])
+            ->assertRedirect(route('plan.investments.activity.import.review', $token[1]));
+        $this->assertMarkup((string) $this->get(route('plan.investments.activity.import.review', $token[1]))->assertOk()->assertSee('flag-mark', false)->assertSee('row-state', false)->getContent(), 'an activity file\'s review');
 
         // A sale's form with its preview and its lots to choose.
         $fields = ['account' => $brokerage->id, 'date' => '2026-10-20', 'security' => $qrtz->id, 'quantity' => '5', 'total' => '300.00', 'fee' => ''];

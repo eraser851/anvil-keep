@@ -10,6 +10,7 @@ use App\Models\Transaction;
 use App\Money\Money;
 use App\Reconcile\ReconciledChanges;
 use App\Support\KeepException;
+use App\Support\Show;
 use App\Transactions\TransactionService;
 use Illuminate\Support\Facades\DB;
 
@@ -90,14 +91,14 @@ final class CashLegs
         // A buy's cost and a sale's proceeds may be zero (shares given, or sold for nothing); the rest are more than zero.
         $needs = static function (string $what, bool $zeroAllowed = false) use ($kind, $amount, $activity): int {
             if ($amount === null || $amount < 0 || ($amount === 0 && ! $zeroAllowed)) {
-                throw new KeepException(sprintf('%s on %s needs %s, %s.', ucfirst(str_replace('_', ' ', $kind->value)), substr((string) $activity->date, 0, 10), $what, $zeroAllowed ? 'zero or more' : 'more than zero'));
+                throw new KeepException(sprintf('%s on %s needs %s, %s.', ucfirst(str_replace('_', ' ', $kind->value)), self::day((string) $activity->date), $what, $zeroAllowed ? 'zero or more' : 'more than zero'));
             }
 
             return $amount;
         };
 
         if ($fee < 0) {
-            throw new KeepException(sprintf('%s on %s has a fee below zero. Enter the fee as a plus amount.', ucfirst(str_replace('_', ' ', $kind->value)), substr((string) $activity->date, 0, 10)));
+            throw new KeepException(sprintf('%s on %s has a fee below zero. Enter the fee as a plus amount.', ucfirst(str_replace('_', ' ', $kind->value)), self::day((string) $activity->date)));
         }
 
         return match ($kind) {
@@ -315,6 +316,16 @@ final class CashLegs
                 'account_id' => $before['account_id'],
                 'batch' => $batch,
             ]);
+        }
+    }
+
+    /** "Oct 13, 2026", as the pages and the replay's refusals say a day (plan step 10's carried item); a day in another form stays as it was. */
+    private static function day(string $date): string
+    {
+        try {
+            return Show::shortDay(substr($date, 0, 10));
+        } catch (\InvalidArgumentException) {
+            return $date;
         }
     }
 }

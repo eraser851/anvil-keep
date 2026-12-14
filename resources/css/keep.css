@@ -3487,6 +3487,21 @@ details.how > summary {
   min-width: 14rem;
 }
 
+/* Keep 0.5, the activity file's review (plan step 10): from the approved mockups' stylesheet (mockups/keep-0.5). */
+.row-state {
+  display: block;
+  font-weight: 600;
+}
+
+.imp-table tr.is-left-out td,
+.imp-table tr.is-left-out th {
+  color: var(--muted);
+}
+
+.imp-table tr.is-left-out .row-state {
+  color: var(--ink);
+}
+
 .count-list {
   display: flex;
   flex-wrap: wrap;

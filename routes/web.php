@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\ActivityImportController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BillsController;
 use App\Http\Controllers\BudgetController;
@@ -270,6 +271,20 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::delete('/{activity}', 'destroy')->whereNumber('activity')->name('.destroy');
         Route::get('/{activity}/lots', 'lots')->whereNumber('activity')->name('.lots');
         Route::post('/{activity}/lots', 'saveLots')->whereNumber('activity')->name('.lots.store');
+    });
+    // Plan › Investments › Activity › Import (Keep 0.5, plan step 10, mockups YM26 to YM28): an investment
+    // account's activity file in steps (choose, the columns and actions, the review, then the button).
+    Route::controller(ActivityImportController::class)->prefix('plan/investments/activity/import')->name('plan.investments.activity.import')->group(function (): void {
+        Route::get('/', 'create');
+        Route::post('/', 'upload')->name('.upload');
+        Route::prefix('{token}')->where(['token' => '[0-9a-f]{32}'])->group(function (): void {
+            Route::get('/map', 'map')->name('.map');
+            Route::post('/map', 'saveMap')->name('.map.store');
+            Route::get('/review', 'review')->name('.review');
+            Route::post('/review', 'saveReview')->name('.review.store');
+            Route::post('/', 'commit')->name('.commit');
+            Route::delete('/', 'cancel')->name('.cancel');
+        });
     });
     Route::controller(SecurityController::class)->prefix('plan/investments/securities')->name('plan.investments.securities')->group(function (): void {
         Route::get('/', 'index');

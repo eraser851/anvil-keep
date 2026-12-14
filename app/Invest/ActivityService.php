@@ -48,6 +48,10 @@ use Illuminate\Support\Facades\DB;
  *
  * The two halves of a transfer between your own accounts are added together
  * (addTransfer()), each naming the other, and are removed together.
+ *
+ * A file's rows are added together (addMany(), plan step 10): written, then
+ * the lots worked out once, so a file of years of activity isn't replayed row
+ * by row; a refusal names the row.
  */
 final class ActivityService
 {
@@ -130,6 +134,101 @@ final class ActivityService
             $this->recordAdded($inId, $batch);
 
             return [$outId, $inId];
+        });
+    }
+
+    /**
+     * Add many activities at once, in one database transaction (the activity
+     * importer, plan step 10): every row written first, the lots worked out
+     * once, then each one's cash, the lot methods' stamps and the history
+     * entries, all in one history batch. When anything is refused (a field
+     * the service refuses, the replay, an activity's cash) nothing is kept,
+     * and the refusal names the entry's key (ActivityBatchRefused).
+     *
+     * Each entry is one of:
+     * - ['fields' => [...], 'category' => ?int]: an activity as add() takes
+     *   it, a stand-alone fee with its category (no transfer, no symbol
+     *   change: those are added one at a time);
+     * - ['transfer' => ['out' => [...], 'in' => [...]]]: a transfer's two
+     *   halves, as addTransfer() takes them.
+     *
+     * Entries are written in the order given, which is the replay's last
+     * tie-break on one day; a caller that wants a file's rows in date order
+     * sorts them first.
+     *
+     * @param  array<int|string, array{fields?: array<string, mixed>, category?: int|null, transfer?: array{out: array<string, mixed>, in: array<string, mixed>}}>  $entries  by the caller's keys
+     * @return array<int|string, list<int>> the activity ids made for each key (a transfer's out half first)
+     */
+    public function addMany(array $entries): array
+    {
+        return DB::transaction(function () use ($entries): array {
+            $batch = History::batch();
+            $made = [];
+            $keyOf = [];
+
+            foreach ($entries as $key => $entry) {
+                try {
+                    if (isset($entry['transfer'])) {
+                        [$out, $in] = [$entry['transfer']['out'], $entry['transfer']['in']];
+
+                        if (($out['account_id'] ?? null) !== null && (int) $out['account_id'] === (int) ($in['account_id'] ?? 0)) {
+                            throw new KeepException('A transfer goes between two different accounts.');
+                        }
+
+                        $outId = $this->insert(['kind' => ActivityKind::TransferOut->value] + $out + ['other_account_id' => $in['account_id'] ?? null]);
+                        $inId = $this->insert(['kind' => ActivityKind::TransferIn->value] + $in + ['other_account_id' => $out['account_id'] ?? null]);
+                        DB::table('investment_activities')->where('id', $outId)->update(['peer_activity_id' => $inId]);
+                        DB::table('investment_activities')->where('id', $inId)->update(['peer_activity_id' => $outId]);
+                        $made[$key] = [$outId, $inId];
+                    } else {
+                        $kind = self::kindOf($entry['fields']['kind'] ?? null);
+
+                        if (in_array($kind, [ActivityKind::TransferOut, ActivityKind::TransferIn, ActivityKind::SymbolChange], true)) {
+                            throw new KeepException($kind === ActivityKind::SymbolChange ? 'A symbol change is added on its own.' : 'A transfer between your own accounts is added with both its halves together.');
+                        }
+
+                        $made[$key] = [$this->insert($entry['fields'])];
+                    }
+                } catch (ActivityBatchRefused $e) {
+                    throw $e;
+                } catch (KeepException $e) {
+                    throw new ActivityBatchRefused($key, $e->getMessage());
+                }
+
+                foreach ($made[$key] as $id) {
+                    $keyOf[$id] = $key;
+                }
+            }
+
+            try {
+                $this->lots->rebuild();
+            } catch (ActivityRefused $e) {
+                throw new ActivityBatchRefused($e->activityId === null ? null : ($keyOf[(int) $e->activityId] ?? null), $e->getMessage());
+            } catch (KeepException $e) {
+                throw new ActivityBatchRefused(null, $e->getMessage());
+            }
+
+            foreach ($entries as $key => $entry) {
+                if (isset($entry['transfer'])) {
+                    continue;
+                }
+
+                try {
+                    $this->cash->sync($made[$key][0], $entry['category'] ?? null, $batch);
+                } catch (KeepException $e) {
+                    throw new ActivityBatchRefused($key, $e->getMessage());
+                }
+            }
+
+            $this->methods->stampFixed();
+
+            foreach ($made as $ids) {
+                foreach ($ids as $id) {
+                    $this->recordAdded($id, $batch);
+                }
+            }
+
+            return $made;
         });
     }
 

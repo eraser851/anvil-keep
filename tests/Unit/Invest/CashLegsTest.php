@@ -84,7 +84,7 @@ class CashLegsTest extends TestCase
                 self::legs($kind, $columns);
                 $this->fail("{$kind} was not refused.");
             } catch (KeepException $e) {
-                $this->assertMatchesRegularExpression('/^(Buy|Dividend|Interest|Cash in lieu) on 2026-10-13 (needs|has a fee below zero)/', $e->getMessage());
+                $this->assertMatchesRegularExpression('/^(Buy|Dividend|Interest|Cash in lieu) on Oct 13, 2026 (needs|has a fee below zero)/', $e->getMessage());
             }
         }
     }

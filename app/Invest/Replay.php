@@ -583,11 +583,12 @@ final class Replay
     /**
      * A refusal, with the activity's day as Keep's pages write days ("Sell on
      * Oct 20, 2026: ..."), since it is shown as it is on the activity form and
-     * wherever a change is refused.
+     * wherever a change is refused. It names the activity's id too (plan
+     * step 10: the importer says which row of a file was refused).
      */
-    private function refuse(Activity $a, string $reason): KeepException
+    private function refuse(Activity $a, string $reason): ActivityRefused
     {
-        return new KeepException(sprintf('%s on %s: %s', str_replace('_', ' ', ucfirst($a->kind->value)), self::day($a->date), $reason));
+        return new ActivityRefused(sprintf('%s on %s: %s', str_replace('_', ' ', ucfirst($a->kind->value)), self::day($a->date), $reason), $a->id);
     }
 
     /** "Oct 20, 2026"; a day the replay was given in another form stays as it was. */
