@@ -100,6 +100,19 @@ final class Price implements JsonSerializable, Stringable
         return (string) ($short->getScale() < $digits ? $short->toScale($digits) : $short);
     }
 
+    /**
+     * "$28.62", "$104,872.35", "$2,712.987654321": the price as the investment
+     * pages show it, with the currency's symbol and thousands separators in
+     * the whole part, never rounded.
+     */
+    public function format(): string
+    {
+        [$whole, $fraction] = array_pad(explode('.', $this->plain(), 2), 2, '');
+        $whole = (string) preg_replace('/\B(?=(\d{3})+(?!\d))/', ',', $whole);
+
+        return Currency::current()->symbol.$whole.($fraction === '' ? '' : '.'.$fraction);
+    }
+
     public function jsonSerialize(): string
     {
         return $this->toPlainString();

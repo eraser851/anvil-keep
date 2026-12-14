@@ -28,13 +28,19 @@ final class PendingImports
     private const HOURS = 24;
 
     /**
+     * @param  string  $folder  the folder in the data folder: a statement's by default; a price or
+     *                          positions file waits in its own (Keep 0.5, App\Http\Controllers\PriceImportController)
+     */
+    public function __construct(private readonly string $folder = self::FOLDER) {}
+
+    /**
      * Keep a file that was just chosen, and give its name for the next steps.
      */
     public function put(string $fileName, string $bytes, ?int $accountId, ?int $userId): string
     {
         $this->prune();
 
-        $folder = DataDirectory::path(self::FOLDER);
+        $folder = DataDirectory::path($this->folder);
 
         if (! is_dir($folder) && ! @mkdir($folder, 0700, true) && ! is_dir($folder)) {
             throw new ImportFileException('The file could not be kept for the next step: Keep cannot write to its data folder.');
@@ -96,7 +102,7 @@ final class PendingImports
     /** Remove files that have waited longer than a day. */
     public function prune(): void
     {
-        $folder = DataDirectory::path(self::FOLDER);
+        $folder = DataDirectory::path($this->folder);
         $before = time() - self::HOURS * 3600;
 
         foreach (glob($folder.DIRECTORY_SEPARATOR.'*') ?: [] as $path) {
@@ -114,12 +120,12 @@ final class PendingImports
 
     private function bytesPath(string $token): string
     {
-        return DataDirectory::path(self::FOLDER.DIRECTORY_SEPARATOR.$token.'.file');
+        return DataDirectory::path($this->folder.DIRECTORY_SEPARATOR.$token.'.file');
     }
 
     private function metaPath(string $token): string
     {
-        return DataDirectory::path(self::FOLDER.DIRECTORY_SEPARATOR.$token.'.json');
+        return DataDirectory::path($this->folder.DIRECTORY_SEPARATOR.$token.'.json');
     }
 
     /**

@@ -223,4 +223,18 @@ final class Action
 
     /** How a security's sales take lots in an account: first in, first out, chosen lots or average cost. */
     public const HOLDING_METHOD_SET = 'holding_method.set';
+
+    // Keep 0.5, prices (plan step 9). Kept in the security's own history.
+
+    /** A price typed by hand: the day and the price. */
+    public const PRICE_ADDED = 'security.price_added';
+
+    /** A price changed by hand: its day or its price, before and after. */
+    public const PRICE_CHANGED = 'security.price_changed';
+
+    /** A price removed by hand. */
+    public const PRICE_REMOVED = 'security.price_removed';
+
+    /** A price file or a positions file set some of its prices: the file, how many added and replaced, and the days. */
+    public const PRICES_IMPORTED = 'security.prices_imported';
 }

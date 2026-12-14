@@ -16,6 +16,8 @@ use App\Http\Controllers\ImportController;
 use App\Http\Controllers\Install\CurrencyController;
 use App\Http\Controllers\InvestmentActivityController;
 use App\Http\Controllers\PlannedItemController;
+use App\Http\Controllers\PriceController;
+use App\Http\Controllers\PriceImportController;
 use App\Http\Controllers\ReconciliationController;
 use App\Http\Controllers\RecurringController;
 use App\Http\Controllers\ReportController;
@@ -255,7 +257,7 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
 
     // Plan › Investments (Keep 0.5, plan step 8): the activity list, the form for every kind
     // (the kind first, then only its fields, with a preview), choosing a sale's lots, and the
-    // securities. Holdings, Gains and Prices come in later steps; /plan/investments is Activity until then.
+    // securities. Holdings and Gains come in later steps; /plan/investments is Activity until then.
     Route::redirect('/plan/investments', '/plan/investments/activity')->name('plan.investments');
     Route::controller(InvestmentActivityController::class)->prefix('plan/investments/activity')->name('plan.investments.activity')->group(function (): void {
         Route::get('/', 'index');
@@ -277,6 +279,27 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::put('/{security}', 'update')->whereNumber('security')->name('.update');
         Route::get('/{security}/delete', 'confirmDelete')->whereNumber('security')->name('.delete');
         Route::delete('/{security}', 'destroy')->whereNumber('security')->name('.destroy');
+    });
+    // Plan › Investments › Prices (Keep 0.5, plan step 9, mockups YM31 to YM34): the latest price of
+    // each security, one security's prices, a price by hand (one per security per day), and a price
+    // file or a broker's positions file in steps (choose, match the columns, preview, then the button).
+    Route::controller(PriceController::class)->prefix('plan/investments/prices')->name('plan.investments.prices')->group(function (): void {
+        Route::get('/', 'index');
+        Route::post('/', 'store')->name('.store');
+        Route::get('/{price}/edit', 'edit')->whereNumber('price')->name('.edit');
+        Route::put('/{price}', 'update')->whereNumber('price')->name('.update');
+        Route::delete('/{price}', 'destroy')->whereNumber('price')->name('.destroy');
+    });
+    Route::controller(PriceImportController::class)->prefix('plan/investments/prices/import')->name('plan.investments.prices.import')->group(function (): void {
+        Route::get('/', 'create');
+        Route::post('/', 'upload')->name('.upload');
+        Route::prefix('{token}')->where(['token' => '[0-9a-f]{32}'])->group(function (): void {
+            Route::get('/columns', 'columns')->name('.columns');
+            Route::post('/columns', 'saveColumns')->name('.columns.store');
+            Route::get('/preview', 'preview')->name('.preview');
+            Route::post('/', 'commit')->name('.commit');
+            Route::delete('/', 'cancel')->name('.cancel');
+        });
     });
     Route::put('/accounts/{account}/methods', [HoldingMethodController::class, 'update'])->whereNumber('account')->name('accounts.methods');
     // "Update to the statement's balance" on a loan's or a card's page (X13).

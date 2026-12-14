@@ -5,6 +5,7 @@ namespace App\Invest;
 use App\Money\Money;
 use App\Money\Quantity;
 use App\Support\KeepException;
+use App\Support\Show;
 use Brick\Math\BigRational;
 use Closure;
 
@@ -344,7 +345,7 @@ final class Replay
         $held = Quantity::sum(array_map(fn (int $i): Quantity => $this->lots[$i]['quantity_open'], $open), $quantity->scale());
 
         if ($quantity->compareTo($held) > 0) {
-            throw $this->refuse($a, sprintf('%s is more than the %s held on %s.', $quantity, $held, $a->date));
+            throw $this->refuse($a, sprintf('%s is more than the %s held on %s.', $quantity, $held, self::day($a->date)));
         }
 
         // Which lots, and how much of each.
@@ -579,8 +580,23 @@ final class Replay
         return $a->amountMinor;
     }
 
+    /**
+     * A refusal, with the activity's day as Keep's pages write days ("Sell on
+     * Oct 20, 2026: ..."), since it is shown as it is on the activity form and
+     * wherever a change is refused.
+     */
     private function refuse(Activity $a, string $reason): KeepException
     {
-        return new KeepException(sprintf('%s on %s: %s', str_replace('_', ' ', ucfirst($a->kind->value)), $a->date, $reason));
+        return new KeepException(sprintf('%s on %s: %s', str_replace('_', ' ', ucfirst($a->kind->value)), self::day($a->date), $reason));
+    }
+
+    /** "Oct 20, 2026"; a day the replay was given in another form stays as it was. */
+    private static function day(string $date): string
+    {
+        try {
+            return Show::shortDay($date);
+        } catch (\InvalidArgumentException) {
+            return $date;
+        }
     }
 }

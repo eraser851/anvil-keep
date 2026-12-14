@@ -3457,3 +3457,51 @@ details.how > summary {
   font-size: 0.7rem;
 }
 
+
+/* ===== Keep 0.5, prices and the price and positions files (plan step 9): from the approved mockups' stylesheet (mockups/keep-0.5, tools/src/keep-05.css) ===== */
+.price-table th[scope="row"],
+.imp-table th[scope="row"] {
+  color: var(--ink);
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.imp-table thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+.is-flagged th,
+.is-flagged td {
+  font-weight: 600;
+}
+
+.flag-mark::before {
+  content: "\25B2\00A0";
+  color: var(--warning);
+  font-size: 0.7rem;
+}
+
+.imp-table td.reason {
+  min-width: 14rem;
+}
+
+.count-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.count-list strong {
+  font-family: var(--font-numbers);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The price form's security select: wide enough for its longest option ("MWIDX · Meadowridge Index Fund"). */
+.price-form .field select {
+  min-width: min(18.5rem, 100%);
+}

@@ -12,6 +12,7 @@ use App\Models\HistoryEntry;
 use App\Models\Import;
 use App\Models\User;
 use App\Money\Money;
+use App\Money\Price;
 use App\Support\Show;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -118,6 +119,17 @@ final class Describe
             Action::SECURITY_EDITED => [self::changes($old, $new, ['symbol' => 'Symbol', 'name' => 'Name', 'type' => 'Type', 'scale' => 'Decimal places', 'retired' => 'Retired'])],
             Action::SECURITY_DELETED => [sprintf('Deleted the security %s, %s.', e((string) ($old['symbol'] ?? '')), e((string) ($old['name'] ?? '')))],
             Action::SECURITY_RENAMED => [sprintf('Renamed by a symbol change: %s, %s, is now %s, %s.', e((string) ($old['symbol'] ?? '')), e((string) ($old['name'] ?? '')), e((string) ($new['symbol'] ?? '')), e((string) ($new['name'] ?? '')))],
+            Action::PRICE_ADDED => [sprintf('Price typed by hand: %s on %s.', e(self::price($new['price'] ?? null)), e(Show::shortDay($new['date'] ?? null)))],
+            Action::PRICE_CHANGED => [sprintf('Price changed by hand: %s on %s (it was %s on %s).', e(self::price($new['price'] ?? null)), e(Show::shortDay($new['date'] ?? null)), e(self::price($old['price'] ?? null)), e(Show::shortDay($old['date'] ?? null)))],
+            Action::PRICE_REMOVED => [sprintf('Price removed: %s on %s.', e(self::price($old['price'] ?? null)), e(Show::shortDay($old['date'] ?? null)))],
+            Action::PRICES_IMPORTED => [sprintf(
+                'Prices from %s, %s: %s added, %s replaced (%s).',
+                e((string) ($new['file_name'] ?? 'a file')),
+                ($new['source'] ?? null) === 'positions_csv' ? 'a positions file' : 'a price file',
+                (int) ($new['added'] ?? 0),
+                (int) ($new['replaced'] ?? 0),
+                e(($new['first'] ?? null) === ($new['last'] ?? null) ? Show::shortDay($new['first'] ?? null) : Show::shortDay($new['first'] ?? null).' to '.Show::shortDay($new['last'] ?? null)),
+            )],
             Action::HOLDING_METHOD_SET => [sprintf('Sales of %s in %s now take lots by %s (it was %s).', e((string) ($new['symbol'] ?? '')), e($accountName($entry->account_id)), e(self::method($new['method'] ?? null)), e(self::method($old['method'] ?? null)))],
             default => [e(str_replace(['.', '_'], ' ', $entry->action)).'.'],
         };
@@ -389,6 +401,16 @@ final class Describe
         }
 
         return $sentences === [] ? 'Saved with no change.' : e(implode(' ', $sentences));
+    }
+
+    /** "$28.62": a price the history keeps as plain text. */
+    private static function price(mixed $plain): string
+    {
+        try {
+            return is_string($plain) && $plain !== '' ? Price::of($plain)->format() : '';
+        } catch (Throwable) {
+            return (string) $plain;
+        }
     }
 
     private static function method(mixed $value): string

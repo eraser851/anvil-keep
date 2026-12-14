@@ -52,6 +52,8 @@ class ViewsAreCspReadyTest extends TestCase
             'add investment activity' => ['plan.investments.activity.create'],
             'securities' => ['plan.investments.securities'],
             'add a security' => ['plan.investments.securities.create'],
+            'prices' => ['plan.investments.prices'],
+            'import prices' => ['plan.investments.prices.import'],
             'taxes' => ['taxes'],
             'settings' => ['settings'],
             'appearance' => ['appearance.edit'],

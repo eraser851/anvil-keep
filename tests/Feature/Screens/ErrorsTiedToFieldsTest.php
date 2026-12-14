@@ -4,11 +4,13 @@ namespace Tests\Feature\Screens;
 
 use App\Accounts\AccountKind;
 use App\Accounts\AccountService;
+use App\Invest\Prices;
 use App\Invest\Securities;
 use App\Invest\SecurityType;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Money\Money;
+use App\Money\Price;
 use DOMElement;
 use Tests\Concerns\ParsesHtml;
 use Tests\Concerns\RunsOnEngines;
@@ -58,8 +60,14 @@ class ErrorsTiedToFieldsTest extends TestCase
             'a split' => [route('plan.investments.activity.form', 'split'), 'post', route('plan.investments.activity.store', 'split'), ['account' => '', 'date' => '', 'security' => '', 'ratio_new' => '0', 'ratio_old' => 'x', 'action' => 'save'], ['field-account', 'field-date', 'field-security', 'field-ratio-new', 'field-ratio-old']],
             'a transfer of a coin' => [route('plan.investments.activity.form', 'transfer'), 'post', route('plan.investments.activity.store', 'transfer'), ['account' => $brokerage->id, 'to' => $brokerage->id, 'date' => '2026-10-20', 'security' => $security->id, 'quantity' => '2', 'fee_quantity' => '0.1', 'action' => 'save'], ['field-to', 'field-fee-value']],
             'a security' => [route('plan.investments.securities.create'), 'post', route('plan.investments.securities.store'), ['symbol' => 'qrtz', 'name' => '', 'type' => 'stock', 'scale' => '40'], ['field-symbol', 'field-name', 'field-scale']],
+            // Keep 0.5, step 9: a price by hand, one per security per day; a price file and its columns.
+            'a price' => [route('plan.investments.prices'), 'post', route('plan.investments.prices.store'), ['security' => '', 'date' => '', 'price' => '1.0000000000001'], ['field-security', 'field-date', 'field-price']],
+            'a price on a day that has one' => [route('plan.investments.prices'), 'post', route('plan.investments.prices.store'), ['security' => $security->id, 'date' => '2026-10-31', 'price' => '62.30'], ['field-date']],
+            'a price file' => [route('plan.investments.prices.import', ['kind' => 'positions']), 'post', route('plan.investments.prices.import.upload'), ['kind' => 'positions', 'account' => $checking->id, 'date' => ''], ['pi-file', 'field-account', 'field-date']],
             'budget setup' => [route('budget.setup', ['month' => '2026-11']), 'post', route('budget.setup.store'), ['month' => '2026-11', 'amount' => [$this->firstBudgetCategory() => 'lots']], []],
         ];
+
+        app(Prices::class)->add($security->id, '2026-10-31', Price::of('62.30'));
 
         foreach ($cases as $where => [$page, $method, $action, $data, $fields]) {
             $this->from($page)->{$method}($action, $data)->assertRedirect();

@@ -2,6 +2,7 @@
 
 namespace App\Invest;
 
+use App\Money\Quantity;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -119,6 +120,55 @@ final class Lots
         $replay->run(array_values(array_filter($activities, static fn (Activity $a): bool => $a !== $standIn && isset($earlier[(string) $a->id]))));
 
         return $replay;
+    }
+
+    /**
+     * What an account holds at the end of a day, by security id: the open
+     * lots' quantities added up exactly, from the stored activities dated on
+     * or before it (a transfer's other half comes with it, as the replay works
+     * a transfer out at its first half). Securities it holds none of are left
+     * out. Used by the positions file's check (plan section F).
+     *
+     * @return array<int, Quantity>
+     */
+    public function heldOn(int $accountId, string $date): array
+    {
+        $all = $this->activities();
+        $byId = [];
+        foreach ($all as $activity) {
+            $byId[(string) $activity->id] = $activity;
+        }
+
+        $through = [];
+        foreach ($all as $activity) {
+            if ($activity->date <= $date) {
+                $through[(string) $activity->id] = true;
+
+                if ($activity->peerActivityId !== null && isset($byId[(string) $activity->peerActivityId])) {
+                    $through[(string) $activity->peerActivityId] = true;
+                }
+            }
+        }
+
+        $result = $this->replayer()->run(array_values(array_filter($all, static fn (Activity $a): bool => isset($through[(string) $a->id]))));
+        $scales = DB::table('securities')->pluck('scale', 'id')->map(static fn (mixed $scale): int => (int) $scale)->all();
+        $held = [];
+
+        foreach ($result->openLots() as $lots) {
+            $first = $lots[0];
+
+            if ((int) $first->accountId !== $accountId) {
+                continue;
+            }
+
+            $quantity = Quantity::sum(array_map(static fn (Lot $lot): Quantity => $lot->quantityOpen, $lots), $scales[(int) $first->securityId] ?? $first->quantityOpen->scale());
+
+            if ($quantity->isPositive()) {
+                $held[(int) $first->securityId] = $quantity;
+            }
+        }
+
+        return $held;
     }
 
     /**

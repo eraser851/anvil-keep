@@ -7,6 +7,7 @@ use App\Accounts\AccountService;
 use App\Budget\BudgetService;
 use App\Invest\ActivityForm;
 use App\Invest\ActivityService;
+use App\Invest\Prices;
 use App\Invest\Securities;
 use App\Invest\SecurityType;
 use App\Models\Import;
@@ -14,9 +15,11 @@ use App\Models\RecurringItem;
 use App\Models\Rule;
 use App\Models\Transaction;
 use App\Money\Money;
+use App\Money\Price;
 use DOMElement;
 use DOMXPath;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Tests\Concerns\ParsesHtml;
 use Tests\Concerns\RunsOnEngines;
 use Tests\Support\BuildsTheHousehold;
@@ -188,6 +191,9 @@ class ScreensMarkupTest extends TestCase
             'delete a security' => route('plan.investments.securities.delete', $qrtz),
             'an investment account' => route('accounts.show', $brokerage),
             'edit an investment account' => route('accounts.edit', $brokerage),
+            'prices, none yet' => route('plan.investments.prices'),
+            'import prices' => route('plan.investments.prices.import'),
+            'import a positions file' => route('plan.investments.prices.import', ['kind' => 'positions']),
         ];
         foreach (ActivityForm::KINDS as $kind) {
             $pages["the {$kind} form"] = route('plan.investments.activity.form', [$kind, 'account' => $brokerage->id, 'security' => $qrtz->id]);
@@ -197,6 +203,26 @@ class ScreensMarkupTest extends TestCase
             $response = $this->get($url);
             $this->assertSame(200, $response->getStatusCode(), "{$label}: HTTP {$response->getStatusCode()}");
             $this->assertMarkup((string) $response->getContent(), $label);
+        }
+
+        // Keep 0.5, step 9: the Prices page with prices and a missing month end, a price's page,
+        // and both kinds of file through their columns and their previews.
+        $prices = app(Prices::class);
+        foreach (['2026-01-31' => '57.40', '2026-03-31' => '58.10', '2026-04-30' => '58.90'] as $day => $price) {
+            $prices->add($qrtz->id, $day, Price::of($price));
+        }
+        $this->assertMarkup((string) $this->get(route('plan.investments.prices', ['security' => $qrtz->id]))->assertOk()->assertSee('Values on this day use')->getContent(), 'prices');
+        $this->assertMarkup((string) $this->get(route('plan.investments.prices.edit', (int) DB::table('security_prices')->value('id')))->assertOk()->getContent(), 'a price');
+        $files = [
+            'a price file' => [['kind' => 'prices'], "Date,Symbol,Price\n2026-04-30,QRTZ,59.10\n2026-05-29,QRTZ,60\n2026-05-29,ZZZQ,1\n2026-06-30,QRTZ,lots\n"],
+            'a positions file' => [['kind' => 'positions', 'account' => $brokerage->id, 'date' => '2026-05-29'], "Symbol,Quantity,Price,Market Value\nQRTZ,31,60,1860\nZZZQ,1,1,1\n"],
+        ];
+        foreach ($files as $label => [$fields, $csv]) {
+            $upload = $this->post(route('plan.investments.prices.import.upload'), $fields + ['file' => UploadedFile::fake()->createWithContent('file.csv', $csv)]);
+            preg_match('~/import/([0-9a-f]{32})/~', (string) $upload->headers->get('Location'), $token);
+            $this->assertMarkup((string) $this->get(route('plan.investments.prices.import.columns', $token[1]))->assertOk()->getContent(), "{$label}'s columns");
+            $this->post(route('plan.investments.prices.import.columns.store', $token[1]), ['symbol' => 'Symbol', 'date' => 'Date', 'format' => 'YYYY-MM-DD', 'price' => 'Price', 'quantity' => 'Quantity', 'value' => 'Market Value'])->assertRedirect(route('plan.investments.prices.import.preview', $token[1]));
+            $this->assertMarkup((string) $this->get(route('plan.investments.prices.import.preview', $token[1]))->assertOk()->assertSee('flag-mark', false)->getContent(), "{$label}'s preview");
         }
 
         // A sale's form with its preview and its lots to choose.
