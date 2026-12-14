@@ -2,6 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Accounts\AccountKind;
+use App\Accounts\AccountService;
+use App\Invest\ActivityService;
+use App\Invest\Securities;
+use App\Invest\SecurityType;
+use App\Money\Money;
 use App\Support\Navigation;
 use DOMElement;
 use Tests\Concerns\ParsesHtml;
@@ -99,6 +105,17 @@ class NavigationTest extends TestCase
         foreach (['plan', 'goals.create', 'gauge', 'gauge.essential', 'cash-flow', 'cash-flow.choose', 'plan.debt', 'plan.debt.new', 'plan.investments.activity', 'plan.investments.activity.create', 'plan.investments.securities', 'plan.investments.securities.create', 'plan.investments.prices', 'plan.investments.prices.import', 'plan.investments.activity.import', 'plan.investments.activity.imports', 'plan.investments', 'plan.investments.gains', 'plan.investments.gains.unrealized', 'plan.investments.gains.summary', 'plan.investments.gains.received'] as $name) {
             $this->assertSame(['Plan'], $current(route($name)), "Plan is not marked current on {$name}.");
         }
+
+        // A holding's own page (Keep 0.5) is under Plan, with Holdings current in the second row.
+        $account = app(AccountService::class)->add('Harborview Brokerage', AccountKind::Brokerage, Money::of('5000'), '2025-10-31');
+        $security = app(Securities::class)->add('QRTZ', 'Quartzline Systems', SecurityType::Stock);
+        app(ActivityService::class)->add(['account_id' => $account->id, 'kind' => 'opening', 'date' => '2025-10-31', 'security_id' => $security->id, 'quantity' => '40', 'acquired_on' => '2024-06-03', 'basis_minor' => 200000]);
+        $holding = route('plan.investments.holding', [$account, $security]);
+        $this->assertSame(['Plan'], $current($holding));
+        $this->assertSame(['Holdings'], array_map(
+            static fn (DOMElement $a): string => trim($a->textContent),
+            iterator_to_array($this->xpath($this->htmlDocument($this->get($holding)->getContent()))->query('//nav[@aria-label="Investments"]//a[@aria-current="page"]')),
+        ));
 
         // Bills' one-time items are Budget's, not Plan's, though cash flow counts them.
         $this->assertSame(['Budget'], $current(route('planned.create')));

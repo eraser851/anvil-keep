@@ -7,6 +7,7 @@
     the account's subtotal, and every account's total when more than one is shown.
       on     Holdings::on(); checks  [account id => PositionsChecks::check()] (may be empty)
       capId  the caption's id; caption  its words
+    Each holding's symbol links to its own page (the plan's "A holding").
 --}}
 @php
     $day = fn (string $d): string => substr($d, 0, 4) === substr($on['date'], 0, 4) ? Show::monthDay($d) : Show::shortDay($d);
@@ -29,7 +30,7 @@
                 @forelse ($row['holdings'] as $h)
                     @php $v = $h['value']; $flag = $v->label !== null || $v->basisOpen === null || $v->oldPrice || isset($differs[$h['security_id']]); @endphp
                     <tr @class(['is-flagged' => $flag])>
-                        <th scope="row"><span class="sym">{{ $h['symbol'] }}</span><span class="sec-name">{{ $h['name'] }}@if ($h['retired']) · retired @endif</span>@if (isset($differs[$h['security_id']]))<span class="label-note"><span class="flag-mark">The positions file says {{ $differs[$h['security_id']]['file'] ?? 'none' }}</span></span>@endif</th>
+                        <th scope="row"><a class="sym" href="{{ route('plan.investments.holding', [$a, $h['security_id'], 'date' => $on['date']]) }}">{{ $h['symbol'] }}<span class="visually-hidden"> in {{ $a->name }}: its lots, value over time and activity</span></a><span class="sec-name">{{ $h['name'] }}@if ($h['retired']) · retired @endif</span>@if (isset($differs[$h['security_id']]))<span class="label-note"><span class="flag-mark">The positions file says {{ $differs[$h['security_id']]['file'] ?? 'none' }}</span></span>@endif</th>
                         <td class="numeric" data-label="Quantity">{{ Show::quantity($v->quantity) }}</td>
                         @if ($v->price === null)
                             <td class="numeric" data-label="Price"><span class="muted">No price</span><span class="label-note">At cost: never priced</span></td>

@@ -13,6 +13,7 @@ use App\Http\Controllers\ExportController;
 use App\Http\Controllers\GainsController;
 use App\Http\Controllers\GaugeController;
 use App\Http\Controllers\GoalController;
+use App\Http\Controllers\HoldingController;
 use App\Http\Controllers\HoldingMethodController;
 use App\Http\Controllers\HoldingsController;
 use App\Http\Controllers\HomeController;
@@ -265,6 +266,8 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
     // value, basis and unrealized gain), and Gains has realized, unrealized, the summary for a tax
     // year and the received coins.
     Route::get('/plan/investments', [HoldingsController::class, 'index'])->name('plan.investments');
+    // A holding: one security in one investment account on a day, its lots, value over time and activity.
+    Route::get('/plan/investments/holdings/{account}/{security}', [HoldingController::class, 'show'])->whereNumber(['account', 'security'])->name('plan.investments.holding');
     Route::controller(GainsController::class)->prefix('plan/investments/gains')->name('plan.investments.gains')->group(function (): void {
         Route::get('/', 'realized');
         Route::get('/unrealized', 'unrealized')->name('.unrealized');

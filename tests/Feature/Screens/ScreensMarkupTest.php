@@ -203,6 +203,10 @@ class ScreensMarkupTest extends TestCase
             'unrealized gains' => route('plan.investments.gains.unrealized'),
             'the gains summary' => route('plan.investments.gains.summary', ['year' => '2026']),
             'received coins, none' => route('plan.investments.gains.received'),
+            // Keep 0.5: a holding's own page (its lots, value over time and activity), today and on a day.
+            'a holding' => route('plan.investments.holding', [$brokerage, $qrtz]),
+            'a holding on a day' => route('plan.investments.holding', [$brokerage, $qrtz, 'date' => '2026-04-30']),
+            'a holding before it was held' => route('plan.investments.holding', [$brokerage, $qrtz, 'date' => '2025-01-31']),
         ];
         foreach (ActivityForm::KINDS as $kind) {
             $pages["the {$kind} form"] = route('plan.investments.activity.form', [$kind, 'account' => $brokerage->id, 'security' => $qrtz->id]);

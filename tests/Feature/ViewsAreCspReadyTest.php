@@ -2,6 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Accounts\AccountKind;
+use App\Accounts\AccountService;
+use App\Invest\ActivityService;
+use App\Invest\Prices;
+use App\Invest\Securities;
+use App\Invest\SecurityType;
+use App\Money\Money;
+use App\Money\Price;
 use DOMElement;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -117,6 +125,34 @@ class ViewsAreCspReadyTest extends TestCase
 
             if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://') || str_starts_with($value, '//')) {
                 $this->assertSame('localhost', parse_url($value, PHP_URL_HOST), "Remote asset or link: {$value}");
+            }
+        }
+    }
+
+    /**
+     * Keep 0.5: a holding's own page, which needs an account and a security in
+     * its address, so it isn't in routes(): rendered with a little activity,
+     * its chart and its tables, under the same rules.
+     */
+    public function test_a_holdings_page_holds_no_inline_script_style_or_event_attributes(): void
+    {
+        $account = app(AccountService::class)->add('Harborview Brokerage', AccountKind::Brokerage, Money::of('5000'), '2025-10-31');
+        $security = app(Securities::class)->add('QRTZ', 'Quartzline Systems', SecurityType::Stock);
+        $service = app(ActivityService::class);
+        $service->add(['account_id' => $account->id, 'kind' => 'opening', 'date' => '2025-10-31', 'security_id' => $security->id, 'quantity' => '40', 'acquired_on' => '2024-06-03', 'basis_minor' => 200000]);
+        $service->add(['account_id' => $account->id, 'kind' => 'sell', 'date' => '2026-04-30', 'security_id' => $security->id, 'quantity' => '10', 'amount_minor' => 60000, 'fee_minor' => 495]);
+        app(Prices::class)->add($security->id, '2026-03-31', Price::of('58.10'));
+
+        $xpath = $this->xpath($this->htmlDocument($this->get(route('plan.investments.holding', [$account, $security, 'date' => '2026-10-31']))->assertOk()->assertSee('Value over time')->getContent()));
+
+        $this->assertSame(0, $xpath->query('//script[not(@src)]')->length, 'Inline script');
+        $this->assertSame(0, $xpath->query('//style')->length, 'Style block');
+        $this->assertSame(0, $xpath->query('//*[@style]')->length, 'Style attribute');
+
+        foreach ($xpath->query('//*') as $element) {
+            /** @var DOMElement $element */
+            foreach ($element->attributes as $attribute) {
+                $this->assertStringStartsNotWith('on', strtolower($attribute->name), "Event attribute {$attribute->name} on <{$element->tagName}>");
             }
         }
     }
