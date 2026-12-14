@@ -290,7 +290,7 @@ final class CashFlow
             $keys = $this->payeeKeys($account);
             $income = Category::query()->where('kind', CategoryKind::In->value)->pluck('id')->flip();
 
-            $rows = Transaction::query()->toBase()->where('account_id', $account->id)->whereNull('transfer_peer_id')
+            $rows = Transaction::query()->toBase()->where('account_id', $account->id)->whereNull('transfer_peer_id')->whereNull('investment_activity_id')
                 ->whereBetween('date', [$start->format('Y-m-d'), $end->format('Y-m-d')])->orderBy('date')->orderBy('id')
                 ->get(['id', 'amount_minor', 'payee', 'bank_text', 'category_id']);
 

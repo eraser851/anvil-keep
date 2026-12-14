@@ -62,6 +62,7 @@ final class Detector
         $transactions = Transaction::query()
             ->with(['category.group', 'splits.category.group'])
             ->whereNull('transfer_peer_id')
+            ->whereNull('investment_activity_id')
             ->whereBetween('date', [$today->subMonthsNoOverflow(self::MONTHS)->format('Y-m-d'), $today->format('Y-m-d')])
             ->whereIn('account_id', Account::query()->active()->select('id'))
             ->orderBy('date')

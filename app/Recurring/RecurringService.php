@@ -411,7 +411,7 @@ final class RecurringService
         if ($item->isTransfer()) {
             $query->whereHas('peer', fn ($q) => $q->where('account_id', $item->transfer_account_id));
         } else {
-            $query->whereNull('transfer_peer_id');
+            $query->whereNull('transfer_peer_id')->whereNull('investment_activity_id');
         }
 
         $best = null;

@@ -187,6 +187,10 @@ final class SplitService
             throw new KeepException('This is a transfer between your accounts, so it can\'t be split: a transfer takes no category.');
         }
 
+        if ($transaction->isTradeLeg()) {
+            throw new KeepException('This is the cash of an investment buy, sale, reinvestment or cash in lieu, so it can\'t be split: it takes no category.');
+        }
+
         if (count($lines) < 2) {
             throw new KeepException('A split needs two lines or more. To give the whole amount one category, undo the split instead.');
         }

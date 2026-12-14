@@ -34,6 +34,10 @@ use Illuminate\Support\Facades\DB;
  * - Deleting an imported transaction remembers it, so a later import shows
  *   it as a possible duplicate "deleted before" instead of bringing it back
  *   silently (mockup question KM15).
+ * - The cash of an investment activity (Keep 0.5, App\Invest\CashLegs)
+ *   changes only with its activity: its account, date and amount can't be
+ *   changed here and it can't be deleted here. A trade leg takes no
+ *   category, as a transfer takes none.
  */
 final class TransactionService
 {
@@ -99,6 +103,7 @@ final class TransactionService
             $transaction->refresh();
             $before = self::described($transaction);
             $peer = $transaction->transfer_peer_id === null ? null : Transaction::query()->find($transaction->transfer_peer_id);
+            self::refuseInvestmentCashChange($transaction, $changes);
 
             if (array_key_exists('account_id', $changes) && $changes['account_id'] !== $transaction->account_id) {
                 $account = Account::query()->findOrFail($changes['account_id']);
@@ -215,11 +220,11 @@ final class TransactionService
 
     /**
      * Give many transactions one category at once (plan item 8). Transfers
-     * take no category and split transactions have one per line, so ticked
-     * ones are left as they are and counted.
+     * and trade legs take no category and split transactions have one per
+     * line, so ticked ones are left as they are and counted.
      *
      * @param  list<int>  $ids
-     * @return array{changed: int, transfers: int, split: int, batch: string}
+     * @return array{changed: int, transfers: int, split: int, trade_legs: int, batch: string}
      */
     public function categorize(array $ids, ?int $categoryId): array
     {
@@ -230,10 +235,17 @@ final class TransactionService
             $changed = 0;
             $transfers = 0;
             $split = 0;
+            $legs = 0;
 
             foreach (Transaction::query()->withExists('splits')->whereKey($ids)->orderBy('id')->get() as $transaction) {
                 if ($transaction->isTransfer()) {
                     $transfers++;
+
+                    continue;
+                }
+
+                if ($transaction->isTradeLeg()) {
+                    $legs++;
 
                     continue;
                 }
@@ -257,7 +269,7 @@ final class TransactionService
                 $changed++;
             }
 
-            return ['changed' => $changed, 'transfers' => $transfers, 'split' => $split, 'batch' => $batch];
+            return ['changed' => $changed, 'transfers' => $transfers, 'split' => $split, 'trade_legs' => $legs, 'batch' => $batch];
         });
     }
 
@@ -316,6 +328,11 @@ final class TransactionService
     {
         DB::transaction(function () use ($transaction): void {
             $transaction->refresh();
+
+            if ($transaction->isInvestmentCash()) {
+                throw new KeepException('This is the cash of an investment activity, so it goes only with the activity. Remove or change the activity instead.');
+            }
+
             $peer = $transaction->transfer_peer_id === null ? null : Transaction::query()->find($transaction->transfer_peer_id);
 
             // Keep 0.4 (X15): the attachments' rows go with the transactions (the database's
@@ -378,6 +395,28 @@ final class TransactionService
             'account_id' => $before['account_id'],
             'import_id' => $before['import_id'],
         ]);
+    }
+
+    /**
+     * The cash of an investment activity keeps the activity's account, date
+     * and amount (App\Invest\CashLegs changes them with the activity), and a
+     * trade leg takes no category. Its payee and memo are yours to change.
+     *
+     * @param  array<string, mixed>  $changes
+     */
+    private static function refuseInvestmentCashChange(Transaction $transaction, array $changes): void
+    {
+        $moves = (array_key_exists('account_id', $changes) && $changes['account_id'] !== $transaction->account_id)
+            || (array_key_exists('date', $changes) && DateOnly::text($changes['date']) !== $transaction->date->format('Y-m-d'))
+            || (array_key_exists('amount', $changes) && $changes['amount']->minor() !== $transaction->amount_minor);
+
+        if ($moves && $transaction->isInvestmentCash()) {
+            throw new KeepException('This is the cash of an investment activity, so its account, date and amount come from the activity. Change the activity instead.');
+        }
+
+        if ($transaction->isTradeLeg() && ((array_key_exists('category_id', $changes) && $changes['category_id'] !== null) || isset($changes['splits']))) {
+            throw new KeepException('This is the cash of an investment buy, sale, reinvestment or cash in lieu, so it takes no category: it is left out of spending, as a transfer is.');
+        }
     }
 
     /**

@@ -124,7 +124,7 @@ class AccountController extends Controller
 
         $inMonth = static fn ($q) => $month === null ? $q : $q->whereBetween('date', [$month.'-01', CarbonImmutable::createFromFormat('!Y-m', $month, 'UTC')->endOfMonth()->format('Y-m-d')]);
         $filtered = $inMonth(Transaction::query()->where('account_id', $account->id))
-            ->when($uncategorized, fn ($q) => $q->whereNull('category_id')->whereNull('transfer_peer_id'))
+            ->when($uncategorized, fn ($q) => $q->whereNull('category_id')->whereNull('transfer_peer_id')->whereNull('investment_activity_id'))
             // Part of the payee, the bank's text or the memo, or the amount ("64.00"), as Spending's search.
             ->when($search !== '', function ($q) use ($search, $amount): void {
                 $q->where(function ($q) use ($search, $amount): void {
@@ -146,7 +146,7 @@ class AccountController extends Controller
         $flow = $this->balances->accountMonth($account, (int) $monthStart->format('Y'), (int) $monthStart->format('n'));
         $last = $this->imports->lastFor($account);
 
-        $needCategory = $inMonth(Transaction::query()->where('account_id', $account->id))->whereNull('category_id')->whereNull('transfer_peer_id')->count();
+        $needCategory = $inMonth(Transaction::query()->where('account_id', $account->id))->whereNull('category_id')->whereNull('transfer_peer_id')->whereNull('investment_activity_id')->count();
 
         (new EloquentCollection(array_column($shown, 'transaction')))->load(['category.group', 'peer.account']);
 

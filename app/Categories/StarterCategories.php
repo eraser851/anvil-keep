@@ -15,7 +15,8 @@ final class StarterCategories
     public static function groups(): array
     {
         return [
-            ['name' => 'Income', 'kind' => CategoryKind::In, 'categories' => ['Paycheck', 'Interest', 'Gifts received', 'Other income']],
+            // Dividends: Keep 0.5 (decision Y16), for an investment's dividends.
+            ['name' => 'Income', 'kind' => CategoryKind::In, 'categories' => ['Paycheck', 'Interest', 'Dividends', 'Gifts received', 'Other income']],
             ['name' => 'Home', 'kind' => CategoryKind::Out, 'categories' => ['Rent or mortgage', 'Home improvement', 'Furniture']],
             // Interest and fees: Keep 0.4 (X13), for a loan's interest brought in from its statement.
             ['name' => 'Bills', 'kind' => CategoryKind::Out, 'categories' => ['Utilities', 'Internet', 'Phone', 'Insurance', 'Interest and fees']],

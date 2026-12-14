@@ -70,6 +70,7 @@ final class ReviewNotes
                         ->whereIn('account_id', Account::query()->active()->select('id'))
                         ->where('amount_minor', -$row->row->amount->minor())
                         ->whereNull('transfer_peer_id')
+                        ->whereNull('investment_activity_id')
                         ->whereDoesntHave('splits')
                         ->whereBetween('date', [$date->subDays($days)->format('Y-m-d'), $date->addDays($days)->format('Y-m-d')])
                         ->whereNotIn('id', $suggested)

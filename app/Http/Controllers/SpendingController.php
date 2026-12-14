@@ -111,7 +111,7 @@ class SpendingController extends Controller
 
         return $this->orBack(function () use ($transactions, $picked, $categoryId, $payee, $memo, $back): RedirectResponse {
             $before = Transaction::query()->whereKey($picked)->get(['id', 'category_id', 'payee', 'memo'])->keyBy('id');
-            $result = $categoryId === null ? ['changed' => 0, 'transfers' => 0, 'split' => 0] : $transactions->categorize($picked, $categoryId);
+            $result = $categoryId === null ? ['changed' => 0, 'transfers' => 0, 'split' => 0, 'trade_legs' => 0] : $transactions->categorize($picked, $categoryId);
             $transactions->setPayeeAndMemo($picked, $payee === '' ? null : $payee, $memo === '' ? null : $memo);
             $changed = Transaction::query()->whereKey($picked)->get(['id', 'category_id', 'payee', 'memo'])
                 ->filter(fn (Transaction $t): bool => $t->category_id !== $before[$t->id]->category_id || $t->payee !== $before[$t->id]->payee || $t->memo !== $before[$t->id]->memo)
@@ -126,6 +126,10 @@ class SpendingController extends Controller
 
             if ($result['split'] > 0) {
                 $left[] = Show::count($result['split'], 'split transaction').' left as '.($result['split'] === 1 ? 'it was' : 'they were').': each line has its own category.';
+            }
+
+            if ($result['trade_legs'] > 0) {
+                $left[] = Show::count($result['trade_legs'], 'investment leg').' left as '.($result['trade_legs'] === 1 ? 'it was' : 'they were').': the cash of a buy or a sale takes no category.';
             }
 
             // One payee among the ticked ones: offer a rule for the rest (V6).

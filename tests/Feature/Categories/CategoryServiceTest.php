@@ -33,7 +33,7 @@ class CategoryServiceTest extends TestCase
 
     public function test_the_starter_set_is_one_level_of_groups_each_with_its_kind(): void
     {
-        $this->assertSame(30, $this->categories()->installStarterSet());
+        $this->assertSame(31, $this->categories()->installStarterSet());
         $this->assertSame(0, $this->categories()->installStarterSet(), 'The starter set is added only once.');
 
         $groups = CategoryGroup::query()->orderBy('position')->get();
@@ -44,7 +44,7 @@ class CategoryServiceTest extends TestCase
         $this->assertSame('Food › Groceries', $this->find('Food', 'Groceries')->label());
         $this->assertSame(CategoryKind::In, $this->find('Income', 'Paycheck')->kind);
         $this->assertSame(CategoryKind::Out, $this->find('Home', 'Rent or mortgage')->kind);
-        $this->assertSame(['Paycheck', 'Interest', 'Gifts received', 'Other income'], $groups[0]->categories->pluck('name')->all());
+        $this->assertSame(['Paycheck', 'Interest', 'Dividends', 'Gifts received', 'Other income'], $groups[0]->categories->pluck('name')->all());
     }
 
     public function test_each_category_has_its_own_kind_starting_as_its_groups(): void

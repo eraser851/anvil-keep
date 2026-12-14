@@ -155,6 +155,9 @@ final class TransferService
                 throw new KeepException('One of them is already part of another transfer. Unlink it first.');
             }
 
+            self::refuseInvestmentCash($first);
+            self::refuseInvestmentCash($second);
+
             self::refuseSplit($first);
             self::refuseSplit($second);
 
@@ -181,6 +184,7 @@ final class TransferService
                 throw new KeepException('A transfer goes between two different accounts.');
             }
 
+            self::refuseInvestmentCash($transaction);
             self::refuseSplit($transaction);
             TransactionService::checkPlacement($other, $transaction->date->format('Y-m-d'));
             $side = $this->otherSide($transaction, $other, $payee, null);
@@ -222,6 +226,14 @@ final class TransferService
                 }
             }
         });
+    }
+
+    /** The cash of an investment activity belongs to the activity, not to a transfer (Keep 0.5). */
+    private static function refuseInvestmentCash(Transaction $transaction): void
+    {
+        if ($transaction->isInvestmentCash()) {
+            throw new KeepException('This is the cash of an investment activity, so it can\'t be part of a transfer. Change the activity instead.');
+        }
     }
 
     private static function refuseSplit(Transaction $transaction): void

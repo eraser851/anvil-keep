@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * One transaction in one account: a signed amount (plus is money in, minus is
@@ -38,6 +39,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $transfer_rule_id
  * @property int|null $reconciliation_id the statement it is ticked on (Keep 0.3, W6)
  * @property CarbonImmutable|null $reconciled_on that statement's end date, once it is finished
+ * @property int|null $investment_activity_id the mark on a trade leg: the investment activity whose cash it is (Keep 0.5, Y16)
  * @property-read Account $account
  * @property-read Category|null $category
  * @property-read Transaction|null $peer
@@ -79,6 +81,7 @@ class Transaction extends Model
             'transfer_rule_id' => 'integer',
             'reconciliation_id' => 'integer',
             'reconciled_on' => DateOnly::class,
+            'investment_activity_id' => 'integer',
         ];
     }
 
@@ -90,6 +93,28 @@ class Transaction extends Model
     public function isTransfer(): bool
     {
         return $this->transfer_peer_id !== null;
+    }
+
+    /**
+     * Whether it is a trade leg (Keep 0.5, decision Y16): the cash of an
+     * investment buy, sale, reinvestment or cash in lieu. A trade leg is left
+     * out of spending and money in and out, as a transfer is, and never needs
+     * a category.
+     */
+    public function isTradeLeg(): bool
+    {
+        return $this->investment_activity_id !== null;
+    }
+
+    /**
+     * Whether it is the cash of an investment activity: a trade leg, or the
+     * money of a dividend, interest or a stand-alone fee that an activity
+     * names as its own (App\Invest\CashLegs). Such a row changes only with its
+     * activity.
+     */
+    public function isInvestmentCash(): bool
+    {
+        return $this->isTradeLeg() || DB::table('investment_activities')->where('transaction_id', $this->id)->exists();
     }
 
     public function isImported(): bool
@@ -134,14 +159,14 @@ class Transaction extends Model
     }
 
     /**
-     * Transactions that need a category: not a transfer, and either not split
+     * Transactions that need a category: not a transfer or a trade leg, and either not split
      * and with no category, or split with a line that has none.
      *
      * @param  Builder<Transaction>  $query
      */
     public function scopeNeedingCategory(Builder $query): void
     {
-        $query->whereNull('transfer_peer_id')->where(function (Builder $q): void {
+        $query->whereNull('transfer_peer_id')->whereNull('investment_activity_id')->where(function (Builder $q): void {
             $q->where(function (Builder $whole): void {
                 $whole->whereNull('category_id')->whereDoesntHave('splits');
             })->orWhereHas('splits', fn (Builder $lines) => $lines->whereNull('category_id'));

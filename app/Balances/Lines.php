@@ -14,6 +14,11 @@ use Illuminate\Database\Eloquent\Builder;
  * Spending, the budget and Home all count it.
  *
  * - Transfers are left out (both sides; mockup question KM1).
+ * - Trade legs are left out too (Keep 0.5, decision Y16): the cash of an
+ *   investment buy, sale, reinvestment or cash in lieu, marked with the
+ *   activity in transactions.investment_activity_id (App\Invest\CashLegs).
+ *   Dividends, interest and stand-alone fees are not marked: they count in
+ *   their categories like any money in or out.
  * - A transaction counts its whole amount in its category, unless it is
  *   split: then each line counts in its own category (plan decision V4).
  * - Amounts are signed: a refund (plus) in a money-out category lowers that
@@ -66,6 +71,7 @@ final class Lines
         $scope = function (Builder $query, string $prefix = '') use ($first, $last, $accountId): void {
             $query->whereBetween($prefix.'date', [$first, $last])
                 ->whereNull($prefix.'transfer_peer_id')
+                ->whereNull($prefix.'investment_activity_id')
                 ->when($accountId !== null, fn (Builder $q) => $q->where($prefix.'account_id', $accountId));
         };
 

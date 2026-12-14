@@ -4,6 +4,7 @@ namespace Tests\Support;
 
 use App\Invest\Activity;
 use App\Invest\ActivityKind;
+use App\Invest\ActivityService;
 use App\Invest\LotMethod;
 use App\Invest\PriceHistory;
 use App\Invest\Replay;
@@ -166,28 +167,8 @@ final class InvestFixture
 
         foreach ($invest['activities'] as $a) {
             $activity = self::activity($a);
-            $security = static fn (int|string|null $key): ?int => $key === null ? null : $ids['securities'][$key];
-            DB::table('investment_activities')->where('id', $ids['activities'][$a['id']])->update([
-                'security_id' => $security($activity->securityId),
-                'acquired_on' => $activity->acquiredOn,
-                'quantity' => $activity->quantity,
-                'price' => isset($a['price']) ? Price::of($a['price'])->toPlainString() : null,
-                'amount_minor' => $activity->amountMinor,
-                'fee_minor' => $activity->feeMinor,
-                'basis_minor' => $activity->basisMinor,
-                'basis_unknown' => $activity->basisUnknown,
-                'ratio_new' => $activity->ratioNew,
-                'ratio_old' => $activity->ratioOld,
-                'other_account_id' => $activity->otherAccountId === null ? null : $ids['accounts'][$activity->otherAccountId],
+            DB::table('investment_activities')->where('id', $ids['activities'][$a['id']])->update(self::fields($a, $ids) + [
                 'peer_activity_id' => $activity->peerActivityId === null ? null : $ids['activities'][$activity->peerActivityId],
-                'other_security_id' => $security($activity->otherSecurityId),
-                'other_quantity' => $activity->otherQuantity,
-                'fee_quantity' => $activity->feeQuantity,
-                'old_symbol' => $a['kind'] === 'symbol_change' ? $a['symbol'] : null,
-                'new_symbol' => $a['new_symbol'] ?? null,
-                'old_name' => $a['kind'] === 'symbol_change' ? self::securityName($a['symbol']) : null,
-                'new_name' => $a['new_name'] ?? null,
-                'memo' => $a['memo'] ?? null,
             ]);
 
             foreach ($activity->picks ?? [] as $pick) {
@@ -199,6 +180,121 @@ final class InvestFixture
         }
 
         return $ids;
+    }
+
+    /**
+     * One of invest.json's activities as the columns of investment_activities
+     * (all but its id, its transfer's other half and the timestamps), with
+     * Keep's ids for the fixture's keys, as insert() returns them.
+     *
+     * @param  array<string, mixed>  $a
+     * @param  array{accounts: array<string, int>, securities: array<string, int>}  $ids
+     * @return array<string, mixed>
+     */
+    public static function fields(array $a, array $ids): array
+    {
+        $activity = self::activity($a);
+        $security = static fn (int|string|null $key): ?int => $key === null ? null : $ids['securities'][$key];
+
+        return [
+            'account_id' => $ids['accounts'][$a['account']],
+            'kind' => $a['kind'],
+            'date' => $a['date'],
+            'security_id' => $security($activity->securityId),
+            'acquired_on' => $activity->acquiredOn,
+            'quantity' => $activity->quantity,
+            'price' => isset($a['price']) ? Price::of($a['price'])->toPlainString() : null,
+            'amount_minor' => $activity->amountMinor,
+            'fee_minor' => $activity->feeMinor,
+            'basis_minor' => $activity->basisMinor,
+            'basis_unknown' => $activity->basisUnknown,
+            'ratio_new' => $activity->ratioNew,
+            'ratio_old' => $activity->ratioOld,
+            'other_account_id' => $activity->otherAccountId === null ? null : $ids['accounts'][$activity->otherAccountId],
+            'other_security_id' => $security($activity->otherSecurityId),
+            'other_quantity' => $activity->otherQuantity,
+            'fee_quantity' => $activity->feeQuantity,
+            'old_symbol' => $a['kind'] === 'symbol_change' ? $a['symbol'] : null,
+            'new_symbol' => $a['new_symbol'] ?? null,
+            'old_name' => $a['kind'] === 'symbol_change' ? self::securityName($a['symbol']) : null,
+            'new_name' => $a['new_name'] ?? null,
+            'memo' => $a['memo'] ?? null,
+        ];
+    }
+
+    /**
+     * The fixture's securities and lot methods written into Keep's tables,
+     * for accounts made elsewhere (by keys, as invest.json names them).
+     *
+     * @param  array<string, int>  $accounts  Keep's account ids by the fixture's keys
+     * @return array<string, int> Keep's security ids by the fixture's first symbols
+     */
+    public static function insertSecurities(array $accounts): array
+    {
+        $at = '2026-10-24 09:00:00';
+        $ids = [];
+
+        foreach (self::invest()['securities'] as $s) {
+            $ids[$s['symbol']] = (int) DB::table('securities')->insertGetId([
+                'symbol' => $s['symbol'], 'name' => $s['name'], 'type' => $s['type'], 'scale' => $s['scale'], 'created_at' => $at, 'updated_at' => $at,
+            ]);
+        }
+
+        foreach (self::invest()['methods'] as $m) {
+            DB::table('holding_methods')->insert([
+                'account_id' => $accounts[$m['account']], 'security_id' => $ids[$m['symbol']], 'method' => $m['method'],
+                'fixed_at' => null, 'created_at' => $at, 'updated_at' => $at,
+            ]);
+        }
+
+        return $ids;
+    }
+
+    /**
+     * Every activity of invest.json, in the order entered, through Keep's own
+     * path (App\Invest\ActivityService): each activity with its cash, the lots
+     * worked out again after each. A transfer's two halves are added together
+     * when the first is reached. A stand-alone fee takes the category
+     * invest.json names; interest and dividends take theirs from their kind.
+     *
+     * @param  array{accounts: array<string, int>, securities: array<string, int>}  $ids
+     * @return array<string, int> Keep's activity ids by the fixture's ids
+     */
+    public static function addThroughKeep(array $ids): array
+    {
+        $service = app(ActivityService::class);
+        $invest = self::invest();
+        $byId = array_column($invest['activities'], null, 'id');
+        $made = [];
+
+        foreach ($invest['activities'] as $a) {
+            if (isset($made[$a['id']])) {
+                continue;
+            }
+
+            $fields = self::fields($a, $ids);
+
+            if (in_array($a['kind'], ['transfer_out', 'transfer_in'], true)) {
+                $peer = $byId[$a['peer']];
+                [$out, $in] = $a['kind'] === 'transfer_out' ? [$a, $peer] : [$peer, $a];
+                [$made[$out['id']], $made[$in['id']]] = $service->addTransfer(self::fields($out, $ids), self::fields($in, $ids));
+
+                continue;
+            }
+
+            $picks = isset($a['picks']) ? array_map(static fn (array $p): array => ['origin' => $made[$p['lot']], 'quantity' => $p['quantity']], $a['picks']) : null;
+            $category = null;
+
+            if ($a['kind'] === 'fee' && isset($a['category'])) {
+                [$group, $name] = explode(" \u{203A} ", $a['category']);
+                $category = (int) DB::table('categories')->join('category_groups', 'category_groups.id', '=', 'categories.category_group_id')
+                    ->where('category_groups.name', $group)->where('categories.name', $name)->value('categories.id');
+            }
+
+            $made[$a['id']] = $service->add($fields, $picks, $category);
+        }
+
+        return $made;
     }
 
     /** @param  array<string, mixed>  $a */
