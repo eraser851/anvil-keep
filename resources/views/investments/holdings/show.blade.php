@@ -92,7 +92,7 @@
                     <p class="muted small">
                         @if ($average)The lots keep their dates (for the term) and share the pool's basis by quantity. @endif
                         Each lot's value is its quantity × the price, rounded to the cent. The holding's value is its whole quantity × the price, rounded once, so it can differ from the lots' sum by a cent.
-                        "Term if sold": long when sold later than one year after the day acquired.
+                        "Term if sold": long when sold later than one year after the day acquired (<a href="{{ route('plan.investments.gains.how') }}#gh-term">how Keep works out the term</a>).
                     </p>
                 </div>
             </div>

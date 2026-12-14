@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-Status: describes 0.1, a pre-release, with 0.2, 0.3 and 0.4 built in the repository and not released.
+Status: describes 0.1, a pre-release, with 0.2, 0.3, 0.4 and 0.5 built in the repository and not released.
 
 Short answers to common questions.
 
@@ -32,9 +32,11 @@ Only if you turn it on. AI is optional and hidden until you set it up, and it on
 
 No. Plan's goals, emergency-fund gauge, cash flow and debt planner (built for 0.4, not released) show arithmetic on your own records and how it was done. They do not recommend a target, an amount or which debt to pay first, and a lender's own figures can differ from the planner's. See [how Keep works out the numbers](numbers.md).
 
+Investments (built for 0.5, not released) are not investment advice either: Keep records what you enter and does the arithmetic, and never suggests a trade, a holding or a tax position. It shows no annualized return, no comparison with an index and no allocation target. Its gains pages say how each figure is worked out, under Gains › How Keep works out gains.
+
 ## Will it do my taxes?
 
-It will help you get ready, later: the plan is deduction tracking through the year and a year-end summary for your tax preparer. Anvil Keep organizes information. It is not tax advice, it does not fill in or print tax forms, and it does not e-file. See [taxes](taxes.md).
+It will help you get ready. Built for 0.5 (not released): a capital-gains summary for a tax year, shaped to be compared with your broker's year-end form, which is the authority; it does not work out wash sales. Later: deduction tracking through the year and a year-end summary for your tax preparer. Anvil Keep organizes information. It is not tax advice, it does not fill in or print tax forms, and it does not e-file. See [taxes](taxes.md).
 
 ## Will it connect to my bank?
 

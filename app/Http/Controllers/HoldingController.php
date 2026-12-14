@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
  * Plan › Investments › Holdings › one holding (Keep 0.5, plan section I, "A
  * holding"; mockups holding-lots and holding-average): a security in one
  * investment account on a day, linked from each row of Holdings. Every figure
- * is {@see HoldingDetail}'s. "How Keep works out gains" is the docs step's.
+ * is {@see HoldingDetail}'s; the lots' note links to "How Keep works out gains".
  */
 class HoldingController extends Controller
 {

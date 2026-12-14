@@ -681,6 +681,8 @@ async function worker(w, sync, app) {
   await each(w, 'plan: investments, gains, unrealized', cells, at('/plan/investments/gains/unrealized?date=2026-10-31'));
   await each(w, 'plan: investments, gains, the summary', cells, at('/plan/investments/gains/summary?year=2026'));
   await each(w, 'plan: investments, received coins', cells, at('/plan/investments/gains/received'));
+  // Keep 0.5, step 14: "How Keep works out gains" (mockup YM41).
+  await each(w, 'plan: investments, how Keep works out gains', cells, at('/plan/investments/gains/how'));
   await each(w, 'plan: investments, an investment account', cells, at(`/accounts/${inv.brokerage}`));
   await each(w, 'plan: investments, change an investment account', cells, at(`/accounts/${inv.brokerage}/edit`));
   await each(w, 'plan: investments, accounts', cells, at('/accounts'));

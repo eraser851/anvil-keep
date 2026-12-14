@@ -6,7 +6,7 @@ Anvil Keep is not affiliated with any other product or company named Anvil.
 
 > **Pre-release. No version has been released.**
 >
-> Version 0.1 keeps track of your accounts, imports the statement files you download from your bank, sorts transactions into categories and shows your balances. Versions 0.2, 0.3 and 0.4 are built in this repository and are not released: budgets, bills and subscriptions, rules, reconciling against a statement, export, reports, savings goals, cash flow, a debt planner, attachments, an app lock and more (below). The next version meant to be built is the preview `0.4.0-preview.1`; it has not been built as a release yet, and no preview of 0.3 was built. It runs from a copy of this repository. The first public release will offer two formats, the Windows installer and the Linux tarball; both can be built by the project's own workflows, and there is no download. Everything on this page marked "planned" is a plan, not a feature. Do not use it to keep real financial records before a release.
+> Version 0.1 keeps track of your accounts, imports the statement files you download from your bank, sorts transactions into categories and shows your balances. Versions 0.2, 0.3, 0.4 and 0.5 are built in this repository and are not released: budgets, bills and subscriptions, rules, reconciling against a statement, export, reports, savings goals, cash flow, a debt planner, attachments, an app lock, investments with lots, cost basis and gains, and more (below). The preview `0.4.0-preview.1` was built by the release workflow on December 14, 2026 and not published; no preview of 0.3 was built. The next version meant to be built is `0.5.0-preview.1`. It runs from a copy of this repository. The first public release will offer two formats, the Windows installer and the Linux tarball; both can be built by the project's own workflows, and there is no download. Everything on this page marked "planned" is a plan, not a feature. Do not use it to keep real financial records before a release.
 >
 > Everything before 1.0 is pre-release: it may change without notice.
 
@@ -62,10 +62,10 @@ Anvil Keep has four places to go, plus Settings. Taxes joins them when it is bui
 
 | Destination | What it is for | In 0.1 |
 |---|---|---|
-| **Home** | A calm summary of where you stand, with a plain promise about where your data is stored. | Today's balances by kind of account, cash, credit cards, what you own less what you owe, and what needs a category. Built for 0.4, not released: a line for each account cash flow warns about, and the emergency-fund gauge's line. |
-| **Spending** | Accounts, imports, categories, rules, search and reports. | Transactions with filters and search, the month's money in and out by category, accounts, imports, categories, transfers, and categorizing many at once. Built for 0.3, not released: reconciling against a statement, export, importing from another app, and Reports. Built for 0.4, not released: attachments on a transaction. |
+| **Home** | A calm summary of where you stand, with a plain promise about where your data is stored. | Today's balances by kind of account, cash, credit cards, what you own less what you owe, and what needs a category. Built for 0.4, not released: a line for each account cash flow warns about, and the emergency-fund gauge's line. Built for 0.5, not released: investment accounts at their cash plus holdings, and two lines about their holdings. |
+| **Spending** | Accounts, imports, categories, rules, search and reports. | Transactions with filters and search, the month's money in and out by category, accounts, imports, categories, transfers, and categorizing many at once. Built for 0.3, not released: reconciling against a statement, export, importing from another app, and Reports. Built for 0.4, not released: attachments on a transaction. Built for 0.5, not released: the four investment account kinds, and the net-worth report with investments. |
 | **Budget** | Monthly budgets, recurring bills and subscriptions. | Built for 0.2, not released: monthly budgets with rollover and envelope mode, a bill calendar, and what repeats. |
-| **Plan** | Goals, cash flow, getting out of debt, and investments. | Built for 0.4, not released: Goals with the emergency-fund gauge, Cash flow, and Debt, the payoff planner. Investments are planned. Net worth over time is in Spending › Reports (built for 0.3, not released). |
+| **Plan** | Goals, cash flow, getting out of debt, and investments. | Built for 0.4, not released: Goals with the emergency-fund gauge, Cash flow, and Debt, the payoff planner. Built for 0.5, not released: Investments (holdings, activity, securities, gains and prices). Net worth over time is in Spending › Reports (built for 0.3, not released; investments counted from 0.5). |
 | **Taxes** | Deduction tracking, and a year-end summary for your tax preparer. | Planned, later, and not in the navigation yet. |
 | **Settings** | Households, themes, backups, privacy and AI. | Appearance (eight themes, two dark-only presets and Custom, and a look for everyone), your household's name and logo, encrypted backups, export and updates. Built for 0.4, not released: Security, the app lock. |
 
@@ -93,11 +93,17 @@ In this repository, not released: **Plan** is back in the navigation with three 
 
 **Not financial advice.** The planning tools show arithmetic on your own records and how it was done. They do not tell you what to save, which debt to pay first or what to do with your money, and a lender's own figures can differ from the planner's.
 
+## Built for 0.5
+
+In this repository, not released: **investments**, with crypto. Four account kinds (brokerage, retirement, crypto exchange and crypto wallet; an HSA uses Retirement), each with its cash and its holdings. **Plan › Investments:** Holdings on any day, a holding's own page with its lots, the activity of every kind (buys, sales, dividends and reinvestments, interest, fees, splits and reverse splits with cash in lieu, symbol changes, transfers between your own accounts and wallets, received coins, coin-for-coin trades, opening positions) with a preview before saving, chosen lots, average cost for funds, your own securities, prices typed or read from a price file or a broker's positions file, and an activity importer for any broker's or exchange's CSV that is undone as a whole. **Gains:** realized and unrealized gains, the value by type, a capital-gains summary for a tax year, received coins, and an in-app page, "How Keep works out gains", with every rule behind them. Quantities (up to 18 decimal places) and prices (up to 12) are exact; lots and sale pieces are worked out by replaying the activity and stored, and `php artisan keep:lots:verify` works them out again and compares, changing nothing. Investments count in Home, Spending › Accounts and the net-worth report; buying and selling is never spending. Keep makes no network call for any of it. See [features](docs/features.md#plan) and [taxes](docs/taxes.md#the-capital-gains-summary).
+
+**Not tax or investment advice.** Every investment page says: "Keep records what you enter and does the arithmetic. It is not tax or investment advice." Keep never suggests a trade, a holding or a tax position, shows no annualized return or index comparison, and does not work out wash sales. The gains summary is not a tax form: your broker's year-end form is the authority.
+
 ## What it is meant to do later
 
 All of this is planned. None of it is built.
 
-- Investments, including crypto, with lots and cost basis.
+- Investments, later: presets for particular brokers' and exchanges' files, and OFX and QFX investment statements.
 - Taxes, later: deduction tracking through the year, and a year-end summary to hand to your tax preparer.
 - Households, and local encryption.
 
@@ -119,7 +125,7 @@ Databases: SQLite is the default, for one person or one household on one compute
 
 Start with the [documentation index](docs/README.md). Each page says at the top what it describes and how far it is built.
 
-- What it does: [features](docs/features.md), [how Keep works out the numbers](docs/numbers.md), [taxes](docs/taxes.md), [FAQ](docs/faq.md)
+- What it does: [features](docs/features.md), [how Keep works out the numbers](docs/numbers.md), [taxes and the capital-gains summary](docs/taxes.md), [FAQ](docs/faq.md)
 - Installing: [Windows](docs/install/windows.md), [Linux](docs/install/linux.md), [home server or web host](docs/install/home-server.md), [Docker](docs/install/docker.md), [macOS](docs/install/macos.md)
 - Running it: [upgrading](docs/upgrade.md), [backup and restore](docs/backup-restore.md), [databases](docs/databases.md), [configuration](docs/configuration.md), [branding and themes](docs/branding-theming.md)
 - AI: [AI providers](docs/ai-providers.md)

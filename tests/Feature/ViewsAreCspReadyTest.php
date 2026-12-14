@@ -69,6 +69,7 @@ class ViewsAreCspReadyTest extends TestCase
             'unrealized gains' => ['plan.investments.gains.unrealized'],
             'the gains summary' => ['plan.investments.gains.summary'],
             'received coins' => ['plan.investments.gains.received'],
+            'how Keep works out gains' => ['plan.investments.gains.how'],
             'taxes' => ['taxes'],
             'settings' => ['settings'],
             'appearance' => ['appearance.edit'],

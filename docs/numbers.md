@@ -1,6 +1,6 @@
 # How Keep works out the numbers
 
-Status: describes Plan (Goals, the emergency-fund gauge, Cash flow and Debt), built for 0.4 in this repository and not released. Each of these pages carries the same explanation with your own figures in it, under "How Keep works this out" or "How this is worked out".
+Status: describes Plan (Goals, the emergency-fund gauge, Cash flow and Debt), built for 0.4 in this repository and not released. Plan's fourth tab, Investments (built for 0.5), has its own page in the app, Gains › **How Keep works out gains**; [taxes](taxes.md#the-capital-gains-summary) lists its rules still to be confirmed. Each of these pages carries the same explanation with your own figures in it, under "How Keep works this out" or "How this is worked out".
 
 Every figure on Plan is arithmetic on what you have recorded and typed. Money is kept in whole cents and worked out with exact decimal math, never floating point. "Half up" means rounded to the nearest cent, with a half cent going away from zero. **None of it is advice:** Keep does not suggest a target, an amount to save or which debt to pay first. It shows the arithmetic and how it was done.
 

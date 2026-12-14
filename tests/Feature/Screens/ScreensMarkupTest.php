@@ -203,6 +203,8 @@ class ScreensMarkupTest extends TestCase
             'unrealized gains' => route('plan.investments.gains.unrealized'),
             'the gains summary' => route('plan.investments.gains.summary', ['year' => '2026']),
             'received coins, none' => route('plan.investments.gains.received'),
+            // Keep 0.5, step 14: "How Keep works out gains".
+            'how Keep works out gains' => route('plan.investments.gains.how'),
             // Keep 0.5: a holding's own page (its lots, value over time and activity), today and on a day.
             'a holding' => route('plan.investments.holding', [$brokerage, $qrtz]),
             'a holding on a day' => route('plan.investments.holding', [$brokerage, $qrtz, 'date' => '2026-04-30']),

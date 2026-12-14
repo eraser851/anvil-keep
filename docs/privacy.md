@@ -6,6 +6,7 @@ Anvil Keep is local-first: your data lives on your own machine by default, in a 
 
 - **No telemetry and no ads.** The app does not count, track or report what you do, and does not phone home. "No telemetry" is a design rule; it has not yet been confirmed by watching the network of an idle desktop app.
 - **Your bank data comes from files you download yourself.** Keep reads the OFX, QFX or CSV file you choose, on this computer, and never connects to your bank. A file waits in the data folder between the steps of an import and is removed once it is imported or the import is cancelled; one left behind is removed when another file comes in a day or more later.
+- **Investments make no network call** (built for 0.5). Keep never looks up a symbol or a price: prices are typed or read from a price file or a broker's positions file you choose, and activity from a CSV file you download yourself.
 - **Only the last four digits** of an account number are ever asked for or kept. The bank's account number from an OFX or QFX file is kept only as a hash, to recognize the next file from the same account.
 - **Updates are something you start:** the app never checks for them by itself.
 - **Backups are encrypted** with a key file or a passphrase that only you have. A lost key cannot be recovered, by anyone. See [backup and restore](backup-restore.md).

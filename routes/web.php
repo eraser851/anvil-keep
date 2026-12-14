@@ -273,6 +273,8 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::get('/unrealized', 'unrealized')->name('.unrealized');
         Route::get('/summary', 'summary')->name('.summary');
         Route::get('/received', 'received')->name('.received');
+        // Step 14: "How Keep works out gains", the rules behind these pages in words.
+        Route::get('/how', 'how')->name('.how');
         Route::get('/export', 'export')->name('.export');
     });
     Route::controller(InvestmentActivityController::class)->prefix('plan/investments/activity')->name('plan.investments.activity')->group(function (): void {

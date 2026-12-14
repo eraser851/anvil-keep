@@ -52,7 +52,7 @@
                     </tbody>
                 </table>
             </div>
-            <p class="muted small">Short term: held one year or less; long term: sold later than one year after the day acquired.</p>
+            <p class="muted small">Short term: held one year or less; long term: sold later than one year after the day acquired (<a href="{{ route('plan.investments.gains.how') }}#gh-term">how Keep works out the term</a>).</p>
         </section>
 
         <section class="panel" aria-labelledby="gs-out-title">
@@ -93,6 +93,8 @@
                 <p class="muted small">Not in Keep's income totals and not a sale. IRS rulings treat coins like these as income when received, at their value then; that value is their basis. <a href="{{ route('plan.investments.gains.received') }}">Received coins</a></p>
             @endif
         </section>
+
+        <p class="no-print"><a href="{{ route('plan.investments.gains.how') }}">How Keep works out gains</a>, with every rule still to be confirmed.</p>
     </div>
     @include('partials.advice-foot')
 @endsection
