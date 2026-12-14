@@ -62,6 +62,10 @@
             <section class="stat-strip" aria-label="Where you stand today">
                 <div><p>Cash</p><strong class="amount">{{ $home->cash->format() }}</strong><small>Checking, savings and cash</small></div>
                 <div><p>Credit cards</p><strong class="amount">{{ $home->credit->format() }}</strong><small>{{ $home->cardsOwed === 0 ? 'Nothing owed on cards' : 'Owed on '.Show::count($home->cardsOwed, 'card') }}</small></div>
+                @if ($home->investmentAccounts > 0)
+                    {{-- Keep 0.5 (step 12, mockup home): the investment accounts, each its cash plus its holdings. No "not advice" line on Home. --}}
+                    <div><p>Investments</p><strong class="amount">{{ $home->investments->format() }}</strong><small>{{ Show::count($home->investmentAccounts, 'account') }}, cash and holdings</small></div>
+                @endif
                 <div><p>Net worth</p><strong class="amount">{{ $home->net->format() }}</strong><small>You own {{ $home->own->format() }} and owe {{ $home->owe->format() }}</small></div>
             </section>
 
@@ -122,6 +126,7 @@
                                         <td>
                                             <a class="account-name" href="{{ route('accounts.show', $row['account']) }}">{{ $row['account']->name }}</a>
                                             @include('partials.account-meta', ['account' => $row['account'], 'lastImport' => $lastImports[$row['account']->id] ?? null])
+                                            @isset($row['holdings'])<span class="meta">Cash {{ $row['cash']->format() }} · holdings {{ $row['holdings']->format() }}</span>@endisset
                                         </td>
                                         <td class="numeric amount">{{ $row['balance']->format() }}</td>
                                     </tr>
@@ -130,6 +135,9 @@
                         @endforeach
                     </table>
                 </div>
+                @if ($home->investmentAccounts > 0)
+                    <p class="muted small">An investment account's balance is its cash plus its holdings at the latest prices on or before the day; one never priced counts at cost. Tax-advantaged accounts count fully: Keep doesn't estimate tax.</p>
+                @endif
                 <p class="muted small">
                     Balances as of today, {{ Show::day($today) }}.
                     @if ($latest !== null)

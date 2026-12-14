@@ -207,6 +207,10 @@ class ScreensMarkupTest extends TestCase
             'a holding' => route('plan.investments.holding', [$brokerage, $qrtz]),
             'a holding on a day' => route('plan.investments.holding', [$brokerage, $qrtz, 'date' => '2026-04-30']),
             'a holding before it was held' => route('plan.investments.holding', [$brokerage, $qrtz, 'date' => '2025-01-31']),
+            // Keep 0.5, step 12: Home, Spending › Accounts and the net-worth report with an investment account.
+            'home with investments' => route('home'),
+            'accounts with investments' => route('accounts.index'),
+            'net worth with investments' => route('reports.net-worth', ['from' => '2025-11', 'to' => '2026-10']),
         ];
         foreach (ActivityForm::KINDS as $kind) {
             $pages["the {$kind} form"] = route('plan.investments.activity.form', [$kind, 'account' => $brokerage->id, 'security' => $qrtz->id]);

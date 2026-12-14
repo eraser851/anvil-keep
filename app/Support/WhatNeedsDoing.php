@@ -5,9 +5,12 @@ namespace App\Support;
 use App\Accounts\AccountKind;
 use App\Balances\Balances;
 use App\Budget\BudgetMonth;
+use App\Invest\Holdings;
+use App\Invest\PriceFiles\PositionsChecks;
 use App\Models\Account;
 use App\Models\Reconciliation;
 use App\Models\Transaction;
+use App\Money\Money;
 use App\Plan\CashFlow\AccountProjection;
 use App\Plan\CashFlow\CashFlow;
 use App\Plan\Gauge\Gauge;
@@ -15,6 +18,7 @@ use App\Plan\Gauge\GaugeFigures;
 use App\Reconcile\ReconciliationService;
 use App\Recurring\RecurringService;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -32,7 +36,10 @@ use Illuminate\Support\HtmlString;
  * - statements: a reconciliation not finished, one changed since it was
  *   finished, and an account's next statement once its end has passed (the
  *   last statement's date a month on), for accounts that have been
- *   reconciled before. An account never reconciled isn't asked about.
+ *   reconciled before. An account never reconciled isn't asked about;
+ * - Keep 0.5 (step 12, mockup home): an investment account's last positions
+ *   file that differs from Keep's lots (worked out again now), one line per
+ *   security, and a holding never priced, one line per security.
  *
  * Each item is a link to where it is done, and a quieter line of detail.
  */
@@ -123,6 +130,64 @@ final class WhatNeedsDoing
                     'detail' => 'Last reconciled to '.Show::monthDay($last->statement_date),
                 ];
             }
+        }
+
+        return [...$items, ...$this->investmentLines($today)];
+    }
+
+    /**
+     * Keep 0.5's two lines (step 12, mockup home): "MWIDX: Keep has
+     * 165.198708, the positions file 165.512300" (Harborview Brokerage,
+     * checked Oct 31), and "Lantern Mills Group has no price" (valued at
+     * cost, $410.00). Nothing is worked out without investment activity.
+     *
+     * @return list<array{what: string, href: string, detail: string|HtmlString}>
+     */
+    private function investmentLines(CarbonImmutable $today): array
+    {
+        if (! DB::table('investment_activities')->exists()) {
+            return [];
+        }
+
+        $items = [];
+
+        foreach (Holdings::accounts() as $account) {
+            if ($account->archived_at !== null) {
+                continue;
+            }
+
+            $check = app(PositionsChecks::class)->check($account->id);
+
+            foreach ($check['differences'] ?? [] as $d) {
+                $items[] = [
+                    'what' => $d['symbol'].': Keep has '.($d['keep']?->toPlainString() ?? '0').', the positions file '.($d['file'] ?? 'none'),
+                    'href' => route('plan.investments', ['date' => $check['date'], 'account' => $account->id]),
+                    'detail' => $account->name.', checked '.Show::monthDay($check['date']),
+                ];
+            }
+        }
+
+        $never = [];
+
+        foreach (app(Holdings::class)->on($today->format('Y-m-d'))['accounts'] as $row) {
+            if ($row['account']->archived_at !== null) {
+                continue;
+            }
+
+            foreach ($row['holdings'] as $h) {
+                if ($h['value']->price === null) {
+                    $id = $h['security_id'];
+                    $never[$id] = ['name' => $h['name'], 'value' => ($never[$id]['value'] ?? Money::zero())->plus($h['value']->value), 'missing' => ($never[$id]['missing'] ?? false) || $h['value']->basisOpen === null];
+                }
+            }
+        }
+
+        foreach ($never as $id => $n) {
+            $items[] = [
+                'what' => $n['name'].' has no price',
+                'href' => route('plan.investments.prices', ['security' => $id]),
+                'detail' => new HtmlString(e($n['missing'] ? 'Valued at the basis that is known, ' : 'Valued at cost, ').'<span class="amount">'.e($n['value']->format()).'</span>'),
+            ];
         }
 
         return $items;

@@ -158,6 +158,33 @@ class ViewsAreCspReadyTest extends TestCase
     }
 
     /**
+     * Keep 0.5, step 12: Home, Spending › Accounts and the net-worth report
+     * with an investment account (its Investments figure and group, the
+     * dashed line, the "not advice" line), under the same rules.
+     */
+    public function test_pages_with_investments_hold_no_inline_script_style_or_event_attributes(): void
+    {
+        $account = app(AccountService::class)->add('Harborview Brokerage', AccountKind::Brokerage, Money::of('5000'), '2025-10-31');
+        $security = app(Securities::class)->add('QRTZ', 'Quartzline Systems', SecurityType::Stock);
+        app(ActivityService::class)->add(['account_id' => $account->id, 'kind' => 'opening', 'date' => '2025-10-31', 'security_id' => $security->id, 'quantity' => '40', 'acquired_on' => '2024-06-03', 'basis_minor' => 200000]);
+
+        foreach ([route('home') => 'cash and holdings', route('accounts.index') => 'Harborview Brokerage', route('reports.net-worth', ['from' => '2025-11', 'to' => '2026-10']) => 'Investment accounts'] as $url => $shows) {
+            $xpath = $this->xpath($this->htmlDocument($this->get($url)->assertOk()->assertSee($shows)->getContent()));
+
+            $this->assertSame(0, $xpath->query('//script[not(@src)]')->length, "Inline script on {$url}");
+            $this->assertSame(0, $xpath->query('//style')->length, "Style block on {$url}");
+            $this->assertSame(0, $xpath->query('//*[@style]')->length, "Style attribute on {$url}");
+
+            foreach ($xpath->query('//*') as $element) {
+                /** @var DOMElement $element */
+                foreach ($element->attributes as $attribute) {
+                    $this->assertStringStartsNotWith('on', strtolower($attribute->name), "Event attribute {$attribute->name} on <{$element->tagName}> on {$url}");
+                }
+            }
+        }
+    }
+
+    /**
      * @return array<string, string> path relative to resources/views => source
      */
     private function viewFiles(): array

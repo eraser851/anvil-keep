@@ -12,7 +12,7 @@ use App\Money\Money;
 final class BalanceGroup
 {
     /**
-     * @param  list<array{account: Account, balance: Money}>  $accounts
+     * @param  list<array{account: Account, balance: Money, cash?: Money, holdings?: Money}>  $accounts  an investment account's balance is its cash plus its holdings (Keep 0.5)
      */
     public function __construct(
         public readonly string $label,

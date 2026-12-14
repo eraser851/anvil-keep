@@ -7,6 +7,7 @@ use App\Balances\Balances;
 use App\Balances\Lines;
 use App\Balances\LineSums;
 use App\Categories\CategoryKind;
+use App\Invest\HoldingsValue;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\Transaction;
@@ -117,10 +118,23 @@ final class Reports
         }
 
         $accounts = Account::query()->orderBy('id')->get();
-        $points = [$before => $this->worth($accounts, $sums, '', $before)];
+
+        // Keep 0.5 (step 12): the Investments group, an investment account counting as its cash plus its
+        // holdings' value at the day, at the latest prices on or before it. The group is a column only
+        // once there is an investment account, so a household without one sees 0.3's report unchanged.
+        $groups = array_keys(Balances::GROUPS);
+
+        if (! $accounts->contains(fn (Account $a): bool => $a->kind->isInvestment())) {
+            $groups = array_values(array_diff($groups, ['Investments']));
+            $holdings = [];
+        } else {
+            $holdings = app(HoldingsValue::class)->byAccountOn([$before, ...array_map($day, Month::range($from, $to))]);
+        }
+
+        $points = [$before => $this->worth($accounts, $sums, '', $before, $groups, $holdings[$before] ?? [])];
 
         foreach (Month::range($from, $to) as $month) {
-            $points[$month] = $this->worth($accounts, $sums, $month, $day($month));
+            $points[$month] = $this->worth($accounts, $sums, $month, $day($month), $groups, $holdings[$day($month)] ?? []);
         }
 
         $rows = [];
@@ -132,21 +146,23 @@ final class Reports
             $previous = $point['net'];
         }
 
-        return new NetWorthReport($rows, $this->partial($to));
+        return new NetWorthReport($rows, $this->partial($to), $groups);
     }
 
     /**
      * The accounts' balances at the end of a day, by group, from the running
      * sums: every month key up to and including $month ('' is everything
-     * before the range).
+     * before the range), an investment account's holdings' value added.
      *
      * @param  iterable<Account>  $accounts
      * @param  array<int, array<string, Money>>  $sums
+     * @param  list<string>  $labels  the report's groups
+     * @param  array<int, Money>  $holdings  each investment account's holdings' value on the day
      * @return array{day: string, groups: array<string, Money>, net: Money}
      */
-    private function worth(iterable $accounts, array $sums, string $month, string $day): array
+    private function worth(iterable $accounts, array $sums, string $month, string $day, array $labels, array $holdings): array
     {
-        $groups = array_fill_keys(array_keys(Balances::GROUPS), Money::zero());
+        $groups = array_fill_keys($labels, Money::zero());
 
         foreach ($accounts as $account) {
             if ($day < $account->opening_date->format('Y-m-d') || ! $account->countsOn($day)) {
@@ -159,6 +175,10 @@ final class Reports
                 if ($key <= $month) {
                     $balance = $balance->plus($sum);
                 }
+            }
+
+            if ($account->kind->isInvestment()) {
+                $balance = $balance->plus($holdings[$account->id] ?? Money::zero());
             }
 
             $groups[Balances::groupOf($account->kind)] = $groups[Balances::groupOf($account->kind)]->plus($balance);

@@ -3695,3 +3695,10 @@ details.how > summary {
     display: none;
   }
 }
+
+/* Keep 0.5, step 12: the net-worth chart's investment accounts, a dashed line (not only a color), named in the legend. */
+.chart .line.invest {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}

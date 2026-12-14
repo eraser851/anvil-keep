@@ -27,7 +27,8 @@ use App\Support\Show;
  *   (an SVG pattern), so the pair reads without color; the month that isn't
  *   over has an asterisk and is drawn lighter.
  * - Net worth: one line with a dot at each month end; the month that isn't
- *   over has a hollow dot.
+ *   over has a hollow dot. With investment accounts (Keep 0.5, step 12) a
+ *   second line, dashed, is the investment accounts' value.
  * - Spending by category: small multiples, one row of bars per group, each on
  *   its own scale.
  */
@@ -108,7 +109,8 @@ final class Chart
     public static function netWorth(NetWorthReport $report): array
     {
         $values = array_map(static fn (array $r): int => $r['net']->minor(), $report->rows);
-        [$step, $top, $bottomValue] = self::steps(min([0, ...$values]), max([0, ...$values]));
+        $invest = $report->hasInvestments() ? array_map(static fn (array $r): int => $r['groups']['Investments']->minor(), $report->rows) : [];
+        [$step, $top, $bottomValue] = self::steps(min([0, ...$values, ...$invest]), max([0, ...$values, ...$invest]));
         $count = max(1, count($values));
         $span = $top - $bottomValue;
         $drawings = [];
@@ -119,6 +121,7 @@ final class Chart
             $slot = intdiv($width, $count);
             $y = static fn (int $v): int => $height - self::scale($v - $bottomValue, $span, $height);
             $points = [];
+            $second = [];
             $dots = [];
             $i = 0;
 
@@ -126,6 +129,11 @@ final class Chart
                 $px = $i * $slot + intdiv($slot, 2);
                 $py = $y($row['net']->minor());
                 $points[] = self::px($px).','.self::px($py);
+
+                if ($invest !== []) {
+                    $second[] = self::px($px).','.self::px($y($row['groups']['Investments']->minor()));
+                }
+
                 $dots[] = ['cx' => self::px($px), 'cy' => self::px($py), 'class' => $month === $report->partial ? 'dot partial' : 'dot', 'title' => Show::shortDay($row['day']).': '.$row['net']->format()];
                 $i++;
             }
@@ -134,11 +142,12 @@ final class Chart
                 'grid' => self::gridLines(intdiv($span, $step), $height),
                 'zero' => self::px($y(0)),
                 'points' => implode(' ', $points),
+                'second' => $second === [] ? null : implode(' ', $second),
                 'dots' => $dots,
             ];
         }
 
-        $desc = array_map(static fn (array $r): string => Show::shortDay($r['day']).': '.$r['net']->format(), $report->rows);
+        $desc = array_map(static fn (array $r): string => Show::shortDay($r['day']).': '.$r['net']->format().($invest === [] ? '' : ', the investment accounts '.$r['groups']['Investments']->format()), $report->rows);
 
         return [
             'title' => 'Net worth at each month end',

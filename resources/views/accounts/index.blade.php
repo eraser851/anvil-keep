@@ -10,6 +10,9 @@
     <a class="button primary" href="{{ route('accounts.create') }}">Add an account</a>
 @endsection
 
+{{-- Keep 0.5 (step 12, mockup accounts): an investment account's balance is its cash plus its holdings, both shown; the "not advice" line at the foot once there is one. --}}
+@php $hasInvestments = collect($groups)->flatMap(fn ($g) => $g->accounts)->contains(fn ($row) => isset($row['holdings'])); @endphp
+
 @section('content')
     @include('partials.spending-tabs')
 
@@ -40,13 +43,16 @@
                                         <td><a class="account-name" href="{{ route('accounts.show', $account) }}">{{ $account->name }}</a>@include('partials.account-meta', ['account' => $account, 'lastImport' => null])</td>
                                         <td data-label="Last import">{{ isset($lastImports[$account->id]) ? Show::relativeMoment($lastImports[$account->id]) : 'Typed in, no imports' }}</td>
                                         <td class="numeric" data-label="Transactions">{{ number_format($counts[$account->id] ?? 0) }}</td>
-                                        <td class="numeric amount" data-label="Balance">{{ $row['balance']->format() }}</td>
+                                        <td class="numeric amount" data-label="Balance">{{ $row['balance']->format() }}@isset($row['holdings'])<span class="label-note">Cash {{ $row['cash']->format() }} · holdings {{ $row['holdings']->format() }}</span>@endisset</td>
                                     </tr>
                                 @endforeach
                             </tbody>
                         @endforeach
                     </table>
                 </div>
+                @if ($hasInvestments)
+                    <p class="muted small">An investment account has two parts: its cash, a ledger like any account's, and its holdings, at the latest prices on or before today (one never priced at cost). Its balance here is the two together; <a href="{{ route('plan.investments') }}">Holdings</a> shows what each one holds.</p>
+                @endif
             </section>
         @endif
 
@@ -83,4 +89,7 @@
             </details>
         @endif
     </div>
+    @if ($hasInvestments)
+        @include('partials.advice-foot')
+    @endif
 @endsection

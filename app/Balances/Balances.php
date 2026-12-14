@@ -4,6 +4,7 @@ namespace App\Balances;
 
 use App\Accounts\AccountKind;
 use App\Categories\CategoryKind;
+use App\Invest\HoldingsValue;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\Transaction;
@@ -27,6 +28,11 @@ use Illuminate\Support\Collection;
  *   W3; today that is only the ones not archived). Cash is checking, savings
  *   and cash; credit cards are the cards; what you own less what you owe is
  *   every plus balance less every minus balance.
+ * - Keep 0.5 (plan section F, step 12): on Home and the Accounts page an
+ *   investment account's balance is its cash (the ledger, as on() gives it)
+ *   plus its holdings' value on the day, at the latest prices on or before it
+ *   (App\Invest\HoldingsValue); a tax-advantaged account counts fully.
+ *   on(), current() and allOn() stay the cash ledger.
  * - A month's money in and out by category leaves transfers out (mockup
  *   question KM1) and counts a refund against its own category: a plus amount
  *   in a money-out category lowers that category's money out instead of
@@ -48,9 +54,10 @@ final class Balances
         'Checking, savings and cash' => [AccountKind::Checking, AccountKind::Savings, AccountKind::Cash],
         'Credit cards' => [AccountKind::Credit],
         'Loans' => [AccountKind::Loan],
-        // Keep 0.5's investment accounts count here, by their cash, until their own
-        // "Investments" group with the holdings' value comes (plan step 12).
-        'Other' => [AccountKind::Other, AccountKind::Brokerage, AccountKind::Retirement, AccountKind::CryptoExchange, AccountKind::CryptoWallet],
+        // Keep 0.5 (plan step 12): an investment account counts as its cash plus its
+        // holdings' value on the day (App\Invest\HoldingsValue).
+        'Investments' => [AccountKind::Brokerage, AccountKind::Retirement, AccountKind::CryptoExchange, AccountKind::CryptoWallet],
+        'Other' => [AccountKind::Other],
     ];
 
     /** The group of Home that an account of this kind is in. */
@@ -125,7 +132,7 @@ final class Balances
     {
         $text = DateOnly::text($day);
         $accounts = Account::query()->orderBy('id')->get()->filter(fn (Account $a): bool => $a->countsOn($text))->values();
-        $balances = $this->allOn($accounts, $day);
+        [$balances, $parts] = $this->withHoldings($accounts, $this->allOn($accounts, $day), $text);
 
         $groups = self::GROUPS;
 
@@ -143,9 +150,12 @@ final class Balances
                 continue;
             }
 
-            $rows = $members->map(fn (Account $a): array => ['account' => $a, 'balance' => $balances[$a->id]])->values()->all();
+            $rows = $members->map(fn (Account $a): array => ['account' => $a, 'balance' => $balances[$a->id]] + ($parts[$a->id] ?? []))->values()->all();
             $listed[] = new BalanceGroup($label, $rows, Money::sum(array_column($rows, 'balance')));
         }
+
+        $investments = Money::zero();
+        $investmentAccounts = 0;
 
         foreach ($accounts as $account) {
             $balance = $balances[$account->id] ?? null;
@@ -156,6 +166,11 @@ final class Balances
 
             if ($account->kind->isCash()) {
                 $cash = $cash->plus($balance);
+            }
+
+            if ($account->kind->isInvestment()) {
+                $investments = $investments->plus($balance);
+                $investmentAccounts++;
             }
 
             if ($account->kind === AccountKind::Credit) {
@@ -170,7 +185,7 @@ final class Balances
             }
         }
 
-        return new HomeTotals($listed, $cash, $credit, $own, $owe, $own->minus($owe), $cardsOwed, $this->needCategory());
+        return new HomeTotals($listed, $cash, $credit, $own, $owe, $own->minus($owe), $cardsOwed, $this->needCategory(), $investments, $investmentAccounts);
     }
 
     /**
@@ -182,13 +197,13 @@ final class Balances
     public function byKind(DateTimeInterface|string $day): array
     {
         $accounts = Account::query()->active()->orderBy('id')->get();
-        $balances = $this->allOn($accounts, $day);
+        [$balances, $parts] = $this->withHoldings($accounts, $this->allOn($accounts, $day), DateOnly::text($day));
         $groups = [];
 
         foreach (AccountKind::cases() as $kind) {
             $rows = $accounts
                 ->filter(fn (Account $a): bool => $a->kind === $kind && isset($balances[$a->id]))
-                ->map(fn (Account $a): array => ['account' => $a, 'balance' => $balances[$a->id]])
+                ->map(fn (Account $a): array => ['account' => $a, 'balance' => $balances[$a->id]] + ($parts[$a->id] ?? []))
                 ->values()
                 ->all();
 
@@ -198,6 +213,37 @@ final class Balances
         }
 
         return $groups;
+    }
+
+    /**
+     * The investment accounts' balances with their holdings (Keep 0.5, step
+     * 12): each one's cash plus its holdings' value on the day, and the two
+     * parts apart for the pages that show them. Other accounts are unchanged.
+     *
+     * @param  Collection<int, Account>  $accounts
+     * @param  array<int, Money>  $cash  allOn()'s balances
+     * @return array{0: array<int, Money>, 1: array<int, array{cash: Money, holdings: Money}>}
+     */
+    private function withHoldings(Collection $accounts, array $cash, string $day): array
+    {
+        if (! $accounts->contains(fn (Account $a): bool => $a->kind->isInvestment())) {
+            return [$cash, []];
+        }
+
+        $values = app(HoldingsValue::class)->byAccount($day);
+        $parts = [];
+
+        foreach ($accounts as $account) {
+            if (! $account->kind->isInvestment() || ! isset($cash[$account->id])) {
+                continue;
+            }
+
+            $holdings = $values[$account->id] ?? Money::zero();
+            $parts[$account->id] = ['cash' => $cash[$account->id], 'holdings' => $holdings];
+            $cash[$account->id] = $cash[$account->id]->plus($holdings);
+        }
+
+        return [$cash, $parts];
     }
 
     /**
