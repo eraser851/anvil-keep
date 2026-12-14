@@ -198,4 +198,29 @@ final class Action
 
     /** A file removed from a transaction ("Remove"). */
     public const ATTACHMENT_REMOVED = 'attachment.removed';
+
+    // Keep 0.5, investments (plan step 8). An activity's entries are on the activity, with its account.
+
+    public const SECURITY_ADDED = 'security.added';
+
+    public const SECURITY_EDITED = 'security.edited';
+
+    public const SECURITY_DELETED = 'security.deleted';
+
+    /** Its symbol (and name) changed by a symbol change being added, changed or removed. */
+    public const SECURITY_RENAMED = 'security.renamed';
+
+    /** An investment activity added: what it was, as the history keeps it. */
+    public const ACTIVITY_ADDED = 'investment_activity.added';
+
+    /** Changed: only the fields that changed, before and after. */
+    public const ACTIVITY_EDITED = 'investment_activity.edited';
+
+    public const ACTIVITY_REMOVED = 'investment_activity.removed';
+
+    /** A sale's chosen lots set, changed or taken off (back to the holding's method). */
+    public const LOTS_CHOSEN = 'investment_activity.lots_chosen';
+
+    /** How a security's sales take lots in an account: first in, first out, chosen lots or average cost. */
+    public const HOLDING_METHOD_SET = 'holding_method.set';
 }

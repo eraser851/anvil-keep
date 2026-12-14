@@ -2,8 +2,13 @@
 
 namespace Tests\Feature\Screens;
 
+use App\Accounts\AccountKind;
+use App\Accounts\AccountService;
+use App\Invest\Securities;
+use App\Invest\SecurityType;
 use App\Models\Category;
 use App\Models\Transaction;
+use App\Money\Money;
 use DOMElement;
 use Tests\Concerns\ParsesHtml;
 use Tests\Concerns\RunsOnEngines;
@@ -32,6 +37,9 @@ class ErrorsTiedToFieldsTest extends TestCase
         $groceries = Transaction::query()->where('account_id', $checking->id)->where('amount_minor', '<', 0)->whereNull('transfer_peer_id')->whereDoesntHave('splits')->orderByDesc('date')->firstOrFail();
         $costco = Transaction::query()->whereHas('splits')->orderByDesc('date')->firstOrFail();
         $category = Category::query()->orderBy('id')->firstOrFail();
+        // Keep 0.5, step 8: an investment account and a security for the activity form.
+        $brokerage = app(AccountService::class)->add('Brokerage', AccountKind::Brokerage, Money::of('100'), '2026-09-30');
+        $security = app(Securities::class)->add('QRTZ', 'Quartzline Systems', SecurityType::Stock);
 
         $cases = [
             'an account' => [route('accounts.edit', $checking), 'put', route('accounts.update', $checking), ['name' => 'Everyday Checking', 'kind' => 'nope'], ['field-kind']],
@@ -46,6 +54,10 @@ class ErrorsTiedToFieldsTest extends TestCase
             'marking a transfer' => [route('transactions.transfer', [$groceries, 'to' => $savings->id]), 'post', route('transactions.transfer.store', $groceries), ['to' => $savings->id, 'other' => 'neither'], []],
             'rebalancing a split' => [route('transactions.rebalance', [$costco, 'amount' => '231.58', 'direction' => 'out']), 'post', route('transactions.rebalance.store', $costco), ['amount' => 'lots', 'direction' => 'out', 'how' => 'manual'], ['t-amount']],
             'categorizing nothing' => [route('spending'), 'post', route('spending.categorize'), ['back' => route('spending'), 'category' => $category->id], []],
+            'an investment sale' => [route('plan.investments.activity.form', 'sell'), 'post', route('plan.investments.activity.store', 'sell'), ['account' => $brokerage->id, 'date' => '2026-10-20', 'security' => $security->id, 'quantity' => '1.1234567', 'total' => '', 'action' => 'save'], ['field-quantity', 'field-total']],
+            'a split' => [route('plan.investments.activity.form', 'split'), 'post', route('plan.investments.activity.store', 'split'), ['account' => '', 'date' => '', 'security' => '', 'ratio_new' => '0', 'ratio_old' => 'x', 'action' => 'save'], ['field-account', 'field-date', 'field-security', 'field-ratio-new', 'field-ratio-old']],
+            'a transfer of a coin' => [route('plan.investments.activity.form', 'transfer'), 'post', route('plan.investments.activity.store', 'transfer'), ['account' => $brokerage->id, 'to' => $brokerage->id, 'date' => '2026-10-20', 'security' => $security->id, 'quantity' => '2', 'fee_quantity' => '0.1', 'action' => 'save'], ['field-to', 'field-fee-value']],
+            'a security' => [route('plan.investments.securities.create'), 'post', route('plan.investments.securities.store'), ['symbol' => 'qrtz', 'name' => '', 'type' => 'stock', 'scale' => '40'], ['field-symbol', 'field-name', 'field-scale']],
             'budget setup' => [route('budget.setup', ['month' => '2026-11']), 'post', route('budget.setup.store'), ['month' => '2026-11', 'amount' => [$this->firstBudgetCategory() => 'lots']], []],
         ];
 

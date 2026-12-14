@@ -10,6 +10,12 @@
 //    "Left to split", "Short by" or "Over by", in the install's currency and
 //    its number of decimals, as the page gives them (data-currency-symbol and
 //    data-currency-digits; Keep 0.3).
+//  - Choosing a sale's lots (Keep 0.5): "Chosen: 18.000000 of 20.000000" follows
+//    what you type, exactly, at the security's decimal places (data-pick-scale),
+//    and is marked while it is off. The server checks it again.
+//  - An account's kind (Keep 0.5): choosing Retirement ticks "Tax-advantaged";
+//    choosing a kind that is not an investment kind clears it. You can change
+//    it after.
 //
 // It never sets an inline style: it changes attributes, classes and text only.
 
@@ -153,7 +159,82 @@ function split(fieldset) {
     inputs.forEach((input) => input.addEventListener('input', update));
 }
 
+// A quantity typed as plain digits, as a whole number of its smallest unit
+// (BigInt, so 18 decimal places stay exact); null when it can't be read.
+function units(text, scale) {
+    const clean = text.replace(/[,\s]/g, '');
+
+    if (clean === '') {
+        return 0n;
+    }
+
+    const match = /^(\d*)(?:\.(\d*))?$/.exec(clean);
+
+    if (match === null || (match[1] === '' && (match[2] ?? '') === '') || (match[2] ?? '').length > scale) {
+        return null;
+    }
+
+    return BigInt((match[1] || '0') + (match[2] ?? '').padEnd(scale, '0'));
+}
+
+function plain(value, scale) {
+    const digits = value.toString().padStart(scale + 1, '0');
+
+    return scale === 0 ? digits : `${digits.slice(0, -scale)}.${digits.slice(-scale)}`;
+}
+
+function picks(total) {
+    const scale = Number.parseInt(total.dataset.pickScale ?? '', 10);
+    const form = total.closest('form');
+
+    if (! Number.isInteger(scale) || form === null) {
+        return;
+    }
+
+    const inputs = Array.from(form.querySelectorAll('[data-pick-lot]'));
+    const of = units(total.dataset.pickOf ?? '', scale);
+
+    function update() {
+        let sum = 0n;
+
+        for (const input of inputs) {
+            const value = units(input.value, scale);
+
+            if (value === null) {
+                total.textContent = 'A quantity can\'t be read: use digits and one decimal point.';
+                total.classList.add('is-off');
+
+                return;
+            }
+
+            sum += value;
+        }
+
+        total.textContent = of === null ? `Chosen: ${plain(sum, scale)}` : `Chosen: ${plain(sum, scale)} of ${plain(of, scale)}`;
+        total.classList.toggle('is-off', of !== null && sum !== of);
+    }
+
+    inputs.forEach((input) => input.addEventListener('input', update));
+    update();
+}
+
+function taxTick(box) {
+    const kind = box.form?.querySelector('select[name="kind"]');
+
+    if (! kind) {
+        return;
+    }
+
+    kind.addEventListener('change', () => {
+        const option = kind.selectedOptions[0];
+        const investment = option?.parentElement?.getAttribute('label') === 'Investments';
+        box.checked = investment && option.hasAttribute('data-tax-default');
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-bulk-table]').forEach(bulk);
     document.querySelectorAll('[data-split]').forEach(split);
+    document.querySelectorAll('[data-pick-total]').forEach(picks);
+    document.querySelectorAll('[data-tax-tick]').forEach(taxTick);
 });

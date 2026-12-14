@@ -4,6 +4,9 @@ namespace App\History;
 
 use Anvil\Platform\Backup\BackupFormat;
 use App\Attachments\AttachmentType;
+use App\Invest\ActivityKind;
+use App\Invest\HoldingMethods;
+use App\Invest\LotMethod;
 use App\Models\Account;
 use App\Models\HistoryEntry;
 use App\Models\Import;
@@ -107,6 +110,15 @@ final class Describe
             Action::RECONCILIATION_DISCARDED => [sprintf('Started again: the unfinished reconciliation of the statement of %s was set aside, and its %s cleared.', e(Show::monthDay($old['statement_date'] ?? null)), e(Show::count((int) ($old['ticked'] ?? 0), 'tick')))],
             Action::RECONCILIATION_REOPENED => [sprintf('Statement of %s opened to be reconciled again.', e(Show::monthDay($new['statement_date'] ?? null)))],
             Action::RECONCILIATION_CHANGED => [self::reconciledChange($new, $accountName)],
+            Action::ACTIVITY_ADDED => [sprintf('Added: %s.', self::activity($new, $accountName))],
+            Action::ACTIVITY_EDITED => [self::activityEdited($old, $new, $accountName)],
+            Action::ACTIVITY_REMOVED => [sprintf('Removed: %s.', self::activity($old, $accountName))],
+            Action::LOTS_CHOSEN => [($new['picks'] ?? []) === [] ? 'Its lots are first in, first out again.' : sprintf('Its lots were chosen: %s.', e(implode('; ', array_map(static fn (array $p): string => $p['quantity'].' from the lot of activity '.$p['origin'], (array) $new['picks']))))],
+            Action::SECURITY_ADDED => [sprintf('Added the security %s, %s.', e((string) ($new['symbol'] ?? '')), e((string) ($new['name'] ?? '')))],
+            Action::SECURITY_EDITED => [self::changes($old, $new, ['symbol' => 'Symbol', 'name' => 'Name', 'type' => 'Type', 'scale' => 'Decimal places', 'retired' => 'Retired'])],
+            Action::SECURITY_DELETED => [sprintf('Deleted the security %s, %s.', e((string) ($old['symbol'] ?? '')), e((string) ($old['name'] ?? '')))],
+            Action::SECURITY_RENAMED => [sprintf('Renamed by a symbol change: %s, %s, is now %s, %s.', e((string) ($old['symbol'] ?? '')), e((string) ($old['name'] ?? '')), e((string) ($new['symbol'] ?? '')), e((string) ($new['name'] ?? '')))],
+            Action::HOLDING_METHOD_SET => [sprintf('Sales of %s in %s now take lots by %s (it was %s).', e((string) ($new['symbol'] ?? '')), e($accountName($entry->account_id)), e(self::method($new['method'] ?? null)), e(self::method($old['method'] ?? null)))],
             default => [e(str_replace(['.', '_'], ' ', $entry->action)).'.'],
         };
     }
@@ -278,6 +290,112 @@ final class Describe
             implode('; ', $parts),
             e(Show::monthDay($new['statement_date'] ?? null)),
         );
+    }
+
+    /**
+     * "Buy of 5.000000 QRTZ in Harborview Brokerage on Oct 2, 2026, $307.00, fee $4.95."
+     *
+     * @param  array<string, mixed>  $values  ActivityService::described()
+     * @param  callable(?int): string  $accountName
+     */
+    private static function activity(array $values, callable $accountName): string
+    {
+        $kind = ActivityKind::tryFrom((string) ($values['kind'] ?? ''));
+        $parts = [($kind?->label() ?? 'Investment activity')];
+
+        if (isset($values['quantity'], $values['security'])) {
+            $parts[0] .= ' of '.$values['quantity'].' '.$values['security'];
+        } elseif (isset($values['security'])) {
+            $parts[0] .= ', '.$values['security'];
+        }
+
+        $parts[0] .= ' in '.$accountName(isset($values['account_id']) ? (int) $values['account_id'] : null).' on '.Show::shortDay($values['date'] ?? null);
+
+        foreach (['amount' => '', 'fee' => 'fee ', 'basis' => 'basis '] as $field => $label) {
+            if (isset($values[$field])) {
+                $parts[] = $label.self::balance($values[$field]);
+            }
+        }
+
+        if (isset($values['other_quantity'], $values['other_security'])) {
+            $parts[] = 'for '.$values['other_quantity'].' '.$values['other_security'];
+        }
+
+        if (isset($values['ratio'])) {
+            $parts[] = str_replace(':', ' new for ', (string) $values['ratio']).' old';
+        }
+
+        if (isset($values['new_symbol'])) {
+            $parts[] = 'now '.$values['new_symbol'].(isset($values['new_name']) ? ', '.$values['new_name'] : '');
+        }
+
+        if (isset($values['other_account_id'])) {
+            $parts[] = ($kind === ActivityKind::TransferIn ? 'from ' : 'to ').$accountName((int) $values['other_account_id']);
+        }
+
+        return e(implode(', ', $parts));
+    }
+
+    /**
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
+     * @param  callable(?int): string  $accountName
+     */
+    private static function activityEdited(array $old, array $new, callable $accountName): string
+    {
+        $words = ['account_id' => 'Account', 'date' => 'Date', 'security' => 'Security', 'quantity' => 'Quantity', 'price' => 'Price', 'amount' => 'Amount', 'fee' => 'Fee', 'basis' => 'Basis',
+            'basis_unknown' => 'Basis unknown', 'acquired_on' => 'Acquired on', 'ratio' => 'Ratio', 'other_account_id' => 'Other account', 'other_security' => 'Coin got', 'other_quantity' => 'Quantity got',
+            'fee_quantity' => 'Network fee', 'new_symbol' => 'New symbol', 'new_name' => 'New name', 'memo' => 'Memo', 'kind' => 'Kind'];
+
+        foreach (['account_id', 'other_account_id'] as $field) {
+            foreach ([&$old, &$new] as &$values) {
+                if (isset($values[$field])) {
+                    $values[$field] = $accountName((int) $values[$field]);
+                }
+            }
+            unset($values);
+        }
+
+        foreach (['amount', 'fee', 'basis'] as $field) {
+            foreach ([&$old, &$new] as &$values) {
+                if (isset($values[$field])) {
+                    $values[$field] = self::balance($values[$field]);
+                }
+            }
+            unset($values);
+        }
+
+        return self::changes($old, $new, $words);
+    }
+
+    /**
+     * "Quantity changed from 5.000000 to 6.000000. Memo changed from none to "gift"."
+     *
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
+     * @param  array<string, string>  $words
+     */
+    private static function changes(array $old, array $new, array $words): string
+    {
+        $say = static fn (mixed $value): string => $value === null || $value === '' ? 'none' : (is_bool($value) ? ($value ? 'yes' : 'no') : '"'.(string) $value.'"');
+        $sentences = [];
+
+        foreach (array_unique([...array_keys($old), ...array_keys($new)]) as $field) {
+            if (($old[$field] ?? null) === ($new[$field] ?? null) || is_array($old[$field] ?? null) || is_array($new[$field] ?? null)) {
+                continue;
+            }
+
+            $sentences[] = sprintf('%s changed from %s to %s.', $words[$field] ?? str_replace('_', ' ', (string) $field), $say($old[$field] ?? null), $say($new[$field] ?? null));
+        }
+
+        return $sentences === [] ? 'Saved with no change.' : e(implode(' ', $sentences));
+    }
+
+    private static function method(mixed $value): string
+    {
+        $method = LotMethod::tryFrom((string) $value);
+
+        return $method === null ? 'first in, first out' : HoldingMethods::words($method);
     }
 
     /** "$4,645.83" or "−$514.47": a balance the history keeps as a plain amount. */

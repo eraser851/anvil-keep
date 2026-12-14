@@ -18,7 +18,7 @@ class KeepAccountAddCommand extends Command
 {
     protected $signature = 'keep:account:add
         {name : The account\'s name}
-        {--kind=checking : checking, savings, credit, cash, loan or other}
+        {--kind=checking : checking, savings, credit, cash, loan, other, brokerage, retirement, crypto_exchange or crypto_wallet}
         {--opening=0 : The opening balance (a minus amount, or --owed, for money owed)}
         {--owed : The opening balance is owed (a card or a loan)}
         {--on= : The opening date, YYYY-MM-DD (today when left out)}
@@ -30,7 +30,7 @@ class KeepAccountAddCommand extends Command
     public function handle(AccountService $accounts, CategoryService $categories): int
     {
         try {
-            $kind = AccountKind::tryFrom((string) $this->option('kind')) ?? throw new KeepException('The kind must be checking, savings, credit, cash, loan or other.');
+            $kind = AccountKind::tryFrom((string) $this->option('kind')) ?? throw new KeepException('The kind must be checking, savings, credit, cash, loan, other, brokerage, retirement, crypto_exchange or crypto_wallet.');
             $account = $accounts->add(
                 (string) $this->argument('name'),
                 $kind,

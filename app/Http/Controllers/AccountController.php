@@ -11,8 +11,11 @@ use App\History\Describe;
 use App\Http\Controllers\Concerns\RefusesPlainly;
 use App\Imports\Csv\CsvColumns;
 use App\Imports\ImportHistory;
+use App\Invest\HoldingMethods;
+use App\Invest\LotMethod;
 use App\Models\Account;
 use App\Models\HistoryEntry;
+use App\Models\Security;
 use App\Models\Transaction;
 use App\Money\AmountEntry;
 use App\Money\AmountException;
@@ -76,6 +79,7 @@ class AccountController extends Controller
             'values' => [
                 'name' => old('name', ''),
                 'kind' => old('kind', AccountKind::Checking->value),
+                'tax_advantaged' => (bool) old('tax_advantaged', false),
                 // The end of last month, as the mockups' form starts: then this month's statement goes on top.
                 'opened_on' => old('opened_on', Clock::monthStart()->subDay()->format('Y-m-d')),
                 'opening' => old('opening', ''),
@@ -98,6 +102,7 @@ class AccountController extends Controller
                 $data['opened_on'],
                 $data['institution'] ?? null,
                 $data['last4'] ?? null,
+                (bool) ($data['tax_advantaged'] ?? false),
             );
 
             // An install's first account is a good moment for the starter categories, if they are not there yet.
@@ -216,6 +221,7 @@ class AccountController extends Controller
             'values' => [
                 'name' => old('name', $account->name),
                 'kind' => old('kind', $account->kind->value),
+                'tax_advantaged' => (bool) old('tax_advantaged', $account->tax_advantaged),
                 'opened_on' => old('opened_on', $account->opening_date->format('Y-m-d')),
                 'opening' => old('opening', $opening->abs()->toPlainString()),
                 'opening_sign' => old('opening_sign', $opening->isNegative() ? 'owe' : 'have'),
@@ -228,6 +234,8 @@ class AccountController extends Controller
             'ofxIds' => $account->ofxIds()->orderBy('id')->get(),
             'csvColumns' => $account->csvMapping === null ? null : CsvColumns::fromArray(json_decode($account->csvMapping->mapping, true, 512, JSON_THROW_ON_ERROR)),
             'csvSavedAt' => $account->csvMapping?->updated_at,
+            'methods' => $account->kind->isInvestment() ? self::holdingMethods($account) : [],
+            'activityCount' => DB::table('investment_activities')->where('account_id', $account->id)->orWhere('other_account_id', $account->id)->count(),
         ]);
     }
 
@@ -243,6 +251,7 @@ class AccountController extends Controller
                 'opening_date' => $data['opened_on'],
                 'institution' => $data['institution'] ?? null,
                 'last_four' => $data['last4'] ?? null,
+                'tax_advantaged' => (bool) ($data['tax_advantaged'] ?? false),
             ]);
 
             return redirect()->route('accounts.show', $account)->with('status', "Saved {$account->name}.");
@@ -298,6 +307,7 @@ class AccountController extends Controller
             'opening_sign' => ['required', Rule::in(['have', 'owe'])],
             'institution' => ['nullable', 'string', 'max:100'],
             'last4' => ['nullable', 'regex:/^\d{4}$/'],
+            'tax_advantaged' => ['nullable', 'boolean'],
         ], [
             'name.required' => 'Give the account a name.',
             'name.max' => 'Keep the name to 100 characters.',
@@ -306,6 +316,25 @@ class AccountController extends Controller
             'last4.regex' => 'Enter only the last four digits. Keep never asks for a full account number.',
             'institution.max' => 'Keep the bank or card company to 100 characters.',
         ]);
+    }
+
+    /**
+     * "How sales take lots" on an investment account's edit page (Keep 0.5,
+     * step 8): each security it has activity in, its method, whether a sale has
+     * fixed it, and whether average cost is offered (funds and ETFs only).
+     *
+     * @return list<array{security: Security, method: LotMethod, fixed: bool, average: bool}>
+     */
+    private static function holdingMethods(Account $account): array
+    {
+        $ids = DB::table('investment_activities')->where('account_id', $account->id)->whereNotNull('security_id')->distinct()->pluck('security_id')->all();
+
+        return Security::query()->whereIn('id', $ids)->orderBy('symbol')->get()->map(static fn (Security $security): array => [
+            'security' => $security,
+            'method' => HoldingMethods::of($account->id, $security->id),
+            'fixed' => HoldingMethods::isFixed($account->id, $security->id),
+            'average' => $security->type->allowsAverageCost(),
+        ])->all();
     }
 
     /**

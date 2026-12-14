@@ -46,6 +46,7 @@ final class AccountService
         DateTimeInterface|string $openingDate,
         ?string $institution = null,
         ?string $lastFour = null,
+        ?bool $taxAdvantaged = null,
     ): Account {
         $values = $this->checked([
             'name' => $name,
@@ -54,6 +55,8 @@ final class AccountService
             'opening_date' => DateOnly::text($openingDate),
             'institution' => $institution,
             'last_four' => $lastFour,
+            // Keep 0.5 (Y2): on by default for a retirement account, as for an HSA.
+            'tax_advantaged' => $taxAdvantaged ?? $kind->taxAdvantagedByDefault(),
         ]);
 
         return DB::transaction(function () use ($values): Account {
@@ -67,13 +70,17 @@ final class AccountService
     /**
      * Change an account's details.
      *
-     * @param  array{name?: string, kind?: AccountKind, opening_balance?: Money, opening_date?: DateTimeInterface|string, institution?: string|null, last_four?: string|null}  $changes
+     * An account can change kind and keep its transactions (an HSA kept as
+     * "Other" becomes Retirement, Keep 0.5); one that holds investment
+     * activity stays one of the investment kinds.
+     *
+     * @param  array{name?: string, kind?: AccountKind, opening_balance?: Money, opening_date?: DateTimeInterface|string, institution?: string|null, last_four?: string|null, tax_advantaged?: bool}  $changes
      */
     public function update(Account $account, array $changes): Account
     {
         $values = [];
 
-        foreach (['name', 'kind', 'institution', 'last_four'] as $field) {
+        foreach (['name', 'kind', 'institution', 'last_four', 'tax_advantaged'] as $field) {
             if (array_key_exists($field, $changes)) {
                 $values[$field] = $changes[$field];
             }
@@ -88,6 +95,19 @@ final class AccountService
         }
 
         $values = $this->checked($values, $account);
+
+        if (isset($values['kind']) && ! $values['kind']->isInvestment() && $account->kind->isInvestment()) {
+            $activity = DB::table('investment_activities')->where('account_id', $account->id)->orWhere('other_account_id', $account->id)->count();
+
+            if ($activity > 0) {
+                throw new KeepException(sprintf(
+                    '%s holds %d investment %s, so it stays an investment account (brokerage, retirement, crypto exchange or crypto wallet). Remove its activity first to make it another kind.',
+                    $account->name,
+                    $activity,
+                    $activity === 1 ? 'activity' : 'activities',
+                ));
+            }
+        }
 
         if (isset($values['opening_date'])) {
             $earlier = $account->transactions()->where('date', '<=', $values['opening_date'])->count();
@@ -222,6 +242,18 @@ final class AccountService
                 $account->name,
                 $count,
                 $count === 1 ? 'transaction' : 'transactions',
+            ));
+        }
+
+        // Investment activity keeps its account (Keep 0.5), even one with no cash, such as a wallet's.
+        $activity = DB::table('investment_activities')->where('account_id', $account->id)->orWhere('other_account_id', $account->id)->count();
+
+        if ($activity > 0) {
+            throw new KeepException(sprintf(
+                "%s holds %d investment %s, so it can't be deleted. Archive it instead, or remove its activity first.",
+                $account->name,
+                $activity,
+                $activity === 1 ? 'activity' : 'activities',
             ));
         }
 
@@ -370,6 +402,14 @@ final class AccountService
             $values['last_four'] = $lastFour === '' ? null : $lastFour;
         }
 
+        // The tick is an investment account's (Keep 0.5, Y2): any other kind is never tax-advantaged.
+        $kind = $values['kind'] ?? $account?->kind;
+
+        if (array_key_exists('tax_advantaged', $values) || array_key_exists('kind', $values)) {
+            $values['tax_advantaged'] = $kind instanceof AccountKind && $kind->isInvestment()
+                && (bool) ($values['tax_advantaged'] ?? $account?->tax_advantaged ?? false);
+        }
+
         return $values;
     }
 
@@ -383,6 +423,7 @@ final class AccountService
             'opening_date' => $account->opening_date->format('Y-m-d'),
             'institution' => $account->institution,
             'last_four' => $account->last_four,
+            'tax_advantaged' => (bool) $account->tax_advantaged,
         ];
     }
 

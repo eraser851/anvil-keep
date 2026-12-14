@@ -26,6 +26,33 @@ enum ActivityKind: string
     case Trade = 'trade';
     case Opening = 'opening';
 
+    /** "Reinvested dividend", as the activity list says it. */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Buy => 'Buy',
+            self::Sell => 'Sell',
+            self::Dividend => 'Dividend',
+            self::ReinvestedDividend => 'Reinvested dividend',
+            self::Interest => 'Interest',
+            self::Fee => 'Fee',
+            self::Split => 'Split',
+            self::CashInLieu => 'Cash in lieu',
+            self::SymbolChange => 'Symbol change',
+            self::TransferOut => 'Transfer out',
+            self::TransferIn => 'Transfer in',
+            self::Received => 'Received',
+            self::Trade => 'Trade, coin for coin',
+            self::Opening => 'Opening position',
+        };
+    }
+
+    /** Whether it takes lots: a sale, cash in lieu, the coin given in a trade (and a transfer's network fee). */
+    public function sells(): bool
+    {
+        return in_array($this, [self::Sell, self::CashInLieu, self::Trade], true);
+    }
+
     /** Its place among one day's activities, lowest first. */
     public function dayOrder(): int
     {

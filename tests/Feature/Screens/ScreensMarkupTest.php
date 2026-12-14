@@ -2,11 +2,18 @@
 
 namespace Tests\Feature\Screens;
 
+use App\Accounts\AccountKind;
+use App\Accounts\AccountService;
 use App\Budget\BudgetService;
+use App\Invest\ActivityForm;
+use App\Invest\ActivityService;
+use App\Invest\Securities;
+use App\Invest\SecurityType;
 use App\Models\Import;
 use App\Models\RecurringItem;
 use App\Models\Rule;
 use App\Models\Transaction;
+use App\Money\Money;
 use DOMElement;
 use DOMXPath;
 use Illuminate\Http\UploadedFile;
@@ -151,6 +158,53 @@ class ScreensMarkupTest extends TestCase
         // Envelope mode.
         app(BudgetService::class)->setMode('envelope');
         $this->assertMarkup((string) $this->get(route('budget', ['month' => '2026-10']))->assertOk()->assertSee('To assign')->getContent(), 'envelope mode');
+    }
+
+    /**
+     * Keep 0.5, step 8: Plan › Investments with a little activity in it: the
+     * list, the kind step, every kind's form (with a preview and with a
+     * sale's lots to choose), changing and removing an activity, a sale's
+     * lots, the securities and an investment account's edit page.
+     */
+    public function test_every_investment_screen(): void
+    {
+        $brokerage = app(AccountService::class)->add('Harborview Brokerage', AccountKind::Brokerage, Money::of('5000'), '2025-10-31');
+        $qrtz = app(Securities::class)->add('QRTZ', 'Quartzline Systems', SecurityType::Stock);
+        $service = app(ActivityService::class);
+        $opening = $service->add(['account_id' => $brokerage->id, 'kind' => 'opening', 'date' => '2025-10-31', 'security_id' => $qrtz->id, 'quantity' => '40', 'acquired_on' => '2024-06-03', 'basis_minor' => 200000]);
+        $sale = $service->add(['account_id' => $brokerage->id, 'kind' => 'sell', 'date' => '2026-04-30', 'security_id' => $qrtz->id, 'quantity' => '10', 'amount_minor' => 60000, 'fee_minor' => 495]);
+
+        $pages = [
+            'investment activity' => route('plan.investments.activity'),
+            'investment activity, one account' => route('plan.investments.activity', ['account' => $brokerage->id]),
+            'add activity' => route('plan.investments.activity.create'),
+            'change an activity' => route('plan.investments.activity.edit', $sale),
+            'remove an activity' => route('plan.investments.activity.delete', $sale),
+            'remove an activity, refused' => route('plan.investments.activity.delete', $opening),
+            "a sale's lots" => route('plan.investments.activity.lots', $sale),
+            'securities' => route('plan.investments.securities'),
+            'add a security' => route('plan.investments.securities.create'),
+            'edit a security' => route('plan.investments.securities.edit', $qrtz),
+            'delete a security' => route('plan.investments.securities.delete', $qrtz),
+            'an investment account' => route('accounts.show', $brokerage),
+            'edit an investment account' => route('accounts.edit', $brokerage),
+        ];
+        foreach (ActivityForm::KINDS as $kind) {
+            $pages["the {$kind} form"] = route('plan.investments.activity.form', [$kind, 'account' => $brokerage->id, 'security' => $qrtz->id]);
+        }
+
+        foreach ($pages as $label => $url) {
+            $response = $this->get($url);
+            $this->assertSame(200, $response->getStatusCode(), "{$label}: HTTP {$response->getStatusCode()}");
+            $this->assertMarkup((string) $response->getContent(), $label);
+        }
+
+        // A sale's form with its preview and its lots to choose.
+        $fields = ['account' => $brokerage->id, 'date' => '2026-10-20', 'security' => $qrtz->id, 'quantity' => '5', 'total' => '300.00', 'fee' => ''];
+        $this->from(route('plan.investments.activity.form', 'sell'))->post(route('plan.investments.activity.store', 'sell'), $fields + ['action' => 'choose']);
+        $this->assertMarkup((string) $this->get(route('plan.investments.activity.form', 'sell'))->assertOk()->assertSee('Sell from these lots')->getContent(), 'choosing a sale\'s lots');
+        $this->from(route('plan.investments.activity.form', 'sell'))->post(route('plan.investments.activity.store', 'sell'), $fields + ['action' => 'preview']);
+        $this->assertMarkup((string) $this->get(route('plan.investments.activity.form', 'sell'))->assertOk()->assertSee('Sale pieces')->getContent(), 'a sale\'s preview');
     }
 
     private function assertMarkup(string $html, string $label): void

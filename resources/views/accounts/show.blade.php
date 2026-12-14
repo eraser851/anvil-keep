@@ -19,6 +19,10 @@
             <a class="button secondary" href="{{ route('reconcile.create', ['account' => $account->id]) }}">{{ $statements === [] ? 'Reconcile' : 'Reconcile the next statement' }}</a>
         @endif
     @endunless
+    @if ($account->kind->isInvestment() && ! $account->isArchived())
+        <a class="button secondary" href="{{ route('plan.investments.activity.create', ['account' => $account->id]) }}">Add investment activity</a>
+        <a class="button secondary" href="{{ route('plan.investments.activity', ['account' => $account->id]) }}">Its activity</a>
+    @endif
     <a class="button secondary" href="{{ route('accounts.edit', $account) }}">Edit account</a>
 @endsection
 
@@ -221,4 +225,7 @@
             @endif
         </section>
     </div>
+    @if ($account->kind->isInvestment())
+        @include('partials.advice-foot')
+    @endif
 @endsection

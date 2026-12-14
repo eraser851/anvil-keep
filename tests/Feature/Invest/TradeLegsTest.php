@@ -47,8 +47,8 @@ class TradeLegsTest extends TestCase
     {
         app(CategoryService::class)->installStarterSet();
         $accounts = [];
-        foreach ([...InvestFixture::invest()['new_accounts'], ['key' => 'hsa', 'name' => 'Health savings (HSA)', 'opening_cash' => 500000, 'opened' => '2025-10-31', 'institution' => null]] as $a) {
-            $accounts[$a['key']] = app(AccountService::class)->add($a['name'], AccountKind::Other, Money::ofMinor($a['opening_cash']), $a['opened'], $a['institution'])->id;
+        foreach ([...InvestFixture::invest()['new_accounts'], ['key' => 'hsa', 'name' => 'Health savings (HSA)', 'kind' => 'retirement', 'tax_advantaged' => true, 'opening_cash' => 500000, 'opened' => '2025-10-31', 'institution' => null]] as $a) {
+            $accounts[$a['key']] = app(AccountService::class)->add($a['name'], AccountKind::from($a['kind']), Money::ofMinor($a['opening_cash']), $a['opened'], $a['institution'], null, $a['tax_advantaged'])->id;
         }
         $this->ids = ['accounts' => $accounts, 'securities' => InvestFixture::insertSecurities($accounts)];
         $this->made = InvestFixture::addThroughKeep($this->ids);
@@ -248,7 +248,7 @@ class TradeLegsTest extends TestCase
         app(CategoryService::class)->installStarterSet();
         $this->assertSame(['Paycheck', 'Interest', 'Dividends', 'Gifts received', 'Other income'], Category::query()->whereHas('group', fn ($q) => $q->where('name', 'Income'))->orderBy('position')->pluck('name')->all());
 
-        $account = app(AccountService::class)->add('Brokerage', AccountKind::Other, Money::ofMinor(100000), '2026-09-30');
+        $account = app(AccountService::class)->add('Brokerage', AccountKind::Brokerage, Money::ofMinor(100000), '2026-09-30');
         $security = DB::table('securities')->insertGetId(['symbol' => 'S', 'name' => 'Stock', 'type' => 'stock', 'scale' => 6, 'created_at' => '2026-10-01', 'updated_at' => '2026-10-01']);
         $service = app(ActivityService::class);
         $service->add(['account_id' => $account->id, 'kind' => 'buy', 'date' => '2026-10-02', 'security_id' => $security, 'quantity' => '10', 'amount_minor' => 50000, 'fee_minor' => 500]);
@@ -266,7 +266,7 @@ class TradeLegsTest extends TestCase
     public function test_a_monthly_buy_is_not_taken_for_a_recurring_bill(): void
     {
         app(CategoryService::class)->installStarterSet();
-        $account = app(AccountService::class)->add('Brokerage', AccountKind::Other, Money::ofMinor(1000000), '2026-04-30');
+        $account = app(AccountService::class)->add('Brokerage', AccountKind::Brokerage, Money::ofMinor(1000000), '2026-04-30');
         $security = DB::table('securities')->insertGetId(['symbol' => 'S', 'name' => 'Stock', 'type' => 'stock', 'scale' => 6, 'created_at' => '2026-05-01', 'updated_at' => '2026-05-01']);
 
         foreach (['2026-05-15', '2026-06-15', '2026-07-15', '2026-08-15', '2026-09-15', '2026-10-15'] as $day) {

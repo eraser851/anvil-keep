@@ -61,9 +61,20 @@ class CashLegsTest extends TestCase
 
     public function test_the_kinds_that_move_no_cash(): void
     {
-        foreach ([ActivityKind::Split, ActivityKind::SymbolChange, ActivityKind::TransferOut, ActivityKind::TransferIn, ActivityKind::Received, ActivityKind::Trade, ActivityKind::Opening] as $kind) {
+        foreach ([ActivityKind::Split, ActivityKind::SymbolChange, ActivityKind::TransferOut, ActivityKind::TransferIn, ActivityKind::Received, ActivityKind::Opening] as $kind) {
             $this->assertSame([], self::legs($kind->value, ['amount_minor' => 170240, 'fee_minor' => 114]), $kind->value);
         }
+
+        // A trade with no fee, or a fee of zero (the fixture's ETH for BTC), makes no cash.
+        $this->assertSame([], self::legs('trade', ['amount_minor' => 170240, 'fee_minor' => 0], 'BTC'));
+        $this->assertSame([], self::legs('trade', ['amount_minor' => 170240], 'BTC'));
+    }
+
+    public function test_a_trades_fee_in_dollars_is_money_out_as_a_trade_leg(): void
+    {
+        // The owner's decision (plan step 8): a coin-for-coin trade's fee paid in dollars comes out of
+        // the account's cash, so the cash is not overstated; the replay takes it off the sale's proceeds.
+        $this->assertSame([[true, true, -250, 'Trade fee BTC', null]], self::legs('trade', ['amount_minor' => 170240, 'fee_minor' => 250], 'BTC'));
     }
 
     public function test_missing_or_minus_amounts_are_refused_in_words(): void

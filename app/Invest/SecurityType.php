@@ -16,6 +16,19 @@ enum SecurityType: string
     case Crypto = 'crypto';
     case Other = 'other';
 
+    /** "Exchange-traded fund", as the securities form says it. */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Stock => 'Stock',
+            self::Fund => 'Fund',
+            self::Etf => 'Exchange-traded fund',
+            self::Bond => 'Bond',
+            self::Crypto => 'Crypto',
+            self::Other => 'Other',
+        };
+    }
+
     public function defaultScale(): int
     {
         return $this === self::Crypto ? 8 : 6;

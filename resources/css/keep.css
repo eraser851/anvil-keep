@@ -3166,3 +3166,294 @@ details.how > summary {
     grid-column: 2;
   }
 }
+
+/* ===== Keep 0.5, investments (plan step 8): ported from the approved mockups' stylesheet (mockups/keep-0.5, tools/src/keep-05.css) ===== */
+
+/* Plan › Investments: the second row of tabs. */
+.subnav + .subnav {
+  margin-top: -14px;
+}
+
+.subnav-2 .tabs a {
+  padding-block: 7px;
+  font-size: 0.85rem;
+}
+
+/* ===== The "not advice" line (Y19), at the foot of every investment page ===== */
+.advice-foot {
+  margin-top: 32px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.advice-foot p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* ===== Quantities: exact, lined up on the decimal point (section J) ===== */
+.qty {
+  font-family: var(--font-numbers);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.qty .qf {
+  display: inline-block;
+  min-width: var(--qf-width, 7ch);
+  text-align: left;
+}
+
+.qf-8 {
+  --qf-width: 9ch;
+}
+
+.qf-18 {
+  --qf-width: 19ch;
+}
+
+.price,
+.pct {
+  font-family: var(--font-numbers);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.term {
+  white-space: nowrap;
+}
+
+.label-note {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+  white-space: normal;
+}
+
+.sym {
+  font-weight: 700;
+}
+
+.sec-name {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+/* Row headers in these tables are names, not labels: sentence case. */
+.hold-table th[scope="row"],
+.hold-table th[scope="rowgroup"],
+/* Row headers in these tables are names, not labels: sentence case. */
+.piece-table th[scope="row"],
+.lot-table th[scope="row"],
+.act-table th[scope="row"],
+.sec-table th[scope="row"],
+.method-table th[scope="row"] {
+  color: var(--ink);
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.piece-table th,
+.piece-table td {
+  padding-inline: 8px;
+}
+
+@media (max-width: 700px) {
+  .two-line thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .two-line,
+  .two-line tbody,
+  .two-line tfoot {
+    display: block;
+  }
+
+  .two-line tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .two-line th,
+  .two-line td {
+    display: block;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .two-line th[scope="row"] {
+    order: 0;
+    flex: 1 1 55%;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .two-line td {
+    order: 2;
+  }
+
+  /* The lead figure sits on the first line, beside the name; the rest wrap under them. */
+  .two-line td.lead-cell {
+    order: 1;
+    flex: 0 0 38%;
+    margin-left: auto;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  .two-line td:not(.lead-cell) {
+    font-size: 0.8rem;
+  }
+
+  .two-line td.show-label::before {
+    content: attr(data-label) " ";
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .two-line td:not(.lead-cell)[data-label]::before {
+    content: attr(data-label) " ";
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .two-line td.wide-cell {
+    flex: 1 1 100%;
+  }
+
+  .two-line .qty .qf {
+    min-width: 0;
+  }
+
+  .two-line td:not(.lead-cell, .wide-cell) .label-note {
+    display: inline;
+    margin-left: 4px;
+  }
+
+  .two-line .group-row th {
+    flex-basis: 100%;
+  }
+
+  .two-line td:empty {
+    display: none;
+  }
+}
+
+/* ===== The activity form: kind first, then only its fields; the preview beside ===== */
+.act-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+@media (max-width: 1100px) {
+  .act-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.kind-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin: 0;
+}
+
+.kind-line strong {
+  font-size: 1.05rem;
+}
+
+.kind-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.kind-list label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 10px;
+  align-items: start;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+
+.kind-list label input {
+  margin-top: 4px;
+}
+
+.kind-list label .muted {
+  grid-column: 2;
+  font-size: 0.85rem;
+}
+
+.preview-panel .preview-part + .preview-part {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.preview-part h3 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.preview-part p {
+  margin: 0 0 6px;
+}
+
+.leg-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.check-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  align-items: baseline;
+}
+
+/* ===== Choosing lots: a table of number fields and a running total ===== */
+.lot-pick input {
+  width: 9rem;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.running-total {
+  display: block;
+  margin-top: 8px;
+  font-weight: 700;
+}
+
+.running-total.is-off::before {
+  content: "\25B2\00A0";
+  color: var(--danger);
+  font-size: 0.7rem;
+}
+

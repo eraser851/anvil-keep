@@ -59,13 +59,76 @@ final class Lots
     /** Replay the stored activity without writing anything (what keep:lots:verify will compare with). */
     public function replay(): ReplayResult
     {
-        $scales = DB::table('securities')->pluck('scale', 'id')->map(static fn (mixed $scale): int => (int) $scale)->all();
+        return $this->replayer()->run($this->activities());
+    }
 
-        $methods = [];
-        foreach (DB::table('holding_methods')->get() as $row) {
-            $methods[Replay::key((int) $row->account_id, (int) $row->security_id)] = LotMethod::from((string) $row->method);
+    /**
+     * The lots as they stand just before an activity, as the replay takes
+     * activities in order (plan section C's order on one day): the stored
+     * activities that come before it, worked out without writing anything. The
+     * activity is a stand-in: a new one is placed after those entered before
+     * it; one being changed ($replacing, its id) keeps its place.
+     *
+     * Used by the activity form (plan step 8): "Held on Aug 14: 160.790692",
+     * and the lots a sale can be chosen from.
+     */
+    public function before(Activity $standIn, ?int $replacing = null): Replay
+    {
+        $activities = [];
+        $placed = false;
+
+        foreach ($this->activities() as $activity) {
+            if ($replacing !== null && (int) $activity->id === $replacing) {
+                $activities[] = $standIn;
+                $placed = true;
+
+                continue;
+            }
+
+            $activities[] = $activity;
         }
 
+        if (! $placed) {
+            $activities[] = $standIn;
+        }
+
+        $byId = [];
+        foreach ($activities as $activity) {
+            $byId[(string) $activity->id] = $activity;
+        }
+
+        $earlier = [];
+        foreach (Replay::order($activities) as $activity) {
+            if ($activity === $standIn) {
+                break;
+            }
+
+            $earlier[(string) $activity->id] = true;
+        }
+
+        // A transfer's half that comes before brings its other half: the replay works a transfer out at its first half.
+        foreach (array_keys($earlier) as $id) {
+            $peer = $byId[$id]->peerActivityId;
+
+            if ($peer !== null && isset($byId[(string) $peer]) && $byId[(string) $peer] !== $standIn) {
+                $earlier[(string) $peer] = true;
+            }
+        }
+
+        $replay = $this->replayer();
+        $replay->run(array_values(array_filter($activities, static fn (Activity $a): bool => $a !== $standIn && isset($earlier[(string) $a->id]))));
+
+        return $replay;
+    }
+
+    /**
+     * The stored activities with their chosen lots, in the order entered, as
+     * the replay reads them.
+     *
+     * @return list<Activity>
+     */
+    public function activities(): array
+    {
         $picks = [];
         foreach (DB::table('lot_picks')->orderBy('id')->get() as $row) {
             $picks[(int) $row->sale_activity_id][] = ['origin' => (int) $row->origin_activity_id, 'quantity' => (string) $row->quantity];
@@ -93,6 +156,19 @@ final class Lots
             picks: $picks[(int) $row->id] ?? null,
         ))->all();
 
-        return (new Replay($scales, $methods))->run($activities);
+        return $activities;
+    }
+
+    /** A replay with the stored securities' scales and the holdings' lot methods. */
+    public function replayer(): Replay
+    {
+        $scales = DB::table('securities')->pluck('scale', 'id')->map(static fn (mixed $scale): int => (int) $scale)->all();
+
+        $methods = [];
+        foreach (DB::table('holding_methods')->get() as $row) {
+            $methods[Replay::key((int) $row->account_id, (int) $row->security_id)] = LotMethod::from((string) $row->method);
+        }
+
+        return new Replay($scales, $methods);
     }
 }

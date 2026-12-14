@@ -18,7 +18,7 @@ The same migrations (the scripts that build the database layout, in `database/mi
 
 | Table | What it holds |
 |---|---|
-| `accounts` | Your accounts: name, kind (checking, savings, credit card, cash, loan or other), the opening balance and its date, the bank, the last four digits, whether it is archived, and (Keep 0.3) the day an archived one closed. |
+| `accounts` | Your accounts: name, kind (checking, savings, credit card, cash, loan or other; from Keep 0.5 also brokerage, retirement, crypto exchange or crypto wallet), the opening balance and its date, the bank, the last four digits, whether it is archived, and (Keep 0.3) the day an archived one closed. |
 | `account_ofx_ids` | The bank ids an OFX or QFX file names an account by, remembered for one of your accounts. The bank's account number is kept only as a hash. |
 | `category_groups`, `categories` | Categories in one level of groups. Each category is money in or money out, and can be retired. |
 | `transactions` | Each transaction: account, date, amount, payee, the bank's own text, memo, category, the other side of a transfer, and where it came from (typed, imported, or added by Keep as the other side of a transfer). |

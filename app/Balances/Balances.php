@@ -48,7 +48,9 @@ final class Balances
         'Checking, savings and cash' => [AccountKind::Checking, AccountKind::Savings, AccountKind::Cash],
         'Credit cards' => [AccountKind::Credit],
         'Loans' => [AccountKind::Loan],
-        'Other' => [AccountKind::Other],
+        // Keep 0.5's investment accounts count here, by their cash, until their own
+        // "Investments" group with the holdings' value comes (plan step 12).
+        'Other' => [AccountKind::Other, AccountKind::Brokerage, AccountKind::Retirement, AccountKind::CryptoExchange, AccountKind::CryptoWallet],
     ];
 
     /** The group of Home that an account of this kind is in. */

@@ -32,15 +32,27 @@
                     <div class="field">
                         <label for="field-kind">Kind</label>
                         <select id="field-kind" name="kind" aria-describedby="field-kind-help{{ $errors->has('kind') ? ' field-kind-error' : '' }}" @error('kind') aria-invalid="true" @enderror>
-                            @foreach ($kinds as $kind)
-                                <option value="{{ $kind->value }}" @selected($values['kind'] === $kind->value)>{{ $kind->label() }}</option>
+                            {{-- Keep 0.5 (mockup YM31): the banking kinds, then the investment kinds. --}}
+                            @foreach (['Banking' => App\Accounts\AccountKind::banking(), 'Investments' => App\Accounts\AccountKind::investment()] as $group => $inGroup)
+                                <optgroup label="{{ $group }}">
+                                    @foreach ($inGroup as $kind)
+                                        <option value="{{ $kind->value }}" @selected($values['kind'] === $kind->value) @if ($kind->taxAdvantagedByDefault()) data-tax-default @endif>{{ $kind->label() }}</option>
+                                    @endforeach
+                                </optgroup>
                             @endforeach
                         </select>
-                        <p class="help" id="field-kind-help">Credit cards and loans are money you owe.</p>
+                        <p class="help" id="field-kind-help">Credit cards and loans are money you owe. Brokerage, retirement and crypto accounts hold investments; an HSA is a retirement account.@if ($editing && $account->kind->value !== $values['kind']) Was {{ $account->kind->label() }}: its transactions stay.@endif</p>
                         @error('kind')
                             <p class="error" id="field-kind-error">{{ $message }}</p>
                         @enderror
                     </div>
+                </div>
+
+                {{-- Keep 0.5 (mockup YM31): investment accounts only; the server leaves it off for the others. --}}
+                <div class="field">
+                    <input type="hidden" name="tax_advantaged" value="0">
+                    <label class="choice" for="field-tax-advantaged"><input id="field-tax-advantaged" name="tax_advantaged" type="checkbox" value="1" @checked($values['tax_advantaged']) aria-describedby="field-tax-advantaged-help" data-tax-tick><span>Tax-advantaged</span></label>
+                    <p class="help" id="field-tax-advantaged-help">For an investment account. On by default for retirement accounts and HSAs. Its sales are left out of the gains summary and counted; whether and how they are taxed depends on your own situation. Its value counts fully in net worth.</p>
                 </div>
 
                 <fieldset class="stack">
@@ -83,7 +95,9 @@
                         <dt>Checking, savings, cash</dt><dd>Money you have. They add up to Cash on Home.</dd>
                         <dt>Credit card</dt><dd>Money you owe. Purchases are money out; a payment from checking is a transfer.</dd>
                         <dt>Loan</dt><dd>Money you owe, such as a car loan or a mortgage.</dd>
-                        <dt>Other</dt><dd>Anything else you want to see, such as a health savings account.</dd>
+                        <dt>Other</dt><dd>Anything else you want to see.</dd>
+                        <dt>Brokerage, retirement</dt><dd>Investments, with their cash: holdings, lots and gains on Plan › Investments. An HSA or an IRA is a retirement account.</dd>
+                        <dt>Crypto exchange, wallet</dt><dd>Coins, and an exchange's cash.</dd>
                     </dl>
                 </section>
             @else
@@ -119,7 +133,7 @@
                             </form>
                         </div>
                     </section>
-                @elseif ($count === 0)
+                @elseif ($count === 0 && $activityCount === 0)
                     <section class="panel danger-zone" aria-labelledby="delete-title">
                         <div class="panel-heading"><div><p class="eyebrow">Delete</p><h2 id="delete-title">Delete this account</h2></div></div>
                         <div class="stack">
@@ -137,7 +151,7 @@
                         <form class="stack" method="post" action="{{ route('accounts.archive', $account) }}" novalidate>
                             @csrf
                             {{-- Keep 0.3 (mockup account-archive, WM25). --}}
-                            <p>{{ $account->name }} holds {{ Show::count($count, 'transaction') }}, so it can't be deleted. Archiving hides it from the account pickers and lists. Its history stays in every past month: the budget, the reports and net worth don't change. You can restore it at any time.</p>
+                            <p>{{ $account->name }} holds {{ $count > 0 ? Show::count($count, 'transaction') : Show::count($activityCount, 'investment activity', 'investment activities') }}, so it can't be deleted. Archiving hides it from the account pickers and lists. Its history stays in every past month: the budget, the reports and net worth don't change. You can restore it at any time.</p>
                             @if ($archiveWarning !== null)
                                 <p>Its balance today is <strong class="amount">{{ $balance->format() }}</strong>. An account is archived when it's settled:</p>
                                 <ul class="inline-list">
@@ -151,6 +165,13 @@
                     </section>
                 @endif
             @endif
+
+            @if ($editing && $account->kind->isInvestment())
+                @include('accounts.methods', ['account' => $account, 'methods' => $methods])
+            @endif
         </div>
     </div>
+    @if ($editing ? $account->kind->isInvestment() : false)
+        @include('partials.advice-foot')
+    @endif
 @endsection

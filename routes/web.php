@@ -10,15 +10,18 @@ use App\Http\Controllers\DebtController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\GaugeController;
 use App\Http\Controllers\GoalController;
+use App\Http\Controllers\HoldingMethodController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\Install\CurrencyController;
+use App\Http\Controllers\InvestmentActivityController;
 use App\Http\Controllers\PlannedItemController;
 use App\Http\Controllers\ReconciliationController;
 use App\Http\Controllers\RecurringController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RuleController;
 use App\Http\Controllers\SampleDataController;
+use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SpendingController;
 use App\Http\Controllers\SplitController;
@@ -249,6 +252,33 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::get('/terms/{account}', 'terms')->whereNumber('account')->name('plan.debt.terms');
         Route::put('/terms/{account}', 'saveTerms')->whereNumber('account')->name('plan.debt.terms.store');
     });
+
+    // Plan › Investments (Keep 0.5, plan step 8): the activity list, the form for every kind
+    // (the kind first, then only its fields, with a preview), choosing a sale's lots, and the
+    // securities. Holdings, Gains and Prices come in later steps; /plan/investments is Activity until then.
+    Route::redirect('/plan/investments', '/plan/investments/activity')->name('plan.investments');
+    Route::controller(InvestmentActivityController::class)->prefix('plan/investments/activity')->name('plan.investments.activity')->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/new', 'create')->name('.create');
+        Route::get('/new/{kind}', 'form')->where('kind', '[a-z_]+')->name('.form');
+        Route::post('/new/{kind}', 'store')->where('kind', '[a-z_]+')->name('.store');
+        Route::get('/{activity}/edit', 'edit')->whereNumber('activity')->name('.edit');
+        Route::put('/{activity}', 'update')->whereNumber('activity')->name('.update');
+        Route::get('/{activity}/delete', 'confirmDelete')->whereNumber('activity')->name('.delete');
+        Route::delete('/{activity}', 'destroy')->whereNumber('activity')->name('.destroy');
+        Route::get('/{activity}/lots', 'lots')->whereNumber('activity')->name('.lots');
+        Route::post('/{activity}/lots', 'saveLots')->whereNumber('activity')->name('.lots.store');
+    });
+    Route::controller(SecurityController::class)->prefix('plan/investments/securities')->name('plan.investments.securities')->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/new', 'create')->name('.create');
+        Route::post('/', 'store')->name('.store');
+        Route::get('/{security}/edit', 'edit')->whereNumber('security')->name('.edit');
+        Route::put('/{security}', 'update')->whereNumber('security')->name('.update');
+        Route::get('/{security}/delete', 'confirmDelete')->whereNumber('security')->name('.delete');
+        Route::delete('/{security}', 'destroy')->whereNumber('security')->name('.destroy');
+    });
+    Route::put('/accounts/{account}/methods', [HoldingMethodController::class, 'update'])->whereNumber('account')->name('accounts.methods');
     // "Update to the statement's balance" on a loan's or a card's page (X13).
     Route::get('/accounts/{account}/statement-balance', [StatementBalanceController::class, 'show'])->whereNumber('account')->name('accounts.statement');
     Route::post('/accounts/{account}/statement-balance', [StatementBalanceController::class, 'store'])->whereNumber('account')->name('accounts.statement.store');

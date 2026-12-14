@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property bool|null $in_cash_flow in cash flow or not; null is by its kind (Keep 0.4, X5)
  * @property int $cushion_minor the low-balance warning's line (Keep 0.4, X8)
  * @property bool|null $low_balance_warning the warning on or off; null is by its kind (Keep 0.4)
+ * @property bool $tax_advantaged an investment account whose sales are left out of the gains summary (Keep 0.5, Y2)
  */
 #[Unguarded]
 class Account extends Model
@@ -44,6 +45,7 @@ class Account extends Model
             'in_cash_flow' => 'boolean',
             'cushion_minor' => 'integer',
             'low_balance_warning' => 'boolean',
+            'tax_advantaged' => 'boolean',
         ];
     }
 

@@ -37,6 +37,9 @@
             <span class="cat-text">{{ $t->splits->map(fn ($l) => $l->category?->name ?? 'Needs a category')->unique()->implode(', ') }}</span>
         @elseif ($t->category !== null)
             <span class="cat-text">{{ $t->category->label() }}</span>
+        @elseif ($t->isTradeLeg())
+            {{-- Keep 0.5 (mockup YM33): a buy's, a sale's or a reinvestment's cash, left out of spending as a transfer is. --}}
+            <span class="status neutral">Investment leg</span>
         @else
             <span class="status warning">Needs a category</span>
         @endif

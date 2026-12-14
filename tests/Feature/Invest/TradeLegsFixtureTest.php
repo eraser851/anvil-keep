@@ -39,9 +39,12 @@ use Tests\TestCase;
  *   0.2 figures to the cent;
  * - no trade leg needs a category, and the marks and the activities agree.
  *
- * The new accounts are of the "other" kind here: the four investment kinds
- * come with their screens (plan step 8). The year is built once per test, so
- * the checks share one test.
+ * The four new accounts are added through Keep's own path with their kinds
+ * (brokerage, retirement, crypto exchange, crypto wallet) and their
+ * tax-advantaged ticks, and the household's HSA, an "Other" account with a
+ * year of rows, is changed to the retirement kind with its tick on, as the
+ * fixture's changed_accounts says (plan step 8); its rows stay. The year is
+ * built once per test, so the checks share one test.
  */
 class TradeLegsFixtureTest extends TestCase
 {
@@ -60,12 +63,26 @@ class TradeLegsFixtureTest extends TestCase
         $before = $lines->byMonth($months[0], end($months));
         $needCategoryBefore = $balances->needCategory();
 
-        // The four new accounts, opened on October 31, 2025 with their cash; the HSA is the household's own.
+        // The four new accounts, opened on October 31, 2025 with their cash, of their own kinds; the HSA is the household's own.
         $accounts = ['hsa' => $this->accounts['hsa']->id];
         foreach ($invest['new_accounts'] as $a) {
-            $accounts[$a['key']] = app(AccountService::class)->add($a['name'], AccountKind::Other, Money::ofMinor($a['opening_cash']), $a['opened'], $a['institution'])->id;
-            DB::table('accounts')->where('id', $accounts[$a['key']])->update(['tax_advantaged' => $a['tax_advantaged']]);
+            $accounts[$a['key']] = app(AccountService::class)->add($a['name'], AccountKind::from($a['kind']), Money::ofMinor($a['opening_cash']), $a['opened'], $a['institution'], null, $a['tax_advantaged'])->id;
         }
+        // The HSA becomes a retirement-kind account before its first fund buy, its tick on; its year of rows stays.
+        $hsaRows = Transaction::query()->where('account_id', $accounts['hsa'])->count();
+        foreach ($invest['changed_accounts'] as $a) {
+            $this->assertSame($a['kind_from'], $this->accounts[$a['key']]->kind->value);
+            app(AccountService::class)->update($this->accounts[$a['key']]->refresh(), ['kind' => AccountKind::from($a['kind']), 'tax_advantaged' => $a['tax_advantaged']]);
+        }
+        $kinds = [];
+        $ticks = [];
+        foreach (InvestFixture::taxAdvantaged() as $key => $tick) {
+            $kinds[$key] = Account::query()->findOrFail($accounts[$key])->kind;
+            $ticks[$key] = Account::query()->findOrFail($accounts[$key])->tax_advantaged;
+        }
+        $this->assertSame(['brk' => AccountKind::Brokerage, 'ira' => AccountKind::Retirement, 'exch' => AccountKind::CryptoExchange, 'wal' => AccountKind::CryptoWallet, 'hsa' => AccountKind::Retirement], $kinds);
+        $this->assertSame(InvestFixture::taxAdvantaged(), $ticks);
+        $this->assertSame($hsaRows, Transaction::query()->where('account_id', $accounts['hsa'])->count());
         $ids = ['accounts' => $accounts, 'securities' => InvestFixture::insertSecurities($accounts)];
         $activities = InvestFixture::addThroughKeep($ids);
         $key = array_flip($activities);
@@ -169,5 +186,13 @@ class TradeLegsFixtureTest extends TestCase
         // No trade leg needs a category, and every mark agrees with its activity.
         $this->assertSame($needCategoryBefore, $balances->needCategory());
         $this->assertSame([], app(CashLegs::class)->problems());
+
+        // On screen (plan step 8, mockup YM46): the fixture's year in Harborview Brokerage, oldest first, each row
+        // with the symbol on its date (LNTN before its symbol change, LNMG after), the cash and the pieces.
+        $this->assertSame(['LNMG', 'Lantern Mills Group'], array_values((array) DB::table('securities')->where('id', $ids['securities']['LNTN'])->first(['symbol', 'name'])), 'the symbol change renamed it');
+        $this->get(route('plan.investments.activity', ['account' => $accounts['brk']]))->assertOk()
+            ->assertSeeInOrder(['Buy', 'HLI', '−$1,028.45', 'Sell', 'QRTZ', '+$279.55', 'Fee', 'Bills › Interest and fees: spending', 'Sell', 'OBCO', '1 piece: long basis missing',
+                'Sell', 'QRTZ', '+$1,170.05', '2 pieces: long +$43.70, short +$93.15; chosen lots', 'Symbol change', 'LNTN', 'LNTN becomes LNMG, Lantern Mills Group: lots untouched',
+                'Sell', 'HLI', '+$3,524.55', '2 pieces: long +$538.13, short +$14.01'], false);
     }
 }

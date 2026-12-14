@@ -25,10 +25,17 @@ use Illuminate\Support\Facades\DB;
  * | sell | money in: proceeds - fee | none | yes |
  * | reinvested dividend | money in, then money out, the same day | Income › Dividends; none | no; yes |
  * | cash in lieu | money in: the cash paid | none | yes |
+ * | trade, coin for coin, with a fee in dollars | money out: the fee | none | yes |
  * | dividend | money in | Income › Dividends | no |
  * | interest | money in | Income › Interest | no |
  * | stand-alone fee | money out | the one you choose (or none yet) | no |
  * | the rest | none | | |
+ *
+ * A trade's fee paid in dollars (fee_minor, plan step 8, the owner's decision
+ * of December 13, 2026) is money out of the account's cash, a trade leg, so the
+ * cash is not overstated; the replay already takes it off the sale's
+ * proceeds, as a sale's fee is. A trade with no fee, or a fee of zero, makes no
+ * cash, as section C's table says.
  *
  * A trade leg is left out of spending and money in and out, as a transfer
  * is (App\Balances\Lines): its row is marked with the activity in
@@ -39,10 +46,11 @@ use Illuminate\Support\Facades\DB;
  * foreign key: the activity already points at its cash, and the export
  * catalog refuses two tables that point at each other):
  * - investment_activities.transaction_id is the activity's own row: the only
- *   row of a buy, a sale, cash in lieu, a dividend, interest or a fee, and the
+ *   row of a buy, a sale, cash in lieu, a dividend, interest, a fee or a
+ *   trade's fee, and the
  *   money in of a reinvested dividend;
  * - transactions.investment_activity_id is set on every trade leg and on
- *   nothing else: a buy's, a sale's and cash in lieu's own row, and a
+ *   nothing else: a buy's, a sale's, cash in lieu's and a trade fee's own row, and a
  *   reinvested dividend's money out;
  * - every row of an activity is in its account and on its date. Changing
  *   the activity changes its rows in place (so a receipt kept with one stays);
@@ -51,7 +59,9 @@ use Illuminate\Support\Facades\DB;
  *
  * A row's payee is written from the activity ("Buy QRTZ", "Dividend HLI";
  * interest's and a fee's memo when they have one) each time the activity
- * changes. A category you give a dividend's, interest's or fee's row
+ * changes, with the symbol the security had on the activity's date (plan step
+ * 8: a symbol change rewrites no row already written, and a row written
+ * later for an earlier date still says the earlier symbol). A category you give a dividend's, interest's or fee's row
  * yourself stays through a change. Money that nets to zero (a sale whose fee
  * equals its proceeds) makes no row.
  */
@@ -101,6 +111,7 @@ final class CashLegs
             ActivityKind::Dividend => [$leg(true, false, $needs('the dividend amount'), $named('Dividend'), 'dividends', $memo)],
             ActivityKind::Interest => [$leg(true, false, $needs('the interest paid'), $memo ?? $named('Interest'), 'interest')],
             ActivityKind::Fee => [$leg(true, false, -$needs('the fee'), $memo ?? $named('Fee'), 'chosen')],
+            ActivityKind::Trade => $fee > 0 ? [$leg(true, true, -$fee, $named('Trade fee'), null, $memo)] : [],
             default => [],
         };
     }
@@ -120,7 +131,7 @@ final class CashLegs
         }
 
         $batch ??= History::batch();
-        $symbol = $activity->security_id === null ? null : (string) DB::table('securities')->where('id', $activity->security_id)->value('symbol');
+        $symbol = $activity->security_id === null ? null : Securities::symbolOn((int) $activity->security_id, substr((string) $activity->date, 0, 10));
         $wanted = array_values(array_filter(self::wanted($activity, $symbol), static fn (array $leg): bool => $leg['amount'] !== 0));
         $account = Account::query()->findOrFail((int) $activity->account_id);
         $date = substr((string) $activity->date, 0, 10);

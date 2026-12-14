@@ -3,8 +3,10 @@
 namespace App\Support;
 
 use Anvil\Core\Clock;
+use App\Money\Quantity;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
+use Illuminate\Support\HtmlString;
 
 /**
  * How Keep's pages write days and moments, as the mockups do: "October 24,
@@ -114,6 +116,30 @@ final class Show
             1 => $items[0],
             default => implode(', ', array_slice($items, 0, -1)).' and '.$items[count($items) - 1],
         };
+    }
+
+    /**
+     * A quantity as the investment tables show it (Keep 0.5, plan section J):
+     * the whole part, then its decimals at the security's scale in their own
+     * span, so a column lines up on the decimal point. No grouping inside the
+     * decimals; a screen reader reads one number.
+     */
+    public static function quantity(Quantity|string|null $quantity, ?int $scale = null): HtmlString
+    {
+        if ($quantity === null || $quantity === '') {
+            return new HtmlString('<span class="muted">—</span>');
+        }
+
+        $text = $quantity instanceof Quantity ? $quantity->toPlainString() : ($scale === null ? $quantity : Quantity::of($quantity, $scale)->toPlainString());
+        [$whole, $fraction] = array_pad(explode('.', $text, 2), 2, null);
+        $places = $fraction === null ? 0 : strlen($fraction);
+        $class = match (true) {
+            $places > 8 => 'qf qf-18',
+            $places > 6 => 'qf qf-8',
+            default => 'qf',
+        };
+
+        return new HtmlString('<span class="qty">'.e($whole).($fraction === null ? '' : '<span class="'.$class.'">.'.e($fraction).'</span>').'</span>');
     }
 
     private static function local(DateTimeInterface $moment): CarbonImmutable
