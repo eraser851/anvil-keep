@@ -407,6 +407,21 @@ async function worker(w, sync, app) {
   await each(w, 'plan: debt, no loans or cards', cells, at('/plan/debt'));
   // Keep 0.4, step 8: Plan › Cash flow with no account included.
   await each(w, 'plan: cash flow, no account', cells, at('/plan/cash-flow'));
+  // Keep 0.5: Plan › Investments before any investment account (mockups YM1, YM30, YM35 to YM41).
+  await each(w, 'plan: investments, nothing yet', cells, at('/plan/investments'));
+  await each(w, 'plan: investments, activity, nothing yet', cells, at('/plan/investments/activity'));
+  await each(w, 'plan: investments, add an activity', cells, at('/plan/investments/activity/new'));
+  await each(w, 'plan: investments, import activity, no account', cells, at('/plan/investments/activity/import'));
+  await each(w, 'plan: investments, past imports, none yet', cells, at('/plan/investments/activity/imports'));
+  await each(w, 'plan: investments, securities, none yet', cells, at('/plan/investments/securities'));
+  await each(w, 'plan: investments, add a security', cells, at('/plan/investments/securities/new'));
+  await each(w, 'plan: investments, add a security, with errors', cells, async (pg) => { await go(pg, '/plan/investments/securities/new'); return submit(pg, 'Add security', { symbol: 'TWO WORDS' }); });
+  await each(w, 'plan: investments, prices, none yet', cells, at('/plan/investments/prices'));
+  await each(w, 'plan: investments, import prices', cells, at('/plan/investments/prices/import'));
+  await each(w, 'plan: investments, gains, no sales yet', cells, at('/plan/investments/gains'));
+  await each(w, 'plan: investments, gains, unrealized, nothing held', cells, at('/plan/investments/gains/unrealized'));
+  await each(w, 'plan: investments, gains, the summary, nothing yet', cells, at('/plan/investments/gains/summary'));
+  await each(w, 'plan: investments, received coins, nothing yet', cells, at('/plan/investments/gains/received'));
   await each(w, 'taxes, not built yet', cells, at('/taxes'));
   await each(w, 'settings', cells, at('/settings'));
   await each(w, 'settings: appearance', cells, at('/settings/appearance'));
@@ -620,6 +635,57 @@ async function worker(w, sync, app) {
   await each(w, 'remove a file', cells, at(`/transactions/${files.costco}/attachments/${files.pdf}/remove`));
   await each(w, 'delete a transaction with files', cells, at(`/transactions/${files.costco}/delete`));
   if (files.import) await each(w, 'undo an import with files', cells, at(`/imports/${files.import}/undo`));
+  await sync();
+
+  // Keep 0.5, step 13: the fixture's investments on the sample (tests/Support/HouseholdInvest, as
+  // the suite adds them), so every investment page is seen with figures: Holdings with each warning,
+  // a holding's own page, the activity list and the form of every kind, choosing a sale's lots,
+  // securities, prices, gains, each import step, the investment accounts' pages, Home and net worth.
+  if (w.index === 0) fs.writeFileSync(path.join(app.data, 'browser-investments.json'), App.helper(app.env, ['investments']));
+  await sync();
+  const inv = JSON.parse(fs.readFileSync(path.join(app.data, 'browser-investments.json'), 'utf8'));
+  await each(w, 'plan: investments, holdings', cells, at('/plan/investments?date=2026-10-31'));
+  await each(w, 'plan: investments, holdings today', cells, at('/plan/investments'));
+  await each(w, 'plan: investments, holdings with an old price', cells, at('/plan/investments?date=2026-03-31'));
+  await each(w, 'plan: investments, holdings with a basis missing', cells, at('/plan/investments?date=2026-01-31'));
+  await each(w, 'plan: investments, holdings, a day with errors', cells, at('/plan/investments?date=2026-02-30'));
+  await each(w, 'plan: investments, a holding', cells, at(`/plan/investments/holdings/${inv.brokerage}/${inv.qrtz}?date=2026-10-31`));
+  await each(w, 'plan: investments, a holding at average cost', cells, at(`/plan/investments/holdings/${inv.brokerage}/${inv.mwidx}?date=2026-10-31`));
+  await each(w, 'plan: investments, a holding moved in', cells, at(`/plan/investments/holdings/${inv.wallet}/${inv.btc}?date=2026-10-31`));
+  await each(w, 'plan: investments, activity', cells, at('/plan/investments/activity'));
+  await each(w, 'plan: investments, activity of one account', cells, at(`/plan/investments/activity?account=${inv.brokerage}`));
+  for (const kind of ['buy', 'sell', 'dividend', 'reinvested_dividend', 'interest', 'fee', 'split', 'cash_in_lieu', 'symbol_change', 'transfer', 'received', 'trade', 'opening']) {
+    await each(w, `plan: investments, the form: ${kind}`, cells, at(`/plan/investments/activity/new/${kind}?account=${inv.brokerage}&security=${inv.qrtz}`));
+  }
+  await each(w, 'plan: investments, the form, with errors', cells, async (pg) => { await go(pg, `/plan/investments/activity/new/sell?account=${inv.brokerage}&security=${inv.qrtz}`); return submit(pg, 'Save', { quantity: '9999', total: 'lots' }); });
+  // The preview makes the sale and undoes it in one transaction; the workers send theirs at
+  // about the same moment, as two windows could (each waits for the other's write lock).
+  await each(w, 'plan: investments, the form, its preview', cells, async (pg) => { await go(pg, `/plan/investments/activity/new/sell?account=${inv.brokerage}&security=${inv.qrtz}`); return submit(pg, 'Preview', { quantity: '4', total: '249.20', fee: '0' }); });
+  await each(w, 'plan: investments, change a sale', cells, at(`/plan/investments/activity/${inv.sale}/edit`));
+  await each(w, 'plan: investments, choose a sale\'s lots', cells, at(`/plan/investments/activity/${inv.sale}/lots`));
+  await each(w, 'plan: investments, remove an activity', cells, at(`/plan/investments/activity/${inv.buy}/delete`));
+  await each(w, 'plan: investments, import activity', cells, at('/plan/investments/activity/import'));
+  await each(w, 'plan: investments, import activity, the columns', cells, at(`/plan/investments/activity/import/${inv.map}/map`));
+  await each(w, 'plan: investments, import activity, the review', cells, at(`/plan/investments/activity/import/${inv.review}/review`));
+  await each(w, 'plan: investments, securities', cells, at('/plan/investments/securities'));
+  await each(w, 'plan: investments, a security', cells, at(`/plan/investments/securities/${inv.qrtz}/edit`));
+  await each(w, 'plan: investments, remove a security', cells, at(`/plan/investments/securities/${inv.qrtz}/delete`));
+  await each(w, 'plan: investments, prices', cells, at('/plan/investments/prices'));
+  await each(w, 'plan: investments, a security\'s prices', cells, at(`/plan/investments/prices?security=${inv.qrtz}`));
+  await each(w, 'plan: investments, a price', cells, at(`/plan/investments/prices/${inv.price}/edit`));
+  await each(w, 'plan: investments, add a price, with errors', cells, async (pg) => { await go(pg, '/plan/investments/prices'); return submit(pg, 'Add the price', { date: '', price: 'lots' }); });
+  await each(w, 'plan: investments, import prices, the columns', cells, at(`/plan/investments/prices/import/${inv.columns}/columns`));
+  await each(w, 'plan: investments, a positions file, its preview', cells, at(`/plan/investments/prices/import/${inv.preview}/preview`));
+  await each(w, 'plan: investments, gains', cells, at('/plan/investments/gains'));
+  await each(w, 'plan: investments, gains of 2026, long term', cells, at('/plan/investments/gains?year=2026&term=long'));
+  await each(w, 'plan: investments, gains, unrealized', cells, at('/plan/investments/gains/unrealized?date=2026-10-31'));
+  await each(w, 'plan: investments, gains, the summary', cells, at('/plan/investments/gains/summary?year=2026'));
+  await each(w, 'plan: investments, received coins', cells, at('/plan/investments/gains/received'));
+  await each(w, 'plan: investments, an investment account', cells, at(`/accounts/${inv.brokerage}`));
+  await each(w, 'plan: investments, change an investment account', cells, at(`/accounts/${inv.brokerage}/edit`));
+  await each(w, 'plan: investments, accounts', cells, at('/accounts'));
+  await each(w, 'plan: investments, home', cells, at('/'));
+  await each(w, 'plan: investments, net worth', cells, at('/spending/reports/net-worth?from=2025-11&to=2026-10'));
   await sync();
 
   // Keep 0.3: a statement reconciled and the next one being worked, and another app's file waiting.

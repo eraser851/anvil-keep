@@ -163,8 +163,11 @@ final class HoldingDetail
         $key = Replay::key($account->id, $security->id);
         $points = [];
 
+        // One replay for every point (Lots::openOnEach(); plan step 13, decision (sss)).
+        $results = $this->lots->openOnEach($days);
+
         foreach ($days as $day) {
-            $open = $this->lots->openOn($day)->openLots()[$key] ?? [];
+            $open = $results[$day]->openLots()[$key] ?? [];
             $points[] = ['date' => $day, 'value' => HoldingValue::of($open, $security->scale, $history->on($security->id, $day), $day)];
         }
 

@@ -62,15 +62,15 @@
                     <figcaption>No target and no suggestion: this is what the accounts held. <a href="#alloc-table">The table</a>.</figcaption>
                 </figure>
                 <div class="table-wrap" role="region" aria-labelledby="alloc-table" tabindex="0">
-                    <table class="alloc-table report-table">
+                    <table class="alloc-table report-table two-line">
                         <caption id="alloc-table">Value by type on {{ Show::shortDay($date) }}</caption>
                         <thead><tr><th scope="col">Type</th><th scope="col" class="numeric">Value</th><th scope="col" class="numeric">Of the total</th></tr></thead>
                         <tbody>
                             @foreach ($allocation['rows'] as $r)
-                                <tr><th scope="row">{{ $r['label'] }}</th><td class="numeric"><span class="amount">{{ $r['value']->format() }}</span></td><td class="numeric"><span class="pct">{{ $r['percent'] }}%</span></td></tr>
+                                <tr><th scope="row">{{ $r['label'] }}</th><td class="numeric lead-cell" data-label="Value"><span class="amount">{{ $r['value']->format() }}</span></td><td class="numeric" data-label="Of the total"><span class="pct">{{ $r['percent'] }}%</span></td></tr>
                             @endforeach
                         </tbody>
-                        <tfoot><tr class="total-row"><th scope="row">The investment accounts</th><td class="numeric"><span class="amount">{{ $allocation['total']->format() }}</span></td><td class="numeric"><span class="pct">100.0%</span></td></tr></tfoot>
+                        <tfoot><tr class="total-row"><th scope="row">The investment accounts</th><td class="numeric lead-cell" data-label="Value"><span class="amount">{{ $allocation['total']->format() }}</span></td><td class="numeric" data-label="Of the total"><span class="pct">100.0%</span></td></tr></tfoot>
                     </table>
                 </div>
             @endif

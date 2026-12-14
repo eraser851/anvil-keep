@@ -17,14 +17,14 @@
             @csrf
             @method('PUT')
             <div class="table-wrap" role="region" aria-labelledby="methods-cap" tabindex="0">
-                <table class="method-table">
+                <table class="method-table two-line">
                     <caption id="methods-cap" class="visually-hidden">Each security's lot method in {{ $account->name }}</caption>
                     <thead><tr><th scope="col">Security</th><th scope="col">Method</th></tr></thead>
                     <tbody>
                         @foreach ($methods as $m)
                             <tr>
                                 <th scope="row"><span class="sym">{{ $m['security']->symbol }}</span><span class="sec-name">{{ $m['security']->name }}</span></th>
-                                <td>
+                                <td class="wide-cell">
                                     @if ($m['fixed'])
                                         {{ ucfirst(App\Invest\HoldingMethods::words($m['method'])) }} <span class="label-note">Fixed by its first sale here.</span>
                                     @else

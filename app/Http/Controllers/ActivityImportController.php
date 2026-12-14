@@ -15,6 +15,7 @@ use App\Invest\ActivityFiles\ActivityMapping;
 use App\Invest\ActivityFiles\ActivityMappings;
 use App\Invest\ActivityFiles\MappingException;
 use App\Invest\ActivityKind;
+use App\Invest\DisplayOrder;
 use App\Models\Account;
 use App\Models\Category;
 use App\Money\Currency;
@@ -425,7 +426,7 @@ class ActivityImportController extends Controller
     /** @return Collection<int, Account> */
     private static function investmentAccounts(): Collection
     {
-        return Account::query()->active()->orderBy('name')->get()->filter(fn (Account $a): bool => $a->kind->isInvestment())->values();
+        return DisplayOrder::accounts(Account::query()->active()->get()->filter(fn (Account $a): bool => $a->kind->isInvestment()));
     }
 
     private static function userId(): ?int

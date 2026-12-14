@@ -7,6 +7,7 @@ use App\History\Action;
 use App\History\History;
 use App\Invest\ActivityBatchRefused;
 use App\Invest\ActivityKind;
+use App\Invest\ActivityPreview;
 use App\Invest\ActivityService;
 use App\Models\Import;
 use App\Support\KeepException;
@@ -111,7 +112,7 @@ final class ActivityImport
             return null;
         }
 
-        DB::beginTransaction();
+        ActivityPreview::beginWriting();
 
         try {
             $this->service->addMany($entries);

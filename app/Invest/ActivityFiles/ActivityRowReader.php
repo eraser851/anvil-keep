@@ -303,7 +303,11 @@ final class ActivityRowReader
 
         try {
             $quantity = Quantity::of($number->abs(), $scale);
-        } catch (AmountException) {
+        } catch (AmountException $e) {
+            if ($e->getCode() === Quantity::TOO_LARGE) {
+                throw new RowProblem(ActivityFile::UNREADABLE, sprintf('The %s %s is too large. Keep takes quantities under 1,000,000,000,000,000.', $what, $text));
+            }
+
             throw new RowProblem(ActivityFile::UNREADABLE, sprintf('The %s %s has more decimal places than %s has (%d).', $what, $text, $this->symbols->symbolOn($security, (string) ($row['date'] ?? '9999-12-31')), $scale));
         }
 

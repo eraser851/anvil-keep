@@ -39,7 +39,7 @@ final class HoldingsValue
 
     /**
      * The same for several days at once (the net-worth report's month ends),
-     * with the prices and scales read once.
+     * with the prices and scales read once and the activity replayed once.
      *
      * @param  list<string>  $dates
      * @return array<string, array<int, Money>> by day, then by account id
@@ -54,8 +54,9 @@ final class HoldingsValue
         $scales = DB::table('securities')->pluck('scale', 'id')->map(static fn (mixed $s): int => (int) $s)->all();
         $out = [];
 
-        foreach ($dates as $date) {
-            $out[$date] = $this->values($date, $history, $scales);
+        // One replay for all the days (Lots::openOnEach(); plan step 13, decision (sss)).
+        foreach ($this->lots->openOnEach(array_values($dates)) as $date => $result) {
+            $out[$date] = $this->values((string) $date, $result, $history, $scales);
         }
 
         return $out;
@@ -65,11 +66,11 @@ final class HoldingsValue
      * @param  array<int, int>  $scales
      * @return array<int, Money>
      */
-    private function values(string $date, PriceHistory $history, array $scales): array
+    private function values(string $date, ReplayResult $result, PriceHistory $history, array $scales): array
     {
         $values = [];
 
-        foreach ($this->lots->openOn($date)->openLots() as $lots) {
+        foreach ($result->openLots() as $lots) {
             $first = $lots[0];
             $security = (int) $first->securityId;
             $value = HoldingValue::of($lots, $scales[$security] ?? $first->quantityOpen->scale(), $history->on($security, $date), $date);

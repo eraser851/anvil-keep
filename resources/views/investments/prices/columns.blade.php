@@ -84,7 +84,7 @@
             <section class="panel" aria-labelledby="praw-title">
                 <div class="panel-heading"><div><p class="eyebrow">The file</p><h2 id="praw-title">The first rows of your file</h2></div></div>
                 <div class="scroll-box" role="region" aria-labelledby="praw-title" tabindex="0">
-                    <table>
+                    <table class="file-rows">
                         <caption class="visually-hidden">The first rows of {{ $pending->fileName }} as they are in the file, with what Keep reads from each column</caption>
                         <thead>
                             <tr>
@@ -103,7 +103,7 @@
                             @foreach ($rawRows as $cells)
                                 <tr>
                                     @foreach ($names as $index => $name)
-                                        <td>{{ $cells[$index] ?? '' }}</td>
+                                        <td data-label="{{ $name }}{{ $columns?->roleOf($name) !== null ? ' (read as '.mb_strtolower($columns->roleOf($name)).')' : '' }}">{{ $cells[$index] ?? '' }}</td>
                                     @endforeach
                                 </tr>
                             @endforeach

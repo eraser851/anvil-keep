@@ -266,6 +266,8 @@ class BackupAndExportTest extends TestCase
         $this->assertSame(0, $exit, $output);
         $this->assertSame($rows, $this->snapshot());
         $this->assertSame(['0.651234567890123456', '0.001234567890123456'], $eth());
+        [$exit, $output] = $this->runCommand('keep:lots:verify');
+        $this->assertSame(0, $exit, $output);
 
         // From the backup made before (the wipe makes an export too, so the first one goes).
         @unlink($this->dataDirectory().DIRECTORY_SEPARATOR.'exports'.DIRECTORY_SEPARATOR.'export.zip');
@@ -279,8 +281,11 @@ class BackupAndExportTest extends TestCase
         $this->assertSame(['0.651234567890123456', '0.001234567890123456'], $eth());
         $this->assertSame(['activity', 2], [DB::table('imports')->where('file_name', 'brokerage-activity.csv')->value('kind'), DB::table('investment_activities')->whereNotNull('import_id')->count()]);
 
-        // The lots restored are the ones a replay works out again: nothing to rebuild.
+        // The lots restored are the ones a replay works out again: nothing to rebuild (keep:lots:verify, plan step 13).
         $this->assertCount(26, app(Lots::class)->replay()->lots);
+        [$exit, $output] = $this->runCommand('keep:lots:verify');
+        $this->assertSame(0, $exit, $output);
+        $this->assertStringContainsString('Lots: 26 stored, 26 worked out again; the same.', $output);
     }
 
     /**

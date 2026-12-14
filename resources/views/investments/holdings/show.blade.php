@@ -46,7 +46,7 @@
 
         <dl class="figure-row">
             <div><dt>Quantity</dt><dd>{{ Show::quantity($v->quantity) }}<small>{{ $lotCount === 0 ? 'Nothing held on '.Show::shortDay($date) : 'In '.Show::count($lotCount, 'open lot') }}</small></dd></div>
-            <div><dt>Value</dt><dd><span class="amount">{{ $v->value->format() }}</span><small>@if ($v->price === null)At cost: never priced@elseif ($v->oldPrice)<span class="flag-mark">Price from {{ Show::shortDay($v->priceDate) }}</span>@else{{ 'At '.$v->price->format().', '.Show::monthDay($v->priceDate) }}@endif</small></dd></div>
+            <div><dt>Value</dt><dd><span class="amount">{{ $v->value->format() }}</span><small>@if ($v->price === null){{ 'At cost: never priced' }}@elseif ($v->oldPrice)<span class="flag-mark">Price from {{ Show::shortDay($v->priceDate) }}</span>@else{{ 'At '.$v->price->format().', '.Show::monthDay($v->priceDate) }}@endif</small></dd></div>
             <div><dt>Open basis</dt><dd>@if ($v->basisOpen === null)<span class="flag-mark">Basis missing</span><small>Some shares came in with "basis unknown"</small>@else<span class="amount">{{ $v->basisOpen->format() }}</span><small>{{ $average ? 'One pool, shared by quantity' : 'What the open lots cost' }}</small>@endif</dd></div>
             <div><dt>Gain or loss</dt><dd>@if ($v->gain === null)<span class="muted">Not worked out</span><small>The basis is missing</small>@else<span class="amount">{{ $v->gain->formatSigned() }}</span><small>@if ($v->gainPercent === null)No percent{{ $v->price === null ? ': never priced' : '' }}@else{{ $v->gainPercent }}% of the basis, not sold @endif</small>@endif</dd></div>
         </dl>
@@ -148,7 +148,7 @@
             <section class="panel" aria-labelledby="hv-table">
                 <div class="panel-heading"><div><h2 id="hv-table">Value at each month end</h2></div></div>
                 <div class="table-wrap" role="region" aria-labelledby="hv-table" tabindex="0">
-                    <table class="report-table qf-18">
+                    <table class="report-table two-line qf-18">
                         <caption class="visually-hidden">{{ $sym }} in {{ $account->name }}: quantity, price, value and open basis at each month end</caption>
                         <thead><tr><th scope="col">Month end</th><th scope="col" class="numeric">Quantity</th><th scope="col" class="numeric">Price</th><th scope="col" class="numeric">Value</th><th scope="col" class="numeric">Open basis</th></tr></thead>
                         <tbody>
@@ -156,10 +156,10 @@
                                 @php $mv = $m['value']; @endphp
                                 <tr @class(['is-flagged' => $mv->oldPrice])>
                                     <th scope="row">{{ Show::shortDay($m['date']) }}</th>
-                                    <td class="numeric">{{ Show::quantity($mv->quantity) }}</td>
-                                    <td class="numeric">@if ($mv->price === null)<span class="muted">No price</span>@else<span class="price">{{ $mv->price->format() }}</span>@if ($mv->oldPrice)<span class="label-note"><span class="flag-mark">Price from {{ Show::monthDay($mv->priceDate) }}</span></span>@endif @endif</td>
-                                    <td class="numeric"><span class="amount">{{ $mv->value->format() }}</span>@if ($mv->price === null && $mv->quantity->isPositive())<span class="label-note">At cost</span>@endif</td>
-                                    <td class="numeric">@if ($mv->basisOpen === null)<span class="flag-mark">Basis missing</span>@else<span class="amount">{{ $mv->basisOpen->format() }}</span>@endif</td>
+                                    <td class="numeric" data-label="Quantity">{{ Show::quantity($mv->quantity) }}</td>
+                                    <td class="numeric" data-label="Price">@if ($mv->price === null)<span class="muted">No price</span>@else<span class="price">{{ $mv->price->format() }}</span>@if ($mv->oldPrice)<span class="label-note"><span class="flag-mark">Price from {{ Show::monthDay($mv->priceDate) }}</span></span>@endif @endif</td>
+                                    <td class="numeric lead-cell" data-label="Value"><span class="amount">{{ $mv->value->format() }}</span>@if ($mv->price === null && $mv->quantity->isPositive())<span class="label-note">At cost</span>@endif</td>
+                                    <td class="numeric" data-label="Open basis">@if ($mv->basisOpen === null)<span class="flag-mark">Basis missing</span>@else<span class="amount">{{ $mv->basisOpen->format() }}</span>@endif</td>
                                 </tr>
                             @endforeach
                         </tbody>

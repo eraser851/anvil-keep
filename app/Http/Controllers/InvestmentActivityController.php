@@ -11,6 +11,7 @@ use App\Invest\ActivityForm;
 use App\Invest\ActivityKind;
 use App\Invest\ActivityPreview;
 use App\Invest\ActivityService;
+use App\Invest\DisplayOrder;
 use App\Invest\HoldingMethods;
 use App\Invest\LotMethod;
 use App\Invest\Securities;
@@ -72,7 +73,7 @@ class InvestmentActivityController extends Controller
         return view('investments.activity.index', [
             'rows' => self::listRows($rows),
             'accounts' => $accounts,
-            'securities' => Security::query()->orderBy('symbol')->get(),
+            'securities' => DisplayOrder::securities(Security::query()->get()),
             'filters' => ['account' => $account, 'security' => $security, 'show' => $show],
             'page' => $page,
             'more' => $total > $page * self::PER_PAGE,
@@ -438,10 +439,10 @@ class InvestmentActivityController extends Controller
     /** @return Collection<int, Account> */
     private static function investmentAccounts(?int $including = null)
     {
-        return Account::query()
+        return DisplayOrder::accounts(Account::query()
             ->whereIn('kind', array_map(static fn ($kind): string => $kind->value, AccountKind::investment()))
             ->where(fn ($q) => $q->whereNull('archived_at')->when($including !== null, fn ($q) => $q->orWhere('id', $including)))
-            ->orderBy('name')->get();
+            ->get());
     }
 
     private static function isDay(string $date): bool

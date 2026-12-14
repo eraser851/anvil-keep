@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Accounts\AccountKind;
 use App\Invest\ActivityFiles\ActivityImports;
+use App\Invest\DisplayOrder;
 use App\Models\Account;
 use App\Models\Import;
 use App\Models\User;
@@ -31,7 +32,7 @@ class ActivityImportHistoryController extends Controller
 
     public function index(Request $request): View
     {
-        $accounts = Account::query()->whereIn('kind', array_map(static fn (AccountKind $k): string => $k->value, AccountKind::investment()))->orderBy('name')->get();
+        $accounts = DisplayOrder::accounts(Account::query()->whereIn('kind', array_map(static fn (AccountKind $k): string => $k->value, AccountKind::investment()))->get());
         $account = ctype_digit((string) $request->query('account')) ? (int) $request->query('account') : null;
         $files = $this->imports->list($account);
         $into = [];

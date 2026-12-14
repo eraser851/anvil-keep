@@ -3,6 +3,7 @@
 namespace App\Invest;
 
 use App\Money\Quantity;
+use App\Support\KeepException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -57,10 +58,88 @@ final class Lots
         });
     }
 
-    /** Replay the stored activity without writing anything (what keep:lots:verify will compare with). */
+    /** Replay the stored activity without writing anything (what keep:lots:verify compares with). */
     public function replay(): ReplayResult
     {
         return $this->replayer()->run($this->activities());
+    }
+
+    /**
+     * Compare the stored lots and sale pieces with a replay of the stored
+     * activity (plan section D, keep:lots:verify; Keep 0.5 step 13). Nothing
+     * is written. Each row is compared whole, its quantities as the exact text
+     * stored; the order of the rows doesn't matter. A replay the activity
+     * can't make (KeepException) is thrown to the caller.
+     *
+     * @return array{lots: array{stored: int, worked: int, missing: list<string>, extra: list<string>}, pieces: array{stored: int, worked: int, missing: list<string>, extra: list<string>}}
+     */
+    public function verify(): array
+    {
+        $result = $this->replay();
+
+        $lotRow = static fn (mixed $account, mixed $security, mixed $origin, string $acquired, string $original, string $open, mixed $basisOriginal, mixed $basisOpen, bool $unknown): string => sprintf(
+            'lot of account %d, security %d, from activity %d, acquired %s: %s bought, %s open, basis %s bought, %s open%s',
+            (int) $account, (int) $security, (int) $origin, $acquired, $original, $open,
+            $basisOriginal === null ? 'unknown' : (string) (int) $basisOriginal, $basisOpen === null ? 'unknown' : (string) (int) $basisOpen, $unknown ? ' (basis unknown)' : '',
+        );
+        $pieceRow = static fn (mixed $sale, mixed $origin, string $quantity, mixed $proceeds, mixed $basis, string $acquired, string $sold, string $term): string => sprintf(
+            'sale piece of activity %d from activity %d: %s, proceeds %d, basis %s, acquired %s, sold %s, %s term',
+            (int) $sale, (int) $origin, $quantity, (int) $proceeds, $basis === null ? 'missing' : (string) (int) $basis, $acquired, $sold, $term,
+        );
+
+        $storedLots = DB::table('lots')->orderBy('id')->get()->map(static fn (object $r): string => $lotRow(
+            $r->account_id, $r->security_id, $r->origin_activity_id, substr((string) $r->acquired_on, 0, 10), (string) $r->quantity_original, (string) $r->quantity_open,
+            $r->basis_original_minor, $r->basis_open_minor, (bool) $r->basis_unknown,
+        ))->all();
+        $workedLots = array_map(static fn (Lot $l): string => $lotRow(
+            $l->accountId, $l->securityId, $l->originActivityId, $l->acquiredOn, $l->quantityOriginal->toPlainString(), $l->quantityOpen->toPlainString(),
+            $l->basisOriginal?->minor(), $l->basisOpen?->minor(), $l->basisUnknown,
+        ), $result->lots);
+
+        $storedPieces = DB::table('sale_pieces')->orderBy('id')->get()->map(static fn (object $r): string => $pieceRow(
+            $r->sale_activity_id, $r->origin_activity_id, (string) $r->quantity, $r->proceeds_minor, $r->basis_minor,
+            substr((string) $r->acquired_on, 0, 10), substr((string) $r->sold_on, 0, 10), (string) $r->term,
+        ))->all();
+        $workedPieces = array_map(static fn (SalePiece $p): string => $pieceRow(
+            $p->saleActivityId, $p->originActivityId, $p->quantity->toPlainString(), $p->proceeds->minor(), $p->basis?->minor(), $p->acquiredOn, $p->soldOn, $p->term->value,
+        ), $result->pieces);
+
+        return [
+            'lots' => self::compare($storedLots, $workedLots),
+            'pieces' => self::compare($storedPieces, $workedPieces),
+        ];
+    }
+
+    /**
+     * Two lists of rows compared as lists that may repeat a row: what the
+     * replay works out that the table lacks, and what the table has that the
+     * replay doesn't.
+     *
+     * @param  list<string>  $stored
+     * @param  list<string>  $worked
+     * @return array{stored: int, worked: int, missing: list<string>, extra: list<string>}
+     */
+    private static function compare(array $stored, array $worked): array
+    {
+        $left = array_count_values($stored);
+        $missing = [];
+
+        foreach ($worked as $row) {
+            if (($left[$row] ?? 0) > 0) {
+                $left[$row]--;
+            } else {
+                $missing[] = $row;
+            }
+        }
+
+        $extra = [];
+        foreach ($left as $row => $count) {
+            for ($i = 0; $i < $count; $i++) {
+                $extra[] = (string) $row;
+            }
+        }
+
+        return ['stored' => count($stored), 'worked' => count($worked), 'missing' => $missing, 'extra' => $extra];
     }
 
     /**
@@ -181,6 +260,66 @@ final class Lots
         }
 
         return $this->replayer()->run(array_values(array_filter($all, static fn (Activity $a): bool => isset($through[(string) $a->id]))));
+    }
+
+    /**
+     * openOn() for several days at once, from one replay (Keep 0.5, step 13;
+     * step 12's decision (sss)): the lots as they stood at the end of each day,
+     * taken as the replay passes it. The same results as openOn() day by day:
+     * a replay of the activities dated on or before a day (with a transfer's
+     * other half) is the full replay stopped after the last of them, as the
+     * replay works a transfer out at its first half. Should a later activity
+     * be refused (stored activity never is), each day is worked out on its own
+     * as openOn() does.
+     *
+     * Used for the net-worth report's month ends (HoldingsValue::byAccountOn())
+     * and a holding's month-end values (HoldingDetail).
+     *
+     * @param  list<string>  $dates  YYYY-MM-DD, in any order
+     * @return array<string, ReplayResult> by day, in the order given
+     */
+    public function openOnEach(array $dates): array
+    {
+        $wanted = array_values(array_unique($dates));
+        sort($wanted);
+        $all = $this->activities();
+        $ordered = Replay::order($all);
+        $n = count($ordered);
+        $out = [];
+        $i = 0;
+
+        // Days before the first activity: nothing held yet.
+        while ($i < count($wanted) && ($n === 0 || $wanted[$i] < $ordered[0]->date)) {
+            $out[$wanted[$i++]] = new ReplayResult([], [], [], []);
+        }
+
+        if ($i < count($wanted)) {
+            $k = 0;
+
+            try {
+                $this->replayer()->run($all, function (Activity $activity, Replay $replay) use (&$k, &$i, &$out, $ordered, $wanted, $n): void {
+                    $k++;
+                    $next = $k < $n ? $ordered[$k]->date : null;
+
+                    // After the day's last activity, before the next day's first.
+                    while ($i < count($wanted) && ($next === null || $wanted[$i] < $next)) {
+                        $out[$wanted[$i++]] = $replay->result();
+                    }
+                });
+            } catch (KeepException) {
+                $out = [];
+                foreach ($wanted as $date) {
+                    $out[$date] = $this->openOn($date);
+                }
+            }
+        }
+
+        $results = [];
+        foreach ($dates as $date) {
+            $results[$date] = $out[$date];
+        }
+
+        return $results;
     }
 
     /**

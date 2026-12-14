@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\RefusesPlainly;
+use App\Invest\DisplayOrder;
 use App\Invest\Prices;
 use App\Invest\Securities;
 use App\Models\Security;
@@ -33,7 +34,7 @@ class PriceController extends Controller
 
     public function index(Request $request): View
     {
-        $securities = Security::query()->orderBy('symbol')->orderBy('id')->get();
+        $securities = DisplayOrder::securities(Security::query()->get());
         $latest = $this->prices->latest();
         $chosen = ctype_digit((string) $request->query('security')) ? $securities->firstWhere('id', (int) $request->query('security')) : null;
         $chosen ??= $securities->first(fn (Security $s): bool => isset($latest[$s->id]));

@@ -7,6 +7,7 @@ use App\Imports\Csv\CsvReader;
 use App\Imports\Csv\DateFormat;
 use App\Imports\PendingImport;
 use App\Imports\PendingImports;
+use App\Invest\DisplayOrder;
 use App\Invest\PriceFiles\PositionsChecks;
 use App\Invest\PriceFiles\PositionsFile;
 use App\Invest\PriceFiles\PriceFile;
@@ -363,7 +364,7 @@ class PriceImportController extends Controller
     /** @return Collection<int, Account> */
     private static function investmentAccounts(): Collection
     {
-        return Account::query()->active()->orderBy('name')->get()->filter(fn (Account $a): bool => $a->kind->isInvestment())->values();
+        return DisplayOrder::accounts(Account::query()->active()->get()->filter(fn (Account $a): bool => $a->kind->isInvestment()));
     }
 
     private static function userId(): ?int

@@ -59,10 +59,29 @@
  *       Keep's own (0.4, step 10): with the sample loaded, the fixture's three receipts
  *       attached to Costco on October 18 (made by the tests, not real documents), and ten
  *       PDFs on another transaction, the most one holds. Prints the ids as JSON.
+ *
+ *   php tests/browser/helper.php investments
+ *       Keep's own (0.5, step 13): with the sample loaded, the 0.5 fixture's investments
+ *       (tests/Support/HouseholdInvest) on top, as the suite adds them: the four investment
+ *       accounts, the HSA changed to Retirement, the securities, every activity through
+ *       Keep's own path with its cash, the month-end prices, and the brokerage's positions
+ *       file kept for its check; then files waiting at each import step (an activity file's
+ *       columns and its review, a price file's columns, a positions file's preview). Prints
+ *       the ids as JSON.
  */
 
+use App\Accounts\AccountKind;
+use App\Accounts\AccountService;
 use App\Attachments\AttachmentService;
+use App\Imports\Csv\CsvReader;
 use App\Imports\PendingImports;
+use App\Invest\ActivityFiles\ActivityFileGuesser;
+use App\Invest\ActivityFiles\ActivityMapping;
+use App\Invest\PriceFiles\PositionsChecks;
+use App\Invest\PriceFiles\PositionsFile;
+use App\Invest\PriceFiles\PriceFileColumns;
+use App\Invest\Prices;
+use App\Invest\SymbolsOnDays;
 use App\Models\Account;
 use App\Models\DebtPlan;
 use App\Models\DebtPlanDebt;
@@ -70,7 +89,9 @@ use App\Models\Goal;
 use App\Models\RecurringItem;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Money\Currency;
 use App\Money\Money;
+use App\Money\Price;
 use App\Plan\CashFlow\CashFlow;
 use App\Plan\CashFlow\PlannedItems;
 use App\Plan\Debt\InterestMethod;
@@ -88,6 +109,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Tests\Support\InvestFixture;
 use Tests\Support\MakesReceipts;
 
 require __DIR__.'/../../vendor/autoload.php';
@@ -312,10 +334,71 @@ if ($command === 'attachments') {
     exit(0);
 }
 
+if ($command === 'investments') {
+    // Keep 0.5: the fixture's investments on the sample, as NetWorthWithInvestmentsTest adds them
+    // on the household: new accounts through AccountService, the HSA changed to Retirement with
+    // its tick, every activity through ActivityService (InvestFixture::addThroughKeep), the
+    // prices of the fixture's price file by the symbol on their day, and the positions file
+    // of Harborview Brokerage on Oct 31, 2026 kept for its check (Home's and Holdings' warning).
+    $owner = User::query()->orderBy('id')->firstOrFail();
+    auth()->setUser($owner);
+    $invest = InvestFixture::invest();
+    $accounts = ['hsa' => Account::query()->where('name', 'Health savings (HSA)')->firstOrFail()->id];
+    foreach ($invest['new_accounts'] as $a) {
+        $accounts[$a['key']] = app(AccountService::class)->add($a['name'], AccountKind::from($a['kind']), Money::ofMinor($a['opening_cash']), $a['opened'], $a['institution'], null, $a['tax_advantaged'])->id;
+    }
+    foreach ($invest['changed_accounts'] as $a) {
+        app(AccountService::class)->update(Account::query()->findOrFail($accounts[$a['key']]), ['kind' => AccountKind::from($a['kind']), 'tax_advantaged' => $a['tax_advantaged']]);
+    }
+    $ids = ['accounts' => $accounts, 'securities' => InvestFixture::insertSecurities($accounts)];
+    $made = InvestFixture::addThroughKeep($ids);
+    $symbols = new SymbolsOnDays;
+    foreach (InvestFixture::priceRows() as [$date, $symbol, $price]) {
+        $id = $symbols->find($symbol, $date);
+        if ($id !== null) {
+            app(Prices::class)->add($id, $date, Price::of($price));
+        }
+    }
+
+    $samples = __DIR__.'/../Support/HouseholdInvest/samples/';
+    $positionsBytes = (string) file_get_contents($samples.'brokerage-positions.csv');
+    $positionsCsv = (new CsvReader)->read($positionsBytes);
+    $positionsColumns = new PriceFileColumns(PriceFileColumns::POSITIONS, $positionsCsv->columnNames(), true, 'Symbol', price: 'Price', quantity: 'Quantity', value: 'Market Value');
+    app(PositionsChecks::class)->remember($accounts['brk'], 'brokerage-positions.csv', PositionsFile::read($positionsCsv, $positionsColumns, $accounts['brk'], '2026-10-31'));
+
+    // Files waiting at each step of the two imports, as the upload leaves them.
+    $activity = new PendingImports('pending-activity');
+    $activityBytes = (string) file_get_contents($samples.'brokerage-activity.csv');
+    $map = $activity->put('brokerage-activity.csv', $activityBytes, $accounts['brk'], $owner->id);
+    $review = $activity->put('brokerage-activity.csv', $activityBytes, $accounts['brk'], $owner->id);
+    $csv = (new CsvReader)->read($activityBytes);
+    $guess = app(ActivityFileGuesser::class)->guess($csv, AccountKind::Brokerage, Currency::current()->code);
+    $mapping = new ActivityMapping($csv->columnNames(), $csv->headerRow() !== null, $guess['columns'], $guess['date_format'], $guess['decimal_mark'], $guess['sign'], $guess['actions']);
+    $activity->choose($activity->find($review, $owner->id), ['mapping' => $mapping->toArray(), 'remember' => false, 'remembered' => false]);
+
+    $prices = new PendingImports('pending-prices');
+    $columns = $prices->put('prices.csv', (string) file_get_contents($samples.'prices.csv'), null, $owner->id);
+    $prices->choose($prices->find($columns, $owner->id), ['kind' => PriceFileColumns::PRICES, 'date' => null]);
+    $preview = $prices->put('brokerage-positions.csv', $positionsBytes, $accounts['brk'], $owner->id);
+    $prices->choose($prices->find($preview, $owner->id), ['kind' => PriceFileColumns::POSITIONS, 'date' => '2026-10-31']);
+    $prices->choose($prices->find($preview, $owner->id), ['columns' => $positionsColumns->toArray(), 'remember' => false, 'remembered' => false]);
+
+    $sale = $made[collect($invest['activities'])->firstWhere('picks', '!=', null)['id']];
+    echo json_encode([
+        'brokerage' => $accounts['brk'], 'wallet' => $accounts['wal'], 'exchange' => $accounts['exch'],
+        'qrtz' => $ids['securities']['QRTZ'], 'mwidx' => $ids['securities']['MWIDX'], 'btc' => $ids['securities']['BTC'],
+        'sale' => $sale,
+        'buy' => $made[collect($invest['activities'])->firstWhere('kind', 'buy')['id']],
+        'price' => (int) DB::table('security_prices')->where('security_id', $ids['securities']['QRTZ'])->orderByDesc('date')->value('id'),
+        'map' => $map, 'review' => $review, 'columns' => $columns, 'preview' => $preview,
+    ], JSON_THROW_ON_ERROR);
+    exit(0);
+}
+
 if ($command === 'budget-mode' && in_array($argv[2] ?? '', ['classic', 'envelope'], true)) {
     app(HouseholdSettings::class)->setBudgetMode($argv[2]);
     exit(0);
 }
 
-fwrite(STDERR, "Usage: php tests/browser/helper.php custom-cookie <json> | add-person <name> <email> | ids | budget-mode <classic|envelope> | reconcile | plan-goals | plan-essentials | plan-cash-flow | plan-home <on|off> | plan-debt <some|all|kept> | attachments\n");
+fwrite(STDERR, "Usage: php tests/browser/helper.php custom-cookie <json> | add-person <name> <email> | ids | budget-mode <classic|envelope> | reconcile | plan-goals | plan-essentials | plan-cash-flow | plan-home <on|off> | plan-debt <some|all|kept> | attachments | investments\n");
 exit(2);

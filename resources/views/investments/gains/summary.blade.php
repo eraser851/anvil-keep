@@ -41,13 +41,13 @@
                 @endif
             </div>
             <div class="table-wrap" role="region" aria-labelledby="gs-cap" tabindex="0">
-                <table class="report-table">
+                <table class="report-table two-line">
                     <caption id="gs-cap" class="visually-hidden">{{ $year }} totals of net proceeds, basis and gain or loss, short term and long term</caption>
                     <thead><tr><th scope="col">Term</th><th scope="col" class="numeric">Pieces</th><th scope="col" class="numeric">Net proceeds</th><th scope="col" class="numeric">Basis</th><th scope="col" class="numeric">Gain or loss (− for a loss)</th></tr></thead>
                     <tbody>
                         @foreach (['short' => 'Short term', 'long' => 'Long term'] as $key => $label)
                             @php $t = $summary[$key]; @endphp
-                            <tr><th scope="row">{{ $label }}</th><td class="numeric">{{ $t['pieces'] }}</td><td class="numeric"><span class="amount">{{ $t['proceeds']->format() }}</span></td><td class="numeric"><span class="amount">{{ $t['basis']->format() }}</span></td><td class="numeric"><span class="amount">{{ $t['gain']->formatSigned() }}</span></td></tr>
+                            <tr><th scope="row">{{ $label }}</th><td class="numeric" data-label="Pieces">{{ $t['pieces'] }}</td><td class="numeric" data-label="Net proceeds"><span class="amount">{{ $t['proceeds']->format() }}</span></td><td class="numeric" data-label="Basis"><span class="amount">{{ $t['basis']->format() }}</span></td><td class="numeric lead-cell" data-label="Gain or loss"><span class="amount">{{ $t['gain']->formatSigned() }}</span></td></tr>
                         @endforeach
                     </tbody>
                 </table>

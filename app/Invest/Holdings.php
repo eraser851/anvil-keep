@@ -169,8 +169,9 @@ final class Holdings
     public static function accounts(): array
     {
         $order = array_flip(array_map(static fn (AccountKind $k): string => $k->value, AccountKind::investment()));
-        $accounts = Account::query()->orderBy('name')->orderBy('id')->get()->filter(fn (Account $a): bool => $a->kind->isInvestment())->all();
-        usort($accounts, static fn (Account $a, Account $b): int => [$order[$a->kind->value], $a->name, $a->id] <=> [$order[$b->kind->value], $b->name, $b->id]);
+        $accounts = Account::query()->get()->filter(fn (Account $a): bool => $a->kind->isInvestment())->all();
+        // In PHP, so the order is the same on every engine (DisplayOrder).
+        usort($accounts, static fn (Account $a, Account $b): int => ($order[$a->kind->value] <=> $order[$b->kind->value]) ?: DisplayOrder::accountCompare($a, $b));
 
         return $accounts;
     }

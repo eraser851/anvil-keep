@@ -189,9 +189,9 @@ final class Securities
      */
     public function choosable(?int $including = null): Collection
     {
-        return Security::query()
+        return DisplayOrder::securities(Security::query()
             ->where(fn ($q) => $q->whereNull('retired_at')->when($including !== null, fn ($q) => $q->orWhere('id', $including)))
-            ->orderBy('symbol')->orderBy('id')->get();
+            ->get());
     }
 
     /** How many activities name a security, as the one held, the coin got in a trade, or a transfer's. */

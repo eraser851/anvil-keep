@@ -26,6 +26,14 @@ final class Price implements JsonSerializable, Stringable
     /** Decimal places a price has. */
     public const SCALE = 12;
 
+    /**
+     * The most digits before the decimal point (Keep 0.5, step 13): 15
+     * digits, the point and 12 places are 28 characters, within the 40 of the
+     * price columns. SQLite would keep a longer text; MySQL and MariaDB refuse
+     * it, so Keep refuses it first.
+     */
+    public const MAX_WHOLE_DIGITS = 15;
+
     private function __construct(private readonly BigDecimal $value) {}
 
     /**
@@ -47,6 +55,10 @@ final class Price implements JsonSerializable, Stringable
 
         if ($decimal->isNegative()) {
             throw new AmountException("\"{$price}\" is below zero. A price is zero or more.");
+        }
+
+        if ($decimal->isGreaterThanOrEqualTo(BigDecimal::ten()->power(self::MAX_WHOLE_DIGITS))) {
+            throw new AmountException(sprintf('"%s" is too large. Keep takes prices under 1,000,000,000,000,000.', (string) $price));
         }
 
         return new self($decimal);

@@ -25,6 +25,14 @@ use JsonException;
  */
 final class PositionsChecks
 {
+    /**
+     * The most bytes a setting's value holds on MySQL and MariaDB (a TEXT
+     * column; SQLite has no limit). A file's check that would be longer is
+     * kept without its line numbers, and one longer even then isn't kept
+     * (Keep 0.5, step 13).
+     */
+    public const MAX_BYTES = 65535;
+
     public function __construct(private readonly HouseholdSettings $settings) {}
 
     /** Keep a positions file's quantities, after its prices were set. */
@@ -36,11 +44,34 @@ final class PositionsChecks
             'lines' => array_values(array_map('intval', $p['lines'])),
         ], $file->positions);
 
-        $this->settings->set(self::name($accountId), json_encode([
+        // A file too long to keep even without its line numbers leaves no check (not an older file's).
+        $this->settings->set(self::name($accountId), self::encode($fileName, $file->date, $rows));
+    }
+
+    /**
+     * What is kept for a file: its name, day and rows as JSON, within
+     * MAX_BYTES. Without the line numbers when they make it too long; null
+     * when it is too long even then.
+     *
+     * @param  list<array{security_id: int, quantity: string, lines: list<int>}>  $rows
+     */
+    public static function encode(string $fileName, string $date, array $rows): ?string
+    {
+        $json = static fn (array $rows): string => json_encode([
             'file_name' => mb_substr($fileName, 0, 255),
-            'date' => $file->date,
+            'date' => $date,
             'rows' => $rows,
-        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+
+        $whole = $json($rows);
+
+        if (strlen($whole) <= self::MAX_BYTES) {
+            return $whole;
+        }
+
+        $short = $json(array_map(static fn (array $row): array => ['lines' => []] + $row, $rows));
+
+        return strlen($short) <= self::MAX_BYTES ? $short : null;
     }
 
     /**

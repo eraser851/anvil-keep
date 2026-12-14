@@ -156,7 +156,7 @@ final class ActivityForm
             ActivityKind::SymbolChange => ['new_symbol' => (string) $row->new_symbol, 'new_name' => (string) ($row->new_name ?? '')],
             ActivityKind::TransferOut => ['to' => (string) $row->other_account_id, 'fee_quantity' => (string) ($row->fee_quantity ?? ''), 'fee_value' => $money($row->fee_minor)],
             ActivityKind::Received => ['value' => $money($row->amount_minor)],
-            ActivityKind::Trade => ['got' => (string) $row->other_security_id, 'got_quantity' => (string) $row->other_quantity, 'value' => $money($row->amount_minor), 'fee' => $money($row->fee_minor === 0 ? null : $row->fee_minor)],
+            ActivityKind::Trade => ['got' => (string) $row->other_security_id, 'got_quantity' => (string) $row->other_quantity, 'value' => $money($row->amount_minor), 'fee' => $money((int) $row->fee_minor === 0 ? null : $row->fee_minor)],
             ActivityKind::Opening => ['acquired_on' => $date($row->acquired_on), 'basis' => $money($row->basis_minor), 'basis_unknown' => $row->basis_unknown ? '1' : ''],
             default => [],
         };
@@ -512,7 +512,7 @@ final class ActivityForm
         try {
             $quantity = Quantity::of($typed, $security->scale);
         } catch (AmountException $e) {
-            $this->errors[$name] = $e->getMessage().sprintf(' %s has up to %d.', $security->symbol, $security->scale);
+            $this->errors[$name] = $e->getCode() === Quantity::TOO_LARGE ? $e->getMessage() : $e->getMessage().sprintf(' %s has up to %d.', $security->symbol, $security->scale);
 
             return null;
         }

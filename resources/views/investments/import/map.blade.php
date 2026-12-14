@@ -151,7 +151,7 @@
             <section class="panel" aria-labelledby="im-raw-title">
                 <div class="panel-heading"><div><p class="eyebrow">The file</p><h2 id="im-raw-title">The first rows of your file</h2></div></div>
                 <div class="scroll-box" role="region" aria-labelledby="im-raw-title" tabindex="0">
-                    <table>
+                    <table class="file-rows">
                         <caption class="visually-hidden">The first rows of {{ $pending->fileName }} as they are in the file</caption>
                         <thead>
                             <tr>
@@ -164,7 +164,7 @@
                             @foreach ($rawRows as $cells)
                                 <tr>
                                     @foreach ($names as $index => $name)
-                                        <td>{{ $cells[$index] ?? '' }}</td>
+                                        <td data-label="{{ $name }}">{{ $cells[$index] ?? '' }}</td>
                                     @endforeach
                                 </tr>
                             @endforeach

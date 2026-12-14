@@ -42,7 +42,7 @@
 
             @foreach ($checks as $check)
                 @foreach ($check['differences'] as $d)
-                    <div class="notice warning" role="note">
+                    <div class="notice warning" role="note"><p>
                         @if ($d['file'] === null)
                             Keep has {{ $d['keep']->toPlainString() }} {{ $d['symbol'] }}, the file none.
                         @else
@@ -53,7 +53,7 @@
                         <a href="{{ route('plan.investments.activity', ['security' => $d['security_id']]) }}">See {{ $d['symbol'] }}'s activity</a> ·
                         <a href="{{ route('plan.investments.activity.create') }}">Add an activity</a> ·
                         <a href="{{ route('plan.investments.prices.import', ['kind' => 'positions']) }}">Check another positions file</a>
-                    </div>
+                    </p></div>
                 @endforeach
             @endforeach
 

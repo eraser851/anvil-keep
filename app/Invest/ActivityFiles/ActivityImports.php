@@ -9,6 +9,7 @@ use App\Invest\ActivityKind;
 use App\Invest\ActivityPreview;
 use App\Invest\ActivityRefused;
 use App\Invest\ActivityService;
+use App\Invest\DisplayOrder;
 use App\Invest\Securities;
 use App\Models\Account;
 use App\Models\Import;
@@ -88,14 +89,14 @@ final class ActivityImports
         $ids = self::activityIds($import);
         $imported = DB::table('activity_history')->where('action', Action::ACTIVITY_FILE_IMPORTED)->where('subject_type', 'import')->where('subject_id', $import->id)->value('new_values');
         $made = $imported === null ? count($ids) : (int) (json_decode((string) $imported, true)['activities'] ?? count($ids));
-        $accounts = Account::query()->whereIn('id', DB::table('investment_activities')->whereIn('id', $ids)->distinct()->pluck('account_id'))->orderBy('name')->pluck('name')->all();
+        $accounts = DisplayOrder::accounts(Account::query()->whereIn('id', DB::table('investment_activities')->whereIn('id', $ids)->distinct()->pluck('account_id'))->get())->pluck('name')->all();
         $own = DB::table('investment_activities')->whereIn('id', $ids)->whereNotNull('transaction_id')->pluck('transaction_id')->all();
         $cash = $ids === [] ? 0 : DB::table('transactions')->where(fn ($q) => $q->whereIn('investment_activity_id', $ids)->orWhereIn('id', $own))->count();
         $refusal = null;
 
         if ($ids !== []) {
             // The undo itself, made and rolled back: what it would refuse is said before the button.
-            DB::beginTransaction();
+            ActivityPreview::beginWriting();
 
             try {
                 $this->service->removeMany($ids);

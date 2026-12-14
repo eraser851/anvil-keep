@@ -102,7 +102,10 @@ class HoldingPageTest extends TestCase
             ->assertSee('QRTZ in Harborview Brokerage: worth $2,492.00 on Oct 31, 2026, from $3,312.00 on Nov 30, 2025.')
             ->assertSeeInOrder(['Mar 31, 2026', '$58.10', 'Price from Feb 28', '$3,195.50', '$2,755.00'], false)
             ->assertSeeInOrder(['Oct 31, 2025', 'Opening position', 'Basis $1,180.75', 'Dec 19, 2025', 'Sell', '1 piece: long +$43.40', 'Apr 30, 2026', 'Sell', '2 pieces: long +$43.70, short +$93.15; chosen lots', 'Oct 13, 2026', 'Buy', 'A new lot, basis $311.95'], false)
-            ->assertSee('It is not tax or investment advice.');
+            ->assertSee('It is not tax or investment advice.')
+            // Step 13: a directive written against a word ("priced@elseif") was printed as text.
+            ->assertDontSee('@else', false)
+            ->assertDontSee('oldPrice', false);
     }
 
     public function test_a_holding_at_average_cost_is_the_mockups(): void
@@ -133,6 +136,7 @@ class HoldingPageTest extends TestCase
         $this->get($this->url('brk', 'LNTN'))->assertOk()
             ->assertSee('Lantern Mills Group')
             ->assertSee('At cost: never priced')
+            ->assertDontSee('@else', false)
             ->assertSee('has never been priced, so it is valued at its cost.')
             ->assertSeeInOrder(['The holding', '20', '$410.00', '$410.00', 'At cost', '$0.00', '—'], false);
 

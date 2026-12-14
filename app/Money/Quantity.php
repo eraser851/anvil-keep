@@ -32,6 +32,18 @@ final class Quantity implements JsonSerializable, Stringable
     /** The most decimal places a quantity can have. */
     public const MAX_SCALE = 18;
 
+    /**
+     * The most digits before the decimal point a quantity read with of() can
+     * have (Keep 0.5, step 13). The columns that hold quantities are 50
+     * characters: a minus, 15 digits, the point and 18 places are 35, and a
+     * split of up to 999,999,999 for 1 adds 9 digits (44). SQLite would keep a
+     * longer text; MySQL and MariaDB refuse it, so Keep refuses it first.
+     */
+    public const MAX_WHOLE_DIGITS = 15;
+
+    /** AmountException's code when a quantity has more than MAX_WHOLE_DIGITS before the point. */
+    public const TOO_LARGE = 1;
+
     private function __construct(private readonly BigDecimal $value) {}
 
     /**
@@ -49,8 +61,7 @@ final class Quantity implements JsonSerializable, Stringable
 
         try {
             $decimal = $quantity instanceof BigDecimal ? $quantity : BigDecimal::of((string) $quantity);
-
-            return new self($decimal->toScale($scale, RoundingMode::Unnecessary));
+            $scaled = $decimal->toScale($scale, RoundingMode::Unnecessary);
         } catch (MathException $e) {
             throw new AmountException(sprintf(
                 '"%s" has more than %d decimal %s.',
@@ -59,6 +70,12 @@ final class Quantity implements JsonSerializable, Stringable
                 $scale === 1 ? 'place' : 'places',
             ), 0, $e);
         }
+
+        if ($scaled->abs()->isGreaterThanOrEqualTo(BigDecimal::ten()->power(self::MAX_WHOLE_DIGITS))) {
+            throw new AmountException(sprintf('"%s" is too large. Keep takes quantities under 1,000,000,000,000,000.', (string) $quantity), self::TOO_LARGE);
+        }
+
+        return new self($scaled);
     }
 
     public static function zero(int $scale): self

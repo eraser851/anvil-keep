@@ -2510,6 +2510,13 @@ details.how > summary {
   max-width: 100%;
 }
 
+/* A select as wide as its longest choice can end a pixel short of it, so the choice shown is cut. */
+@supports (width: calc-size(auto, size)) {
+  .controls .field select {
+    width: calc-size(auto, size + 4px);
+  }
+}
+
 .figure-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
@@ -3259,11 +3266,19 @@ details.how > summary {
 }
 
 .piece-table th,
-.piece-table td {
+.piece-table td,
+.act-table th,
+.act-table td {
   padding-inline: 8px;
 }
 
-@media (max-width: 700px) {
+.method-table td select {
+  width: auto;
+  min-width: 12rem;
+}
+
+/* Investment tables carry up to 18 decimals, so they stack below 900 px, not 700. */
+@media (max-width: 900px) {
   .two-line thead {
     position: absolute;
     width: 1px;
@@ -3354,6 +3369,105 @@ details.how > summary {
     display: none;
   }
 }
+
+/* The activity form's preview sits beside the form on a wide window, narrower than the page:
+   its tables stack by the width they have there, as the tables above do by the window's. */
+.preview-part {
+  container-type: inline-size;
+}
+
+@container (max-width: 640px) {
+  .preview-part .two-line thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .preview-part .two-line,
+  .preview-part .two-line tbody,
+  .preview-part .two-line tfoot {
+    display: block;
+  }
+
+  .preview-part .two-line tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .preview-part .two-line th,
+  .preview-part .two-line td {
+    display: block;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .preview-part .two-line th[scope="row"] {
+    order: 0;
+    flex: 1 1 55%;
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .preview-part .two-line td {
+    order: 2;
+  }
+
+  /* The lead figure sits on the first line, beside the name; the rest wrap under them. */
+  .preview-part .two-line td.lead-cell {
+    order: 1;
+    flex: 0 0 38%;
+    margin-left: auto;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  .preview-part .two-line td:not(.lead-cell) {
+    font-size: 0.8rem;
+  }
+
+  .preview-part .two-line td.show-label::before {
+    content: attr(data-label) " ";
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .preview-part .two-line td:not(.lead-cell)[data-label]::before {
+    content: attr(data-label) " ";
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .preview-part .two-line td.wide-cell {
+    flex: 1 1 100%;
+  }
+
+  .preview-part .two-line .qty .qf {
+    min-width: 0;
+  }
+
+  .preview-part .two-line td:not(.lead-cell, .wide-cell) .label-note {
+    display: inline;
+    margin-left: 4px;
+  }
+
+  .preview-part .two-line .group-row th {
+    flex-basis: 100%;
+  }
+
+  .preview-part .two-line td:empty {
+    display: none;
+  }
+}
+
 
 /* ===== The activity form: kind first, then only its fields; the preview beside ===== */
 .act-layout {
@@ -3701,4 +3815,51 @@ details.how > summary {
   stroke: var(--ink);
   stroke-width: 1.5;
   stroke-dasharray: 6 4;
+}
+
+/* ===== A file's first rows, as the investment imports show them: below 900 px each row is a
+   small block, each cell with its column's name, so a wide file needs no sideways scrolling. ===== */
+@media (max-width: 900px) {
+  .file-rows thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .file-rows,
+  .file-rows tbody,
+  .file-rows tr,
+  .file-rows td {
+    display: block;
+  }
+
+  .file-rows tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .file-rows td {
+    padding: 2px 0;
+    border: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  .scroll-box table.file-rows {
+    min-width: 0;
+  }
+
+  .scroll-box .file-rows td {
+    white-space: normal;
+  }
+
+  .file-rows td::before {
+    content: attr(data-label) ": ";
+    color: var(--muted);
+    font-weight: 600;
+  }
 }

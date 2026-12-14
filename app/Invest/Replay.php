@@ -150,6 +150,16 @@ final class Replay
             }
         }
 
+        return $this->result();
+    }
+
+    /**
+     * What the replay has worked out so far: called from $afterEach, the lots
+     * and pieces as they stand after that activity (Lots::openOnEach() takes
+     * one at each day it is asked for, from one replay).
+     */
+    public function result(): ReplayResult
+    {
         return new ReplayResult($this->allLots(), $this->pieces, $this->dropped, $this->received);
     }
 

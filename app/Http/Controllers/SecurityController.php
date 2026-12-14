@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\History\Describe;
 use App\History\History;
 use App\Http\Controllers\Concerns\RefusesPlainly;
+use App\Invest\DisplayOrder;
 use App\Invest\Securities;
 use App\Invest\SecurityType;
 use App\Models\Security;
@@ -35,7 +36,7 @@ class SecurityController extends Controller
         $counts = DB::table('investment_activities')->selectRaw('security_id, count(*) as n')->whereNotNull('security_id')->groupBy('security_id')->pluck('n', 'security_id')->all();
 
         return view('investments.securities.index', [
-            'securities' => Security::query()->orderBy('symbol')->orderBy('id')->get(),
+            'securities' => DisplayOrder::securities(Security::query()->get()),
             'counts' => $counts,
             'renamed' => DB::table('investment_activities')->where('kind', 'symbol_change')->distinct()->pluck('security_id')->map(static fn ($id): int => (int) $id)->all(),
         ]);

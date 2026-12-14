@@ -3,6 +3,7 @@
 namespace App\Invest\PriceFiles;
 
 use App\Imports\Csv\CsvFile;
+use App\Invest\DisplayOrder;
 use App\Invest\Prices;
 use App\Invest\SymbolsOnDays;
 use App\Money\AmountException;
@@ -242,7 +243,7 @@ final class PriceFile
         $priced = DB::table('security_prices')->distinct()->pluck('security_id')->map(static fn (mixed $id): int => (int) $id)->all();
         $list = [];
 
-        foreach (DB::table('securities')->orderBy('symbol')->orderBy('id')->get(['id', 'symbol']) as $security) {
+        foreach (DisplayOrder::securities(DB::table('securities')->get(['id', 'symbol'])) as $security) {
             $id = (int) $security->id;
             $dates = $days[$id] ?? [];
             sort($dates);

@@ -19,17 +19,20 @@ enum DateFormat: string
     case Compact = 'YYYYMMDD';
     case Named = 'Month name';
 
-    /** "MM/DD/YYYY, like 10/24/2026", as the column step lists them. */
+    /**
+     * "MM/DD/YYYY: 10/24/2026", as the column step lists them. Short enough to show whole in
+     * the select on a 320 px window (Keep 0.5, step 13: "With the month's name, like ..." was cut).
+     */
     public function label(): string
     {
         return match ($this) {
-            self::MonthDayYear => 'MM/DD/YYYY, like 10/24/2026',
-            self::DayMonthYear => 'DD/MM/YYYY, like 24/10/2026',
-            self::YearMonthDay => 'YYYY-MM-DD, like 2026-10-24',
-            self::MonthDayShortYear => 'M/D/YY, like 10/24/26',
-            self::DayMonthShortYear => 'D/M/YY, like 24/10/26',
-            self::Compact => 'YYYYMMDD, like 20261024',
-            self::Named => 'With the month\'s name, like Oct 24, 2026',
+            self::MonthDayYear => 'MM/DD/YYYY: 10/24/2026',
+            self::DayMonthYear => 'DD/MM/YYYY: 24/10/2026',
+            self::YearMonthDay => 'YYYY-MM-DD: 2026-10-24',
+            self::MonthDayShortYear => 'M/D/YY: 10/24/26',
+            self::DayMonthShortYear => 'D/M/YY: 24/10/26',
+            self::Compact => 'YYYYMMDD: 20261024',
+            self::Named => 'Month name: Oct 24, 2026',
         };
     }
 

@@ -9,6 +9,7 @@ use App\Money\Money;
 use App\Money\Quantity;
 use App\Support\KeepException;
 use App\Support\Show;
+use Brick\Math\BigDecimal;
 use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +46,7 @@ final class ActivityPreview
         $result = ['error' => null, 'cash' => [], 'made' => [], 'pieces' => [], 'left' => [], 'reconciled' => []];
         $rowsBefore = self::cashRows($existing);
 
-        DB::beginTransaction();
+        self::beginWriting();
 
         try {
             $ids = (array) $write();
@@ -63,6 +64,23 @@ final class ActivityPreview
         }
 
         return $result;
+    }
+
+    /**
+     * Start a transaction that will be rolled back, holding the write lock from its start.
+     *
+     * On SQLite a deferred transaction that reads first and writes later fails at once
+     * ("database is locked") when another write is under way, as two previews opened at the
+     * same moment would be; one that takes the lock first waits its turn (the busy timeout).
+     * An update of no row takes it. Other engines lock by row and need nothing here.
+     */
+    public static function beginWriting(): void
+    {
+        DB::beginTransaction();
+
+        if (DB::connection()->getDriverName() === 'sqlite' && DB::transactionLevel() === 1) {
+            DB::update('update investment_activities set id = id where 1 = 0');
+        }
     }
 
     /**
@@ -240,7 +258,7 @@ final class ActivityPreview
         foreach ($holdings as [$accountId, $securityId]) {
             $security = Security::query()->find($securityId);
             $lots = DB::table('lots')->where('account_id', $accountId)->where('security_id', $securityId)->orderBy('acquired_on')->orderBy('id')->get()
-                ->filter(static fn (object $lot): bool => ! Quantity::of((string) $lot->quantity_open, (int) $security?->scale)->isZero());
+                ->filter(static fn (object $lot): bool => ! BigDecimal::of((string) $lot->quantity_open)->isZero());
 
             $left[] = [
                 'account' => (string) Account::query()->whereKey($accountId)->value('name'),
