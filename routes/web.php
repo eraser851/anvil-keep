@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\ActivityImportController;
+use App\Http\Controllers\ActivityImportHistoryController;
 use App\Http\Controllers\AttachmentController;
 use App\Http\Controllers\BillsController;
 use App\Http\Controllers\BudgetController;
@@ -285,6 +286,13 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
             Route::post('/', 'commit')->name('.commit');
             Route::delete('/', 'cancel')->name('.cancel');
         });
+    });
+    // Plan › Investments › Activity › Imports (Keep 0.5, the follow-up to step 10, plan section G): the
+    // activity files imported, by account, and undoing one as a whole.
+    Route::controller(ActivityImportHistoryController::class)->prefix('plan/investments/activity/imports')->name('plan.investments.activity.imports')->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/{import}/undo', 'confirmUndo')->whereNumber('import')->name('.undo');
+        Route::post('/{import}/undo', 'undo')->whereNumber('import')->name('.undo.store');
     });
     Route::controller(SecurityController::class)->prefix('plan/investments/securities')->name('plan.investments.securities')->group(function (): void {
         Route::get('/', 'index');

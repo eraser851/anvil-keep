@@ -1,5 +1,5 @@
 {
-  "fingerprint": "830f5192f89895594f67858aaea4f9ce3659179a1c6f47d7ad3ef5ee8ce30e54",
+  "fingerprint": "1a1f3b4f9056fd87f59cd8d8d17b4ab63d0784972da42710a80de74ed959d45e",
   "description": {
     "format": 1,
     "tables": [
@@ -1968,6 +1968,12 @@
             "default": null
           },
           {
+            "name": "kind",
+            "type": "string",
+            "nullable": false,
+            "default": "statement"
+          },
+          {
             "name": "pending_token",
             "type": "string",
             "nullable": true,
@@ -2036,6 +2042,9 @@
           ],
           [
             "imported_at"
+          ],
+          [
+            "kind"
           ]
         ],
         "foreign_keys": [

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -35,10 +36,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $undone_at
  * @property int|null $undone_by
  * @property int $removed_count
+ * @property string $kind "statement" (a bank or card file) or "activity" (an investment account's activity file, Keep 0.5)
  */
 #[Unguarded]
 class Import extends Model
 {
+    /** A bank or card statement: its transactions point at it; Spending › Imports lists it. */
+    public const STATEMENT = 'statement';
+
+    /** An investment account's activity file (Keep 0.5): its activities point at it; Plan › Investments › Activity › Imports lists it. */
+    public const ACTIVITY = 'activity';
+
     protected function casts(): array
     {
         return [
@@ -55,6 +63,32 @@ class Import extends Model
             'imported_at' => 'immutable_datetime',
             'undone_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * Only statement imports: Spending › Imports, its undo, "last imported" and
+     * "this file was imported before" are about bank and card files.
+     *
+     * @param  Builder<Import>  $query
+     */
+    public function scopeStatementFiles(Builder $query): void
+    {
+        $query->where('kind', self::STATEMENT);
+    }
+
+    /**
+     * Only investment activity files (Keep 0.5).
+     *
+     * @param  Builder<Import>  $query
+     */
+    public function scopeActivityFiles(Builder $query): void
+    {
+        $query->where('kind', self::ACTIVITY);
+    }
+
+    public function isActivityFile(): bool
+    {
+        return $this->kind === self::ACTIVITY;
     }
 
     public function isUndone(): bool

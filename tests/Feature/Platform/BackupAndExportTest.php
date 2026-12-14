@@ -277,6 +277,7 @@ class BackupAndExportTest extends TestCase
         $this->assertSame(0, $exit, $output);
         $this->assertSame($rows, $this->snapshot());
         $this->assertSame(['0.651234567890123456', '0.001234567890123456'], $eth());
+        $this->assertSame(['activity', 2], [DB::table('imports')->where('file_name', 'brokerage-activity.csv')->value('kind'), DB::table('investment_activities')->whereNotNull('import_id')->count()]);
 
         // The lots restored are the ones a replay works out again: nothing to rebuild.
         $this->assertCount(26, app(Lots::class)->replay()->lots);
@@ -415,6 +416,10 @@ class BackupAndExportTest extends TestCase
         // The QRTZ buy of October 13, 2026: its cash row, named by the activity and marked as a trade leg.
         $cash = DB::table('transactions')->insertGetId(['account_id' => $ids['accounts']['brk'], 'date' => '2026-10-13', 'amount_minor' => -31195, 'payee' => 'Buy QRTZ', 'source' => 'typed', 'investment_activity_id' => $ids['activities']['a36'], 'created_at' => $now, 'updated_at' => $now]);
         DB::table('investment_activities')->where('id', $ids['activities']['a36'])->update(['transaction_id' => $cash]);
+
+        // An activity file recorded as an import (December 14, the follow-up to step 10), its kind and the activities it added.
+        $file = DB::table('imports')->insertGetId(['kind' => 'activity', 'file_name' => 'brokerage-activity.csv', 'file_hash' => str_repeat('ab', 32), 'file_size' => 1234, 'format' => 'csv', 'account_id' => $ids['accounts']['brk'], 'row_count' => 20, 'added_count' => 2, 'imported_at' => $now, 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('investment_activities')->whereIn('id', [$ids['activities']['a36'], $ids['activities']['a22']])->update(['import_id' => $file, 'import_line' => 21]);
 
         return $ids;
     }

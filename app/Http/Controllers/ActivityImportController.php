@@ -297,7 +297,13 @@ class ActivityImportController extends Controller
         }
 
         try {
-            $made = $this->import->commit($file);
+            $made = $this->import->commit($file, [
+                'file_name' => $pending->fileName,
+                'bytes' => $pending->bytes(),
+                'account_id' => $account->id,
+                'token' => $pending->token,
+                'mapping' => $mapping->toArray(),
+            ])['made'];
         } catch (KeepException $e) {
             return redirect()->route('plan.investments.activity.import.review', $token)->withErrors(['form' => $e->getMessage()]);
         }

@@ -112,7 +112,7 @@ class SchemaTest extends TestCase
         }
     }
 
-    /** Keep 0.5 (plan section K): the eight new tables, the two new columns, and their keys. */
+    /** Keep 0.5 (plan section K): the eight new tables, the new columns (imports.kind from December 14), and their keys. */
     public function test_keep_0_5s_tables_columns_and_keys_are_there(): void
     {
         $columns = [
@@ -126,6 +126,8 @@ class SchemaTest extends TestCase
             'investment_mappings' => ['account_id', 'columns_key', 'columns', 'actions', 'sign_rule', 'date_format'],
             'accounts' => ['tax_advantaged'],
             'transactions' => ['investment_activity_id'],
+            // The follow-up to step 10 (December 14): an activity file is an import of its own kind.
+            'imports' => ['kind'],
         ];
 
         foreach ($columns as $table => $names) {

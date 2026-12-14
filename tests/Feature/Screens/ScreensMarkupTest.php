@@ -236,6 +236,16 @@ class ScreensMarkupTest extends TestCase
             ->assertRedirect(route('plan.investments.activity.import.review', $token[1]));
         $this->assertMarkup((string) $this->get(route('plan.investments.activity.import.review', $token[1]))->assertOk()->assertSee('flag-mark', false)->assertSee('row-state', false)->getContent(), 'an activity file\'s review');
 
+        // December 14 (the follow-up to step 10): the file imported, its list and its undo page, and a file whose undo is refused.
+        $this->post(route('plan.investments.activity.import.commit', $token[1]))->assertSessionHasNoErrors();
+        $file = (int) DB::table('imports')->where('kind', 'activity')->value('id');
+        $this->assertMarkup((string) $this->get(route('plan.investments.activity.imports'))->assertOk()->assertSee('activity.csv')->getContent(), 'past activity imports');
+        $this->assertMarkup((string) $this->get(route('plan.investments.activity.imports', ['account' => $brokerage->id]))->assertOk()->getContent(), 'past activity imports, one account');
+        $this->assertMarkup((string) $this->get(route('plan.investments.activity.imports.undo', $file))->assertOk()->assertSee('Undo this file')->getContent(), 'undo an activity file');
+        $later = $service->add(['account_id' => $brokerage->id, 'kind' => 'sell', 'date' => '2026-10-21', 'security_id' => $qrtz->id, 'quantity' => '31', 'amount_minor' => 186000]);
+        $this->assertMarkup((string) $this->get(route('plan.investments.activity.imports.undo', $file))->assertOk()->assertSee('It can\'t be undone as things are', false)->getContent(), 'undo an activity file, refused');
+        $service->remove($later);
+
         // A sale's form with its preview and its lots to choose.
         $fields = ['account' => $brokerage->id, 'date' => '2026-10-20', 'security' => $qrtz->id, 'quantity' => '5', 'total' => '300.00', 'fee' => ''];
         $this->from(route('plan.investments.activity.form', 'sell'))->post(route('plan.investments.activity.store', 'sell'), $fields + ['action' => 'choose']);

@@ -15,6 +15,7 @@
 @section('actions')
     <a class="button primary" href="{{ route('plan.investments.activity.create', array_filter(['account' => $filters['account']])) }}">Add activity</a>
     <a class="button secondary" href="{{ route('plan.investments.activity.import', array_filter(['account' => $filters['account']])) }}">Import activity</a>
+    <a class="button secondary" href="{{ route('plan.investments.activity.imports', array_filter(['account' => $filters['account']])) }}">Past imports</a>
 @endsection
 
 @section('content')

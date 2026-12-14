@@ -17,6 +17,7 @@ use App\Invest\Prices;
 use App\Invest\Replay;
 use App\Models\Account;
 use App\Models\Category;
+use App\Models\Import;
 use App\Models\Transaction;
 use App\Money\Money;
 use App\Money\Price;
@@ -309,6 +310,27 @@ class ActivityImportFixtureTest extends TestCase
             $this->post(route('plan.investments.activity.import.commit', $token))->assertSessionHasNoErrors();
         }
         $this->assertSame($snapshot, $this->snapshot(), 'A second import of the same files adds nothing.');
+
+        // ---------- December 14 (the follow-up to step 10): each file undone as a whole leaves what was typed by hand.
+        $files = Import::query()->activityFiles()->orderBy('id')->get();
+        $this->assertSame([['brokerage-activity.csv', 18], ['exchange-activity.csv', 8]], $files->map(fn (Import $f): array => [$f->file_name, $f->added_count])->all(), 'a file that adds nothing is not recorded');
+        $this->assertSame(18, DB::table('investment_activities')->where('import_id', $files[0]->id)->count());
+        $this->assertSame(10, DB::table('investment_activities')->where('import_id', $files[1]->id)->count(), 'the wallet\'s halves of the two transfers are the file\'s too');
+        $this->get(route('plan.investments.activity.imports.undo', $files[0]->id))->assertOk()
+            ->assertSee('The sale of QRTZ on Apr 30, 2026 in Harborview Brokerage: its lots were chosen.')
+            ->assertSee('18 activities, in Harborview Brokerage;')->assertSee('Undo this file')->assertDontSee('can\'t be undone as things are', false);
+        $this->get(route('plan.investments.activity.imports.undo', $files[1]->id))->assertOk()->assertSee('10 activities, in Coin exchange and Hardware wallet');
+        foreach ($files as $file) {
+            $this->post(route('plan.investments.activity.imports.undo.store', $file->id))->assertSessionHasNoErrors();
+        }
+        $this->assertSame(14, DB::table('investment_activities')->count());
+        $this->assertSame(0, DB::table('investment_activities')->whereNotNull('import_id')->count());
+        $hand = array_values(array_map(static fn (array $a): string => $a['id'], array_filter($invest['activities'], static fn (array $a): bool => ($a['account'] === 'brk' && in_array($a['kind'], ['opening', 'split', 'symbol_change'], true)) || in_array($a['account'], ['ira', 'hsa'], true))));
+        $this->assertEqualsCanonicalizing(array_map(static fn (string $id): int => $made[$id], $hand), array_map('intval', DB::table('investment_activities')->pluck('id')->all()));
+        $this->assertSame([], app(CashLegs::class)->problems());
+        $this->assertEquals(app(Lots::class)->replay()->pieces, app(Lots::class)->rebuild()->pieces);
+        $this->assertSame(count(app(Lots::class)->replay()->lots), DB::table('lots')->count());
+        $this->assertSame($needCategoryBefore, $balances->needCategory());
     }
 
     /** The lots and pieces stored, against expected.json. */

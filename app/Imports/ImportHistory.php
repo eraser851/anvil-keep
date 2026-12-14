@@ -18,7 +18,7 @@ final class ImportHistory
     /** The newest import that was not undone, or null. */
     public function latest(): ?Import
     {
-        return Import::query()->whereNull('undone_at')->orderByDesc('imported_at')->orderByDesc('id')->first();
+        return Import::query()->statementFiles()->whereNull('undone_at')->orderByDesc('imported_at')->orderByDesc('id')->first();
     }
 
     /**
@@ -49,6 +49,7 @@ final class ImportHistory
     public function lastFor(Account $account): ?Import
     {
         return Import::query()
+            ->statementFiles()
             ->whereNull('undone_at')
             ->whereIn('id', ImportStatement::query()->where('account_id', $account->id)->select('import_id'))
             ->orderByDesc('imported_at')

@@ -55,6 +55,7 @@ class ViewsAreCspReadyTest extends TestCase
             'prices' => ['plan.investments.prices'],
             'import prices' => ['plan.investments.prices.import'],
             'import activity' => ['plan.investments.activity.import'],
+            'past activity imports' => ['plan.investments.activity.imports'],
             'taxes' => ['taxes'],
             'settings' => ['settings'],
             'appearance' => ['appearance.edit'],

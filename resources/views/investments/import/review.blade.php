@@ -148,7 +148,7 @@
             @if ($counts[ActivityFile::IMPORT] === 0)
                 <p class="muted">Nothing in this file is added to Keep{{ $leftOut > 0 ? ': every row is left out, as listed' : '' }}.</p>
             @endif
-            <p class="muted small">Ticked a duplicate or typed a value? Read the rows again to see them before importing. Each imported activity can be changed or removed from Activity afterwards, and a sale's lots chosen there.</p>
+            <p class="muted small">Ticked a duplicate or typed a value? Read the rows again to see them before importing. Each imported activity can be changed or removed from Activity afterwards, and a sale's lots chosen there. The import can be undone as a whole from Activity › <a href="{{ route('plan.investments.activity.imports', ['account' => $account->id]) }}">Past imports</a>.</p>
         </form>
 
         <form method="post" action="{{ route('plan.investments.activity.import.cancel', $pending->token) }}">

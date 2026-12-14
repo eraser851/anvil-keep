@@ -70,7 +70,7 @@ class ImportController extends Controller
 
     public function index(): View
     {
-        $imports = Import::query()->orderByDesc('imported_at')->orderByDesc('id')->get();
+        $imports = Import::query()->statementFiles()->orderByDesc('imported_at')->orderByDesc('id')->get();
         $perStatement = ImportRow::query()
             ->whereIn('status', [RowStatus::ADDED, RowStatus::DUPLICATE_KEPT])
             ->whereNotNull('import_statement_id')
@@ -82,6 +82,8 @@ class ImportController extends Controller
 
         return view('imports.index', [
             'imports' => $imports,
+            // Keep 0.5: investment activity files are listed, and undone, under Plan › Investments › Activity.
+            'activityFiles' => Import::query()->activityFiles()->count(),
             'history' => $this->history,
             'perStatement' => $perStatement,
         ]);
@@ -95,7 +97,7 @@ class ImportController extends Controller
         return view('imports.create', [
             'accounts' => Account::query()->active()->orderBy('name')->get(),
             'selected' => old('account', $request->query('account', 'auto')),
-            'recent' => Import::query()->whereNull('undone_at')->orderByDesc('imported_at')->orderByDesc('id')->limit(3)->get(),
+            'recent' => Import::query()->statementFiles()->whereNull('undone_at')->orderByDesc('imported_at')->orderByDesc('id')->limit(3)->get(),
             'history' => $this->history,
             'maxKb' => self::MAX_KB,
         ]);
@@ -626,6 +628,8 @@ class ImportController extends Controller
 
     public function show(Import $import, Balances $balances): View
     {
+        self::statementOnly($import);
+
         $rows = $import->rows()->get();
         $accounts = $this->history->accountsOf($import);
 
@@ -649,6 +653,8 @@ class ImportController extends Controller
 
     public function keepRow(Import $import, ImportRow $row): RedirectResponse
     {
+        self::statementOnly($import);
+
         abort_unless($row->import_id === $import->id, 404);
 
         return $this->orBack(function () use ($import, $row): RedirectResponse {
@@ -661,6 +667,8 @@ class ImportController extends Controller
 
     public function confirmUndo(Import $import): View|RedirectResponse
     {
+        self::statementOnly($import);
+
         if ($import->isUndone()) {
             return redirect()->route('imports.show', $import);
         }
@@ -680,6 +688,8 @@ class ImportController extends Controller
 
     public function undo(Import $import): RedirectResponse
     {
+        self::statementOnly($import);
+
         return $this->orBack(function () use ($import): RedirectResponse {
             $summary = $this->imports->undo($import);
             app(RecurringService::class)->refreshAll(DateOnly::today());
@@ -728,6 +738,12 @@ class ImportController extends Controller
         } catch (KeepException) {
             return null;
         }
+    }
+
+    /** An investment activity file has its own pages (Keep 0.5): Plan › Investments › Activity › Imports. */
+    private static function statementOnly(Import $import): void
+    {
+        abort_if($import->isActivityFile(), 404);
     }
 
     private static function userId(): ?int

@@ -89,7 +89,7 @@ final class ImportService
     public function preview(ImportRequest $request): ImportPreview
     {
         $hash = hash('sha256', $request->bytes);
-        $before = Import::query()->where('file_hash', $hash)->whereNull('undone_at')->orderByDesc('id')->first();
+        $before = Import::query()->statementFiles()->where('file_hash', $hash)->whereNull('undone_at')->orderByDesc('id')->first();
         $source = $this->appSource($request);
         $preview = match (true) {
             $source !== null => $this->previewApp($request, $hash, $source),
@@ -237,6 +237,7 @@ final class ImportService
         return DB::transaction(function () use ($row): Transaction {
             $row->refresh();
             $import = $row->import;
+            self::statementOnly($import);
 
             if ($import->isUndone()) {
                 throw new KeepException('This import was undone, so its rows can no longer be kept. Import the file again instead.');
@@ -333,6 +334,7 @@ final class ImportService
     {
         return DB::transaction(function () use ($import): UndoPreview {
             $import->refresh();
+            self::statementOnly($import);
 
             if ($import->isUndone()) {
                 throw new KeepException('This import was already undone on '.$import->undone_at->format('M j, Y').'.');
@@ -400,6 +402,14 @@ final class ImportService
 
             return $summary;
         });
+    }
+
+    /** An investment activity file is undone through the activity service (Keep 0.5), not here. */
+    private static function statementOnly(Import $import): void
+    {
+        if ($import->isActivityFile()) {
+            throw new KeepException('That is an investment activity file. Undo it from Plan › Investments › Activity › Imports.');
+        }
     }
 
     /**

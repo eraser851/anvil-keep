@@ -237,4 +237,12 @@ final class Action
 
     /** A price file or a positions file set some of its prices: the file, how many added and replaced, and the days. */
     public const PRICES_IMPORTED = 'security.prices_imported';
+
+    // Keep 0.5, the follow-up to step 10: an activity file recorded as an import, and undone as a whole.
+
+    /** An investment account's activity file imported: the file, the account, how many rows and activities. */
+    public const ACTIVITY_FILE_IMPORTED = 'activity_import.committed';
+
+    /** An activity file undone: how many activities went (each also has its own "removed" entry, in the same batch). */
+    public const ACTIVITY_FILE_UNDONE = 'activity_import.undone';
 }

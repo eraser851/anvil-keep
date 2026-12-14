@@ -11,6 +11,7 @@ use App\Money\Money;
 use App\Money\Price;
 use App\Money\Quantity;
 use App\Support\KeepException;
+use App\Support\Show;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -156,12 +157,18 @@ final class ActivityService
      * tie-break on one day; a caller that wants a file's rows in date order
      * sorts them first.
      *
+     * $importId, for an activity file (the follow-up to step 10), is the
+     * import every entry belongs to: each activity, a transfer's two halves
+     * both, is marked with it (investment_activities.import_id), and their
+     * history entries name it, so the file can be undone as a whole
+     * (removeMany()).
+     *
      * @param  array<int|string, array{fields?: array<string, mixed>, category?: int|null, transfer?: array{out: array<string, mixed>, in: array<string, mixed>}}>  $entries  by the caller's keys
      * @return array<int|string, list<int>> the activity ids made for each key (a transfer's out half first)
      */
-    public function addMany(array $entries): array
+    public function addMany(array $entries, ?int $importId = null): array
     {
-        return DB::transaction(function () use ($entries): array {
+        return DB::transaction(function () use ($entries, $importId): array {
             $batch = History::batch();
             $made = [];
             $keyOf = [];
@@ -175,8 +182,9 @@ final class ActivityService
                             throw new KeepException('A transfer goes between two different accounts.');
                         }
 
-                        $outId = $this->insert(['kind' => ActivityKind::TransferOut->value] + $out + ['other_account_id' => $in['account_id'] ?? null]);
-                        $inId = $this->insert(['kind' => ActivityKind::TransferIn->value] + $in + ['other_account_id' => $out['account_id'] ?? null]);
+                        $marked = $importId === null ? [] : ['import_id' => $importId];
+                        $outId = $this->insert(['kind' => ActivityKind::TransferOut->value] + $marked + $out + ['other_account_id' => $in['account_id'] ?? null]);
+                        $inId = $this->insert(['kind' => ActivityKind::TransferIn->value] + $marked + $in + ['other_account_id' => $out['account_id'] ?? null]);
                         DB::table('investment_activities')->where('id', $outId)->update(['peer_activity_id' => $inId]);
                         DB::table('investment_activities')->where('id', $inId)->update(['peer_activity_id' => $outId]);
                         $made[$key] = [$outId, $inId];
@@ -187,7 +195,7 @@ final class ActivityService
                             throw new KeepException($kind === ActivityKind::SymbolChange ? 'A symbol change is added on its own.' : 'A transfer between your own accounts is added with both its halves together.');
                         }
 
-                        $made[$key] = [$this->insert($entry['fields'])];
+                        $made[$key] = [$this->insert(($importId === null ? [] : ['import_id' => $importId]) + $entry['fields'])];
                     }
                 } catch (ActivityBatchRefused $e) {
                     throw $e;
@@ -224,7 +232,7 @@ final class ActivityService
 
             foreach ($made as $ids) {
                 foreach ($ids as $id) {
-                    $this->recordAdded($id, $batch);
+                    $this->recordAdded($id, $batch, $importId);
                 }
             }
 
@@ -425,6 +433,88 @@ final class ActivityService
     }
 
     /**
+     * Remove many activities at once, in one database transaction with one
+     * rebuild of the lots and one history batch: an activity file undone as a
+     * whole (the follow-up to plan step 10, App\Invest\ActivityFiles\
+     * ActivityImports). Each one's cash goes with it, and a transfer's other
+     * half (a file adds both halves, so both are normally in $ids already).
+     *
+     * Refused, with nothing removed, when:
+     * - one is a symbol change (those are removed on their own, as they rename
+     *   their security; a file never adds one);
+     * - a sale that stays names a lot one of them made among its chosen lots;
+     * - the replay refuses what is left (a later sale would sell more than is
+     *   held): App\Invest\ActivityRefused, naming the activity refused.
+     *
+     * $batch and $importId let the caller's own history entry share the batch.
+     *
+     * @param  list<int>  $ids
+     * @return list<int> the ids removed (with any transfer halves added)
+     */
+    public function removeMany(array $ids, ?string $batch = null, ?int $importId = null): array
+    {
+        return DB::transaction(function () use ($ids, $batch, $importId): array {
+            $batch ??= History::batch();
+            $rows = DB::table('investment_activities')->whereIn('id', $ids)->orderBy('id')->get()->keyBy('id');
+
+            foreach ($rows as $row) {
+                if ($row->peer_activity_id !== null && ! $rows->has((int) $row->peer_activity_id)) {
+                    $peer = DB::table('investment_activities')->where('id', $row->peer_activity_id)->first();
+
+                    if ($peer !== null) {
+                        $rows->put((int) $peer->id, $peer);
+                    }
+                }
+            }
+
+            $all = $rows->keys()->map(static fn (mixed $id): int => (int) $id)->sort()->values()->all();
+
+            if ($all === []) {
+                return [];
+            }
+
+            foreach ($rows as $row) {
+                if (ActivityKind::from((string) $row->kind) === ActivityKind::SymbolChange) {
+                    throw new KeepException(sprintf('The symbol change of %s is removed on its own, from its own page.', Show::shortDay(substr((string) $row->date, 0, 10))));
+                }
+            }
+
+            $named = DB::table('lot_picks')->whereIn('origin_activity_id', $all)->whereNotIn('sale_activity_id', $all)->orderBy('id')->first();
+
+            if ($named !== null) {
+                $sale = $this->find((int) $named->sale_activity_id);
+
+                throw new ActivityRefused(sprintf(
+                    'Sell on %s: its chosen lots name a lot made by an activity being removed. Choose its lots again first.',
+                    Show::shortDay(substr((string) $sale->date, 0, 10)),
+                ), (int) $sale->id);
+            }
+
+            $described = [];
+
+            foreach ($all as $each) {
+                $described[$each] = $this->described($each);
+                $this->cash->forget($each, $batch);
+            }
+
+            DB::table('investment_activities')->whereIn('id', $all)->update(['peer_activity_id' => null]);
+            DB::table('investment_activities')->whereIn('id', $all)->delete();
+            $this->lots->rebuild();
+            $this->methods->stampFixed();
+
+            foreach ($all as $each) {
+                History::record(Action::ACTIVITY_REMOVED, 'investment_activity', $each, $described[$each], null, [
+                    'account_id' => (int) $described[$each]['account_id'],
+                    'batch' => $batch,
+                    'import_id' => $importId,
+                ]);
+            }
+
+            return $all;
+        });
+    }
+
+    /**
      * Write every stored quantity of a security again at a higher scale (its
      * decimal places raised, App\Invest\Securities), and work the lots out
      * again. The numbers don't change; only their written places do. The
@@ -514,13 +604,14 @@ final class ActivityService
         return (int) DB::table('investment_activities')->insertGetId($this->values($fields, array_keys($fields)) + ['created_at' => $now, 'updated_at' => $now]);
     }
 
-    private function recordAdded(int $id, string $batch): void
+    private function recordAdded(int $id, string $batch, ?int $importId = null): void
     {
         $described = $this->described($id);
 
         History::record(Action::ACTIVITY_ADDED, 'investment_activity', $id, null, $described, [
             'account_id' => $described['account_id'],
             'batch' => $batch,
+            'import_id' => $importId,
         ]);
     }
 

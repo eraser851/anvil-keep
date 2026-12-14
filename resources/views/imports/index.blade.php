@@ -16,6 +16,11 @@
     <div class="stack-lg">
         @include('partials.status')
 
+        @if ($activityFiles > 0)
+            {{-- Keep 0.5: an investment account's activity files are listed and undone with the investments. --}}
+            <p class="muted">Activity files imported into investment accounts are listed, and undone as a whole, under <a href="{{ route('plan.investments.activity.imports') }}">Plan › Investments › Activity › Imports</a>.</p>
+        @endif
+
         @if ($imports->isEmpty())
             <x-empty-state illustration="imports" title="No imports yet">
                 Import a statement you downloaded from your bank: OFX, QFX or CSV. You see every row before anything is added, and an import can be undone.

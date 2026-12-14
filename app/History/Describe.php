@@ -130,6 +130,8 @@ final class Describe
                 (int) ($new['replaced'] ?? 0),
                 e(($new['first'] ?? null) === ($new['last'] ?? null) ? Show::shortDay($new['first'] ?? null) : Show::shortDay($new['first'] ?? null).' to '.Show::shortDay($new['last'] ?? null)),
             )],
+            Action::ACTIVITY_FILE_IMPORTED => [sprintf('Imported the activity file %s into %s: %s.', e((string) ($new['file_name'] ?? 'a file')), e($accountName(isset($new['account_id']) ? (int) $new['account_id'] : null)), e(Show::count((int) ($new['activities'] ?? 0), 'activity', 'activities')))],
+            Action::ACTIVITY_FILE_UNDONE => [sprintf('Undid the activity file %s as a whole: %s removed%s.', e((string) ($new['file_name'] ?? 'a file')), e(Show::count((int) ($new['removed'] ?? 0), 'activity', 'activities')), (int) ($new['changed_since'] ?? 0) > 0 ? ', '.(int) $new['changed_since'].' of them changed since the import' : '')],
             Action::HOLDING_METHOD_SET => [sprintf('Sales of %s in %s now take lots by %s (it was %s).', e((string) ($new['symbol'] ?? '')), e($accountName($entry->account_id)), e(self::method($new['method'] ?? null)), e(self::method($old['method'] ?? null)))],
             default => [e(str_replace(['.', '_'], ' ', $entry->action)).'.'],
         };

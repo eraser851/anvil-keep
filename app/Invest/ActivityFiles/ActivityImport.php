@@ -2,11 +2,16 @@
 
 namespace App\Invest\ActivityFiles;
 
+use Anvil\Core\Clock;
+use App\History\Action;
+use App\History\History;
 use App\Invest\ActivityBatchRefused;
 use App\Invest\ActivityKind;
 use App\Invest\ActivityService;
+use App\Models\Import;
 use App\Support\KeepException;
 use App\Support\Show;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -22,22 +27,71 @@ final class ActivityImport
     public function __construct(private readonly ActivityService $service) {}
 
     /**
-     * Add the file's rows to import.
+     * Add the file's rows to import, and record the file as an import (kind
+     * "activity", the follow-up to step 10) that every activity it adds points
+     * at, a transfer's two halves both, so it can be undone as a whole
+     * (ActivityImports). Nothing is recorded when the file adds nothing.
      *
-     * @return array<int, list<int>> the activity ids made, by line
+     * $file is described by $source: its name, its bytes, the account, the
+     * waiting file's token (unique, so a second press of the button imports
+     * nothing twice) and the mapping used.
+     *
+     * @param  array{file_name: string, bytes: string, account_id: int, token: string|null, mapping: array<string, mixed>}  $source
+     * @return array{import: Import|null, made: array<int, list<int>>} the import and the activity ids made, by line
      *
      * @throws KeepException naming the line refused; nothing is kept
      */
-    public function commit(ActivityFile $file): array
+    public function commit(ActivityFile $file, array $source): array
     {
         $entries = $file->entries();
 
         if ($entries === []) {
-            return [];
+            return ['import' => null, 'made' => []];
+        }
+
+        if ($source['token'] !== null && Import::query()->where('pending_token', $source['token'])->exists()) {
+            throw new KeepException('This file was already imported. Nothing was imported twice.');
         }
 
         try {
-            return $this->service->addMany($entries);
+            return DB::transaction(function () use ($file, $entries, $source): array {
+                $counts = $file->counts();
+
+                try {
+                    $import = Import::query()->create([
+                        'kind' => Import::ACTIVITY,
+                        'file_name' => mb_substr($source['file_name'], 0, 255),
+                        'file_hash' => hash('sha256', $source['bytes']),
+                        'file_size' => strlen($source['bytes']),
+                        'format' => 'csv',
+                        'account_id' => $source['account_id'],
+                        'csv_mapping' => json_encode($source['mapping'], JSON_THROW_ON_ERROR),
+                        'pending_token' => $source['token'],
+                        'row_count' => count($file->rows),
+                        'duplicate_count' => $counts[ActivityFile::DUPLICATE],
+                        'already_count' => $counts[ActivityFile::ALREADY],
+                        'unreadable_count' => $counts[ActivityFile::UNREADABLE],
+                        'skipped_count' => $counts[ActivityFile::UNKNOWN_ACTION] + $counts[ActivityFile::SKIPPED] + $counts[ActivityFile::UNKNOWN_SYMBOL] + $counts[ActivityFile::REFUSED],
+                        'user_id' => auth()->id(),
+                        'imported_at' => Clock::utc(),
+                    ]);
+                } catch (UniqueConstraintViolationException) {
+                    throw new KeepException('This file was already imported. Nothing was imported twice.');
+                }
+
+                $made = $this->service->addMany($entries, $import->id);
+                $import->added_count = count($made);
+                $import->save();
+
+                History::record(Action::ACTIVITY_FILE_IMPORTED, 'import', $import->id, null, [
+                    'file_name' => $import->file_name,
+                    'account_id' => $import->account_id,
+                    'activities' => count(array_merge(...array_values($made))),
+                    'rows' => count($made),
+                ], ['import_id' => $import->id, 'account_id' => $import->account_id]);
+
+                return ['import' => $import->refresh(), 'made' => $made];
+            });
         } catch (ActivityBatchRefused $e) {
             throw new KeepException(self::refusal($file, $e));
         }

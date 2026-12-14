@@ -27,6 +27,12 @@ class KeepUndoImportCommand extends Command
             return self::FAILURE;
         }
 
+        if ($import->isActivityFile()) {
+            $this->error('Import '.$import->id.' is an investment activity file. Undo it from Plan › Investments › Activity › Imports.');
+
+            return self::FAILURE;
+        }
+
         $summary = $imports->undoPreview($import);
         $this->line(sprintf('%s: %d transactions to remove; %d have a category now, %d payees were renamed, %d are transfers.', $import->file_name, $summary->transactionCount, $summary->categorized, $summary->renamed, $summary->transfers));
 
