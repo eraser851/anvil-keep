@@ -34,7 +34,7 @@
                         <tbody>
                             @foreach ($securities as $s)
                                 <tr>
-                                    <th scope="row"><span class="sym">{{ $s->symbol }}</span><span class="sec-name">{{ $s->name }}@if (in_array($s->id, $renamed, true)) · renamed by a symbol change @endif</span></th>
+                                    <th scope="row"><span class="sym">{{ $s->symbol }}</span><span class="sec-name">{{ $s->name }}@if (in_array($s->id, $renamed, true)) · renamed by a symbol change @endif @if ($s->retired_at !== null) · retired @endif</span></th>
                                     <td data-label="Type">{{ $s->type->label() }}</td>
                                     <td class="numeric" data-label="Decimal places">{{ $s->scale }}</td>
                                     <td class="numeric lead-cell show-label" data-label="Activities">{{ number_format((int) ($counts[$s->id] ?? 0)) }}</td>

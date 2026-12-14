@@ -134,7 +134,7 @@
             @else
                 <form method="post" action="{{ route('plan.investments.prices.store') }}" class="controls price-form" novalidate>
                     @csrf
-                    @include('investments.select', ['name' => 'security', 'label' => 'Security', 'options' => $securities->mapWithKeys(fn ($s) => [$s->id => $s->label()])->all(), 'selected' => old('security', ''), 'placeholder' => 'Choose a security or coin'])
+                    @include('investments.select', ['name' => 'security', 'label' => 'Security', 'options' => $choosable->mapWithKeys(fn ($s) => [$s->id => $s->label()])->all(), 'selected' => old('security', ''), 'placeholder' => 'Choose a security or coin'])
                     <x-anvil-ui::field name="date" label="Date" type="date" :value="old('date', $today)" />
                     <x-anvil-ui::field name="price" label="Price" :value="old('price', '')" inputmode="decimal" autocomplete="off" help="Up to 12 decimal places." />
                     <button type="submit" class="button secondary">Add the price</button>

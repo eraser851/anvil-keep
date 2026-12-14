@@ -96,7 +96,7 @@ class NavigationTest extends TestCase
             iterator_to_array($this->xpath($this->htmlDocument($this->get($url)->assertOk()->getContent()))->query('//nav[@aria-label="Main"]//a[@aria-current="page"]')),
         );
 
-        foreach (['plan', 'goals.create', 'gauge', 'gauge.essential', 'cash-flow', 'cash-flow.choose', 'plan.debt', 'plan.debt.new', 'plan.investments.activity', 'plan.investments.activity.create', 'plan.investments.securities', 'plan.investments.securities.create', 'plan.investments.prices', 'plan.investments.prices.import', 'plan.investments.activity.import', 'plan.investments.activity.imports'] as $name) {
+        foreach (['plan', 'goals.create', 'gauge', 'gauge.essential', 'cash-flow', 'cash-flow.choose', 'plan.debt', 'plan.debt.new', 'plan.investments.activity', 'plan.investments.activity.create', 'plan.investments.securities', 'plan.investments.securities.create', 'plan.investments.prices', 'plan.investments.prices.import', 'plan.investments.activity.import', 'plan.investments.activity.imports', 'plan.investments', 'plan.investments.gains', 'plan.investments.gains.unrealized', 'plan.investments.gains.summary', 'plan.investments.gains.received'] as $name) {
             $this->assertSame(['Plan'], $current(route($name)), "Plan is not marked current on {$name}.");
         }
 

@@ -87,6 +87,24 @@ class SecurityController extends Controller
         });
     }
 
+    /** Retire a security: left out of the pickers; its activity, lots, prices and history stay (Keep 0.5, step 11). */
+    public function retire(Security $security): RedirectResponse
+    {
+        $this->securities->retire($security);
+
+        return redirect()->route('plan.investments.securities.edit', $security)->with('status', "Retired {$security->symbol}.")
+            ->with('status_detail', 'It is no longer offered on the activity form or for a price typed by hand. Its activity, lots, prices and history stay.');
+    }
+
+    /** Bring a retired security back, so it can be chosen again. */
+    public function unretire(Security $security): RedirectResponse
+    {
+        $this->securities->unretire($security);
+
+        return redirect()->route('plan.investments.securities.edit', $security)->with('status', "Brought {$security->symbol} back.")
+            ->with('status_detail', 'It can be chosen on the activity form again.');
+    }
+
     public function confirmDelete(Security $security): View
     {
         return view('investments.securities.delete', ['security' => $security, 'used' => Securities::activityCount($security->id), 'priced' => DB::table('security_prices')->where('security_id', $security->id)->exists()]);

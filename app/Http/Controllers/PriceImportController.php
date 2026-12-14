@@ -7,6 +7,7 @@ use App\Imports\Csv\CsvReader;
 use App\Imports\Csv\DateFormat;
 use App\Imports\PendingImport;
 use App\Imports\PendingImports;
+use App\Invest\PriceFiles\PositionsChecks;
 use App\Invest\PriceFiles\PositionsFile;
 use App\Invest\PriceFiles\PriceFile;
 use App\Invest\PriceFiles\PriceFileColumns;
@@ -273,6 +274,8 @@ class PriceImportController extends Controller
             } else {
                 $file = PositionsFile::read($csv, $columns, (int) $accountId, (string) $pending->choices['date']);
                 $counts = $this->prices->apply($file->toApply(), Prices::POSITIONS_CSV, $pending->fileName);
+                // Keep 0.5, step 11: the file's quantities kept, so Holdings can warn of a difference (worked out again there).
+                app(PositionsChecks::class)->remember((int) $accountId, $pending->fileName, $file);
                 $status = self::summary($counts, $pending->fileName);
                 $differ = count($file->differences()) + count($file->missing);
                 $detail = $differ === 0

@@ -195,6 +195,14 @@ class ScreensMarkupTest extends TestCase
             'import prices' => route('plan.investments.prices.import'),
             'import a positions file' => route('plan.investments.prices.import', ['kind' => 'positions']),
             'import activity' => route('plan.investments.activity.import'),
+            // Keep 0.5, step 11: Holdings, Gains' four views, and a security's retire control.
+            'holdings' => route('plan.investments'),
+            'holdings in one account on a day' => route('plan.investments', ['account' => $brokerage->id, 'date' => '2026-04-30']),
+            'realized gains' => route('plan.investments.gains'),
+            'realized gains, filtered' => route('plan.investments.gains', ['year' => '2026', 'account' => $brokerage->id, 'term' => 'long']),
+            'unrealized gains' => route('plan.investments.gains.unrealized'),
+            'the gains summary' => route('plan.investments.gains.summary', ['year' => '2026']),
+            'received coins, none' => route('plan.investments.gains.received'),
         ];
         foreach (ActivityForm::KINDS as $kind) {
             $pages["the {$kind} form"] = route('plan.investments.activity.form', [$kind, 'account' => $brokerage->id, 'security' => $qrtz->id]);

@@ -44,6 +44,8 @@ class PriceController extends Controller
             'chosen' => $chosen,
             'history' => $chosen === null ? [] : self::historyRows($this->prices->of($chosen->id)),
             'anyPrice' => $latest !== [],
+            // A price by hand offers the securities not retired (Keep 0.5, step 11); the lists above show them all.
+            'choosable' => app(Securities::class)->choosable(),
             'today' => DateOnly::today()->format('Y-m-d'),
         ]);
     }

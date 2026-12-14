@@ -71,6 +71,23 @@
             </aside>
         </div>
         @if ($editing)
+            {{-- Keep 0.5, step 11 (deferred from step 8): retire or bring back. A retired security is left out of the pickers; its activity, lots, prices and history stay. --}}
+            <section class="panel" aria-labelledby="sec-retire-title">
+                <h2 id="sec-retire-title">{{ $security->retired_at === null ? 'Retire it' : 'Retired' }}</h2>
+                @if ($security->retired_at === null)
+                    <p>Retiring a security leaves it out of the activity form and of a price typed by hand. Its activity, lots, prices and history stay, and Holdings and Gains still show it where it is held or was sold.</p>
+                    <form method="post" action="{{ route('plan.investments.securities.retire', $security) }}">
+                        @csrf
+                        <button type="submit" class="button secondary">Retire {{ $security->symbol }}</button>
+                    </form>
+                @else
+                    <p>{{ $security->symbol }} was retired on {{ \App\Support\Show::shortDay($security->retired_at->format('Y-m-d')) }}: it isn't offered on the activity form or for a price typed by hand. Its activity, lots, prices and history are kept.</p>
+                    <form method="post" action="{{ route('plan.investments.securities.unretire', $security) }}">
+                        @csrf
+                        <button type="submit" class="button secondary">Bring {{ $security->symbol }} back</button>
+                    </form>
+                @endif
+            </section>
             @include('investments.history', ['history' => $history, 'what' => 'this security'])
         @endif
     </div>

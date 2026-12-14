@@ -2,6 +2,7 @@
 
 namespace App\Invest;
 
+use Anvil\Core\Clock;
 use App\History\Action;
 use App\History\History;
 use App\Models\Security;
@@ -116,6 +117,44 @@ final class Securities
             if ($changed !== []) {
                 History::record(Action::SECURITY_EDITED, 'security', $security->id, array_intersect_key($before, array_flip($changed)), array_intersect_key($after, array_flip($changed)));
             }
+
+            return $security;
+        });
+    }
+
+    /**
+     * Retire a security (Keep 0.5, step 11; deferred from step 8): it is left
+     * out of the pickers (the activity form, a price by hand) from now on,
+     * and its activity, lots, prices and history stay as they are. Holdings
+     * and gains still show it wherever it is held or was sold. Recorded in
+     * its history ("Retired changed from no to yes.").
+     */
+    public function retire(Security $security): Security
+    {
+        if ($security->retired_at !== null) {
+            return $security;
+        }
+
+        return DB::transaction(function () use ($security): Security {
+            $security->retired_at = Clock::utc();
+            $security->save();
+            History::record(Action::SECURITY_EDITED, 'security', $security->id, ['retired' => false], ['retired' => true]);
+
+            return $security;
+        });
+    }
+
+    /** Bring a retired security back, so it can be chosen again. */
+    public function unretire(Security $security): Security
+    {
+        if ($security->retired_at === null) {
+            return $security;
+        }
+
+        return DB::transaction(function () use ($security): Security {
+            $security->retired_at = null;
+            $security->save();
+            History::record(Action::SECURITY_EDITED, 'security', $security->id, ['retired' => true], ['retired' => false]);
 
             return $security;
         });

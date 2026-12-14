@@ -65,6 +65,7 @@ class ErrorsTiedToFieldsTest extends TestCase
             'a price on a day that has one' => [route('plan.investments.prices'), 'post', route('plan.investments.prices.store'), ['security' => $security->id, 'date' => '2026-10-31', 'price' => '62.30'], ['field-date']],
             'a price file' => [route('plan.investments.prices.import', ['kind' => 'positions']), 'post', route('plan.investments.prices.import.upload'), ['kind' => 'positions', 'account' => $checking->id, 'date' => ''], ['pi-file', 'field-account', 'field-date']],
             // Keep 0.5, step 10: an activity file, with no account and no file.
+            'holdings on a day that is not real' => [route('plan.investments.gains.unrealized'), 'get', route('plan.investments.gains.unrealized', ['date' => '2026-02-30']), [], ['field-date']],
             'an activity file' => [route('plan.investments.activity.import'), 'post', route('plan.investments.activity.import.upload'), ['account' => ''], ['ia-file', 'field-account']],
             'budget setup' => [route('budget.setup', ['month' => '2026-11']), 'post', route('budget.setup.store'), ['month' => '2026-11', 'amount' => [$this->firstBudgetCategory() => 'lots']], []],
         ];

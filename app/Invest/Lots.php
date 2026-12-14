@@ -133,24 +133,7 @@ final class Lots
      */
     public function heldOn(int $accountId, string $date): array
     {
-        $all = $this->activities();
-        $byId = [];
-        foreach ($all as $activity) {
-            $byId[(string) $activity->id] = $activity;
-        }
-
-        $through = [];
-        foreach ($all as $activity) {
-            if ($activity->date <= $date) {
-                $through[(string) $activity->id] = true;
-
-                if ($activity->peerActivityId !== null && isset($byId[(string) $activity->peerActivityId])) {
-                    $through[(string) $activity->peerActivityId] = true;
-                }
-            }
-        }
-
-        $result = $this->replayer()->run(array_values(array_filter($all, static fn (Activity $a): bool => isset($through[(string) $a->id]))));
+        $result = $this->openOn($date);
         $scales = DB::table('securities')->pluck('scale', 'id')->map(static fn (mixed $scale): int => (int) $scale)->all();
         $held = [];
 
@@ -169,6 +152,35 @@ final class Lots
         }
 
         return $held;
+    }
+
+    /**
+     * The replay of the stored activities dated on or before a day (a
+     * transfer's other half comes with it, as the replay works a transfer out
+     * at its first half): the lots as they stood at the end of that day, and
+     * the sale pieces made by then. Nothing is written. Used by heldOn() and
+     * by the holdings on a day (App\Invest\Holdings, plan step 11).
+     */
+    public function openOn(string $date): ReplayResult
+    {
+        $all = $this->activities();
+        $byId = [];
+        foreach ($all as $activity) {
+            $byId[(string) $activity->id] = $activity;
+        }
+
+        $through = [];
+        foreach ($all as $activity) {
+            if ($activity->date <= $date) {
+                $through[(string) $activity->id] = true;
+
+                if ($activity->peerActivityId !== null && isset($byId[(string) $activity->peerActivityId])) {
+                    $through[(string) $activity->peerActivityId] = true;
+                }
+            }
+        }
+
+        return $this->replayer()->run(array_values(array_filter($all, static fn (Activity $a): bool => isset($through[(string) $a->id]))));
     }
 
     /**

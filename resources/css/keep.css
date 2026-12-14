@@ -3520,3 +3520,178 @@ details.how > summary {
 .price-form .field select {
   min-width: min(18.5rem, 100%);
 }
+
+/* ===== Keep 0.5, holdings and gains (plan step 11): from the approved mockups' stylesheet (mockups/keep-0.5, tools/src/keep-05.css) ===== */
+.alloc-table th[scope="row"] {
+  color: var(--ink);
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.hold-table thead th,
+.piece-table thead th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+.hold-table th,
+.hold-table td {
+  padding-inline: 8px;
+}
+
+.pct {
+  font-family: var(--font-numbers);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.term {
+  white-space: nowrap;
+}
+
+.hold-table .group-row th,
+.piece-table .group-row th {
+  padding-top: 16px;
+  color: var(--heading);
+  font-size: 0.95rem;
+}
+
+.hold-table .group-row th .label-note {
+  display: inline;
+  margin-left: 6px;
+}
+
+.subtotal-row th,
+.subtotal-row td,
+.total-row th,
+.total-row td {
+  font-weight: 700;
+}
+
+.total-row th,
+.total-row td {
+  border-top: 2px solid var(--line);
+  border-bottom: 0;
+}
+
+.alloc-bar svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.alloc-bar .seg-1 {
+  fill: var(--accent);
+}
+
+.alloc-bar .seg-2 {
+  fill: var(--accent-600, var(--accent));
+}
+
+.alloc-bar .seg-3 {
+  fill: var(--accent-400, var(--accent));
+}
+
+.alloc-bar .seg-4 {
+  fill: var(--accent-200, var(--accent-soft));
+}
+
+.alloc-bar .seg-5,
+.alloc-bar .seg-6 {
+  fill: var(--paper);
+}
+
+.alloc-bar rect {
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.alloc-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.alloc-key .swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border: 1px solid var(--ink);
+  vertical-align: -1px;
+}
+
+.alloc-key .k-1 {
+  background: var(--accent);
+}
+
+.alloc-key .k-2 {
+  background: var(--accent-600, var(--accent));
+}
+
+.alloc-key .k-3 {
+  background: var(--accent-400, var(--accent));
+}
+
+.alloc-key .k-4 {
+  background: var(--accent-200, var(--accent-soft));
+}
+
+.alloc-key .k-5,
+.alloc-key .k-6 {
+  background: var(--paper);
+}
+
+/* The summary's first lines: the wash-sale notice and "not a tax form". */
+.first-lines {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--ink);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  padding: 12px 16px;
+}
+
+@media print {
+  .gains-print .controls,
+  .gains-print .no-print {
+    display: none;
+  }
+}
+
+/* Gains' views (Realized, Unrealized, the summary, Received coins) as links under the tabs. */
+.view-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.view-links a[aria-current="page"] {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.view-links a[aria-current="page"]::before {
+  content: "\25B8\00A0";
+}
+
+.first-lines p {
+  margin: 0;
+}
+
+@media print {
+  .view-links,
+  .subnav-2 {
+    display: none;
+  }
+}

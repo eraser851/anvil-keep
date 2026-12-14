@@ -92,7 +92,8 @@ class PricesScreensTest extends TestCase
             ->assertSee('Add a price')->assertSee('Up to 12 decimal places.');
         $doc = $this->xpath($this->htmlDocument($page->getContent()));
         $this->assertSame(1, $doc->query('//nav[@aria-label="Plan"]//a[@aria-current="page"][.="Investments"]')->length);
-        $this->assertSame(['Activity', 'Securities', 'Prices'], array_map(fn ($a) => trim($a->textContent), iterator_to_array($doc->query('//nav[@aria-label="Investments"]//a'))));
+        // Step 11 adds Holdings (first) and Gains, as the mockups' row draws them.
+        $this->assertSame(['Holdings', 'Activity', 'Securities', 'Gains', 'Prices'], array_map(fn ($a) => trim($a->textContent), iterator_to_array($doc->query('//nav[@aria-label="Investments"]//a'))));
         $this->assertSame(1, $doc->query('//nav[@aria-label="Investments"]//a[@aria-current="page"][.="Prices"]')->length);
         $this->assertSame(1, $doc->query('//footer[@class="advice-foot"]')->length, 'the "not advice" line');
         $this->assertSame(1, $doc->query('//select[@name="security"]/option[.="Choose a security or coin"]')->length);

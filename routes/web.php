@@ -10,9 +10,11 @@ use App\Http\Controllers\CashFlowController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DebtController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\GainsController;
 use App\Http\Controllers\GaugeController;
 use App\Http\Controllers\GoalController;
 use App\Http\Controllers\HoldingMethodController;
+use App\Http\Controllers\HoldingsController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\Install\CurrencyController;
@@ -259,8 +261,17 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
 
     // Plan › Investments (Keep 0.5, plan step 8): the activity list, the form for every kind
     // (the kind first, then only its fields, with a preview), choosing a sale's lots, and the
-    // securities. Holdings and Gains come in later steps; /plan/investments is Activity until then.
-    Route::redirect('/plan/investments', '/plan/investments/activity')->name('plan.investments');
+    // securities. Step 11: /plan/investments is Holdings (what each account holds on a day, its
+    // value, basis and unrealized gain), and Gains has realized, unrealized, the summary for a tax
+    // year and the received coins.
+    Route::get('/plan/investments', [HoldingsController::class, 'index'])->name('plan.investments');
+    Route::controller(GainsController::class)->prefix('plan/investments/gains')->name('plan.investments.gains')->group(function (): void {
+        Route::get('/', 'realized');
+        Route::get('/unrealized', 'unrealized')->name('.unrealized');
+        Route::get('/summary', 'summary')->name('.summary');
+        Route::get('/received', 'received')->name('.received');
+        Route::get('/export', 'export')->name('.export');
+    });
     Route::controller(InvestmentActivityController::class)->prefix('plan/investments/activity')->name('plan.investments.activity')->group(function (): void {
         Route::get('/', 'index');
         Route::get('/new', 'create')->name('.create');
@@ -300,6 +311,8 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::post('/', 'store')->name('.store');
         Route::get('/{security}/edit', 'edit')->whereNumber('security')->name('.edit');
         Route::put('/{security}', 'update')->whereNumber('security')->name('.update');
+        Route::post('/{security}/retire', 'retire')->whereNumber('security')->name('.retire');
+        Route::post('/{security}/unretire', 'unretire')->whereNumber('security')->name('.unretire');
         Route::get('/{security}/delete', 'confirmDelete')->whereNumber('security')->name('.delete');
         Route::delete('/{security}', 'destroy')->whereNumber('security')->name('.destroy');
     });
