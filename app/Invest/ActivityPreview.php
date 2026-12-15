@@ -39,11 +39,11 @@ final class ActivityPreview
      *
      * @param  Closure(): (int|list<int>)  $write  the change through ActivityService, giving the activities' ids
      * @param  list<int>  $existing  the activities being changed or removed (their cash rows as they are now)
-     * @return array{error: ?string, cash: list<array<string, mixed>>, made: list<array<string, mixed>>, pieces: list<array<string, mixed>>, left: list<array<string, mixed>>, reconciled: list<array<string, string>>}
+     * @return array{error: ?string, cash: list<array<string, mixed>>, made: list<array<string, mixed>>, pieces: list<array<string, mixed>>, left: list<array<string, mixed>>, split: list<string>, reconciled: list<array<string, string>>}
      */
     public function run(Closure $write, array $existing = []): array
     {
-        $result = ['error' => null, 'cash' => [], 'made' => [], 'pieces' => [], 'left' => [], 'reconciled' => []];
+        $result = ['error' => null, 'cash' => [], 'made' => [], 'pieces' => [], 'left' => [], 'split' => [], 'reconciled' => []];
         $rowsBefore = self::cashRows($existing);
 
         self::beginWriting();
@@ -55,6 +55,7 @@ final class ActivityPreview
             $result['made'] = $this->made($ids);
             $result['pieces'] = $this->pieces($ids);
             $result['left'] = $this->left($ids);
+            $result['split'] = $this->splitNotes($ids);
             $result['reconciled'] = self::reconciledTouched($rowsBefore, self::cashRows($ids));
         } catch (KeepException $e) {
             $result['error'] = $e->getMessage();
@@ -231,6 +232,38 @@ final class ActivityPreview
                 'term' => $piece->term === 'long' ? 'Long' : 'Short',
             ];
         })->all();
+    }
+
+    /**
+     * What a split drops below the security's decimal places, in the mockup's
+     * words (act-split.html; plan section D, decision (iiii)): "Nothing falls
+     * below 6 decimal places, so nothing is dropped.", or the fraction cut
+     * from the lots, exactly.
+     *
+     * @param  list<int>  $ids
+     * @return list<string>
+     */
+    private function splitNotes(array $ids): array
+    {
+        $splits = DB::table('investment_activities')->whereIn('id', $ids)->where('kind', ActivityKind::Split->value)->orderBy('id')->get();
+
+        if ($splits->isEmpty()) {
+            return [];
+        }
+
+        $dropped = $splits->contains(static fn (object $s): bool => (int) $s->ratio_old > 1) ? $this->lots->droppedBySplit() : [];
+        $notes = [];
+
+        foreach ($splits as $split) {
+            $security = Security::query()->find($split->security_id);
+            $places = Show::count((int) $security?->scale, 'decimal place');
+
+            $notes[] = isset($dropped[(int) $split->id])
+                ? sprintf('A fraction of %s %s falls below %s and is dropped from the lots. Record any cash in lieu paid for it.', Quantity::fractionText($dropped[(int) $split->id]), (string) $security?->symbol, $places)
+                : sprintf('Nothing falls below %s, so nothing is dropped.', $places);
+        }
+
+        return $notes;
     }
 
     /**

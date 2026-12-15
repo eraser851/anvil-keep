@@ -1,7 +1,8 @@
 {{--
     "What this makes" (Keep 0.5, mockups YM10 to YM25): ActivityPreview::run()'s cash rows,
-    the lots made, a sale's pieces and the lots left, worked out as saving would.
-      preview  ['cash' => [...], 'made' => [...], 'pieces' => [...], 'left' => [...]]
+    the lots made, a sale's pieces and the lots left, worked out as saving would; for a
+    split, under its lots, what falls below the decimal places (mockup act-split.html).
+      preview  ['cash' => [...], 'made' => [...], 'pieces' => [...], 'left' => [...], 'split' => [...]]
 --}}
 @use('App\Support\Show')
 <div class="preview-part">
@@ -71,6 +72,11 @@
                     </tbody>
                 </table>
             </div>
+        @endif
+        @if ($loop->last)
+            @foreach ($preview['split'] ?? [] as $note)
+                <p class="leg-note">{{ $note }}</p>
+            @endforeach
         @endif
     </div>
 @endforeach

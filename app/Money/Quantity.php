@@ -187,6 +187,23 @@ final class Quantity implements JsonSerializable, Stringable
     }
 
     /**
+     * What a split dropped ({@see self::split()}), written exactly: as a plain
+     * decimal when it has one ("0.0000004"), else as a fraction in lowest
+     * terms ("1/3,000,000": a third of a millionth has no exact decimal).
+     * Never through a floating-point number, never rounded.
+     */
+    public static function fractionText(BigRational $fraction): string
+    {
+        try {
+            return (string) $fraction->toBigDecimal();
+        } catch (MathException) {
+            $group = static fn (string $digits): string => (string) preg_replace('/\B(?=(\d{3})+(?!\d))/', ',', $digits);
+
+            return ($fraction->isNegative() ? '-' : '').$group((string) $fraction->getNumerator()->abs()).'/'.$group((string) $fraction->getDenominator());
+        }
+    }
+
+    /**
      * This quantity's share of an amount that belongs to the whole: amount x
      * this / whole, worked exactly and rounded once, half up (away from zero)
      * to the cent. "Part of a lot" and "a sale across lots" (plan section D):

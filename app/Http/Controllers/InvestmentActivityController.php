@@ -14,6 +14,7 @@ use App\Invest\ActivityService;
 use App\Invest\DisplayOrder;
 use App\Invest\HoldingMethods;
 use App\Invest\LotMethod;
+use App\Invest\Lots;
 use App\Invest\Securities;
 use App\Models\Account;
 use App\Models\Category;
@@ -499,6 +500,12 @@ class InvestmentActivityController extends Controller
         $accounts = Account::query()->pluck('name', 'id')->all();
         $scales = DB::table('securities')->pluck('scale', 'id')->all();
         $money = static fn (mixed $minor): string => Money::ofMinor((int) $minor)->format();
+        // What a split dropped below the security's decimal places (plan section D, decision
+        // (iiii)): only a split with an old side above 1 can drop anything, so the replay is
+        // made only when such a split is listed.
+        $dropped = $rows->contains(static fn (object $r): bool => $r->kind === ActivityKind::Split->value && (int) $r->ratio_old > 1)
+            ? app(Lots::class)->droppedBySplit()
+            : [];
         $piecesWords = static function (array $list): string {
             $parts = array_map(static fn (object $p): string => ($p->term === 'long' ? 'long ' : 'short ').($p->basis_minor === null ? 'basis missing' : Money::ofMinor((int) $p->proceeds_minor - (int) $p->basis_minor)->formatSigned()), $list);
 
@@ -532,6 +539,10 @@ class InvestmentActivityController extends Controller
                 ActivityKind::Interest => 'Income › Interest',
                 ActivityKind::Fee => ($categories[$row->id] ?? 'Needs a category').': spending',
             };
+
+            if ($kind === ActivityKind::Split && isset($dropped[(int) $row->id])) {
+                $lots .= sprintf('; a fraction of %s %s was dropped (record any cash in lieu)', Quantity::fractionText($dropped[(int) $row->id]), $symbol);
+            }
 
             $list[] = [
                 'id' => (int) $row->id,

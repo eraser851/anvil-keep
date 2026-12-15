@@ -4,6 +4,7 @@ namespace App\Invest;
 
 use App\Money\Quantity;
 use App\Support\KeepException;
+use Brick\Math\BigRational;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -62,6 +63,34 @@ final class Lots
     public function replay(): ReplayResult
     {
         return $this->replayer()->run($this->activities());
+    }
+
+    /**
+     * What each split dropped (plan section D: a part below the security's
+     * decimal places is cut from each lot and listed), added up over the lots,
+     * exactly, in units after the split: by the split's activity id, only the
+     * splits that dropped anything. From a replay of the stored activity;
+     * nothing is written, and nothing is listed if the replay refuses (stored
+     * activity never is refused).
+     *
+     * @return array<int, BigRational>
+     */
+    public function droppedBySplit(): array
+    {
+        try {
+            $result = $this->replay();
+        } catch (KeepException) {
+            return [];
+        }
+
+        $totals = [];
+
+        foreach ($result->dropped as $entry) {
+            $id = (int) $entry['activity'];
+            $totals[$id] = isset($totals[$id]) ? $totals[$id]->plus($entry['dropped']) : $entry['dropped'];
+        }
+
+        return $totals;
     }
 
     /**

@@ -124,6 +124,16 @@ class QuantityTest extends TestCase
         $this->assertSame('1/3000000', (string) $dropped);
     }
 
+    public function test_what_a_split_drops_is_written_exactly_as_a_decimal_or_a_fraction(): void
+    {
+        // Decision (iiii): a plain decimal when it has one, else a fraction in lowest terms, never rounded.
+        $this->assertSame('0.0000005', Quantity::fractionText(Quantity::of('0.000015', 6)->split(1, 10)[1]));
+        $this->assertSame('1/3,000,000', Quantity::fractionText(Quantity::of('1', 6)->split(1, 3)[1]));
+        $this->assertSame('0.000000000000000000125', Quantity::fractionText(Quantity::of('0.000000000000000001', 18)->split(1, 8)[1]));
+        $this->assertSame('3/3,500,000,000,000,000,000', Quantity::fractionText(Quantity::of('0.000000000000000001', 18)->split(6, 7)[1]));
+        $this->assertSame('0', Quantity::fractionText(Quantity::of('5', 6)->split(4, 1)[1]));
+    }
+
     public function test_a_split_ratio_must_be_above_zero(): void
     {
         $this->expectException(InvalidArgumentException::class);

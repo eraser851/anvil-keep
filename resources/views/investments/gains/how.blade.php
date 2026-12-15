@@ -124,7 +124,7 @@
                 </li>
                 <li>
                     <h3>Splits and reverse splits</h3>
-                    <p>Every open lot's quantity is multiplied by the ratio (4 for 1, or 1 for 10), exactly, to the security's decimal places; a part smaller than those places is dropped from the lot, and Keep does not show how much was dropped. Basis and dates never change.</p>
+                    <p>Every open lot's quantity is multiplied by the ratio (4 for 1, or 1 for 10), exactly, to the security's decimal places; a part smaller than those places is dropped from the lot. The split's preview and its row in Activity and on the holding's page say how much was dropped, exactly, so you can record any cash in lieu paid for it. Basis and dates never change.</p>
                 </li>
                 <li>
                     <h3>Cash in lieu comes from the earliest lot first</h3>
