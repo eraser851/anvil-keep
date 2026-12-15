@@ -81,9 +81,16 @@ PHP;
         $file = $folder.'/keep.sqlite';
         $pdo = new PDO('sqlite:'.$file);
         $pdo->exec('create table saves (id integer primary key autoincrement, seen integer not null)');
-        $pdo = null;
 
         $config = $this->connection($file, $mode);
+        // The database already has the app's journal mode, and this connection stays open, as an
+        // installed Keep's database has had since its first use. Two processes that both switch a
+        // brand-new file to write-ahead logging at the same instant are another matter: one is
+        // refused at once with "database is locked" before any transaction begins (seen on GitHub,
+        // where the two start within a moment of each other), which is not what this test is about.
+        if (isset($config['journal_mode'])) {
+            $pdo->query('pragma journal_mode = '.$config['journal_mode'])->fetchAll();
+        }
         file_put_contents($folder.'/config.json', json_encode($config, JSON_THROW_ON_ERROR));
         file_put_contents($folder.'/child.php', self::CHILD);
 
@@ -95,7 +102,6 @@ PHP;
         $b = $start('b.ready', 'a.ready');
         $outputs = array_map(static fn (ProcessResult $r): string => trim($r->output().$r->errorOutput()), [$a->wait(), $b->wait()]);
 
-        $pdo = new PDO('sqlite:'.$file);
         $seen = array_map('intval', $pdo->query('select seen from saves order by id')->fetchAll(PDO::FETCH_COLUMN));
         $pdo = null;
 
