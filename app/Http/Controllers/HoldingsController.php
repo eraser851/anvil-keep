@@ -109,7 +109,8 @@ class HoldingsController extends Controller
 
     /**
      * Each listed account's last positions file, checked again now; only the
-     * ones with a difference.
+     * ones with a difference, or too large for Keep to keep their quantities
+     * (decision (yyy): the page says so, calmly).
      *
      * @param  array<string, mixed>  $on
      * @return array<int, array<string, mixed>> by account id
@@ -121,8 +122,8 @@ class HoldingsController extends Controller
         foreach ($on['accounts'] as $row) {
             $check = app(PositionsChecks::class)->check($row['account']->id);
 
-            if ($check !== null && $check['differences'] !== []) {
-                $checks[$row['account']->id] = $check;
+            if ($check !== null && ($check['differences'] !== [] || $check['too_large'])) {
+                $checks[$row['account']->id] = $check + ['account' => $row['account']];
             }
         }
 

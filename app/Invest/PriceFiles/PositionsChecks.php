@@ -29,14 +29,20 @@ final class PositionsChecks
      * The most bytes a setting's value holds on MySQL and MariaDB (a TEXT
      * column; SQLite has no limit). A file's check that would be longer is
      * kept without its line numbers, and one longer even then isn't kept
-     * (Keep 0.5, step 13).
+     * (Keep 0.5, step 13): a marker says it was too large, and the import's
+     * message and Holdings say so (decision (yyy)).
      */
     public const MAX_BYTES = 65535;
 
     public function __construct(private readonly HouseholdSettings $settings) {}
 
-    /** Keep a positions file's quantities, after its prices were set. */
-    public function remember(int $accountId, string $fileName, PositionsFile $file): void
+    /**
+     * Keep a positions file's quantities, after its prices were set. False
+     * when the file is too large to keep them (decision (yyy)): then only a
+     * small marker is kept, its name and day and that it was too large, so
+     * Holdings can say so; an older file's quantities are not kept either.
+     */
+    public function remember(int $accountId, string $fileName, PositionsFile $file): bool
     {
         $rows = array_map(static fn (array $p): array => [
             'security_id' => (int) $p['security_id'],
@@ -44,8 +50,23 @@ final class PositionsChecks
             'lines' => array_values(array_map('intval', $p['lines'])),
         ], $file->positions);
 
-        // A file too long to keep even without its line numbers leaves no check (not an older file's).
-        $this->settings->set(self::name($accountId), self::encode($fileName, $file->date, $rows));
+        $encoded = self::encode($fileName, $file->date, $rows);
+        $this->settings->set(self::name($accountId), $encoded ?? self::tooLarge($fileName, $file->date));
+
+        return $encoded !== null;
+    }
+
+    /**
+     * What is kept for a file too large to keep its quantities: its name, its
+     * day and "too_large", a few hundred bytes at most.
+     */
+    public static function tooLarge(string $fileName, string $date): string
+    {
+        return json_encode([
+            'file_name' => mb_substr($fileName, 0, 255),
+            'date' => $date,
+            'too_large' => true,
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     }
 
     /**
@@ -79,8 +100,10 @@ final class PositionsChecks
      * its day, worked out now: each security whose quantity differs (with
      * Keep's quantity, the file's and its lines), and each holding Keep has
      * that the file had no row for. Null when the account has no file kept.
+     * A file too large to keep its quantities has no differences and
+     * too_large true.
      *
-     * @return array{file_name: string, date: string, differences: list<array{security_id: int, symbol: string, keep: Quantity|null, file: string|null, lines: list<int>}>}|null
+     * @return array{file_name: string, date: string, too_large: bool, differences: list<array{security_id: int, symbol: string, keep: Quantity|null, file: string|null, lines: list<int>}>}|null
      */
     public function check(int $accountId): ?array
     {
@@ -88,6 +111,10 @@ final class PositionsChecks
 
         if ($kept === null) {
             return null;
+        }
+
+        if ($kept['too_large']) {
+            return ['file_name' => $kept['file_name'], 'date' => $kept['date'], 'too_large' => true, 'differences' => []];
         }
 
         $held = app(Lots::class)->heldOn($accountId, $kept['date']);
@@ -112,10 +139,10 @@ final class PositionsChecks
             }
         }
 
-        return ['file_name' => $kept['file_name'], 'date' => $kept['date'], 'differences' => $differences];
+        return ['file_name' => $kept['file_name'], 'date' => $kept['date'], 'too_large' => false, 'differences' => $differences];
     }
 
-    /** @return array{file_name: string, date: string, rows: list<array<string, mixed>>}|null */
+    /** @return array{file_name: string, date: string, too_large: bool, rows: list<array<string, mixed>>}|null */
     private function kept(int $accountId): ?array
     {
         $json = $this->settings->get(self::name($accountId));
@@ -130,11 +157,19 @@ final class PositionsChecks
             return null;
         }
 
-        if (! is_array($data) || ! isset($data['file_name'], $data['date'], $data['rows']) || ! is_array($data['rows'])) {
+        if (! is_array($data) || ! isset($data['file_name'], $data['date'])) {
             return null;
         }
 
-        return ['file_name' => (string) $data['file_name'], 'date' => (string) $data['date'], 'rows' => array_values(array_filter($data['rows'], 'is_array'))];
+        if (($data['too_large'] ?? false) === true) {
+            return ['file_name' => (string) $data['file_name'], 'date' => (string) $data['date'], 'too_large' => true, 'rows' => []];
+        }
+
+        if (! isset($data['rows']) || ! is_array($data['rows'])) {
+            return null;
+        }
+
+        return ['file_name' => (string) $data['file_name'], 'date' => (string) $data['date'], 'too_large' => false, 'rows' => array_values(array_filter($data['rows'], 'is_array'))];
     }
 
     /** "positions_check:12" for account 12. */

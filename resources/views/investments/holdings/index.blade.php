@@ -10,7 +10,8 @@
     last positions file (worked out again now). Every figure is App\Invest\Holdings'.
       empty  true when there is no investment activity yet; accounts  Holdings::accounts()
       on  Holdings::on(); date; account  the filter; notices  HoldingsController::notices()
-      checks  [account id => PositionsChecks::check()], only those with a difference
+      checks  [account id => PositionsChecks::check() + account], only those with a difference
+              or too large to keep (a calm note: decision (yyy))
 --}}
 
 @section('title', 'Holdings')
@@ -41,6 +42,11 @@
             @include('investments.holdings.filters', ['action' => route('plan.investments'), 'date' => $date, 'account' => $account, 'accounts' => $accounts])
 
             @foreach ($checks as $check)
+                @if ($check['too_large'])
+                    <div class="notice info" role="note">
+                        {{ $check['account']->name }}'s last positions file, {{ $check['file_name'] }} of {{ Show::shortDay($check['date']) }}, was too large for Keep to keep its quantities to compare, so Holdings can't check them against it. Its prices were still imported.
+                    </div>
+                @endif
                 @foreach ($check['differences'] as $d)
                     <div class="notice warning" role="note"><p>
                         @if ($d['file'] === null)

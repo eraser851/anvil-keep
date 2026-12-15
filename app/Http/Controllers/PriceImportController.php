@@ -276,12 +276,16 @@ class PriceImportController extends Controller
                 $file = PositionsFile::read($csv, $columns, (int) $accountId, (string) $pending->choices['date']);
                 $counts = $this->prices->apply($file->toApply(), Prices::POSITIONS_CSV, $pending->fileName);
                 // Keep 0.5, step 11: the file's quantities kept, so Holdings can warn of a difference (worked out again there).
-                app(PositionsChecks::class)->remember((int) $accountId, $pending->fileName, $file);
+                $kept = app(PositionsChecks::class)->remember((int) $accountId, $pending->fileName, $file);
                 $status = self::summary($counts, $pending->fileName);
                 $differ = count($file->differences()) + count($file->missing);
                 $detail = $differ === 0
                     ? 'Every quantity in the file is the same as Keep\'s.'
                     : sprintf('%s from Keep\'s, as the check listed. Keep never changes a lot to match a file: look for an activity that is missing or typed differently.', $differ === 1 ? 'One quantity differs' : $differ.' quantities differ');
+                // Decision (yyy): a file too large to keep its quantities says so, in plain words.
+                if (! $kept) {
+                    $detail .= ' The file is too large for Keep to keep its quantities to compare later, so Holdings will not warn of a difference from it; its prices were still imported.';
+                }
             }
         } catch (KeepException $e) {
             return redirect()->route('plan.investments.prices.import.preview', $token)->withErrors(['form' => $e->getMessage()]);
