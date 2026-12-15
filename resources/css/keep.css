@@ -2906,6 +2906,16 @@ details.how > summary {
   font-size: 1rem;
 }
 
+/* "Your choice" is taller than the heading's line: it must not push that card's rows down. */
+.compare-card h3 .status {
+  margin-block: -4px;
+}
+
+/* The line under the four cards stands clear of them. */
+.compare + p {
+  margin-top: 12px;
+}
+
 .compare-card .order-line {
   margin: 0 0 10px;
   color: var(--muted);
@@ -3652,6 +3662,15 @@ details.how > summary {
 .hold-table th,
 .hold-table td {
   padding-inline: 8px;
+}
+
+/* A holding's name keeps a readable width: the numeric columns don't wrap, so without this
+ * a long fund name is squeezed to a word a line. Not when the table shows 18 decimals, where
+ * the quantity needs the room; below 900 px the table stacks. */
+@media (min-width: 901px) {
+  .hold-table:not(.qf-18) tbody th[scope="row"] {
+    min-width: 13rem;
+  }
 }
 
 .pct {

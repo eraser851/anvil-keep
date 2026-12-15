@@ -8,14 +8,24 @@
       on     Holdings::on(); checks  [account id => PositionsChecks::check()] (may be empty)
       capId  the caption's id; caption  its words
     Each holding's symbol links to its own page (the plan's "A holding").
+    The quantity column reserves room for the longest decimals this table shows (6, 8 or 18
+    places), not always for 18, so a holding's name has the width that is left.
 --}}
 @php
     $day = fn (string $d): string => substr($d, 0, 4) === substr($on['date'], 0, 4) ? Show::monthDay($d) : Show::shortDay($d);
     $pct = fn (?string $p) => $p === null ? new \Illuminate\Support\HtmlString('<span class="muted">—</span>') : new \Illuminate\Support\HtmlString('<span class="pct">'.e($p).'%</span>');
+    $places = 0;
+    foreach ($on['accounts'] as $row) {
+        foreach ($row['holdings'] as $h) {
+            $text = $h['value']->quantity->toPlainString();
+            $places = max($places, str_contains($text, '.') ? strlen($text) - strpos($text, '.') - 1 : 0);
+        }
+    }
+    $room = match (true) { $places > 8 => 'qf-18', $places > 6 => 'qf-8', default => 'qf-6' };
     $missingIn = fn (array $row): array => array_values(array_map(fn ($h) => $h['symbol'], array_filter($row['holdings'], fn ($h) => $h['value']->basisOpen === null)));
 @endphp
 <div class="table-wrap" role="region" aria-labelledby="{{ $capId }}" tabindex="0">
-    <table class="hold-table two-line qf-18">
+    <table class="hold-table two-line {{ $room }}">
         <caption id="{{ $capId }}" class="visually-hidden">{{ $caption }}</caption>
         <thead><tr><th scope="col">Holding</th><th scope="col" class="numeric">Quantity</th><th scope="col" class="numeric">Price, and its date</th><th scope="col" class="numeric">Value on {{ $day($on['date']) }}</th><th scope="col" class="numeric">Basis</th><th scope="col" class="numeric">Gain or loss (− for a loss)</th><th scope="col" class="numeric">Percent</th></tr></thead>
         <tbody>

@@ -595,9 +595,12 @@ async function worker(w, sync, app) {
   await sync();
   if (w.index === 0) App.helper(app.env, ['plan-debt', 'all']);
   await sync();
-  await each(w, 'plan: debt, a new plan', cells, at('/plan/debt?shown=1&extra=200.00&order=snowball'));
-  await each(w, 'plan: debt, your own order', cells, at(`/plan/debt?shown=1&extra=200.00&order=custom&own[]=${debt.car}&own[]=${debt.visa}&own[]=${debt.mc}`));
-  await each(w, 'plan: debt, the schedule', cells, at('/plan/debt/schedule?shown=1&extra=200.00&order=snowball'));
+  // shown=1 says the form was sent, so the debts ticked go with it: without them the page is
+  // the form again with "Choose at least one debt", and no plan is worked out.
+  const ticked = `debts[]=${debt.visa}&debts[]=${debt.mc}&debts[]=${debt.car}`;
+  await each(w, 'plan: debt, a new plan', cells, at(`/plan/debt?shown=1&extra=200.00&order=snowball&${ticked}`));
+  await each(w, 'plan: debt, your own order', cells, at(`/plan/debt?shown=1&extra=200.00&order=custom&${ticked}&own[]=${debt.car}&own[]=${debt.visa}&own[]=${debt.mc}`));
+  await each(w, 'plan: debt, the schedule', cells, at(`/plan/debt/schedule?shown=1&extra=200.00&order=snowball&${ticked}`));
   await each(w, 'plan: an account, its debt terms', cells, at(`/accounts/${debt.visa}`));
   await each(w, 'plan: the statement\'s balance', cells, at(`/accounts/${debt.car}/statement-balance`));
   await each(w, 'plan: the statement\'s balance, worked out', cells, async (pg) => { await go(pg, `/accounts/${debt.car}/statement-balance`); return submit(pg, 'Work out the difference', { balance: '15000.00' }); });

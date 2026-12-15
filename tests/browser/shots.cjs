@@ -1,5 +1,5 @@
-// Screenshots of Keep's screens with the sample household, for a look by eye (and for
-// the README's framed screenshots later): a throwaway install as the browser test makes
+// Screenshots of Keep's screens with the sample household, for a look by eye
+// (the README's framed screenshots are made separately, see scripts/README.md): a throwaway install as the browser test makes
 // one (app.cjs), set up, signed in, the sample loaded, then each page at each width.
 //
 //   node tests/browser/shots.cjs --out=<folder> [--widths=1280,390] [--theme=glacier] [--mode=light]
