@@ -12,11 +12,11 @@ Anvil Keep is not affiliated with any other product or company named Anvil.
 
 ## A look at it
 
-These pictures are of the made-up Moreno household that Keep offers as sample data on its first run, in the Glacier theme. The reconciliation is one statement in, with a $2.00 bank fee not typed yet.
+These pictures are of the made-up Moreno household that Keep offers as sample data on its first run, in the Glacier theme, taken on December 15, 2026. The sample has no investments and no debt terms: the investment accounts, their activity and prices, and the debts' rates and minimums are the made-up ones of the project's tests, added on top. The reconciliation is one statement in, with a $2.00 bank fee not typed yet.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/keep-home-dark-desktop.png">
-  <img src="docs/images/keep-home-light-desktop.png" width="820" alt="Home: the Moreno household's sample data, with What needs doing first: four transactions that need a category, and the bills and paychecks not seen yet, each with its date and amount.">
+  <img src="docs/images/keep-home-light-desktop.png" width="820" alt="Home, partway down: the end of What needs doing (the October statement of Everyday Checking not finished reconciling; MWIDX, where Keep has 165.198708 and the positions file 165.512300; Lantern Mills Group with no price, valued at cost, $410.00), then cash $25,015.48, credit cards minus $1,602.97, investments $60,405.38 in 5 accounts, and a net worth of $68,945.70, above the chart of money in and out from July to December.">
 </picture>
 
 <picture>
@@ -26,7 +26,7 @@ These pictures are of the made-up Moreno household that Keep offers as sample da
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/keep-reports-net-worth-dark-desktop.png">
-  <img src="docs/images/keep-reports-net-worth-light-desktop.png" width="820" alt="Spending, Reports, Net worth: a line of net worth at each month end from minus $490.75 on November 30, 2025 to $11,953.20 on October 31, 2026, with the table behind it.">
+  <img src="docs/images/keep-reports-net-worth-light-desktop.png" width="820" alt="Spending, Reports, Net worth: a line of net worth at each month end from $52,584.22 on November 30, 2025 to $68,945.70 on October 31, 2026, a dashed line for the investment accounts, and the table behind it with an Investments column.">
 </picture>
 
 <picture>
@@ -37,6 +37,21 @@ These pictures are of the made-up Moreno household that Keep offers as sample da
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/keep-budget-dark-phone.png">
   <img src="docs/images/keep-budget-light-phone.png" width="300" alt="The same budget on a phone: each category on two lines, its name and what is left, then its bar and what was spent of what was available; categories near the limit are marked.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/keep-plan-debt-dark-desktop.png">
+  <img src="docs/images/keep-plan-debt-light-desktop.png" width="820" alt="Plan, Debt: the three debts paid off from December 15, 2026 with $200.00 extra a month. Snowball, avalanche and your own order are each $664.47 a month and debt-free in March 2029, after 27 months, with $1,355.98, $1,355.98 and $1,360.63 of interest; minimums only is debt-free in April 2032, after 64 months, with $2,823.54 of interest.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/keep-plan-holdings-dark-desktop.png">
+  <img src="docs/images/keep-plan-holdings-light-desktop.png" width="820" alt="Plan, Investments, Holdings on October 31, 2026: Harborview Brokerage's five holdings, each with its quantity, price and its date, value, basis, and gain or loss. Lantern Mills Group has never been priced and is valued at its cost, $410.00; MWIDX is marked where the positions file says 165.512300; the account's holdings are $7,420.83 on a basis of $6,498.94, a gain of $921.89, 14.2%.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/keep-plan-gains-dark-desktop.png">
+  <img src="docs/images/keep-plan-gains-light-desktop.png" width="820" alt="Plan, Investments, Gains, the summary for tax year 2026: short term, 6 pieces, $2,984.16 of net proceeds on a basis of $2,963.60, a gain of $20.56; long term, 3 pieces, $6,694.68 on $5,850.83, a gain of $843.85. Below it, what is left out of the totals (one piece with its basis missing, one in a tax-advantaged account) and the first of the pieces.">
 </picture>
 
 ## Who it is for
