@@ -96,6 +96,7 @@ use App\Models\DebtPlanDebt;
 use App\Models\Goal;
 use App\Models\RecurringItem;
 use App\Models\Rule;
+use App\Models\TaxPayment;
 use App\Models\TaxTag;
 use App\Models\TaxTagLink;
 use App\Models\Transaction;
@@ -116,6 +117,8 @@ use App\Recurring\RecurringService;
 use App\Rules\RuleService;
 use App\Settings\HouseholdSettings;
 use App\Support\DateOnly;
+use App\Taxes\ManualItemService;
+use App\Taxes\PaymentService;
 use App\Taxes\TagService;
 use App\Transactions\SplitLine;
 use App\Transactions\SplitService;
@@ -479,6 +482,37 @@ if ($command === 'taxes') {
         ['2026-11-12', '-6.75', 'BLUE BOTTLE COFFEE', 'TX3'],
     ]), $checking->id, $owner);
 
+    // Keep 0.6, step 8: payments and withholding, a target, a gift not in money, so the Payments tab,
+    // its forms, Medical, Charitable giving, Money in and Gains are seen with content. A 2026 paycheck
+    // split with its two withholding lines tagged; a payment recorded from the transaction that paid
+    // it; another tagged as an estimated payment but not recorded; a target; withholding typed from a
+    // statement; 2027's periods copied from 2026, waiting to be recorded; a gift not in money.
+    $tags->addStarters(['Withholding: state', 'Estimated payment: federal']);
+    $fed = $tag('Withholding: federal');
+    $state = $tag('Withholding: state');
+    $estimated = $tag('Estimated payment: federal');
+    $plain = static fn () => Transaction::query()->whereNull('transfer_peer_id')->whereNull('investment_activity_id')->whereDoesntHave('splits')->whereDoesntHave('tagLinks')
+        ->where('account_id', $checking->id)->whereBetween('date', ['2026-01-01', '2026-12-31']);
+    $paycheck = $plain()->where('amount_minor', '>', 0)->orderByDesc('amount_minor')->orderByDesc('date')->firstOrFail();
+    app(SplitService::class)->split($paycheck, [
+        new SplitLine($paycheck->category_id, Money::ofMinor($paycheck->amount_minor + 90000), 'Gross pay'),
+        new SplitLine(null, Money::ofMinor(-60000), 'Federal income tax withheld'),
+        new SplitLine(null, Money::ofMinor(-30000), 'State income tax withheld'),
+    ], tagLines: [$fed->id => [2], $state->id => [3]]);
+    $paid = $plain()->where('amount_minor', '<', -5000)->orderByDesc('date')->firstOrFail();
+    $tags->choose($paid, [$estimated->id]);
+    $payments = app(PaymentService::class);
+    $payment = $payments->record(['tax_year' => 2026, 'paid_to' => 'Federal', 'kind' => TaxPayment::ESTIMATED, 'period' => '4th quarter', 'due_on' => '2027-01-15',
+        'paid_on' => $paid->date->format('Y-m-d'), 'amount' => $paid->amount()->negated(), 'note' => 'Paid early'], $paid);
+    $payments->record(['tax_year' => 2026, 'paid_to' => 'Federal', 'kind' => TaxPayment::ESTIMATED, 'period' => '3rd quarter', 'due_on' => '2026-09-15', 'paid_on' => '2026-09-14', 'amount' => Money::of('400.00')]);
+    $unrecorded = $plain()->where('amount_minor', '<', -5000)->where('id', '!=', $paid->id)->orderByDesc('date')->firstOrFail();
+    $tags->choose($unrecorded, [$estimated->id]);
+    $payments->setTarget(2026, 'Federal', Money::of('2500.00'), 'From my preparer');
+    $statement = $payments->record(['tax_year' => 2026, 'paid_to' => 'State', 'kind' => TaxPayment::OTHER, 'amount' => Money::of('210.00'), 'from_statement' => true, 'note' => 'From the wage statement, box 17']);
+    $payments->copyPeriods(2027);
+    $waiting = TaxPayment::query()->where('tax_year', 2027)->orderBy('id')->firstOrFail();
+    $item = app(ManualItemService::class)->add(['tax_year' => 2026, 'tag' => $giving, 'date' => '2026-09-12', 'recipient' => 'Clothing Closet', 'description' => 'Two bags of clothing', 'amount' => Money::of('85.00')]);
+
     echo json_encode([
         'medical' => $medical->id,
         'giving' => $giving->id,
@@ -488,6 +522,14 @@ if ($command === 'taxes') {
         'split' => $split->id,
         'review' => $review,
         'movedFrom' => $gift === null ? null : (int) $gift->date->format('Y'),
+        'paycheck' => $paycheck->id,
+        'paid' => $paid->id,
+        'payment' => $payment->id,
+        'unrecorded' => $unrecorded->id,
+        'statement' => $statement->id,
+        'waiting' => $waiting->id,
+        'item' => $item->id,
+        'checking' => $checking->id,
     ], JSON_THROW_ON_ERROR);
     exit(0);
 }

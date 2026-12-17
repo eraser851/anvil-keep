@@ -18,6 +18,10 @@ use App\Money\Money;
 use App\Reconcile\ReconciliationService;
 use App\Recurring\RecurringService;
 use App\Settings\HouseholdSettings;
+use App\Taxes\ManualItemService;
+use App\Taxes\PaymentService;
+use App\Taxes\TagPurpose;
+use App\Taxes\TagService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -418,6 +422,43 @@ class BackupAndExportTest extends TestCase
         ]);
         $this->assertSame(0, $exit, $output);
         $this->assertSame($rows, $this->snapshot());
+    }
+
+    /**
+     * Keep 0.6, step 8: payments, a target, a copied period waiting to be
+     * recorded (no amount, no date paid: the step's migration), withholding
+     * typed from a statement and a gift not in money, made through Keep's
+     * own services, with their History, come back from an export exactly as
+     * they were, and the Payments and Charitable pages read the same after.
+     */
+    public function test_step_8s_payments_targets_and_gifts_made_through_keep_come_back_from_an_export(): void
+    {
+        $this->buildTheHousehold();
+        $checking = Account::query()->where('name', 'Everyday Checking')->sole();
+        $paid = Transaction::query()->whereNull('transfer_peer_id')->where('account_id', $checking->id)->where('amount_minor', '<', 0)->orderBy('id')->first();
+        $service = app(PaymentService::class);
+        $service->record(['tax_year' => 2026, 'paid_to' => 'Federal', 'kind' => 'estimated', 'period' => 'Q4', 'due_on' => '2027-01-15', 'paid_on' => $paid->date->format('Y-m-d'), 'amount' => $paid->amount()->negated()], $paid);
+        $service->record(['tax_year' => 2026, 'paid_to' => 'State', 'kind' => 'other', 'amount' => Money::of('210.00'), 'from_statement' => true, 'note' => 'Box 17']);
+        $service->copyPeriods(2027);
+        $service->setTarget(2026, 'Federal', Money::of('1750.00'), 'From my preparer');
+        $giving = app(TagService::class)->add('Charitable giving', TagPurpose::Charitable);
+        app(ManualItemService::class)->add(['tax_year' => 2026, 'tag' => $giving, 'date' => '2026-09-12', 'recipient' => 'Clothing Closet', 'description' => 'Two bags of clothing', 'amount' => Money::of('85.00')]);
+        $this->assertSame(1, DB::table('tax_payments')->whereNull('amount_minor')->whereNull('paid_on')->count());
+        $this->assertGreaterThanOrEqual(6, DB::table('activity_history')->where('action', 'like', 'tax_%')->count());
+
+        $rows = $this->snapshot();
+        $payments = $this->get(route('taxes.payments', ['year' => 2026]))->assertOk()->getContent();
+        $waiting = $this->get(route('taxes.payments', ['year' => 2027]))->assertOk()->getContent();
+        $charitable = $this->get(route('taxes.charitable', ['year' => 2026]))->assertOk()->getContent();
+
+        [$exit, $output] = $this->runCommand('anvil:import', ['file' => $this->exportThenWipe()]);
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame($rows, $this->snapshot());
+
+        $strip = static fn (string $html): string => (string) preg_replace('/name="_token" value="[^"]*"|<meta name="csrf-token" content="[^"]*"/', '', $html);
+        $this->assertSame($strip($payments), $strip($this->get(route('taxes.payments', ['year' => 2026]))->assertOk()->getContent()));
+        $this->assertSame($strip($waiting), $strip($this->get(route('taxes.payments', ['year' => 2027]))->assertOk()->getContent()));
+        $this->assertSame($strip($charitable), $strip($this->get(route('taxes.charitable', ['year' => 2026]))->assertOk()->getContent()));
     }
 
     /**

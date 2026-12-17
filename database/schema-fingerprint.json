@@ -1,5 +1,5 @@
 {
-  "fingerprint": "5540dbad401c1e00273e1a16aec079e9dadf770bd8f5f25f28441ee54bd7e2e3",
+  "fingerprint": "0201ef7d6fb4e74a3991f0e4de7db06845c0b246342cb86f3433dd89efdadbd0",
   "description": {
     "format": 1,
     "tables": [
@@ -4096,7 +4096,7 @@
           {
             "name": "amount_minor",
             "type": "integer",
-            "nullable": false,
+            "nullable": true,
             "default": null
           },
           {
@@ -4138,7 +4138,7 @@
           {
             "name": "paid_on",
             "type": "date",
-            "nullable": false,
+            "nullable": true,
             "default": null
           },
           {

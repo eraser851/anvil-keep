@@ -2,6 +2,8 @@
 
 namespace Tests\Support;
 
+use App\Accounts\AccountKind;
+use App\Accounts\AccountService;
 use App\Categories\CategoryKind;
 use App\Categories\CategoryService;
 use App\Imports\Csv\CsvColumns;
@@ -9,11 +11,15 @@ use App\Imports\Csv\DateFormat;
 use App\Imports\ImportRequest;
 use App\Imports\ImportService;
 use App\Models\Rule;
+use App\Models\TaxManualItem;
+use App\Models\TaxPayment;
 use App\Models\TaxTag;
 use App\Models\Transaction;
 use App\Models\TransactionSplit;
 use App\Money\Money;
 use App\Rules\RuleService;
+use App\Taxes\ManualItemService;
+use App\Taxes\PaymentService;
 use App\Taxes\StarterTags;
 use App\Taxes\TagService;
 use App\Transactions\SplitLine;
@@ -37,11 +43,16 @@ use RuntimeException;
  *   names and memos; the November 18 Walgreens purchase split with its tag
  *   kept on the prescription line only; the tag taken off the birthday
  *   cards; the HSA's pharmacy row tagged by hand; and the two January items
- *   moved to 2026, each with its reason.
+ *   moved to 2026, each with its reason;
+ * - the four federal estimated payments, each recorded from the transaction
+ *   that paid it (the January 14, 2027 one for 2026), the federal target with
+ *   its note, and the gift not in money at the value the person stated
+ *   (0.6's step 8).
  *
- * Only tags (0.6's step 6) are built here. Payments, targets, gifts not in
- * money and documents come with their own steps. The 0.5 investments are not
- * built: none of their rows can take a tag, so no tag figure reads them.
+ * Documents come with the vault (0.6's step 7). The 0.5 investments are not
+ * built by buildTheTaxYear(): none of their rows can take a tag, so no tag
+ * figure reads them; addTheTaxYearsInvestments() adds them for money in by
+ * category and the Gains tab.
  */
 trait BuildsTheTaxYear
 {
@@ -55,6 +66,12 @@ trait BuildsTheTaxYear
 
     /** @var array<int, Rule> by tax.json's order */
     protected array $taxRules = [];
+
+    /** @var array<string, TaxPayment> by tax.json's id */
+    protected array $taxPayments = [];
+
+    /** @var array<string, TaxManualItem> by tax.json's id */
+    protected array $taxItems = [];
 
     /** @return array<string, mixed> */
     protected function taxData(): array
@@ -161,6 +178,78 @@ trait BuildsTheTaxYear
         foreach ($tax['moved'] as $m) {
             $tags->moveYear($this->taxRow($m['row']), (int) $m['to_year'], $m['reason']);
         }
+
+        // The payments, each recorded from the transaction that paid it; the target; the gift not in money.
+        $this->at('2027-01-20 09:30');
+        $this->recordThePayments();
+    }
+
+    /** Keep 0.6, step 8: tax.json's payments (from their rows), targets and gifts not in money. */
+    private function recordThePayments(): void
+    {
+        $kinds = ['Estimated' => TaxPayment::ESTIMATED, 'With an extension' => TaxPayment::EXTENSION, 'Other' => TaxPayment::OTHER];
+
+        foreach ($this->tax['payments'] as $p) {
+            $row = $this->newRowById($p['row']);
+            $this->taxPayments[$p['id']] = app(PaymentService::class)->record([
+                'tax_year' => (int) $p['tax_year'],
+                'paid_to' => $p['paid_to'],
+                'kind' => $kinds[$p['kind']],
+                'period' => $p['period'],
+                'due_on' => $p['due_on'],
+                'paid_on' => $p['paid_on'],
+                'amount' => Money::ofMinor($p['amount']),
+            ], $this->taxRow($row));
+        }
+
+        foreach ($this->tax['targets'] as $t) {
+            app(PaymentService::class)->setTarget((int) $t['tax_year'], $t['paid_to'], Money::ofMinor($t['amount']), $t['note']);
+        }
+
+        foreach ($this->tax['manual_items'] as $m) {
+            $this->taxItems[$m['id']] = app(ManualItemService::class)->add([
+                'tax_year' => (int) $m['tax_year'],
+                'tag' => $this->taxTags[$m['tag']],
+                'date' => $m['date'],
+                'recipient' => $m['recipient'],
+                'description' => $m['description'],
+                'amount' => Money::ofMinor($m['value']),
+            ]);
+        }
+    }
+
+    /**
+     * The 0.5 extension under the tax year (HouseholdInvest, as
+     * HoldingsAndGainsFixtureTest adds it with the household under it): the
+     * investment accounts, the HSA made an investment account, and every
+     * activity through Keep's own path. Its dividends and the brokerage's
+     * interest are money in (expected.json's income_by_category reads them);
+     * its sales are the Gains tab's.
+     */
+    protected function addTheTaxYearsInvestments(): void
+    {
+        $this->at('2027-01-20 10:00');
+        $invest = InvestFixture::invest();
+        $accounts = ['hsa' => $this->accounts['hsa']->id];
+        foreach ($invest['new_accounts'] as $a) {
+            $accounts[$a['key']] = app(AccountService::class)->add($a['name'], AccountKind::from($a['kind']), Money::ofMinor($a['opening_cash']), $a['opened'], $a['institution'], null, $a['tax_advantaged'])->id;
+        }
+        foreach ($invest['changed_accounts'] as $a) {
+            app(AccountService::class)->update($this->accounts[$a['key']]->refresh(), ['kind' => AccountKind::from($a['kind']), 'tax_advantaged' => $a['tax_advantaged']]);
+        }
+        InvestFixture::addThroughKeep(['accounts' => $accounts, 'securities' => InvestFixture::insertSecurities($accounts)]);
+    }
+
+    /** @return array<string, mixed> a new row of tax.json by its id ("n02") */
+    private function newRowById(string $id): array
+    {
+        foreach ($this->tax['new_rows'] as $row) {
+            if ($row['id'] === $id) {
+                return $row;
+            }
+        }
+
+        throw new RuntimeException("No new row {$id}");
     }
 
     /** The new rows of tax.json, imported as each account's bank would send them, then settled by hand. */

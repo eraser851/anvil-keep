@@ -7,6 +7,8 @@
       - being split for the first time with tags on it: which lines take each tag (all by default);
       - with tags on it: "Count it in", the year before, of or after its date, and the reason (Z5).
     A transfer and the cash of a buy or a sale take no tag, so they show none.
+      - a payment recorded from it, or "Record as a payment" for money out tagged as an
+        estimated payment that no payment names (Keep 0.6, step 8; mockup payment-record).
       tagging  App\Http\Controllers\TransactionController::tagging()
 --}}
 @use('App\Support\Show')
@@ -95,5 +97,17 @@
                 </div>
             </div>
         </fieldset>
+    @endif
+
+    @if ($tagging['payments']->isNotEmpty() || $tagging['payable'] !== [])
+        <div class="stack-sm" data-tax-payment>
+            <p class="field-label">Tax payment</p>
+            @foreach ($tagging['payments'] as $payment)
+                <p class="help">Recorded as a payment: <a href="{{ route('taxes.payments.edit', $payment) }}">{{ $payment->name() }}</a>, for {{ $payment->tax_year }}@if ($payment->transaction_split_id !== null) (a split line)@endif.</p>
+            @endforeach
+            @foreach ($tagging['payable'] as $row)
+                <p class="help"><a href="{{ route('taxes.payments.create', $row['line'] === null ? ['transaction' => $transaction->id] : ['line' => $row['line']->id]) }}">Record as a payment{{ $row['line'] !== null ? ', line '.$row['line']->position : '' }}</a>: its date and amount are filled in.</p>
+            @endforeach
+        </div>
     @endif
 @endif

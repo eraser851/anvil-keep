@@ -698,7 +698,8 @@ async function worker(w, sync, app) {
   // Taxes page and every tag control is seen with content: the Tags and Year tabs with totals,
   // a tag's list (and one with an item moved in), a transaction with two tags and its split page,
   // a split with its tag on one line, a category's Tax tag page with its preview, a rule that adds
-  // a tag, the bulk bar's tag and Spending filtered by a tag, and the import review's Tax tag column.
+  // a tag, the bulk bar's tag and Spending filtered by a tag, and the import review's Tax tag column;
+  // step 8's payments, withholding, a target, a gift not in money (helper.php taxes, its second part).
   if (w.index === 0) fs.writeFileSync(path.join(app.data, 'browser-taxes.json'), App.helper(app.env, ['taxes']));
   await sync();
   const tax = JSON.parse(fs.readFileSync(path.join(app.data, 'browser-taxes.json'), 'utf8'));
@@ -718,6 +719,35 @@ async function worker(w, sync, app) {
   await each(w, 'spending, one tax tag', cells, at(`/spending?tag=${tax.medical}&month=all`));
   await each(w, 'categories, with tax tags', cells, at('/categories'));
   await each(w, 'import review, the tax tag column', cells, at(`/imports/pending/${tax.review}/review`));
+  // Keep 0.6, step 8: the Payments tab and its forms, Medical, Charitable giving, Money in and Gains,
+  // each with content and in its empty and first-use states (mockups payments, payments-empty,
+  // payments-first, payment-record, payment-mismatch, medical, charitable, gains, gains-empty, year-empty).
+  await each(w, 'taxes: payments, with a target and withholding', cells, at('/taxes/payments?year=2026'));
+  await each(w, 'taxes: payments, copied periods waiting', cells, at('/taxes/payments?year=2027'));
+  await each(w, 'taxes: payments, the first time, copy last year\'s periods', cells, at('/taxes/payments?year=2028'));
+  await each(w, 'taxes: payments, none', cells, at('/taxes/payments?year=2020'));
+  await each(w, 'taxes: record a payment from its transaction', cells, at(`/taxes/payments/new?transaction=${tax.unrecorded}&year=2026`));
+  await each(w, 'taxes: record a payment, the amount differs', cells, async (pg) => { await go(pg, `/taxes/payments/new?transaction=${tax.unrecorded}&year=2026`); return submit(pg, 'Record the payment', { amount: '99999.99' }); });
+  await each(w, 'taxes: record a payment, typed', cells, at('/taxes/payments/new?year=2026'));
+  await each(w, 'taxes: change a payment', cells, at(`/taxes/payments/${tax.payment}/edit`));
+  await each(w, 'taxes: record a copied period', cells, at(`/taxes/payments/${tax.waiting}/edit`));
+  await each(w, 'taxes: withholding from a statement', cells, at(`/taxes/payments/${tax.statement}/edit`));
+  await each(w, 'taxes: your target', cells, at('/taxes/payments/target?year=2026&paid_to=Federal'));
+  await each(w, 'taxes: the paychecks', cells, at('/taxes/payments/paychecks?year=2026'));
+  await each(w, 'taxes: medical', cells, at('/taxes/medical?year=2026'));
+  await each(w, 'taxes: medical, one paying account', cells, at(`/taxes/medical?year=2026&account=${tax.checking}`));
+  await each(w, 'taxes: medical, none', cells, at('/taxes/medical?year=2020'));
+  await each(w, 'taxes: charitable giving', cells, at('/taxes/charitable?year=2026'));
+  await each(w, 'taxes: add a gift not in money', cells, at('/taxes/charitable/gifts/new?year=2026'));
+  await each(w, 'taxes: add a gift not in money, with errors', cells, async (pg) => { await go(pg, '/taxes/charitable/gifts/new?year=2026'); return submit(pg, 'Add the gift', { recipient: '', amount: 'lots' }); });
+  await each(w, 'taxes: change a gift not in money', cells, at(`/taxes/charitable/gifts/${tax.item}/edit`));
+  await each(w, 'taxes: money in by category', cells, at('/taxes/income?year=2026'));
+  await each(w, 'taxes: gains', cells, at('/taxes/gains?year=2026'));
+  await each(w, 'taxes: gains, no sales', cells, at('/taxes/gains?year=2020'));
+  await each(w, 'taxes: year, nothing', cells, at('/taxes?year=2020'));
+  await each(w, 'a transaction recorded as a payment', cells, at(`/transactions/${tax.paid}`));
+  await each(w, 'a transaction to record as a payment', cells, at(`/transactions/${tax.unrecorded}`));
+  await each(w, 'a paycheck with withholding lines', cells, at(`/transactions/${tax.paycheck}`));
   await sync();
 
   // Keep 0.3: a statement reconciled and the next one being worked, and another app's file waiting.

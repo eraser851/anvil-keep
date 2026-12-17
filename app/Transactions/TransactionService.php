@@ -16,6 +16,7 @@ use App\Money\Money;
 use App\Reconcile\ReconciledChanges;
 use App\Support\DateOnly;
 use App\Support\KeepException;
+use App\Taxes\PaymentService;
 use App\Taxes\TagService;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
@@ -404,6 +405,8 @@ final class TransactionService
         $tags = app(TagService::class)->namesFor($transaction);
         $before = self::described($transaction) + $extra + ($files === [] ? [] : ['attachments' => $files]) + ($tags === [] ? [] : ['tax_tags' => $tags]);
         $id = $transaction->id;
+        // Keep 0.6: a tax payment it paid stays, unlinked (the database unlinks it); its history says so.
+        PaymentService::forgetTransaction($transaction);
         $transaction->delete();
 
         History::record(Action::TRANSACTION_DELETED, 'transaction', $id, $before, null, [

@@ -1,6 +1,6 @@
 # Taxes
 
-Status: in this repository, not released (0.6, being built): **Taxes** is back in the navigation, after Plan, with two tabs so far, **Year** and **Tags**. Payments and withholding, documents and the package for your preparer come later in 0.6. The capital-gains summary is built for 0.5 (not released), under Plan › Investments › Gains.
+Status: in this repository, not released (0.6, being built): **Taxes** is back in the navigation, after Plan, with four tabs so far, **Year**, **Tags**, **Payments** and **Gains**. Documents and the package for your preparer come later in 0.6. The capital-gains summary is built for 0.5 (not released), under Plan › Investments › Gains.
 
 > **Keep organizes your records for tax time. It isn't tax advice, and it doesn't file anything.**
 
@@ -31,6 +31,35 @@ For the year you choose, every tag with its purpose, its number of items and its
 - **Amounts are what was spent, given, withheld or paid.** A refund shows with a minus and lowers its tag's total.
 - A tag counts each item's whole amount: a transaction with two tags counts in both.
 - On a split transaction, a tag is on a line and counts that line's amount only. A paycheck split into its gross pay and what was taken from it counts, for a withholding tag, only the line you tagged.
+
+### Medical, charitable giving and money in
+
+The Year tab also shows, for the year, each with a total that opens the list adding up to it, to the cent:
+
+- **Medical:** every item with a Medical tag, counted once even with two such tags, and its total by the account that paid it, so money from a health savings account shows apart. **Medical** (beside **Overview**) lists them by account, by payee and one by one; choose an account to see only its items. Keep doesn't say what that means for your taxes.
+- **Charitable giving:** money given (items with a Charitable giving tag) and **gifts not in money** you type yourself, at the value you state (Keep values nothing), and both together by recipient. **Add a gift not in money** asks for the tax year, its tag, the date, the recipient, what was given and the value; each can be changed or removed, and History keeps every change.
+- **Payments and withholding,** each payee's total with your target and "paid less your target", and each Withholding tag's total (see below).
+- **Gains** by term, and the pieces left out (see below).
+- **Money in by category,** for reference: the same arithmetic as Spending (transfers and the cash of buys and sales left out, a split by its lines). Your wage and tax statements are the record.
+- **Moved into the year,** and dated in it but counted in another, with each reason.
+
+A year with nothing in it says so and offers **Choose tags** and **Record a payment**.
+
+## Payments and withholding
+
+The **Payments** tab, for the year you choose:
+
+- **Payments.** Record each estimated payment or payment with an extension as you make it: the tax year it is for, who it was paid to (Federal, State or Other), the kind, the period's label, a due date only as you have it (Keep holds no calendar of tax dates), the date paid and the amount. **A payment's tax year is its own field, not its date**: a January payment for the year before counts in the year before, and the list says "Paid in 2027, for 2026". This is the one place Keep doesn't go by the date.
+- **From a transaction.** A transaction with an Estimated payment tag offers **Record as a payment** on its page and on the Payments tab; the form comes linked to it, with its date and amount filled in. A linked payment's amount must equal that transaction's (or split line's) money out; if it doesn't, the form says by how much. Delete the transaction and the payment stays, unlinked, and its history says why. Change the transaction later and the Payments tab says what it shows now.
+- **Your target** is a figure you type for a year and a payee, such as one from your preparer, with a note. Keep never suggests one. The tab shows what you paid, your target and **paid less your target**, a subtraction and nothing more.
+- **Copy last year's periods** makes the same period labels for the new year, with any due date you typed moved one year later for you to check. Copied periods have no amount and no date paid until you record the payment, and count in no total until then.
+- **Withholding** is the total of the paycheck lines you tagged with a Withholding tag, by tag and by month, with the gross pay on the same paychecks (which opens the list of those paychecks) and one paycheck as you split it. Only tagged lines count: Social Security, Medicare or a premium on the same paycheck carry no Withholding tag. Withholding you have only on a statement can be **typed from a statement**; it is listed apart, in no total with the tagged lines, so nothing counts twice.
+
+Recording, changing and removing a payment, a target or a gift not in money is in History, on the item's own page and, for a linked payment, on its transaction's.
+
+## The Gains tab
+
+The **Gains** tab shows Plan › Investments › Gains for the tax year as it is: the short-term pieces (held one year or less) and the long-term pieces (sold later than one year after the day acquired), each with its total, and what it leaves out listed apart: a piece whose basis is missing (with a link to enter it) and a piece in a tax-advantaged account. It opens with the same two lines as the summary below. A year with no sales says so and offers the latest year with one.
 
 ## The capital-gains summary
 

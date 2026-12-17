@@ -13,7 +13,7 @@
         <tbody>
             @foreach ($rows as $r)
                 @php $p = $r['piece']; @endphp
-                <tr @class(['is-flagged' => $r['basis_missing']])>
+                <tr @class(['is-flagged' => $r['basis_missing']]) @if ($p->basis !== null) data-gain-minor="{{ $p->gain()->minor() }}" @endif>
                     <th scope="row"><span class="sym">{{ $r['symbol'] }}</span><span class="sec-name">{{ $r['account']->name }}</span>@if ($r['note'] !== null)<span class="label-note">{{ $r['note'] }}</span>@endif @if ($r['basis_missing'])<span class="label-note">Basis missing: left out of the summary's totals, counted</span>@endif @if ($r['tax_advantaged'])<span class="label-note">Tax-advantaged: left out of the summary</span>@endif</th>
                     <td class="numeric" data-label="Quantity">{{ Show::quantity($p->quantity) }}</td>
                     <td data-label="Acquired"><time datetime="{{ $p->acquiredOn }}">{{ Show::shortDay($p->acquiredOn) }}</time></td>

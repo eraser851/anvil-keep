@@ -38,6 +38,7 @@ use App\Settings\HouseholdSettings;
 use App\Support\DateOnly;
 use App\Support\KeepException;
 use App\Support\Show;
+use App\Taxes\PaymentService;
 use App\Taxes\TagService;
 use App\Transactions\SplitLine;
 use App\Transactions\SplitService;
@@ -364,6 +365,7 @@ final class ImportService
                     if ($peer->source === Transaction::OTHER_SIDE) {
                         $removed[] = TransactionService::described($peer) + ['id' => $peer->id];
                         ReconciledChanges::deleting($peer);
+                        PaymentService::forgetTransaction($peer);
                         $peer->delete();
                     } else {
                         History::record(Action::TRANSFER_UNLINKED, 'transaction', $peer->id, ['transfer_peer_id' => $transaction->id], ['transfer_peer_id' => null], [
@@ -377,6 +379,8 @@ final class ImportService
                 $removed[] = TransactionService::described($transaction) + ['id' => $transaction->id];
                 // A reconciled one marks its statement "Changed since" (Keep 0.3, W6).
                 ReconciledChanges::deleting($transaction);
+                // Keep 0.6: a tax payment it paid stays, unlinked; its history says so.
+                PaymentService::forgetTransaction($transaction);
             }
 
             // Transactions typed by hand that this import matched (W4) go back to how you typed them.

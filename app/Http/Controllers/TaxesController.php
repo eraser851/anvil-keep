@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\PicksTaxYear;
 use App\Http\Controllers\Concerns\RefusesPlainly;
+use App\Invest\Gains;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\Rule;
@@ -11,10 +13,14 @@ use App\Models\TaxTagLink;
 use App\Models\TransactionSplit;
 use App\Support\DateOnly;
 use App\Support\Show;
+use App\Taxes\IncomeByCategory;
+use App\Taxes\PaymentsYear;
+use App\Taxes\PurposeItems;
 use App\Taxes\StarterTags;
 use App\Taxes\TagPurpose;
 use App\Taxes\TagService;
 use App\Taxes\TagTotals;
+use App\Taxes\TaxYears;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,14 +28,15 @@ use Illuminate\Validation\Rule as ValidationRule;
 
 /**
  * Taxes (Keep 0.6, KEEP_0.6_PLAN.md sections A and J; mockups year, tags):
- * back in the navigation with the tabs built so far, Year and Tags. Every
+ * back in the navigation with the tabs built so far: Year, Tags, Payments
+ * (TaxPaymentController) and Gains (TaxListsController). Every
  * page says "Keep organizes your records for tax time. It isn't tax advice,
  * and it doesn't file anything." (Z1), and every page with totals states the
- * sign rule (Z21). Documents, Payments, Gains and Package come with 0.6's
- * later steps.
+ * sign rule (Z21). Documents and Package come with 0.6's later steps.
  */
 class TaxesController extends Controller
 {
+    use PicksTaxYear;
     use RefusesPlainly;
 
     public function __construct(
@@ -37,21 +44,20 @@ class TaxesController extends Controller
         private readonly TagTotals $totals,
     ) {}
 
-    /** The Year tab: each tag's items and total in a tax year, by purpose, and what was moved. */
-    public function year(Request $request): View
+    /**
+     * The Year tab (mockups year, year-empty, year-first): each tag's total by
+     * purpose; medical (by paying account), charitable giving (money and not
+     * in money), payments and withholding, gains and money in by category,
+     * each total linking to the list that adds up to it; and what was moved
+     * into the year or out of it (Z5). The vault's and the package's sections
+     * come with their steps.
+     */
+    public function year(Request $request, PurposeItems $purposes, PaymentsYear $payments, Gains $gains, IncomeByCategory $income): View
     {
-        $current = (int) DateOnly::today()->format('Y');
-        $years = $this->totals->years($current);
-        $year = self::chosenYear($request->query('year'), $current);
-
-        if (! in_array($year, $years, true)) {
-            $years[] = $year;
-            rsort($years);
-        }
+        [$year, $years] = $this->taxYear($request);
 
         $items = $this->totals->items($year);
         $byTag = $this->totals->byTag($year);
-        $accounts = Account::query()->pluck('name', 'id');
 
         // Counted in this year though dated in another (moved in), and dated in this year but counted in another (moved out).
         $movedIn = $items->whereNotNull('moved_from')->unique('transaction_id')->values();
@@ -60,6 +66,11 @@ class TaxesController extends Controller
             ->unique(fn (TaxTagLink $l): int => ($l->transaction ?? $l->line->transaction)->id)
             ->values();
 
+        $summary = $gains->summary((string) $year);
+        $byPayee = $payments->byPayee($year);
+        $charitable = $purposes->charitable($year);
+        $statements = $payments->fromStatements($year);
+
         return view('taxes.year', [
             'year' => $year,
             'years' => $years,
@@ -67,11 +78,19 @@ class TaxesController extends Controller
             'tagNames' => TaxTag::query()->pluck('name', 'id'),
             'movedIn' => $movedIn,
             'movedOut' => $movedOut,
-            'accounts' => $accounts,
+            'accounts' => Account::query()->pluck('name', 'id'),
             'hasTags' => TaxTag::query()->exists(),
             'firstUse' => ! $this->tags->starterOffered(),
             'starters' => array_keys(StarterTags::all()),
-            'nothing' => $items->isEmpty(),
+            'medical' => $purposes->medical($year),
+            'charitable' => $charitable,
+            'payments' => $byPayee,
+            'statements' => $statements,
+            'withholding' => $payments->withholding($year),
+            'gains' => $summary,
+            'income' => $income->year($year),
+            'nothing' => $items->isEmpty() && $movedOut->isEmpty() && $byPayee === [] && $statements['rows']->isEmpty()
+                && $charitable['goods']->isEmpty() && $summary['counted'] === [] && $summary['basis_missing'] === [] && $summary['tax_advantaged'] === [],
         ]);
     }
 
@@ -83,14 +102,7 @@ class TaxesController extends Controller
      */
     public function items(Request $request, TaxTag $tag): View
     {
-        $current = (int) DateOnly::today()->format('Y');
-        $year = self::chosenYear($request->query('year'), $current);
-        $years = $this->totals->years($current);
-
-        if (! in_array($year, $years, true)) {
-            $years[] = $year;
-            rsort($years);
-        }
+        [$year, $years] = $this->taxYear($request);
 
         $items = $this->totals->items($year)->where('tax_tag_id', $tag->id)->values();
         $lines = TransactionSplit::query()->whereIn('transaction_id', $items->whereNotNull('line_id')->pluck('transaction_id')->unique())
@@ -112,8 +124,7 @@ class TaxesController extends Controller
     /** The Tags tab: the list in its order, the starter list offered once, and "Make your own". */
     public function index(Request $request): View
     {
-        $current = (int) DateOnly::today()->format('Y');
-        $year = self::chosenYear($request->query('year'), $current);
+        $year = TaxYears::chosen($request->query('year'), (int) DateOnly::today()->format('Y'));
         $byTag = $this->totals->byTag($year)->keyBy(fn (array $row): int => $row['tag']->id);
         $tags = $this->tags->all();
         $ruleCounts = [];
@@ -240,12 +251,5 @@ class TaxesController extends Controller
             'purpose.required' => 'Choose what the tag is for.',
             'purpose.enum' => 'Choose what the tag is for.',
         ]);
-    }
-
-    private static function chosenYear(mixed $value, int $current): int
-    {
-        $value = is_string($value) ? $value : '';
-
-        return preg_match('/^\d{4}$/', $value) === 1 && (int) $value >= 1900 && (int) $value <= 2200 ? (int) $value : $current;
     }
 }

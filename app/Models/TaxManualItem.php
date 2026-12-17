@@ -2,15 +2,17 @@
 
 namespace App\Models;
 
+use App\Money\Money;
 use App\Support\DateOnly;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * An item typed by hand for a tax year under a tag (Keep 0.6, plan section D,
- * Z13): a gift not in money at the value the person states, or another item.
- * The screens come in step 8.
+ * Z13): a gift not in money at the value the person states. Keep values
+ * nothing. App\Taxes\ManualItemService adds, changes and removes them.
  *
  * @property int $id
  * @property int $tax_year
@@ -20,6 +22,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $description
  * @property int $amount_minor
  * @property string|null $note
+ * @property-read TaxTag $tag
  */
 #[Unguarded]
 class TaxManualItem extends Model
@@ -31,6 +34,31 @@ class TaxManualItem extends Model
             'tax_tag_id' => 'integer',
             'date' => DateOnly::class,
             'amount_minor' => 'integer',
+        ];
+    }
+
+    /** @return BelongsTo<TaxTag, $this> */
+    public function tag(): BelongsTo
+    {
+        return $this->belongsTo(TaxTag::class, 'tax_tag_id');
+    }
+
+    public function amount(): Money
+    {
+        return Money::ofMinor($this->amount_minor);
+    }
+
+    /** @return array<string, mixed> what the history keeps of it */
+    public function snapshot(): array
+    {
+        return [
+            'tax_year' => $this->tax_year,
+            'tag' => $this->tag?->name,
+            'date' => $this->date->format('Y-m-d'),
+            'recipient' => $this->recipient,
+            'description' => $this->description,
+            'amount' => $this->amount_minor,
+            'note' => $this->note,
         ];
     }
 }

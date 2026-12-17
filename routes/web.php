@@ -36,6 +36,9 @@ use App\Http\Controllers\SplitController;
 use App\Http\Controllers\StatementBalanceController;
 use App\Http\Controllers\SubscriptionsController;
 use App\Http\Controllers\TaxesController;
+use App\Http\Controllers\TaxGiftController;
+use App\Http\Controllers\TaxListsController;
+use App\Http\Controllers\TaxPaymentController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\TransferController;
 use App\Http\Middleware\AsksToRemoveSampleData;
@@ -366,7 +369,7 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::post('/overdue/{item}', 'resolve')->whereNumber('item')->name('cash-flow.overdue.store');
     });
 
-    // Taxes (Keep 0.6): back in the navigation (it left in 0.3, W12) with Year and Tags.
+    // Taxes (Keep 0.6): back in the navigation (it left in 0.3, W12) with Year, Tags, Payments and Gains.
     Route::controller(TaxesController::class)->prefix('taxes')->group(function (): void {
         Route::get('/', 'year')->name('taxes');
         Route::get('/tags', 'index')->name('taxes.tags');
@@ -380,6 +383,36 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::post('/tags/{tag}/retire', 'retire')->whereNumber('tag')->name('taxes.tags.retire');
         Route::post('/tags/{tag}/restore', 'restore')->whereNumber('tag')->name('taxes.tags.restore');
         Route::delete('/tags/{tag}', 'destroy')->whereNumber('tag')->name('taxes.tags.destroy');
+    });
+
+    // Keep 0.6, step 8: Taxes › Payments (payments, targets, copied periods, withholding), the
+    // Year tab's lists (medical, charitable giving, money in by category), gifts not in money
+    // typed by hand, and Taxes › Gains (0.5's summary for a tax year).
+    Route::controller(TaxPaymentController::class)->prefix('taxes/payments')->name('taxes.payments')->group(function (): void {
+        Route::get('/', 'index');
+        Route::get('/paychecks', 'paychecks')->name('.paychecks');
+        Route::get('/new', 'create')->name('.create');
+        Route::post('/', 'store')->name('.store');
+        Route::post('/copy', 'copy')->name('.copy');
+        Route::get('/target', 'target')->name('.target');
+        Route::post('/target', 'saveTarget')->name('.target.store');
+        Route::delete('/target/{target}', 'removeTarget')->whereNumber('target')->name('.target.destroy');
+        Route::get('/{payment}/edit', 'edit')->whereNumber('payment')->name('.edit');
+        Route::put('/{payment}', 'update')->whereNumber('payment')->name('.update');
+        Route::delete('/{payment}', 'destroy')->whereNumber('payment')->name('.destroy');
+    });
+    Route::controller(TaxListsController::class)->prefix('taxes')->group(function (): void {
+        Route::get('/medical', 'medical')->name('taxes.medical');
+        Route::get('/charitable', 'charitable')->name('taxes.charitable');
+        Route::get('/income', 'income')->name('taxes.income');
+        Route::get('/gains', 'gains')->name('taxes.gains');
+    });
+    Route::controller(TaxGiftController::class)->prefix('taxes/charitable/gifts')->name('taxes.gifts')->group(function (): void {
+        Route::get('/new', 'create')->name('.create');
+        Route::post('/', 'store')->name('.store');
+        Route::get('/{item}/edit', 'edit')->whereNumber('item')->name('.edit');
+        Route::put('/{item}', 'update')->whereNumber('item')->name('.update');
+        Route::delete('/{item}', 'destroy')->whereNumber('item')->name('.destroy');
     });
 
     // Settings: one page that leads to each of the shared platform's settings pages, and

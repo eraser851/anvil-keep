@@ -270,4 +270,36 @@ final class Action
 
     /** "Count it in": the tax year it counts in, before and after, with the reason typed (Z5). */
     public const TRANSACTION_TAX_YEAR = 'transaction.tax_year';
+
+    // Keep 0.6, payments and withholding (plan section C), and items typed by hand (section D).
+    // A payment's, a target's and a hand-typed item's own changes are kept on them; a payment
+    // linked to a transaction, or unlinked from it, is also in the transaction's history.
+
+    /** A payment recorded, a period copied from the year before, or withholding typed from a statement. */
+    public const TAX_PAYMENT_ADDED = 'tax_payment.added';
+
+    /** Changed (a copied period recorded, too): only the fields that changed, before and after. */
+    public const TAX_PAYMENT_EDITED = 'tax_payment.edited';
+
+    public const TAX_PAYMENT_REMOVED = 'tax_payment.removed';
+
+    /** Its transaction or line was deleted, so it is no longer linked; it stays, with its amount. */
+    public const TAX_PAYMENT_UNLINKED = 'tax_payment.unlinked';
+
+    /** On the transaction: recorded as a payment (linked), or no longer (unlinked or removed). */
+    public const TRANSACTION_PAYMENT_LINKED = 'transaction.payment_linked';
+
+    public const TRANSACTION_PAYMENT_UNLINKED = 'transaction.payment_unlinked';
+
+    /** A target typed or changed for a tax year and a payee (Z12), or taken away. */
+    public const TAX_TARGET_SET = 'tax_target.set';
+
+    public const TAX_TARGET_REMOVED = 'tax_target.removed';
+
+    /** A gift not in money typed by hand, at the value the person states (Z13). */
+    public const TAX_ITEM_ADDED = 'tax_manual_item.added';
+
+    public const TAX_ITEM_EDITED = 'tax_manual_item.edited';
+
+    public const TAX_ITEM_REMOVED = 'tax_manual_item.removed';
 }

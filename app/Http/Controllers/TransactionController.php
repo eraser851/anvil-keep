@@ -11,6 +11,7 @@ use App\History\History;
 use App\Http\Controllers\Concerns\RefusesPlainly;
 use App\Models\Account;
 use App\Models\Category;
+use App\Models\TaxPayment;
 use App\Models\TaxTag;
 use App\Models\TaxTagLink;
 use App\Models\Transaction;
@@ -22,6 +23,7 @@ use App\Money\Money;
 use App\Recurring\RecurringService;
 use App\Support\DateOnly;
 use App\Support\Month;
+use App\Taxes\TagPurpose;
 use App\Taxes\TagService;
 use App\Transactions\SplitLine;
 use App\Transactions\TransactionService;
@@ -444,6 +446,14 @@ class TransactionController extends Controller
             'year' => $all->isEmpty() || $splitting ? null : $tags->yearOf($transaction),
             'facts' => $facts,
             'shared' => $shared,
+            // Keep 0.6, step 8: the payments recorded from it, and "Record as a payment" for money
+            // out tagged as an estimated payment that no payment names yet.
+            'payments' => TaxPayment::query()->where('transaction_id', $transaction->id)->orderBy('id')->get(),
+            'payable' => $splitting ? [] : $all->filter(fn (TaxTagLink $l): bool => $l->tag->purpose === TagPurpose::EstimatedPayment)
+                ->filter(fn (TaxTagLink $l): bool => ($l->line ?? $transaction)->amount()->isNegative())
+                ->reject(fn (TaxTagLink $l): bool => TaxPayment::query()->where('transaction_id', $transaction->id)
+                    ->when($l->transaction_split_id !== null, fn ($q) => $q->where('transaction_split_id', $l->transaction_split_id), fn ($q) => $q->whereNull('transaction_split_id'))->exists())
+                ->map(fn (TaxTagLink $l): array => ['line' => $l->line])->unique(fn (array $r): int => $r['line']?->id ?? 0)->values()->all(),
         ];
     }
 

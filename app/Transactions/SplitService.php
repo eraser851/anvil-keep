@@ -14,6 +14,7 @@ use App\Models\TransactionSplit;
 use App\Money\Money;
 use App\Support\KeepException;
 use App\Taxes\LineTags;
+use App\Taxes\PaymentService;
 use App\Taxes\TagService;
 use Illuminate\Support\Facades\DB;
 
@@ -77,6 +78,8 @@ final class SplitService
             $kept = LineTags::before($transaction);
             // A whole transaction split for the first time: a tag the person took off it stays off every line.
             $wholeGone = $kept === [] ? TaxTagDismissal::query()->where('transaction_id', $transaction->id)->get(['tax_tag_id', 'rule_id'])->map(fn (TaxTagDismissal $d): array => $d->only(['tax_tag_id', 'rule_id']))->all() : [];
+            // Keep 0.6: a tax payment a line paid follows the line at the same position.
+            $paid = PaymentService::linesBefore($transaction);
             $transaction->splits()->delete();
 
             foreach (array_values($lines) as $i => $line) {
@@ -102,6 +105,7 @@ final class SplitService
             ]);
 
             LineTags::after($transaction, $kept, $batch, $wholeGone);
+            PaymentService::linesAfter($transaction, $paid);
 
             if ($whole->isNotEmpty()) {
                 $tags->spreadToLines($transaction, $whole, $tagLines, $batch);
@@ -154,7 +158,9 @@ final class SplitService
                 }
             }
 
+            $paid = PaymentService::linesBefore($transaction);
             $transaction->splits()->delete();
+            PaymentService::linesAfter($transaction, $paid);
             $transaction->category_id = $category?->id;
             $transaction->category_source = $category === null ? null : Transaction::BY_YOU;
             $transaction->save();

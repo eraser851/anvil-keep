@@ -101,6 +101,21 @@ final class Describe
             Action::TAX_TAG_RETIRED => [sprintf('Retired the tax tag %s: it stays on its items and in their totals.', e((string) ($new['name'] ?? '')))],
             Action::TAX_TAG_RESTORED => [sprintf('Brought back the tax tag %s.', e((string) ($new['name'] ?? '')))],
             Action::TAX_TAG_DELETED => [sprintf('Deleted the tax tag %s, which was on nothing.', e((string) ($old['name'] ?? '')))],
+            Action::TAX_PAYMENT_ADDED => [self::payment($new, ($new['copied_from'] ?? null) !== null ? 'Copied from '.(int) $new['copied_from'].'\'s periods, for you to check:' : (! empty($new['from_statement']) ? 'Typed from a statement:' : 'Recorded:'))],
+            Action::TAX_PAYMENT_EDITED => [self::changes(self::paymentWords($old), self::paymentWords($new), self::PAYMENT_WORDS)],
+            Action::TAX_PAYMENT_REMOVED => [self::payment($old, 'Removed:')],
+            Action::TAX_PAYMENT_UNLINKED => [($old['why'] ?? null) === 'line'
+                ? 'The split line that paid it was deleted, so it is linked to its transaction as a whole. Its amount is unchanged.'
+                : 'The transaction that paid it was deleted, so it is no longer linked. Its amount is unchanged.'],
+            Action::TRANSACTION_PAYMENT_LINKED => [sprintf('Recorded as the payment %s.', e((string) ($new['payment'] ?? '')))],
+            Action::TRANSACTION_PAYMENT_UNLINKED => [sprintf('No longer recorded as the payment %s.', e((string) ($old['payment'] ?? '')))],
+            Action::TAX_TARGET_SET => [($old['amount'] ?? null) === null
+                ? sprintf('Your target for %s, %s: %s%s.', e((string) ($new['tax_year'] ?? '')), e((string) ($new['paid_to'] ?? '')), e(self::cents($new['amount'] ?? null)), ($new['note'] ?? null) !== null ? ', <q>'.e((string) $new['note']).'</q>' : '')
+                : self::changes(['amount' => self::cents($old['amount'] ?? null), 'note' => $old['note'] ?? null], ['amount' => self::cents($new['amount'] ?? null), 'note' => $new['note'] ?? null], ['amount' => 'Your target', 'note' => 'Its note'])],
+            Action::TAX_TARGET_REMOVED => [sprintf('Your target for %s, %s, of %s, taken away.', e((string) ($old['tax_year'] ?? '')), e((string) ($old['paid_to'] ?? '')), e(self::cents($old['amount'] ?? null)))],
+            Action::TAX_ITEM_ADDED => [sprintf('Typed by hand for %s: %s, %s on %s, at the value you stated, %s.', e((string) ($new['tax_year'] ?? '')), e((string) ($new['recipient'] ?? '')), e((string) ($new['description'] ?? '')), e(Show::shortDay($new['date'] ?? null)), e(self::cents($new['amount'] ?? null)))],
+            Action::TAX_ITEM_EDITED => [self::changes(self::itemWords($old), self::itemWords($new), ['tax_year' => 'Tax year', 'tag' => 'Tag', 'date' => 'Date', 'recipient' => 'Recipient', 'description' => 'What', 'amount' => 'Value you stated', 'note' => 'Note'])],
+            Action::TAX_ITEM_REMOVED => [sprintf('Removed: %s, %s, %s.', e((string) ($old['recipient'] ?? '')), e((string) ($old['description'] ?? '')), e(self::cents($old['amount'] ?? null)))],
             Action::ATTACHMENT_ADDED => [sprintf(
                 'Attached %s (%s, %s%s).',
                 e((string) ($new['name'] ?? 'a file')),
@@ -501,6 +516,77 @@ final class Describe
         } catch (Throwable) {
             return $plain;
         }
+    }
+
+    /** The words for a tax payment's changed fields (Keep 0.6). */
+    private const PAYMENT_WORDS = ['tax_year' => 'Tax year it is for', 'paid_to' => 'Paid to', 'kind' => 'Kind', 'period' => 'Period', 'due_on' => 'Due on', 'paid_on' => 'Paid on', 'amount' => 'Amount', 'linked' => 'Linked', 'from_statement' => 'From a statement', 'note' => 'Note'];
+
+    /**
+     * "Recorded: 2026, Federal, Estimated, 4th quarter, $500.00 paid on Jan 14, 2027."
+     *
+     * @param  array<string, mixed>  $values  a TaxPayment::snapshot()
+     */
+    private static function payment(array $values, string $lead): string
+    {
+        $words = self::paymentWords($values);
+        $parts = array_filter([(string) ($values['tax_year'] ?? ''), $words['paid_to'], $words['kind'], $words['period']], static fn (?string $p): bool => $p !== null && $p !== '');
+        $paid = ($values['amount'] ?? null) === null
+            ? ($words['due_on'] !== null ? ', due on '.$words['due_on'].' as you typed it' : '').'; no amount or date paid yet'
+            : ', '.self::cents($values['amount']).($words['paid_on'] !== null ? ' paid on '.$words['paid_on'] : '');
+
+        return e($lead.' '.implode(', ', $parts).$paid.'.');
+    }
+
+    /**
+     * A tax payment's snapshot in words, for its history.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    private static function paymentWords(array $values): array
+    {
+        $kinds = ['estimated' => 'Estimated', 'extension' => 'With an extension', 'other' => 'Other'];
+        $out = [];
+
+        foreach ($values as $field => $value) {
+            $out[$field] = match ($field) {
+                'kind' => $kinds[(string) $value] ?? $value,
+                'due_on', 'paid_on' => $value === null ? null : Show::shortDay((string) $value),
+                'amount' => $value === null ? null : self::cents($value),
+                default => $value,
+            };
+        }
+
+        if (array_key_exists('transaction_id', $values) || array_key_exists('transaction_split_id', $values)) {
+            $out['linked'] = ($values['transaction_id'] ?? null) === null ? 'not linked' : (($values['transaction_split_id'] ?? null) !== null ? 'to a split line' : 'to a transaction');
+        }
+
+        unset($out['transaction_id'], $out['transaction_split_id'], $out['copied_from']);
+
+        return $out + ['paid_to' => null, 'kind' => null, 'period' => null, 'due_on' => null, 'paid_on' => null];
+    }
+
+    /**
+     * A hand-typed item's snapshot in words, for its history.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    private static function itemWords(array $values): array
+    {
+        foreach (['date' => fn ($v) => $v === null ? null : Show::shortDay((string) $v), 'amount' => fn ($v) => $v === null ? null : self::cents($v)] as $field => $say) {
+            if (array_key_exists($field, $values)) {
+                $values[$field] = $say($values[$field]);
+            }
+        }
+
+        return $values;
+    }
+
+    /** "$500.00" from whole cents the history keeps. */
+    private static function cents(mixed $minor): string
+    {
+        return is_int($minor) || (is_string($minor) && preg_match('/^-?\d+$/', $minor) === 1) ? Money::ofMinor($minor)->format() : '';
     }
 
     /** "−$213.58" from the plain amount the history keeps ("-213.58"). */
