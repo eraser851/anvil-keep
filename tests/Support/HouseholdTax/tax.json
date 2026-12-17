@@ -1,0 +1,103 @@
+{
+  "about": "The Keep 0.6 fixture extension: the Moreno household's tax year 2026 (KEEP_0.6_PLAN.md, section H, on the plan's recommendations for Z1 to Z21, which Tony has not approved yet). It sits on top of the household's year (../HouseholdYear/year.json), its October rows (../HouseholdRows.php), the 0.4 extension (../HouseholdPlan/plan.json, without its thirteenth month, which only 0.4's tracking tests build) and the 0.5 extension (../HouseholdInvest), and is used by Keep 0.6's tests only. Money is in cents, money out is minus. It adds the rows from October 25, 2026 to December 31, 2026 that a 2026 tax figure reads (paychecks, interest, the tagged items and the estimated payments) and one row of 2027 (the January 14, 2027 payment for 2026); everyday spending of those weeks is not added, as no tax figure reads it. Nothing dated on or before October 24, 2026 changes a balance. The one change to earlier rows: every 2026 paycheck is split into gross pay, federal and state income tax withheld, Social Security, Medicare and a health-insurance premium taken before tax (its amount is unchanged), so Spending's money in and money out for each 2026 month rise by everything taken from gross pay; expected.json lists by how much. Every name, amount and document here is made up. Nothing here is tax advice: the tags record what the household chose to gather for its preparer. expectations.php beside it works out every expected figure (expected.json); WORKED.md shows the working by hand.",
+  "today": "2027-01-20",
+  "tax_year": "2026",
+  "categories_added": [
+    {"group": "Taxes", "kind": "out", "names": ["Federal withholding", "State withholding", "Payroll taxes", "Estimated payments"], "about": "Made by the person, not starter categories: a paycheck's withholding lines, its Social Security and Medicare lines (Payroll taxes, never tagged) and the estimated payments need a category of their own."}
+  ],
+  "tags": [
+    {"key": "med", "name": "Medical and dental", "purpose": "medical", "position": 1, "note": null},
+    {"key": "char", "name": "Charitable giving", "purpose": "charitable", "position": 2, "note": null},
+    {"key": "child", "name": "Childcare", "purpose": "other", "position": 3, "note": "Ask Dana whether the summer camp counts"},
+    {"key": "wfed", "name": "Withholding: federal", "purpose": "withholding", "position": 4, "note": null},
+    {"key": "wstate", "name": "Withholding: state", "purpose": "withholding", "position": 5, "note": null},
+    {"key": "estfed", "name": "Estimated payment: federal", "purpose": "estimated_payment", "position": 6, "note": null}
+  ],
+  "starter_list_offered": ["Medical and dental", "Charitable giving", "Childcare", "Education", "Health savings account contributions", "Retirement contributions", "State and local taxes paid", "Property tax", "Mortgage interest", "Home office", "Work expenses not reimbursed", "Withholding: federal", "Withholding: state", "Estimated payment: federal", "Estimated payment: state"],
+  "category_suggestions": [
+    {"category": "Health › Doctor", "tag": "med", "about": "Kaiser copays and member services, Bright Smile Dental and Eastbay Vision: tagged by category. Past rows through the 'Apply to past' preview, which the person accepted."},
+    {"category": "Kids › Childcare", "tag": "child"},
+    {"category": "Giving › Donations", "tag": "char"}
+  ],
+  "rules_added": [
+    {"order": 15, "name": "Walgreens is medical", "when": {"field": "bank", "op": "contains", "text": "WALGREENS"}, "set": {"tag": "med"}, "on": true},
+    {"order": 16, "name": "CVS is medical", "when": {"field": "bank", "op": "contains", "text": "CVS/PHARMACY"}, "set": {"tag": "med"}, "on": true},
+    {"order": 17, "name": "IRS estimated payments", "when": {"field": "bank", "op": "starts with", "text": "IRS USATAXPYMT"}, "set": {"tag": "estfed"}, "on": true}
+  ],
+  "by_hand": [
+    {"row": {"date": "2026-05-20", "account": "hsa", "amount": -4210, "payee": "Kaiser Permanente Pharmacy"}, "tag": "med", "about": "Typed in the HSA with no bank text, so no rule reaches it: tagged by hand."}
+  ],
+  "dismissed": [
+    {"row": {"date": "2026-11-21", "account": "visa", "amount": -1599}, "tag": "med", "rule": 15, "about": "Birthday cards: the rule tagged it on import, the person removed the tag, and the rule never adds it to this item again."}
+  ],
+  "split_tags": [
+    {"row": {"date": "2026-11-18", "account": "chk", "amount": -4687}, "line": 1, "tag": "med", "set_by": "you", "about": "The rule tagged the purchase on import; split afterwards, the person kept the tag on the prescription line only."}
+  ],
+  "moved": [
+    {"row": {"date": "2027-01-02", "account": "visa", "amount": -7500}, "tag": "char", "to_year": "2026", "reason": "Given at the hospice's gala on December 12, 2026; the card was charged January 2"},
+    {"row": {"date": "2027-01-14", "account": "chk", "amount": -50000}, "tag": "estfed", "to_year": "2026", "reason": "Fourth-quarter payment for 2026"}
+  ],
+  "paycheck_splits": {
+    "applies_to": "every Brightline Logistics paycheck dated in 2026 (bank text starting BRIGHTLINE LOGISTICS PAYROLL); the lines add up to the deposit. Gross pay is a multiple of $20.00, so Social Security (6.2%) and Medicare (1.45%) land on whole cents: 440000 x 0.062 = 27280, 440000 x 0.0145 = 6380; 454000 x 0.062 = 28148, 454000 x 0.0145 = 6583. Only the two income-tax lines carry a tag.",
+    "by_amount": {
+      "309148": [["Income › Paycheck", 440000, "Gross pay", null], ["Taxes › Federal withholding", -52000, "Federal income tax withheld", "wfed"], ["Taxes › State withholding", -26592, "State income tax withheld", "wstate"], ["Taxes › Payroll taxes", -27280, "Social Security", null], ["Taxes › Payroll taxes", -6380, "Medicare", null], ["Bills › Insurance", -18600, "Health insurance premium, before tax", null]],
+      "318422": [["Income › Paycheck", 454000, "Gross pay", null], ["Taxes › Federal withholding", -54500, "Federal income tax withheld", "wfed"], ["Taxes › State withholding", -27747, "State income tax withheld", "wstate"], ["Taxes › Payroll taxes", -28148, "Social Security", null], ["Taxes › Payroll taxes", -6583, "Medicare", null], ["Bills › Insurance", -18600, "Health insurance premium, before tax", null]]
+    },
+    "set_by": "you"
+  },
+  "new_rows": [
+    {"id": "n01", "date": "2026-10-29", "account": "chk", "bank": "BRIGHTLINE LOGISTICS PAYROLL PPD", "amount": 318422, "payee": "Brightline Logistics", "category": "Income › Paycheck", "memo": "Direct deposit"},
+    {"id": "n02", "date": "2026-10-30", "account": "chk", "bank": "IRS USATAXPYMT 270663084112345", "amount": -50000, "payee": "IRS", "category": "Taxes › Estimated payments", "memo": "Federal estimated payment, October"},
+    {"id": "n03", "date": "2026-10-31", "account": "emg", "bank": "INTEREST PAID", "amount": 1160, "payee": "Interest Paid", "category": "Income › Interest", "memo": null},
+    {"id": "n04", "date": "2026-10-31", "account": "chk", "bank": "DIVIDEND EARNED", "amount": 38, "payee": "Dividend Earned", "category": "Income › Interest", "memo": null},
+    {"id": "n05", "date": "2026-11-09", "account": "chk", "bank": "CVS/PHARMACY #08832 OAKLAND CA RETURN", "amount": 1250, "payee": "CVS/Pharmacy", "category": "Health › Pharmacy", "memo": "Refund: a prescription charged twice"},
+    {"id": "n06", "date": "2026-11-12", "account": "chk", "bank": "BRIGHTLINE LOGISTICS PAYROLL PPD", "amount": 318422, "payee": "Brightline Logistics", "category": "Income › Paycheck", "memo": "Direct deposit"},
+    {"id": "n07", "date": "2026-11-15", "account": "emg", "bank": "INTEREST PAID", "amount": 1090, "payee": "Interest Paid", "category": "Income › Interest", "memo": null},
+    {"id": "n08", "date": "2026-11-17", "account": "chk", "bank": "KAISER PERMANENTE COPAY OAKLAND CA", "amount": -3000, "payee": "Kaiser Permanente Copay", "category": "Health › Doctor", "memo": null},
+    {"id": "n09", "date": "2026-11-18", "account": "chk", "bank": "WALGREENS #3321 OAKLAND CA", "amount": -4687, "payee": "Walgreens", "category": null, "memo": "Prescription and household things", "split": [["Health › Pharmacy", -2915, "Prescription"], ["Shopping › Household", -1772, "Paper towels and batteries"]]},
+    {"id": "n10", "date": "2026-11-20", "account": "chk", "bank": "SQ *ALAMEDA COUNTY FOOD BANK OAKLAND CA", "amount": -5000, "payee": "Alameda County Food Bank", "category": "Giving › Donations", "memo": null},
+    {"id": "n11", "date": "2026-11-21", "account": "visa", "bank": "WALGREENS #3321", "amount": -1599, "payee": "Walgreens", "category": "Shopping › Household", "memo": "Birthday cards"},
+    {"id": "n12", "date": "2026-11-26", "account": "chk", "bank": "BRIGHTLINE LOGISTICS PAYROLL PPD", "amount": 318422, "payee": "Brightline Logistics", "category": "Income › Paycheck", "memo": "Direct deposit"},
+    {"id": "n13", "date": "2026-11-30", "account": "emg", "bank": "INTEREST PAID", "amount": 1150, "payee": "Interest Paid", "category": "Income › Interest", "memo": null},
+    {"id": "n14", "date": "2026-11-30", "account": "chk", "bank": "DIVIDEND EARNED", "amount": 35, "payee": "Dividend Earned", "category": "Income › Interest", "memo": null},
+    {"id": "n15", "date": "2026-11-30", "account": "chk", "bank": "IRS USATAXPYMT 270663084198765", "amount": -30000, "payee": "IRS", "category": "Taxes › Estimated payments", "memo": "Federal estimated payment, November"},
+    {"id": "n16", "date": "2026-12-05", "account": "mc", "bank": "WALGREENS #3321", "amount": -1320, "payee": "Walgreens", "category": "Health › Pharmacy", "memo": null},
+    {"id": "n17", "date": "2026-12-10", "account": "chk", "bank": "BRIGHTLINE LOGISTICS PAYROLL PPD", "amount": 318422, "payee": "Brightline Logistics", "category": "Income › Paycheck", "memo": "Direct deposit"},
+    {"id": "n18", "date": "2026-12-15", "account": "emg", "bank": "INTEREST PAID", "amount": 1095, "payee": "Interest Paid", "category": "Income › Interest", "memo": null},
+    {"id": "n19", "date": "2026-12-15", "account": "chk", "bank": "IRS USATAXPYMT 270663084155555", "amount": -30000, "payee": "IRS", "category": "Taxes › Estimated payments", "memo": "Federal estimated payment, December"},
+    {"id": "n20", "date": "2026-12-24", "account": "chk", "bank": "BRIGHTLINE LOGISTICS PAYROLL PPD", "amount": 318422, "payee": "Brightline Logistics", "category": "Income › Paycheck", "memo": "Direct deposit"},
+    {"id": "n21", "date": "2026-12-30", "account": "visa", "bank": "GIVEBUTTER *RIVERSIDE ANIMAL RESC", "amount": -10000, "payee": "Riverside Animal Rescue", "category": "Giving › Donations", "memo": "Year-end gift, charged on the card"},
+    {"id": "n22", "date": "2026-12-31", "account": "emg", "bank": "INTEREST PAID", "amount": 1170, "payee": "Interest Paid", "category": "Income › Interest", "memo": null},
+    {"id": "n23", "date": "2026-12-31", "account": "chk", "bank": "DIVIDEND EARNED", "amount": 44, "payee": "Dividend Earned", "category": "Income › Interest", "memo": null},
+    {"id": "n25", "date": "2027-01-02", "account": "visa", "bank": "EASTBAY HOSPICE GALA PLEDGE", "amount": -7500, "payee": "Eastbay Hospice", "category": "Giving › Donations", "memo": "Pledged at the December 12 gala, charged in January"},
+    {"id": "n24", "date": "2027-01-14", "account": "chk", "bank": "IRS USATAXPYMT 270663084177777", "amount": -50000, "payee": "IRS", "category": "Taxes › Estimated payments", "memo": "Federal estimated payment for 2026, 4th quarter"}
+  ],
+  "payments": [
+    {"id": "p1", "tax_year": "2026", "paid_to": "Federal", "kind": "Estimated", "period": "October", "due_on": null, "paid_on": "2026-10-30", "amount": 50000, "row": "n02"},
+    {"id": "p2", "tax_year": "2026", "paid_to": "Federal", "kind": "Estimated", "period": "November", "due_on": null, "paid_on": "2026-11-30", "amount": 30000, "row": "n15"},
+    {"id": "p3", "tax_year": "2026", "paid_to": "Federal", "kind": "Estimated", "period": "December", "due_on": null, "paid_on": "2026-12-15", "amount": 30000, "row": "n19"},
+    {"id": "p4", "tax_year": "2026", "paid_to": "Federal", "kind": "Estimated", "period": "4th quarter", "due_on": "2027-01-15", "paid_on": "2027-01-14", "amount": 50000, "row": "n24", "about": "Paid in January 2027 for 2026: its tax year is its own field, so it counts in 2026."}
+  ],
+  "targets": [
+    {"tax_year": "2026", "paid_to": "Federal", "amount": 175000, "note": "From my preparer, after the August sale"}
+  ],
+  "manual_items": [
+    {"id": "m1", "tax_year": "2026", "tag": "char", "date": "2026-09-12", "recipient": "Alameda Clothing Closet", "description": "Two bags of clothing", "value": 8500, "document": "d4"}
+  ],
+  "documents": [
+    {"id": "d1", "tax_year": "2026", "title": "Brightline Logistics wage and tax statement", "kind": "Wage statement", "from": "Brightline Logistics", "received_on": "2027-01-16", "note": null, "links": [{"tag": "wfed"}, {"tag": "wstate"}]},
+    {"id": "d2", "tax_year": "2026", "title": "Larkspur Securities year-end statement", "kind": "Brokerage statement", "from": "Larkspur Securities", "received_on": "2027-01-19", "note": "Compare with Keep's gains for 2026", "links": []},
+    {"id": "d3", "tax_year": "2026", "title": "Lakeshore Bank interest statement", "kind": "Interest or dividends", "from": "Lakeshore Bank", "received_on": "2027-01-12", "note": null, "links": []},
+    {"id": "d4", "tax_year": "2026", "title": "Clothing donation receipt", "kind": "Receipt", "from": "Alameda Clothing Closet", "received_on": "2026-09-12", "note": null, "links": [{"manual_item": "m1"}]},
+    {"id": "d5", "tax_year": "2026", "title": "Eastbay Hospice thank-you letter", "kind": "Letter", "from": "Eastbay Hospice", "received_on": "2027-01-08", "note": "Dated December 12, 2026, the night of the gala", "links": [{"row": {"date": "2027-01-02", "account": "visa", "amount": -7500}}]}
+  ],
+  "document_kinds": ["Wage statement", "Brokerage statement", "Interest or dividends", "Receipt", "Letter", "Other"],
+  "package": {
+    "made_on": "2027-01-20",
+    "files": ["summary.pdf", "tags.csv", "charitable.csv", "medical.csv", "payments.csv", "gains.csv", "income-by-category.csv", "manifest.json"],
+    "documents_ticked": false,
+    "sign_rule": "Amounts are what was spent, given, withheld or paid. A refund shows with a minus and lowers its total. Each CSV row also has recorded_amount, the amount as Keep stores it, with a minus for money out.",
+    "pdf_pages": ["The package", "Tags by purpose", "Charitable giving", "Medical", "Payments and withholding", "Gains", "Money in by category"],
+    "references": {"tags.csv": "TAG", "charitable.csv": "CHR (money given) and CHV (not in money, the value you stated)", "medical.csv": "MED", "payments.csv": "PAY (estimated payments) and WHF, WHS (withholding: federal, state)", "gains.csv": "GNS (short term), GNL (long term), GNX (left out: basis missing or tax-advantaged)", "income-by-category.csv": "INC"}
+  }
+}
