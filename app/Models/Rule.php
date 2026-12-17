@@ -25,9 +25,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $set_payee
  * @property int|null $set_category_id
  * @property int|null $set_transfer_account_id
+ * @property int|null $tax_tag_id the tax tag it adds (Keep 0.6, its fourth action, Z4)
  * @property-read Account|null $account
  * @property-read Category|null $category
  * @property-read Account|null $transferAccount
+ * @property-read TaxTag|null $tag
  */
 #[Unguarded]
 class Rule extends Model
@@ -52,6 +54,7 @@ class Rule extends Model
             'amount_max_minor' => 'integer',
             'set_category_id' => 'integer',
             'set_transfer_account_id' => 'integer',
+            'tax_tag_id' => 'integer',
         ];
     }
 
@@ -73,6 +76,12 @@ class Rule extends Model
         return $this->belongsTo(Account::class, 'set_transfer_account_id');
     }
 
+    /** @return BelongsTo<TaxTag, $this> */
+    public function tag(): BelongsTo
+    {
+        return $this->belongsTo(TaxTag::class, 'tax_tag_id');
+    }
+
     public function setsPayee(): bool
     {
         return $this->set_payee !== null && $this->set_payee !== '';
@@ -86,6 +95,12 @@ class Rule extends Model
     public function setsTransfer(): bool
     {
         return $this->set_transfer_account_id !== null;
+    }
+
+    /** Whether it adds a tax tag (Keep 0.6). */
+    public function setsTag(): bool
+    {
+        return $this->tax_tag_id !== null;
     }
 
     /**
@@ -109,6 +124,7 @@ class Rule extends Model
             'set_payee' => $this->set_payee,
             'set_category_id' => $this->set_category_id,
             'set_transfer_account_id' => $this->set_transfer_account_id,
+            'tax_tag_id' => $this->tax_tag_id,
         ];
     }
 }

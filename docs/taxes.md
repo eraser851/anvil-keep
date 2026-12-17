@@ -1,15 +1,36 @@
 # Taxes
 
-Status: Taxes, the destination, is planned for later, and nothing in it is built. The capital-gains summary is built for 0.5 (not released), under Plan › Investments › Gains.
+Status: in this repository, not released (0.6, being built): **Taxes** is back in the navigation, after Plan, with two tabs so far, **Year** and **Tags**. Payments and withholding, documents and the package for your preparer come later in 0.6. The capital-gains summary is built for 0.5 (not released), under Plan › Investments › Gains.
 
-> **Anvil Keep organizes information for you and your tax preparer. It is not tax advice and does not e-file.**
+> **Keep organizes your records for tax time. It isn't tax advice, and it doesn't file anything.**
 
-This page explains what Anvil Keep plans to do about taxes, and what it will not do. The aim is modest: to keep track through the year of what may matter at tax time, and to hand you a clear summary at the end of the year for the person or software that prepares your return. It does not replace tax software, and it does not replace a tax professional. Until it is built, Taxes is left out of the navigation.
+Every Taxes page opens with that line. The aim is modest: to gather through the year what you may want at tax time, by tax year, and to hand it to the person or software that prepares your return. Keep does not decide what counts on a return. It does not replace tax software, and it does not replace a tax professional.
 
-## What it plans to do
+## Tax tags
 
-- **Track deductions** as the year goes by, so you do not have to dig for them at tax time.
-- **A year-end summary for your preparer:** the figures you tracked, each traced back to the transactions it came from, on one page you can print or save. The capital-gains summary below is meant to feed it.
+A tax tag is a label beside the category, meaning "I may want this at tax time". A transaction keeps its one category, and it can have any number of tags.
+
+- **Starting:** the first time you open Taxes, Keep offers a list of fifteen common tags, with none ticked. Tick the ones you want, make your own, or choose **Not now**. The list stays under **More from the starter list** on the Tags tab. Keep doesn't know whether any of them applies to you.
+- **A tag's purpose** (Medical, Charitable giving, Withholding, Estimated payment or Other) decides only where its total appears on the Year tab and, later, in the package.
+- **Tagging:** on a transaction's page (the **Tax tags** boxes), on the ticked rows in Spending (the bulk bar's **Tag**, with **Add it** or **Remove it**), on a split transaction's lines (each line has its own boxes), by a category's **suggested tax tag**, and by a rule's **Add a tag**. A transfer, a trade's cash leg and a split transaction as a whole take no tag; on a split transaction, tag its lines.
+- **What added each tag** is shown with it: "by rule", "by category" or "by you". The import review has a **Tax tag** column that says which tag each new row will get and what adds it.
+- **Your own choices win.** Take a tag off an item, and no rule or category adds it to that item again. A rule's page says, under **What it did**, how many items it tagged in each year and which ones you took its tag off.
+- **The past changes only when you say so.** A rule's tag goes on past transactions through **Apply to past**, after its preview. A category's suggested tag is set, and goes on past transactions, from **Suggested tax tag** under the category's **Rename** on Spending › Categories, after a preview of the transactions it would tag, from a day you choose.
+- **Splitting** a tagged transaction asks which lines take each tag (all ticked to start with). **Undo the split** keeps on the whole transaction the tags every line shared, if you leave that ticked. A tag you took off a line stays off: saving the lines again, changing a line's category, "Apply to past", and undoing and redoing the split never put it back.
+- **Retiring** a tag stops it being offered; it stays on its items and in their totals. A tag that was never used can be deleted.
+- Spending's **Tax tag** filter shows the transactions with a tag, or with none.
+
+## Tax years
+
+An item counts in the tax year of its date. On a tagged transaction's page you can move it to the year before or the year after, with a reason, for example a gift pledged in December and charged in January. The reason is required. Keep never moves an item by itself, and a moved item says so wherever it is counted: on its page ("moved from 2027"), and on the Year tab, in the list of items moved into the year and the list of those dated in the year but counted in another. A tag added later to a moved transaction counts in the same year.
+
+## The Year tab
+
+For the year you choose, every tag with its purpose, its number of items and its total, grouped by purpose. Each total opens the tag's list for that year (also reached from the Tags tab): every item it counts there, moved items included, with its date, payee (and line, on a split transaction), account, who set the tag and amount, each linking to its transaction, and the total at its foot, the same figure.
+
+- **Amounts are what was spent, given, withheld or paid.** A refund shows with a minus and lowers its tag's total.
+- A tag counts each item's whole amount: a transaction with two tags counts in both.
+- On a split transaction, a tag is on a line and counts that line's amount only. A paycheck split into its gross pay and what was taken from it counts, for a withholding tag, only the line you tagged.
 
 ## The capital-gains summary
 

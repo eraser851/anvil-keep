@@ -16,6 +16,7 @@ use App\Money\Money;
 use App\Reconcile\ReconciledChanges;
 use App\Support\DateOnly;
 use App\Support\KeepException;
+use App\Taxes\TagService;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -82,6 +83,8 @@ final class TransactionService
             History::record(Action::TRANSACTION_ADDED, 'transaction', $transaction->id, null, self::described($transaction) + $why, [
                 'account_id' => $account->id,
             ]);
+            // Keep 0.6 (Z4): its category's suggested tax tag, if it has one.
+            app(TagService::class)->fromCategory($transaction);
 
             return $transaction;
         });
@@ -95,7 +98,7 @@ final class TransactionService
      * never changes it again. A split transaction's amount changes only with
      * its lines rebalanced to it ("splits", from SplitService::rebalanced()).
      *
-     * @param  array{account_id?: int, date?: DateTimeInterface|string, amount?: Money, payee?: string, memo?: string|null, category_id?: int|null, splits?: list<SplitLine>}  $changes
+     * @param  array{account_id?: int, date?: DateTimeInterface|string, amount?: Money, payee?: string, memo?: string|null, category_id?: int|null, splits?: list<SplitLine>, tag_lines?: array<int, list<int>>}  $changes  tag_lines (Keep 0.6): split for the first time, the lines that take each of its tax tags
      */
     public function edit(Transaction $transaction, array $changes, ?string $batch = null): Transaction
     {
@@ -192,7 +195,7 @@ final class TransactionService
 
             if (! $transaction->isDirty()) {
                 if (isset($changes['splits'])) {
-                    app(SplitService::class)->split($transaction, $changes['splits'], $batch);
+                    app(SplitService::class)->split($transaction, $changes['splits'], $batch, $changes['tag_lines'] ?? null);
                 }
 
                 return $transaction;
@@ -202,8 +205,13 @@ final class TransactionService
             self::recordEdit($transaction, $before, $batch);
             ReconciledChanges::edited($transaction, $before);
 
+            // Keep 0.6 (Z4): put in a new category, it takes that category's suggested tax tag.
+            if ($transaction->category_id !== null && ($before['category_id'] ?? null) !== $transaction->category_id) {
+                app(TagService::class)->fromCategory($transaction, $batch);
+            }
+
             if (isset($changes['splits'])) {
-                app(SplitService::class)->split($transaction, $changes['splits'], $batch);
+                app(SplitService::class)->split($transaction, $changes['splits'], $batch, $changes['tag_lines'] ?? null);
             }
 
             if ($peer !== null && $peerChange !== null) {
@@ -266,6 +274,11 @@ final class TransactionService
                 $transaction->category_rule_id = null;
                 $transaction->save();
                 self::recordEdit($transaction, $before, $batch);
+
+                if ($category !== null) {
+                    app(TagService::class)->fromCategory($transaction, $batch);
+                }
+
                 $changed++;
             }
 
@@ -387,7 +400,9 @@ final class TransactionService
 
         ReconciledChanges::deleting($transaction);
         $files = $transaction->attachments()->pluck('original_name')->map(fn ($n): string => (string) $n)->all();
-        $before = self::described($transaction) + $extra + ($files === [] ? [] : ['attachments' => $files]);
+        // Keep 0.6: its tax tags go with it (the database removes them); the history keeps their names.
+        $tags = app(TagService::class)->namesFor($transaction);
+        $before = self::described($transaction) + $extra + ($files === [] ? [] : ['attachments' => $files]) + ($tags === [] ? [] : ['tax_tags' => $tags]);
         $id = $transaction->id;
         $transaction->delete();
 

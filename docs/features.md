@@ -2,7 +2,7 @@
 
 Status: 0.1, a pre-release, with 0.2, 0.3, 0.4 and 0.5 built in this repository. The features marked **Built in 0.1**, **Built for 0.2**, **Built for 0.3**, **Built for 0.4** and **Built for 0.5** exist and are tested, with the fixes of 0.3's first step (marked "Keep 0.3"). No version has been released. The preview `0.4.0-preview.1` was built by the release workflow on December 14, 2026, and not published; the next one meant to be built is `0.5.0-preview.1`. No preview of 0.3 was built.
 
-This page lists what Anvil Keep does, grouped under its destinations (Home, Spending, Budget and Plan; Taxes joins them when it is built) and Settings. It is written in plain language, with no accounting jargon.
+This page lists what Anvil Keep does, grouped under its destinations (Home, Spending, Budget, Plan and, being built for 0.6, Taxes) and Settings. It is written in plain language, with no accounting jargon.
 
 ## Home
 
@@ -147,7 +147,11 @@ Built for 0.5, **Investments**, with a second row of its own: Holdings, Activity
 
 ## Taxes
 
-Not in the navigation until it is built (Keep 0.3); its old address says it isn't built yet. Planned for a later version: deduction tracking and a year-end summary for your tax preparer. Anvil Keep organizes information. It is not tax advice and does not e-file. See [taxes](taxes.md).
+Being built for 0.6, not released; back in the navigation after Plan. Every Taxes page opens with "Keep organizes your records for tax time. It isn't tax advice, and it doesn't file anything."
+
+- **Tags:** tax tags beside the category, any number on a transaction or a split line, from a starter list of fifteen (none ticked) or your own; added by hand, by the bulk bar, by a category's suggested tag or by a rule's "Add a tag", each marked "by you", "by category" or "by rule". A tag you take off is never added to that item again. The past is tagged only through a preview.
+- **Year:** each tag's items and total for a tax year, grouped by purpose, a refund lowering its total; an item moved to the year before or after, with its reason, shown wherever it is counted.
+- Later in 0.6: payments and withholding, documents, and the package for your preparer. See [taxes](taxes.md).
 
 ## Settings
 

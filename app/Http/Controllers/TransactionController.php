@@ -11,6 +11,8 @@ use App\History\History;
 use App\Http\Controllers\Concerns\RefusesPlainly;
 use App\Models\Account;
 use App\Models\Category;
+use App\Models\TaxTag;
+use App\Models\TaxTagLink;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Money\AmountEntry;
@@ -20,11 +22,13 @@ use App\Money\Money;
 use App\Recurring\RecurringService;
 use App\Support\DateOnly;
 use App\Support\Month;
+use App\Taxes\TagService;
 use App\Transactions\SplitLine;
 use App\Transactions\TransactionService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -146,6 +150,7 @@ class TransactionController extends Controller
             // Keep 0.4 (X15): who added each file, and a file refused for its size before anything ran.
             'adders' => User::query()->whereKey($transaction->attachments->pluck('added_by')->filter()->unique())->pluck('name', 'id')->all(),
             'tooLarge' => $request->boolean('too_large'),
+            'tagging' => $this->tagging($transaction, $splitting && ! $split, $rows),
             'values' => [
                 'account' => old('account', $transaction->account_id),
                 'date' => old('date', $transaction->date->format('Y-m-d')),
@@ -225,7 +230,12 @@ class TransactionController extends Controller
         $payeeBefore = $transaction->payee;
         $categoryBefore = $transaction->category_id;
 
-        return $this->orBack(function () use ($transaction, $data, $amount, $lines, $split, $payeeBefore, $categoryBefore): RedirectResponse {
+        // Keep 0.6 (Z5): moving the tax year needs a reason, asked for before anything is saved.
+        if ($request->filled('tax_year') && trim((string) $request->input('tax_reason', '')) === '' && (int) $request->input('tax_year') !== (int) substr((string) $data['date'], 0, 4)) {
+            return back()->withInput()->withErrors(['tax_reason' => 'Say why it counts in '.(int) $request->input('tax_year').': the reason is shown wherever it is counted.']);
+        }
+
+        return $this->orBack(function () use ($request, $transaction, $data, $amount, $lines, $split, $payeeBefore, $categoryBefore): RedirectResponse {
             $changes = [
                 'account_id' => (int) $data['account'],
                 'date' => $data['date'],
@@ -237,11 +247,20 @@ class TransactionController extends Controller
             // A transfer takes no category, so its form has none to change; a split one has its lines.
             if ($lines !== null) {
                 $changes['splits'] = $lines;
+
+                // Keep 0.6: split for the first time, the lines chosen for each of its tax tags.
+                if (! $split && $request->input('tags_for') === 'spread') {
+                    $changes['tag_lines'] = array_map(static fn (mixed $p): array => array_values(array_map('intval', (array) $p)), (array) $request->input('tag_lines', []));
+                }
             } elseif (! $transaction->isTransfer() && ! $split) {
                 $changes['category_id'] = isset($data['category']) ? (int) $data['category'] : null;
             }
 
-            $this->transactions->edit($transaction, $changes);
+            DB::transaction(function () use ($request, $transaction, $changes): void {
+                $batch = History::batch();
+                $this->transactions->edit($transaction, $changes, $batch);
+                $this->saveTags($request, $transaction->refresh(), $batch);
+            });
             $transaction->refresh();
             app(RecurringService::class)->refreshAll(DateOnly::today());
 
@@ -381,6 +400,78 @@ class TransactionController extends Controller
         }
 
         return $rows;
+    }
+
+    /**
+     * What the page shows of the tax tags (Keep 0.6), or null when it takes
+     * none (a transfer, the cash of a buy or a sale).
+     *
+     * @param  list<array<string, mixed>>  $rows  the split lines being entered
+     * @return array<string, mixed>|null
+     */
+    private function tagging(Transaction $transaction, bool $splitting, array $rows): ?array
+    {
+        if ($transaction->isTransfer() || $transaction->isTradeLeg()) {
+            return null;
+        }
+
+        $tags = app(TagService::class);
+        $all = $tags->linksOfTransaction($transaction)->load(['tag', 'rule', 'category.group']);
+        $usable = $tags->usable();
+        $shown = $usable->concat($all->pluck('tag')->filter(fn (TaxTag $t): bool => $t->isRetired()))->unique('id')->sortBy('position')->values();
+        $split = $transaction->splits->isNotEmpty();
+        $for = $split ? 'lines' : ($splitting ? ($all->isEmpty() ? null : 'spread') : 'whole');
+
+        $facts = $all->map(function (TaxTagLink $l): string {
+            $where = $l->line !== null ? ', line '.$l->line->position : '';
+
+            return $l->tag->name.$where.': '.match ($l->set_by) {
+                TaxTagLink::BY_RULE => 'the rule “'.($l->rule?->name ?? 'since deleted').'”',
+                TaxTagLink::BY_CATEGORY => 'its category, '.($l->category?->label() ?? 'since deleted'),
+                default => 'you',
+            };
+        })->all();
+
+        $shared = $split ? TaxTag::query()->whereIn('id', TagService::shared($all->whereNotNull('transaction_split_id'), $transaction->splits->count()))->orderBy('position')->pluck('name')->all() : [];
+
+        return [
+            'for' => $for,
+            'tags' => $shown,
+            'links' => $all->whereNotNull('transaction_id')->values(),
+            'lines' => $transaction->splits,
+            'lineLinks' => $all->whereNotNull('transaction_split_id')->groupBy('transaction_split_id'),
+            'positions' => range(1, max(2, count($rows))),
+            'year' => $all->isEmpty() || $splitting ? null : $tags->yearOf($transaction),
+            'facts' => $facts,
+            'shared' => $shared,
+        ];
+    }
+
+    /**
+     * The tax tags and tax year chosen on the page, saved after the rest
+     * (Keep 0.6). Only the part the page showed: the whole's tags, or each
+     * line's, never both.
+     */
+    private function saveTags(Request $request, Transaction $transaction, string $batch): void
+    {
+        $tags = app(TagService::class);
+        $for = (string) $request->input('tags_for', '');
+        $transaction->load('splits');
+        $ids = static fn (mixed $list): array => array_values(array_map('intval', array_filter((array) $list, 'is_numeric')));
+
+        if ($for === 'whole' && TagService::canCarry($transaction)) {
+            $tags->choose($transaction, $ids($request->input('tax_tags', [])), $batch);
+        } elseif ($for === 'lines' && $transaction->splits->isNotEmpty()) {
+            $chosen = (array) $request->input('line_tags', []);
+
+            foreach ($transaction->splits as $line) {
+                $tags->choose($line, $ids($chosen[$line->position] ?? []), $batch);
+            }
+        }
+
+        if ($request->filled('tax_year') && $tags->linksOfTransaction($transaction)->isNotEmpty()) {
+            $tags->moveYear($transaction, (int) $request->input('tax_year'), (string) $request->input('tax_reason', ''));
+        }
     }
 
     /**

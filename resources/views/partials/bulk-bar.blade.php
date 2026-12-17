@@ -6,7 +6,11 @@
       id          the form's id; the table names it in data-bulk-table
       categories  the choosable categories
       back        the address to come back to afterwards
+    Keep 0.6 adds "Tag": one tax tag added to or removed from every ticked transaction, set by you.
 --}}
+@php
+    $bulkTags = App\Models\TaxTag::query()->whereNull('retired_at')->orderBy('position')->orderBy('id')->get();
+@endphp
 <form class="bulk-bar" id="{{ $id }}" method="post" action="{{ route('spending.categorize') }}" novalidate>
     @csrf
     <input type="hidden" name="back" value="{{ $back }}">
@@ -27,6 +31,25 @@
         <label for="{{ $id }}-memo">Memo</label>
         <input id="{{ $id }}-memo" name="memo" type="text" value="{{ old('memo') }}" maxlength="500" autocomplete="off" placeholder="Leave as it is">
     </div>
+    @if ($bulkTags->isNotEmpty())
+        <div class="bulk-field">
+            <label for="{{ $id }}-tag">Tag</label>
+            <select id="{{ $id }}-tag" name="tax_tag" aria-describedby="{{ $id }}-tag-help">
+                <option value="">Leave as it is</option>
+                @foreach ($bulkTags as $tag)
+                    <option value="{{ $tag->id }}" @selected((string) old('tax_tag') === (string) $tag->id)>{{ $tag->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="bulk-field">
+            <label for="{{ $id }}-tag-do">Do</label>
+            <select id="{{ $id }}-tag-do" name="tag_do">
+                <option value="add" @selected(old('tag_do', 'add') === 'add')>Add it</option>
+                <option value="remove" @selected(old('tag_do') === 'remove')>Remove it</option>
+            </select>
+        </div>
+        <p class="help" id="{{ $id }}-tag-help">“Tag” adds or removes one tag on every ticked transaction, set “by you”. A split transaction is skipped (tag its lines on its page) and a transfer takes no tag; the result says how many were skipped and why.</p>
+    @endif
     <button type="submit" class="button secondary" data-bulk-apply data-bulk-none="Apply to the ticked ones" @error('picked') aria-describedby="{{ $id }}-picked-error" @enderror>Apply to the ticked ones</button>
     <a href="{{ $back }}">Clear selection</a>
     @error('picked')

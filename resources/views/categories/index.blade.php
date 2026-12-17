@@ -38,8 +38,8 @@
                                         @foreach ($active as $category)
                                             @php $used = $usage[$category->id] ?? 0; @endphp
                                             <tr>
-                                                <td><strong>{{ $category->name }}</strong>@if ($groupKind === null)<span class="meta">{{ $category->kind->label() }}</span>@endif</td>
-                                                <td @class(['numeric', 'nowrap' => $used > 0]) data-label="Used on">{{ $used === 0 ? 'Not used yet' : Show::count($used, 'transaction') }}</td>
+                                                <td><strong>{{ $category->name }}</strong>@if ($groupKind === null)<span class="meta">{{ $category->kind->label() }}</span>@endif @if ($category->suggestedTag !== null)<span class="meta">Suggests the tax tag {{ $category->suggestedTag->name }}</span>@endif</td>
+                                                <td class="numeric" data-label="Used on">{{ $used === 0 ? 'Not used yet' : Show::count($used, 'transaction') }}</td>
                                                 <td class="actions-cell">
                                                     <div class="row-actions">
                                                         <details class="inline-edit">
@@ -53,6 +53,10 @@
                                                                 </div>
                                                                 <div class="form-actions"><button type="submit" class="button secondary small">Save name</button></div>
                                                             </form>
+                                                            @if ($hasTaxTags)
+                                                                {{-- Keep 0.6 (mockup category-tag): the tag it suggests, on its own page with the preview of the past. --}}
+                                                                <p><a href="{{ route('categories.tag', $category) }}">Suggested tax tag: {{ $category->suggestedTag?->name ?? 'None' }}<span class="visually-hidden">, for {{ $category->name }}</span></a></p>
+                                                            @endif
                                                         </details>
                                                         @if ($used === 0 && ! isset($budgeted[$category->id]))
                                                             <details class="inline-edit">

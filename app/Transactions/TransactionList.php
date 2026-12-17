@@ -23,12 +23,16 @@ use Illuminate\Support\Collection;
  * engine (on SQLite through Keep's own lower(); see AppServiceProvider). "Needs a category"
  * finds the transactions with no category that are not transfers, and split
  * ones with a line that has none; a category finds split transactions by
- * their lines too.
+ * their lines too. Keep 0.6 adds a tax tag filter: a tag, on the transaction
+ * or one of its lines, or "No tag".
  */
 final class TransactionList
 {
     /** The category filter for transactions that need a category. */
     public const NEEDS_CATEGORY = 'none';
+
+    /** The tax tag filter for transactions with no tag (Keep 0.6). */
+    public const NO_TAG = 'none';
 
     /**
      * @param  int|string|null  $category  a category id, "none" for those that need one, or null for all
@@ -44,8 +48,9 @@ final class TransactionList
         int $limit = 30,
         int $offset = 0,
         ?int $ruleId = null,
+        int|string|null $tag = null,
     ): array {
-        $query = $this->query($year, $month, $accountId, $category, $search, $ruleId);
+        $query = $this->query($year, $month, $accountId, $category, $search, $ruleId, tag: $tag);
         $total = (clone $query)->count();
         $rows = $query->orderByDesc('date')->orderByDesc('id')->offset($offset)->limit($limit)->get();
 
@@ -68,8 +73,18 @@ final class TransactionList
         ?string $search = null,
         ?int $ruleId = null,
         bool $bothSides = false,
+        int|string|null $tag = null,
     ): Builder {
-        $query = Transaction::query()->with(['account', 'category.group', 'peer.account', 'splits.category.group']);
+        $query = Transaction::query()->with(['account', 'category.group', 'peer.account', 'splits.category.group', 'tagLinks.tag', 'splits.tagLinks.tag']);
+
+        // Keep 0.6: a tax tag (on the transaction or on one of its lines), or no tag at all.
+        if ($tag === self::NO_TAG) {
+            $query->whereDoesntHave('tagLinks')->whereDoesntHave('splits.tagLinks');
+        } elseif ($tag !== null) {
+            $id = (int) $tag;
+            $query->where(fn (Builder $q) => $q->whereHas('tagLinks', fn (Builder $l) => $l->where('tax_tag_id', $id))
+                ->orWhereHas('splits.tagLinks', fn (Builder $l) => $l->where('tax_tag_id', $id)));
+        }
 
         if ($year !== null && $month !== null) {
             $query->whereBetween('date', Balances::month($year, $month));

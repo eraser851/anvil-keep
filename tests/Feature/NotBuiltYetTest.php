@@ -9,45 +9,38 @@ use Tests\Concerns\RunsOnEngines;
 use Tests\TestCase;
 
 /**
- * Plan and Taxes leave the navigation until they are built (Keep 0.3, plan
- * decision W12): the sidebar is Home, Spending, Budget, then Settings apart,
- * and /taxes, from an old bookmark, answers with a plain "not built yet"
- * page instead of "Page not found". Taxes says what is planned (W13):
- * deduction tracking and a year-end summary for a preparer, later; no 1040
- * estimator and no printing onto tax forms. Keep 0.4 builds Plan and puts it
- * back in the navigation (X18, the plan's step 11): /plan is Plan › Goals.
+ * Plan and Taxes left the navigation in Keep 0.3 until they were built
+ * (decision W12), and /taxes answered with a plain "not built yet" page.
+ * Keep 0.4 built Plan and put it back (X18): /plan is Plan › Goals. Keep 0.6
+ * builds Taxes and puts it back after Plan: /taxes is Taxes › Year, with the
+ * disclaimer on every Taxes page. There is no 1040 estimator and nothing is
+ * printed onto tax forms (W13, kept by the 0.6 plan).
  */
 class NotBuiltYetTest extends TestCase
 {
     use ParsesHtml;
     use RunsOnEngines;
 
-    public function test_taxes_is_not_in_the_navigation_and_plan_is_back(): void
+    public function test_plan_and_taxes_are_back_in_the_navigation(): void
     {
-        $this->assertSame(['Home', 'Spending', 'Budget', 'Plan'], array_column((new Navigation)->destinations(), 'label'));
+        $this->assertSame(['Home', 'Spending', 'Budget', 'Plan', 'Taxes'], array_column((new Navigation)->destinations(), 'label'));
 
         $links = $this->xpath($this->htmlDocument($this->get(route('home'))->assertOk()->getContent()))->query('//nav[@aria-label="Main"]//a');
-        $this->assertSame(['Home', 'Spending', 'Budget', 'Plan', 'Settings'], array_map(static fn (DOMElement $a): string => trim($a->textContent), iterator_to_array($links)));
+        $this->assertSame(['Home', 'Spending', 'Budget', 'Plan', 'Taxes', 'Settings'], array_map(static fn (DOMElement $a): string => trim($a->textContent), iterator_to_array($links)));
     }
 
-    public function test_their_addresses_answer_with_a_plain_not_built_yet_page(): void
+    public function test_their_addresses_answer_with_their_first_tab_and_nothing_says_not_built_yet(): void
     {
-        // Keep 0.4 builds Plan (steps 7 to 9: Goals, Cash flow and Debt); it is back in the
-        // navigation from the plan's step 11, and its address answers with Goals.
-        $this->get('/plan')->assertOk()->assertSee('<nav class="subnav" aria-label="Plan">', false)->assertDontSee('isn&#039;t built yet', false);
+        $this->get('/plan')->assertOk()->assertSee('<nav class="subnav" aria-label="Plan">', false)->assertDontSee('built yet');
 
-        foreach (['/taxes' => 'Taxes'] as $path => $name) {
-            $response = $this->get($path)->assertOk();
-            $response->assertSee('<h1>'.$name.' isn&#039;t built yet</h1>', false)
-                ->assertDontSee('Page not found')
-                ->assertSee('href="'.route('home').'"', false);
-            $this->assertSame(0, $this->xpath($this->htmlDocument($response->getContent()))->query('//nav[@aria-label="Main"]//a[@aria-current="page"]')->length);
-        }
-
-        $this->get('/taxes')
-            ->assertSee('deduction tracking and a year-end summary for your tax preparer')
-            ->assertSee('It is not tax advice and does not e-file.')
-            ->assertDontSee('1040')
-            ->assertDontSee('print forms');
+        $response = $this->get('/taxes')->assertOk()
+            ->assertSee('<nav class="subnav" aria-label="Taxes">', false)
+            ->assertDontSee('built yet')
+            ->assertSee("Keep organizes your records for tax time. It isn't tax advice, and it doesn't file anything.", false)
+            ->assertDontSee('1040');
+        $x = $this->xpath($this->htmlDocument($response->getContent()));
+        $this->assertSame(['Taxes'], array_map(static fn (DOMElement $a): string => trim($a->textContent), iterator_to_array($x->query('//nav[@aria-label="Main"]//a[@aria-current="page"]'))));
+        $this->assertSame(['Year'], array_map(static fn (DOMElement $a): string => trim($a->textContent), iterator_to_array($x->query('//nav[@aria-label="Taxes"]//a[@aria-current="page"]'))));
+        $this->assertFileDoesNotExist(resource_path('views/pages/taxes.blade.php'));
     }
 }

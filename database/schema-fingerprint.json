@@ -1,5 +1,5 @@
 {
-  "fingerprint": "1a1f3b4f9056fd87f59cd8d8d17b4ab63d0784972da42710a80de74ed959d45e",
+  "fingerprint": "5540dbad401c1e00273e1a16aec079e9dadf770bd8f5f25f28441ee54bd7e2e3",
   "description": {
     "format": 1,
     "tables": [
@@ -705,6 +705,12 @@
             "default": null
           },
           {
+            "name": "suggested_tax_tag_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
             "name": "updated_at",
             "type": "datetime",
             "nullable": true,
@@ -733,6 +739,18 @@
               ]
             },
             "on_delete": "restrict"
+          },
+          {
+            "columns": [
+              "suggested_tax_tag_id"
+            ],
+            "references": {
+              "table": "tax_tags",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "set null"
           }
         ]
       },
@@ -3583,6 +3601,12 @@
             "default": null
           },
           {
+            "name": "tax_tag_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
             "name": "updated_at",
             "type": "datetime",
             "nullable": true,
@@ -3634,6 +3658,18 @@
               ]
             },
             "on_delete": "cascade"
+          },
+          {
+            "columns": [
+              "tax_tag_id"
+            ],
+            "references": {
+              "table": "tax_tags",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "set null"
           }
         ]
       },
@@ -3963,6 +3999,609 @@
             "user_id"
           ]
         ],
+        "foreign_keys": []
+      },
+      {
+        "name": "tax_manual_items",
+        "columns": [
+          {
+            "name": "amount_minor",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "date",
+            "type": "date",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "description",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "note",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "recipient",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "tax_tag_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "tax_year",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "tax_year",
+            "tax_tag_id"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "tax_tag_id"
+            ],
+            "references": {
+              "table": "tax_tags",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "restrict"
+          }
+        ]
+      },
+      {
+        "name": "tax_payments",
+        "columns": [
+          {
+            "name": "amount_minor",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "due_on",
+            "type": "date",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "from_statement",
+            "type": "boolean",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "kind",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "note",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "paid_on",
+            "type": "date",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "paid_to",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "period",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "tax_year",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "transaction_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "transaction_split_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "tax_year",
+            "paid_to"
+          ],
+          [
+            "transaction_id"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "transaction_id"
+            ],
+            "references": {
+              "table": "transactions",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "set null"
+          },
+          {
+            "columns": [
+              "transaction_split_id"
+            ],
+            "references": {
+              "table": "transaction_splits",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "set null"
+          }
+        ]
+      },
+      {
+        "name": "tax_tag_dismissals",
+        "columns": [
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "rule_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "tax_tag_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "transaction_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "transaction_split_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [
+          [
+            "tax_tag_id",
+            "transaction_id"
+          ],
+          [
+            "tax_tag_id",
+            "transaction_split_id"
+          ]
+        ],
+        "indexes": [],
+        "foreign_keys": [
+          {
+            "columns": [
+              "rule_id"
+            ],
+            "references": {
+              "table": "rules",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "set null"
+          },
+          {
+            "columns": [
+              "tax_tag_id"
+            ],
+            "references": {
+              "table": "tax_tags",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          },
+          {
+            "columns": [
+              "transaction_id"
+            ],
+            "references": {
+              "table": "transactions",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          },
+          {
+            "columns": [
+              "transaction_split_id"
+            ],
+            "references": {
+              "table": "transaction_splits",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          }
+        ]
+      },
+      {
+        "name": "tax_tag_links",
+        "columns": [
+          {
+            "name": "category_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "moved_reason",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "rule_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "set_by",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "tax_tag_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "tax_year",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "transaction_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "transaction_split_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [
+          [
+            "tax_tag_id",
+            "transaction_id"
+          ],
+          [
+            "tax_tag_id",
+            "transaction_split_id"
+          ]
+        ],
+        "indexes": [
+          [
+            "transaction_id"
+          ],
+          [
+            "transaction_split_id"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "category_id"
+            ],
+            "references": {
+              "table": "categories",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "set null"
+          },
+          {
+            "columns": [
+              "rule_id"
+            ],
+            "references": {
+              "table": "rules",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "set null"
+          },
+          {
+            "columns": [
+              "tax_tag_id"
+            ],
+            "references": {
+              "table": "tax_tags",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "restrict"
+          },
+          {
+            "columns": [
+              "transaction_id"
+            ],
+            "references": {
+              "table": "transactions",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          },
+          {
+            "columns": [
+              "transaction_split_id"
+            ],
+            "references": {
+              "table": "transaction_splits",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          }
+        ]
+      },
+      {
+        "name": "tax_tags",
+        "columns": [
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "note",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "position",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "purpose",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "retired_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "position"
+          ]
+        ],
+        "foreign_keys": []
+      },
+      {
+        "name": "tax_targets",
+        "columns": [
+          {
+            "name": "amount_minor",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "note",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "paid_to",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "tax_year",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [
+          [
+            "tax_year",
+            "paid_to"
+          ]
+        ],
+        "indexes": [],
         "foreign_keys": []
       },
       {

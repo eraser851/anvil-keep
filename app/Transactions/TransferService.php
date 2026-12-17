@@ -9,6 +9,7 @@ use App\Models\Transaction;
 use App\Money\Money;
 use App\Support\DateOnly;
 use App\Support\KeepException;
+use App\Taxes\TagService;
 use DateTimeInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -276,6 +277,9 @@ final class TransferService
             $side->category_source = null;
             $side->category_rule_id = null;
             $side->save();
+
+            // Keep 0.6 (Z6): a transfer takes no tax tag.
+            app(TagService::class)->clearForTransfer($side, $batch);
 
             History::record(Action::TRANSFER_LINKED, 'transaction', $side->id, $before, [
                 'transfer_peer_id' => $other->id,

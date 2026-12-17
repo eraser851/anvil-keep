@@ -4,6 +4,8 @@ namespace App\Imports;
 
 use App\Models\Account;
 use App\Models\Category;
+use App\Models\Rule;
+use App\Models\TaxTag;
 use App\Models\Transaction;
 use App\Payees\TidyNames;
 use App\Rules\RuleService;
@@ -21,7 +23,10 @@ use Illuminate\Support\Collection;
  * transaction in another of your accounts (the opposite amount within 5
  * days, not linked yet), never ticked. Keep 0.3: a rule's transfer that
  * can't be made (the other side is split, say) says why, and the row is
- * imported as it is (fix A.7).
+ * imported as it is (fix A.7). Keep 0.6: the tax tags the row will get,
+ * each with what adds it: a rule ("by rule 16, “CVS is medical”"), or the
+ * category it gets ("by category, Health › Doctor"), the same rules
+ * TagService applies when the row is imported.
  */
 final class ReviewNotes
 {
@@ -31,7 +36,7 @@ final class ReviewNotes
     ) {}
 
     /**
-     * @return array<int, array{payee: string, payee_rule: string|null, category: Category|null, category_rule: string|null, transfer: Account|null, transfer_rule: string|null, transfer_problem: string|null, suggestion: Transaction|null}> by row number
+     * @return array<int, array{payee: string, payee_rule: string|null, category: Category|null, category_rule: string|null, transfer: Account|null, transfer_rule: string|null, transfer_problem: string|null, suggestion: Transaction|null, tags: list<array{tag: string, rule: Rule}>}> by row number
      */
     public function for(ImportPreview $preview): array
     {
@@ -40,7 +45,8 @@ final class ReviewNotes
         $days = (int) config('keep.transfer_match_days', 5);
         $notes = [];
         $suggested = [];
-        $categories = Category::query()->with('group')->get()->keyBy('id');
+        $categories = Category::query()->with(['group', 'suggestedTag'])->get()->keyBy('id');
+        $tags = TaxTag::query()->whereNull('retired_at')->get()->keyBy('id');
         $accounts = Account::query()->get()->keyBy('id');
 
         foreach ($preview->statements as $statement) {
@@ -93,11 +99,35 @@ final class ReviewNotes
                     'transfer_rule' => $decision->transfer?->name,
                     'transfer_problem' => $problem,
                     'suggestion' => $suggestion,
+                    'tags' => $transfer === null ? $this->ruleTags(RuleSubject::row($bank, (int) $account->id, $row->row->amount), $rules, $tags) : [],
                 ];
             }
         }
 
         return $notes;
+    }
+
+    /**
+     * The tags the rules add to a row, the first rule for each tag, as
+     * TagService::fromRules() does on import.
+     *
+     * @param  Collection<int, Rule>  $rules
+     * @param  Collection<int, TaxTag>  $tags  the tags in use, by id
+     * @return list<array{tag: string, rule: Rule}>
+     */
+    private function ruleTags(RuleSubject $subject, Collection $rules, Collection $tags): array
+    {
+        $found = [];
+
+        foreach ($rules as $rule) {
+            if (! $rule->enabled || ! $rule->setsTag() || isset($found[$rule->tax_tag_id]) || ! isset($tags[$rule->tax_tag_id]) || ! $this->rules->matches($rule, $subject)) {
+                continue;
+            }
+
+            $found[$rule->tax_tag_id] = ['tag' => $tags[$rule->tax_tag_id]->name, 'rule' => $rule];
+        }
+
+        return array_values($found);
     }
 
     /**

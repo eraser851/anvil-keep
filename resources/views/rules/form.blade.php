@@ -99,6 +99,17 @@
                             </select>
                             <p class="help" id="r-transfer-help">Keep links it with the other side when it is in Keep, or adds the other side. A transfer takes no category.</p>
                         </div>
+                        {{-- Keep 0.6 (Z4): the fourth action. --}}
+                        <div class="field">
+                            <label for="r-tag">Add a tag</label>
+                            <select id="r-tag" name="set_tag" aria-describedby="r-tag-help">
+                                <option value="">No tag</option>
+                                @foreach ($tags as $tag)
+                                    <option value="{{ $tag->id }}" @selected((string) $values['set_tag'] === (string) $tag->id)>{{ $tag->name }}@if ($tag->isRetired()) (retired)@endif</option>
+                                @endforeach
+                            </select>
+                            <p class="help" id="r-tag-help">Marked “by rule” on the item. A tag you remove from an item is never added to it again by this rule.</p>
+                        </div>
                     </div>
                 </fieldset>
 
@@ -112,6 +123,20 @@
                 </div>
             </form>
         </section>
+
+        @if (isset($did) && $did !== null)
+            <section class="panel stack" aria-labelledby="did-title">
+                <h2 id="did-title">What it did</h2>
+                @forelse ($did['years'] as $year => $count)
+                    <p>Added {{ $rule->tag?->name }} to {{ Show::count($count, 'item') }} in {{ $year }}.</p>
+                @empty
+                    <p>It hasn't added {{ $rule->tag?->name }} to anything yet.</p>
+                @endforelse
+                @foreach ($did['removed'] as $item)
+                    <p class="muted">Removed by you from {{ $item }}: this rule won't add it there again.</p>
+                @endforeach
+            </section>
+        @endif
 
         @if ($rule !== null)
             <section class="panel stack" aria-labelledby="delete-title">

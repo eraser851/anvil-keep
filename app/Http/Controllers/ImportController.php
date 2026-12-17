@@ -26,6 +26,7 @@ use App\Models\AccountOfxId;
 use App\Models\Category;
 use App\Models\Import;
 use App\Models\ImportRow;
+use App\Models\TaxTag;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Recurring\RecurringService;
@@ -345,6 +346,9 @@ class ImportController extends Controller
             'pickers' => $this->pickers($preview, $notes, $app['appCategories']),
             'choosable' => app(CategoryService::class)->choosable(),
             'onlyNeeds' => $request->boolean('needs'),
+            // Keep 0.6: the Tax tag column, when there are tags, and the categories that suggest one.
+            'showTaxTags' => TaxTag::query()->whereNull('retired_at')->exists(),
+            'taxCategories' => Category::query()->with(['group', 'suggestedTag'])->whereNotNull('suggested_tax_tag_id')->get()->keyBy('id'),
         ] + $app);
     }
 

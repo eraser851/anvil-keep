@@ -6,10 +6,15 @@ use App\Categories\CategoryService;
 use App\History\Action;
 use App\History\History;
 use App\Models\Category;
+use App\Models\TaxTag;
+use App\Models\TaxTagDismissal;
+use App\Models\TaxTagLink;
 use App\Models\Transaction;
 use App\Models\TransactionSplit;
 use App\Money\Money;
 use App\Support\KeepException;
+use App\Taxes\LineTags;
+use App\Taxes\TagService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -41,11 +46,18 @@ final class SplitService
     /**
      * Split a transaction into lines, or change its lines.
      *
+     * Keep 0.6 (plan section A): the tax tags on a transaction split for the
+     * first time go to the lines chosen ($tagLines: tag id => line numbers;
+     * every line by default), set by you. When the lines change, each line
+     * keeps its tags by its place; a line taken away takes its tags with it.
+     * A line put in a category with a suggested tag takes that tag.
+     *
      * @param  list<SplitLine>  $lines
+     * @param  array<int, list<int>>|null  $tagLines
      */
-    public function split(Transaction $transaction, array $lines, ?string $batch = null): Transaction
+    public function split(Transaction $transaction, array $lines, ?string $batch = null, ?array $tagLines = null): Transaction
     {
-        return DB::transaction(function () use ($transaction, $lines, $batch): Transaction {
+        return DB::transaction(function () use ($transaction, $lines, $batch, $tagLines): Transaction {
             $transaction->refresh();
             $this->check($transaction, $lines);
 
@@ -59,6 +71,12 @@ final class SplitService
                 }
             }
 
+            $tags = app(TagService::class);
+            $batch ??= History::batch();
+            $whole = $tags->wholeLinks($transaction);
+            $kept = LineTags::before($transaction);
+            // A whole transaction split for the first time: a tag the person took off it stays off every line.
+            $wholeGone = $kept === [] ? TaxTagDismissal::query()->where('transaction_id', $transaction->id)->get(['tax_tag_id', 'rule_id'])->map(fn (TaxTagDismissal $d): array => $d->only(['tax_tag_id', 'rule_id']))->all() : [];
             $transaction->splits()->delete();
 
             foreach (array_values($lines) as $i => $line) {
@@ -83,17 +101,26 @@ final class SplitService
                 'batch' => $batch,
             ]);
 
+            LineTags::after($transaction, $kept, $batch, $wholeGone);
+
+            if ($whole->isNotEmpty()) {
+                $tags->spreadToLines($transaction, $whole, $tagLines, $batch);
+            }
+
             return $transaction;
         });
     }
 
     /**
      * Undo a split: the lines go, and the transaction takes one category
-     * again (by default the largest line's).
+     * again (by default the largest line's). Keep 0.6: the tax tags every
+     * line shared stay on the whole if the person keeps them (the default);
+     * the others go, each in the history. A tag taken off a line, and not
+     * kept, stays off the whole, and off its lines if it is split again.
      */
-    public function unsplit(Transaction $transaction, ?int $categoryId = null, bool $useLargest = true): Transaction
+    public function unsplit(Transaction $transaction, ?int $categoryId = null, bool $useLargest = true, bool $keepSharedTags = true): Transaction
     {
-        return DB::transaction(function () use ($transaction, $categoryId, $useLargest): Transaction {
+        return DB::transaction(function () use ($transaction, $categoryId, $useLargest, $keepSharedTags): Transaction {
             $transaction->refresh();
             $lines = $transaction->splits()->get();
 
@@ -108,6 +135,25 @@ final class SplitService
             }
 
             $category = $categoryId === null ? null : Category::query()->find($categoryId);
+            $batch = History::batch();
+            $lineLinks = TaxTagLink::query()->with('tag')->whereIn('transaction_split_id', $lines->pluck('id'))->orderBy('id')->get();
+            $shared = $keepSharedTags ? TagService::shared($lineLinks, $lines->count()) : [];
+            $keptYear = $lineLinks->first(fn (TaxTagLink $l): bool => $l->tax_year !== null);
+
+            foreach ($lineLinks as $link) {
+                app(TagService::class)->takeOff($link, 'unsplit', $batch);
+            }
+
+            // A tag the person took off a line, and not kept on the whole, stays off the whole: no rule or category adds it back.
+            foreach (TaxTagDismissal::query()->whereIn('transaction_split_id', $lines->pluck('id'))->get() as $gone) {
+                if (! in_array($gone->tax_tag_id, $shared, true)) {
+                    TaxTagDismissal::query()->firstOrCreate(
+                        ['tax_tag_id' => $gone->tax_tag_id, 'transaction_id' => $transaction->id],
+                        ['rule_id' => $gone->rule_id],
+                    );
+                }
+            }
+
             $transaction->splits()->delete();
             $transaction->category_id = $category?->id;
             $transaction->category_source = $category === null ? null : Transaction::BY_YOU;
@@ -117,7 +163,15 @@ final class SplitService
             History::record(Action::TRANSACTION_UNSPLIT, 'transaction', $transaction->id, $before, self::describe($transaction), [
                 'account_id' => $transaction->account_id,
                 'import_id' => $transaction->import_id,
+                'batch' => $batch,
             ]);
+
+            foreach (TaxTag::query()->whereIn('id', $shared)->orderBy('position')->get() as $tag) {
+                app(TagService::class)->put($transaction, $tag, TaxTagLink::BY_YOU, batch: $batch)
+                    ?->update(['tax_year' => $keptYear?->tax_year, 'moved_reason' => $keptYear?->moved_reason]);
+            }
+
+            app(TagService::class)->fromCategory($transaction, $batch);
 
             return $transaction;
         });

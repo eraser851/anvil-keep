@@ -12,16 +12,21 @@
       choosable  the categories a picker offers
       appCategories, appTransfers  for another app's file (Keep 0.3, W10): by row number, the
                category matched, and the account a transfer row can be marked with (WM20)
+      showTaxTags, taxCategories  Keep 0.6 (mockup import-review-tags): the Tax tag column, shown
+               when there are tags; each tag says what adds it, the row's category (the one
+               its picker starts at, or a rule's) first, then the rules, as the import does
 --}}
 @use('App\Support\Show')
 @php
     $appCategories = $appCategories ?? [];
     $appTransfers = $appTransfers ?? [];
+    $showTaxTags = $showTaxTags ?? false;
+    $taxCategories = $taxCategories ?? collect();
 @endphp
 <div class="table-wrap">
     <table class="txn-table stack-table">
         <caption class="visually-hidden">{{ $caption }}</caption>
-        <thead><tr><th scope="col" class="col-date">Date</th><th scope="col">Payee, and the bank's text</th><th scope="col">Category</th><th scope="col" class="numeric">Amount</th></tr></thead>
+        <thead><tr><th scope="col" class="col-date">Date</th><th scope="col">Payee, and the bank's text</th><th scope="col">Category</th>@if ($showTaxTags)<th scope="col">Tax tag</th>@endif<th scope="col" class="numeric">Amount</th></tr></thead>
         <tbody>
             @foreach ($rows as $row)
                 @php $note = $notes[$row->line()] ?? null; @endphp
@@ -72,6 +77,28 @@
                             <span class="muted">Needs a category</span>
                         @endif
                     </td>
+                    @if ($showTaxTags)
+                        @php
+                            $rowTags = [];
+                            if (($note['transfer'] ?? null) === null && ($app === null || ($app->lines === null && $app->transferTo === null))) {
+                                $catId = array_key_exists($row->line(), $pickers) ? $pickers[$row->line()] : ($note['category'] ?? null)?->id;
+                                $cat = $catId === null ? null : ($taxCategories[$catId] ?? null);
+                                if ($cat !== null && $cat->suggestedTag !== null && ! $cat->suggestedTag->isRetired()) {
+                                    $rowTags[$cat->suggestedTag->id] = [$cat->suggestedTag->name, 'by category, '.$cat->label()];
+                                }
+                                foreach ($note['tags'] ?? [] as $t) {
+                                    $rowTags[$t['rule']->tax_tag_id] ??= [$t['tag'], 'by rule '.$t['rule']->position.', “'.$t['rule']->name.'”'];
+                                }
+                            }
+                        @endphp
+                        <td data-label="Tax tag">
+                            @forelse ($rowTags as [$tagName, $how])
+                                <span class="payee">{{ $tagName }}</span><span class="memo">{{ $how }}</span>
+                            @empty
+                                <span class="muted">None</span>
+                            @endforelse
+                        </td>
+                    @endif
                     <td class="numeric" data-label="Amount"><span class="amount">{{ $row->row->amount->formatSigned() }}</span></td>
                 </tr>
             @endforeach

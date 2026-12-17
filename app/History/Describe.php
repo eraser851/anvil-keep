@@ -90,11 +90,17 @@ final class Describe
             Action::TRANSACTION_BY_RULE => [self::byRule($entry, $old, $new, $accountName)],
             Action::TRANSACTION_MATCHED => [sprintf('Matched with row %d of %s: it took the bank\'s text, <q>%s</q>, and its id. The payee, category and memo stayed yours.', (int) ($new['import_line'] ?? 0), self::file($new), e((string) ($new['bank_text'] ?? '')))],
             Action::TRANSACTION_UNMATCHED => [sprintf('The match with row %d of %s was undone with that import: the bank\'s text and id were taken off.', (int) ($new['import_line'] ?? 0), self::file($new))],
-            Action::TRANSACTION_DELETED => isset($old['attachments']) && $old['attachments'] !== [] ? [sprintf(
-                'Deleted, with %s: %s.',
-                count((array) $old['attachments']) === 1 ? 'its attachment' : 'its '.count((array) $old['attachments']).' attachments',
-                e(Show::list(array_map('strval', (array) $old['attachments']))),
-            )] : ['Deleted.'],
+            Action::TRANSACTION_DELETED => self::deleted($old),
+            Action::TRANSACTION_TAGGED => [self::tagged($new)],
+            Action::TRANSACTION_UNTAGGED => [self::untagged($old, $new)],
+            Action::TRANSACTION_TAX_YEAR => [($new['reason'] ?? null) === null
+                ? sprintf('Counts in %d again, the year of its date (it counted in %d).', (int) ($new['tax_year'] ?? 0), (int) ($old['tax_year'] ?? 0))
+                : sprintf('Moved to tax year %d (it counted in %d): <q>%s</q>', (int) ($new['tax_year'] ?? 0), (int) ($old['tax_year'] ?? 0), e((string) $new['reason']))],
+            Action::TAX_TAG_ADDED => [sprintf('Added the tax tag %s.', e((string) ($new['name'] ?? '')))],
+            Action::TAX_TAG_EDITED => [self::changes($old, $new, ['name' => 'Name', 'purpose' => 'Purpose', 'note' => 'Note', 'position' => 'Place in the list'])],
+            Action::TAX_TAG_RETIRED => [sprintf('Retired the tax tag %s: it stays on its items and in their totals.', e((string) ($new['name'] ?? '')))],
+            Action::TAX_TAG_RESTORED => [sprintf('Brought back the tax tag %s.', e((string) ($new['name'] ?? '')))],
+            Action::TAX_TAG_DELETED => [sprintf('Deleted the tax tag %s, which was on nothing.', e((string) ($old['name'] ?? '')))],
             Action::ATTACHMENT_ADDED => [sprintf(
                 'Attached %s (%s, %s%s).',
                 e((string) ($new['name'] ?? 'a file')),
@@ -220,6 +226,67 @@ final class Describe
         }
 
         return $sentences === [] ? ['Changed.'] : $sentences;
+    }
+
+    /**
+     * "Deleted, with its attachment receipt.pdf." and, from Keep 0.6, "Its
+     * tax tags went with it: Medical and dental."
+     *
+     * @param  array<string, mixed>  $old
+     * @return list<string>
+     */
+    private static function deleted(array $old): array
+    {
+        $files = array_map('strval', (array) ($old['attachments'] ?? []));
+        $tags = array_map('strval', (array) ($old['tax_tags'] ?? []));
+        $sentences = [$files === [] ? 'Deleted.' : sprintf(
+            'Deleted, with %s: %s.',
+            count($files) === 1 ? 'its attachment' : 'its '.count($files).' attachments',
+            e(Show::list($files)),
+        )];
+
+        if ($tags !== []) {
+            $sentences[] = sprintf('Its tax %s went with it: %s.', count($tags) === 1 ? 'tag' : 'tags', e(Show::list($tags)));
+        }
+
+        return $sentences;
+    }
+
+    /**
+     * "Tagged Medical and dental by the rule “Walgreens is medical”." (Keep 0.6)
+     *
+     * @param  array<string, mixed>  $new
+     */
+    private static function tagged(array $new): string
+    {
+        $where = isset($new['line']) ? ' on line '.(int) $new['line'] : '';
+        $who = match ($new['set_by'] ?? 'you') {
+            'rule' => ' by the rule <q>'.e((string) ($new['rule'] ?? '')).'</q>',
+            'category' => ' by its category, '.e((string) ($new['category'] ?? '')),
+            default => ' by you',
+        };
+
+        return sprintf('Tagged %s%s%s.', e((string) ($new['tag'] ?? '')), $where, $who);
+    }
+
+    /**
+     * "Tag Medical and dental removed by you: no rule or category adds it again." (Keep 0.6)
+     *
+     * @param  array<string, mixed>  $old
+     * @param  array<string, mixed>  $new
+     */
+    private static function untagged(array $old, array $new): string
+    {
+        $tag = e((string) ($old['tag'] ?? ''));
+        $where = isset($old['line']) ? ' from line '.(int) $old['line'] : '';
+
+        return match ($new['why'] ?? 'you') {
+            'split' => sprintf('Tag %s moved to the lines chosen when it was split.', $tag),
+            'unsplit' => sprintf('Tag %s%s taken off when the split was undone.', $tag, $where),
+            'transfer' => sprintf('Tag %s taken off: a transfer takes no tag.', $tag),
+            'line' => sprintf('Tag %s%s taken off with its line.', $tag, $where),
+            default => sprintf('Tag %s%s removed by you: no rule or category adds it again.', $tag, $where),
+        };
     }
 
     /**

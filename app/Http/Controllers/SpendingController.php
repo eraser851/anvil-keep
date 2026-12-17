@@ -8,10 +8,12 @@ use App\Http\Controllers\Concerns\RefusesPlainly;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\Rule;
+use App\Models\TaxTag;
 use App\Models\Transaction;
 use App\Rules\RuleService;
 use App\Support\DateOnly;
 use App\Support\Show;
+use App\Taxes\TagService;
 use App\Transactions\TransactionList;
 use App\Transactions\TransactionService;
 use Carbon\CarbonImmutable;
@@ -58,7 +60,9 @@ class SpendingController extends Controller
         $page = max(1, (int) $request->query('page', 1));
 
         $rule = self::id($request->query('rule')) === null ? null : Rule::query()->find(self::id($request->query('rule')));
-        $found = $this->list->find($year, $monthNumber, $accountId, $category, $search === '' ? null : $search, self::PER_PAGE, ($page - 1) * self::PER_PAGE, $rule?->id);
+        // Keep 0.6: the tax tag filter (a tag, "none" for no tag, or any).
+        $tag = $request->query('tag') === TransactionList::NO_TAG ? TransactionList::NO_TAG : self::id($request->query('tag'));
+        $found = $this->list->find($year, $monthNumber, $accountId, $category, $search === '' ? null : $search, self::PER_PAGE, ($page - 1) * self::PER_PAGE, $rule?->id, $tag);
 
         // A search that finds nothing this month: how many it finds in the other months.
         $elsewhere = $found['total'] === 0 && $search !== '' && $month !== null
@@ -79,6 +83,8 @@ class SpendingController extends Controller
             'monthLabel' => $month === null ? 'All months' : CarbonImmutable::createFromFormat('!Y-m', $month, 'UTC')->format('F Y'),
             'search' => $search,
             'rule' => $rule,
+            'tag' => $tag,
+            'taxTags' => TaxTag::query()->orderBy('position')->orderBy('id')->get(),
             'elsewhere' => $elsewhere,
             'rows' => $found['rows'],
             'total' => $found['total'],
@@ -105,14 +111,41 @@ class SpendingController extends Controller
         $payee = trim((string) (is_scalar($request->input('payee')) ? $request->input('payee') : ''));
         $memo = trim((string) (is_scalar($request->input('memo')) ? $request->input('memo') : ''));
 
-        if ($categoryId === null && $payee === '' && $memo === '') {
-            return redirect()->to($back)->withInput()->withErrors(['picked' => 'Choose a category, or type a payee or a memo, to set on the ticked ones.']);
+        // Keep 0.6: "Tag" adds or removes one tax tag on every ticked transaction, set by you.
+        $tagId = self::id($request->input('tax_tag'));
+        $tag = $tagId === null ? null : TaxTag::query()->find($tagId);
+        $addTag = $request->input('tag_do', 'add') !== 'remove';
+
+        if ($categoryId === null && $payee === '' && $memo === '' && $tag === null) {
+            return redirect()->to($back)->withInput()->withErrors(['picked' => 'Choose a category or a tag, or type a payee or a memo, to set on the ticked ones.']);
         }
 
-        return $this->orBack(function () use ($transactions, $picked, $categoryId, $payee, $memo, $back): RedirectResponse {
+        if ($categoryId === null && $payee === '' && $memo === '' && $tag !== null) {
+            return $this->orBack(function () use ($picked, $tag, $addTag, $back): RedirectResponse {
+                $result = app(TagService::class)->bulk($picked, $tag, $addTag);
+                $left = [];
+
+                if ($result['split'] > 0) {
+                    $left[] = Show::count($result['split'], 'split transaction').' skipped: tag its lines on its page.';
+                }
+
+                if ($result['transfer'] > 0) {
+                    $left[] = Show::count($result['transfer'], 'transfer').' skipped: a transfer takes no tag.';
+                }
+
+                return redirect()->to($back)
+                    ->with('status', $result['changed'] === 0
+                        ? ($addTag ? 'They already had '.$tag->name.'.' : 'None of them had '.$tag->name.'.')
+                        : ($addTag ? 'Added ' : 'Removed ').$tag->name.($addTag ? ' to ' : ' from ').Show::count($result['changed'], 'transaction').', set by you.')
+                    ->with('status_detail', $left === [] ? null : implode(' ', $left));
+            });
+        }
+
+        return $this->orBack(function () use ($transactions, $picked, $categoryId, $payee, $memo, $back, $tag, $addTag): RedirectResponse {
             $before = Transaction::query()->whereKey($picked)->get(['id', 'category_id', 'payee', 'memo'])->keyBy('id');
             $result = $categoryId === null ? ['changed' => 0, 'transfers' => 0, 'split' => 0, 'trade_legs' => 0] : $transactions->categorize($picked, $categoryId);
             $transactions->setPayeeAndMemo($picked, $payee === '' ? null : $payee, $memo === '' ? null : $memo);
+            $tagged = $tag === null ? null : app(TagService::class)->bulk($picked, $tag, $addTag);
             $changed = Transaction::query()->whereKey($picked)->get(['id', 'category_id', 'payee', 'memo'])
                 ->filter(fn (Transaction $t): bool => $t->category_id !== $before[$t->id]->category_id || $t->payee !== $before[$t->id]->payee || $t->memo !== $before[$t->id]->memo)
                 ->count();
@@ -130,6 +163,11 @@ class SpendingController extends Controller
 
             if ($result['trade_legs'] > 0) {
                 $left[] = Show::count($result['trade_legs'], 'investment leg').' left as '.($result['trade_legs'] === 1 ? 'it was' : 'they were').': the cash of a buy or a sale takes no category.';
+            }
+
+            if ($tagged !== null) {
+                $left[] = ($addTag ? 'Added ' : 'Removed ').$tag->name.($addTag ? ' to ' : ' from ').Show::count($tagged['changed'], 'transaction')
+                    .($tagged['split'] + $tagged['transfer'] > 0 ? '; '.Show::count($tagged['split'] + $tagged['transfer'], 'was', 'were').' skipped (a split transaction is tagged on its lines, a transfer takes no tag)' : '').'.';
             }
 
             // One payee among the ticked ones: offer a rule for the rest (V6).

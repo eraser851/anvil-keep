@@ -43,6 +43,14 @@
         @else
             <span class="status warning">Needs a category</span>
         @endif
+        {{-- Keep 0.6: a small mark for its tax tags, on it or on its lines, with who set each. --}}
+        @php
+            $marks = $transfer ? collect() : ($t->relationLoaded('tagLinks') ? $t->tagLinks : collect())
+                ->concat($t->relationLoaded('splits') ? $t->splits->flatMap(fn ($l) => $l->relationLoaded('tagLinks') ? $l->tagLinks : collect()) : collect());
+        @endphp
+        @if ($marks->isNotEmpty())
+            <span class="memo">{{ $marks->map(fn ($l) => $l->tag->name.', by '.match ($l->set_by) { 'rule' => 'rule', 'category' => 'category', default => 'you' })->unique()->implode('; ') }}</span>
+        @endif
     </td>
     @if ($balance === null)
         <td class="col-account">

@@ -21,6 +21,13 @@
  *       "Look around with sample data"), the ids of the records its pages are
  *       about, as JSON.
  *
+ *   php tests/browser/helper.php taxes
+ *       Keep's own (0.6): with the sample loaded, tax tags through Keep's services:
+ *       four starter tags, three categories' suggestions and a rule applied to the past,
+ *       a transaction with two tags, a split with its tag on line 1, a gift moved to
+ *       another tax year, and a waiting file whose review shows the Tax tag column.
+ *       Prints the ids as JSON.
+ *
  *   php tests/browser/helper.php budget-mode <classic|envelope>
  *       Keep's own: the household's budget type, for envelope mode's page.
  *
@@ -83,10 +90,14 @@ use App\Invest\PriceFiles\PriceFileColumns;
 use App\Invest\Prices;
 use App\Invest\SymbolsOnDays;
 use App\Models\Account;
+use App\Models\Category;
 use App\Models\DebtPlan;
 use App\Models\DebtPlanDebt;
 use App\Models\Goal;
 use App\Models\RecurringItem;
+use App\Models\Rule;
+use App\Models\TaxTag;
+use App\Models\TaxTagLink;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Money\Currency;
@@ -102,8 +113,12 @@ use App\Plan\Gauge\Gauge;
 use App\Plan\Goals\GoalService;
 use App\Reconcile\ReconciliationService;
 use App\Recurring\RecurringService;
+use App\Rules\RuleService;
 use App\Settings\HouseholdSettings;
 use App\Support\DateOnly;
+use App\Taxes\TagService;
+use App\Transactions\SplitLine;
+use App\Transactions\SplitService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Cookie\CookieValuePrefix;
@@ -400,5 +415,82 @@ if ($command === 'budget-mode' && in_array($argv[2] ?? '', ['classic', 'envelope
     exit(0);
 }
 
-fwrite(STDERR, "Usage: php tests/browser/helper.php custom-cookie <json> | add-person <name> <email> | ids | budget-mode <classic|envelope> | reconcile | plan-goals | plan-essentials | plan-cash-flow | plan-home <on|off> | plan-debt <some|all|kept> | attachments | investments\n");
+// Keep 0.6: tax tags on the sample, through Keep's own services, so every Taxes page and every
+// tag control is seen with content: four starter tags, two categories' suggestions applied to the
+// past, a rule that adds a tag applied to the past, a transaction with two tags, a split with its
+// tag on one line, a gift moved to another tax year with its reason, and a file waiting for review
+// whose rows get a tag by rule, by category and none.
+if ($command === 'taxes') {
+    $tags = app(TagService::class);
+    $tags->addStarters(['Medical and dental', 'Charitable giving', 'Childcare', 'Withholding: federal']);
+    $tag = static fn (string $name): TaxTag => TaxTag::query()->where('name', $name)->firstOrFail();
+    $category = static function (string $label): Category {
+        [$group, $name] = explode(' › ', $label);
+
+        return Category::query()->where('name', $name)->whereHas('group', fn ($q) => $q->where('name', $group))->firstOrFail();
+    };
+    $medical = $tag('Medical and dental');
+    $giving = $tag('Charitable giving');
+    $doctor = $category('Health › Doctor');
+
+    foreach (['Health › Doctor' => $medical, 'Giving › Donations' => $giving, 'Kids › Childcare' => $tag('Childcare')] as $label => $suggested) {
+        $tags->suggest($category($label), $suggested);
+        $tags->applyCategoryPast($category($label)->refresh());
+    }
+
+    $rule = app(RuleService::class)->add(['name' => 'Walgreens is medical', 'match_field' => Rule::BANK, 'match_op' => Rule::CONTAINS, 'match_text' => 'WALGREENS', 'tax_tag_id' => $medical->id]);
+    app(RuleService::class)->applyToPast($rule);
+
+    $walgreens = Transaction::query()->where('bank_text', 'like', 'WALGREENS%')->whereNull('transfer_peer_id')->whereDoesntHave('splits')->where('amount_minor', '<=', -1000)->orderByDesc('date')->get();
+    $two = $walgreens[0];
+    $tags->choose($two, [$medical->id, $giving->id]);
+    $split = $walgreens[1];
+    $half = intdiv($split->amount_minor, 2);
+    app(SplitService::class)->split($split, [
+        new SplitLine($category('Health › Pharmacy')->id, Money::ofMinor($half), 'Prescription'),
+        new SplitLine($category('Shopping › Household')->id, Money::ofMinor($split->amount_minor - $half), 'Household things'),
+    ], tagLines: [$medical->id => [1]]);
+
+    $gift = Transaction::query()->whereIn('id', TaxTagLink::query()->where('tax_tag_id', $giving->id)->whereNotNull('transaction_id')->select('transaction_id'))
+        ->orderBy('date')->first();
+    if ($gift !== null) {
+        $from = (int) $gift->date->format('Y');
+        $tags->moveYear($gift, $from === 2025 ? 2026 : $from - 1, 'Given for the year after: the receipt is dated in January');
+    }
+
+    $checking = Account::query()->where('name', 'Everyday Checking')->firstOrFail();
+    $owner = (int) DB::table('users')->orderBy('id')->value('id');
+    $ofx = static function (array $rows): string {
+        $lines = '';
+        foreach ($rows as [$date, $amount, $text, $id]) {
+            $lines .= '<STMTTRN><TRNTYPE>'.(str_starts_with($amount, '-') ? 'DEBIT' : 'CREDIT').'</TRNTYPE><DTPOSTED>'.str_replace('-', '', $date).'120000</DTPOSTED><TRNAMT>'.$amount.'</TRNAMT><FITID>'.$id.'</FITID><NAME>'.htmlspecialchars($text, ENT_XML1).'</NAME></STMTTRN>'."\n";
+        }
+
+        return '<?xml version="1.0" encoding="UTF-8"?>'."\n".'<?OFX OFXHEADER="200" VERSION="220" SECURITY="NONE" OLDFILEUID="NONE" NEWFILEUID="NONE"?>'."\n"
+            .'<OFX><SIGNONMSGSRSV1><SONRS><STATUS><CODE>0</CODE><SEVERITY>INFO</SEVERITY></STATUS><DTSERVER>20261201</DTSERVER><LANGUAGE>ENG</LANGUAGE></SONRS></SIGNONMSGSRSV1>'."\n"
+            .'<BANKMSGSRSV1><STMTTRNRS><TRNUID>0</TRNUID><STATUS><CODE>0</CODE><SEVERITY>INFO</SEVERITY></STATUS><STMTRS><CURDEF>USD</CURDEF>'
+            .'<BANKACCTFROM><BANKID>999000111</BANKID><ACCTID>0000-4242-0099</ACCTID><ACCTTYPE>CHECKING</ACCTTYPE></BANKACCTFROM>'."\n"
+            .'<BANKTRANLIST><DTSTART>20261101</DTSTART><DTEND>20261130</DTEND>'."\n".$lines
+            .'</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>'."\n";
+    };
+    $review = app(PendingImports::class)->put('checking-november.ofx', $ofx([
+        ['2026-11-05', '-18.40', 'WALGREENS #3321 OAKLAND CA', 'TX1'],
+        ['2026-11-09', '-30.00', 'KAISER PERMANENTE COPAY OAKLAND CA', 'TX2'],
+        ['2026-11-12', '-6.75', 'BLUE BOTTLE COFFEE', 'TX3'],
+    ]), $checking->id, $owner);
+
+    echo json_encode([
+        'medical' => $medical->id,
+        'giving' => $giving->id,
+        'doctor' => $doctor->id,
+        'rule' => $rule->id,
+        'two' => $two->id,
+        'split' => $split->id,
+        'review' => $review,
+        'movedFrom' => $gift === null ? null : (int) $gift->date->format('Y'),
+    ], JSON_THROW_ON_ERROR);
+    exit(0);
+}
+
+fwrite(STDERR, "Usage: php tests/browser/helper.php custom-cookie <json> | add-person <name> <email> | ids | budget-mode <classic|envelope> | reconcile | plan-goals | plan-essentials | plan-cash-flow | plan-home <on|off> | plan-debt <some|all|kept> | attachments | investments | taxes\n");
 exit(2);

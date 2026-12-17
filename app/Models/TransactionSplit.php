@@ -4,8 +4,10 @@ namespace App\Models;
 
 use App\Money\Money;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One line of a split transaction (Keep 0.2, plan decision V4): a category
@@ -20,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $memo
  * @property-read Category|null $category
  * @property-read Transaction $transaction
+ * @property-read Collection<int, TaxTagLink> $tagLinks its tax tags (Keep 0.6)
  */
 #[Unguarded]
 class TransactionSplit extends Model
@@ -49,5 +52,11 @@ class TransactionSplit extends Model
     public function transaction(): BelongsTo
     {
         return $this->belongsTo(Transaction::class);
+    }
+
+    /** @return HasMany<TaxTagLink, $this> */
+    public function tagLinks(): HasMany
+    {
+        return $this->hasMany(TaxTagLink::class, 'transaction_split_id')->orderBy('id');
     }
 }

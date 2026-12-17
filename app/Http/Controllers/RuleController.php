@@ -6,12 +6,15 @@ use App\Categories\CategoryService;
 use App\Http\Controllers\Concerns\RefusesPlainly;
 use App\Models\Account;
 use App\Models\Rule;
+use App\Models\TaxTag;
 use App\Money\AmountException;
 use App\Money\AmountParser;
 use App\Money\Money;
 use App\Rules\RuleService;
 use App\Support\DateOnly;
 use App\Support\Show;
+use App\Taxes\RuleTags;
+use App\Taxes\TagService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -62,7 +65,7 @@ class RuleController extends Controller
                 $result = $this->rules->applyToPast($rule);
                 $detail = $result['changed'] === 0
                     ? 'Nothing in the past needed it.'
-                    : 'It changed '.Show::count($result['changed'], 'transaction').' from before: only what still needed a category or still showed the bank\'s name.';
+                    : 'It changed '.Show::count($result['changed'], 'transaction').' from before: only what still needed a category or still showed the bank\'s name'.($result['tags'] > 0 ? ', and '.Show::count($result['tags'], 'tag').' added' : '').'.';
             }
 
             $back = (string) $request->input('back', '');
@@ -73,7 +76,7 @@ class RuleController extends Controller
 
     public function edit(Request $request, Rule $rule): View
     {
-        return view('rules.form', $this->form($rule, $request) + ['past' => count($this->rules->pastChanges($rule))]);
+        return view('rules.form', $this->form($rule, $request) + ['past' => count($this->rules->pastChanges($rule)) + count(app(TagService::class)->rulePast($rule)), 'did' => RuleTags::did($rule)]);
     }
 
     public function update(Request $request, Rule $rule): RedirectResponse
@@ -126,6 +129,8 @@ class RuleController extends Controller
 
         return view('rules.apply', [
             'changes' => $changes,
+            // Keep 0.6: the tags the rules would add.
+            'tagChanges' => app(TagService::class)->rulePast(),
             'names' => count(array_filter($changes, fn (array $c): bool => $c['payee'])),
             'categoriesSet' => count(array_filter($changes, fn (array $c): bool => $c['category'])),
         ]);
@@ -136,7 +141,7 @@ class RuleController extends Controller
         $result = $this->rules->applyToPast();
 
         return redirect()->route('rules.index')->with('status', $result['changed'] === 0 ? 'Nothing in the past needed the rules.' : 'The rules changed '.Show::count($result['changed'], 'transaction').'.')
-            ->with('status_detail', $result['changed'] === 0 ? null : Show::count($result['names'], 'payee').' renamed, '.Show::count($result['categories'], 'category', 'categories').' set. Anything you set yourself stayed.');
+            ->with('status_detail', $result['changed'] === 0 ? null : Show::count($result['names'], 'payee').' renamed, '.Show::count($result['categories'], 'category', 'categories').' set'.($result['tags'] > 0 ? ', '.Show::count($result['tags'], 'tax tag').' added' : '').'. Anything you set yourself stayed.');
     }
 
     /** @return array<string, mixed> */
@@ -148,6 +153,7 @@ class RuleController extends Controller
             'rule' => $rule,
             'accounts' => Account::query()->active()->orderBy('name')->get(),
             'categories' => $this->categories->choosable(),
+            'tags' => TaxTag::query()->where(fn ($q) => $q->whereNull('retired_at')->orWhere('id', $rule?->tax_tag_id))->orderBy('position')->get(),
             'back' => (string) $request->query('back', ''),
             'values' => [
                 'name' => $q('name', $rule?->name ?? ''),
@@ -161,6 +167,7 @@ class RuleController extends Controller
                 'set_payee' => $q('set_payee', $rule?->set_payee ?? ''),
                 'set_category' => $q('set_category', $rule?->set_category_id),
                 'set_transfer' => $q('set_transfer', $rule?->set_transfer_account_id),
+                'set_tag' => $q('set_tag', $rule?->tax_tag_id),
                 'enabled' => (bool) $q('enabled', $rule?->enabled ?? true),
             ],
         ];
@@ -181,6 +188,7 @@ class RuleController extends Controller
             'set_payee' => ['nullable', 'string', 'max:255'],
             'set_category' => ['nullable', 'integer', ValidationRule::exists('categories', 'id')],
             'set_transfer' => ['nullable', 'integer', ValidationRule::exists('accounts', 'id')],
+            'set_tag' => ['nullable', 'integer', ValidationRule::exists('tax_tags', 'id')],
             'enabled' => ['nullable', 'boolean'],
         ], [
             'match_text.required' => 'Enter the text the rule looks for.',
@@ -210,6 +218,7 @@ class RuleController extends Controller
             'set_payee' => $data['set_payee'] ?? null,
             'set_category_id' => isset($data['set_category']) ? (int) $data['set_category'] : null,
             'set_transfer_account_id' => isset($data['set_transfer']) ? (int) $data['set_transfer'] : null,
+            'tax_tag_id' => isset($data['set_tag']) ? (int) $data['set_tag'] : null,
             'enabled' => $request->has('enabled') ? $request->boolean('enabled') : true,
         ];
     }

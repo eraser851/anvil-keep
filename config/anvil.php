@@ -162,7 +162,11 @@ return [
     | items, the household's settings and the sample data's list, from 0.3 the
     | reconciliations, and from 0.4 the goals and their entries, the debts'
     | terms, the debt plans and their debts, the one-time expected items and
-    | the attachments' rows) travels in every export and backup.
+    | the attachments' rows, from 0.5 the securities, their prices, the
+    | investment activity, the lots and sale pieces and the activity files'
+    | columns, and from 0.6 the tax tags, their links and the tags taken
+    | off, the tax payments and targets, and the items typed by hand)
+    | travels in every export and backup.
     |
     | "file_stores": the stored files that travel with them (the shared
     | platform's FileStore; export format 2). Keep 0.4's attachments (plan

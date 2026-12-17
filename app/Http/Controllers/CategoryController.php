@@ -7,6 +7,7 @@ use App\Categories\CategoryService;
 use App\Http\Controllers\Concerns\RefusesPlainly;
 use App\Models\Category;
 use App\Models\CategoryGroup;
+use App\Models\TaxTag;
 use App\Models\Transaction;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -29,7 +30,7 @@ class CategoryController extends Controller
 
     public function index(): View
     {
-        $groups = CategoryGroup::query()->with('categories')->orderBy('position')->orderBy('id')->get();
+        $groups = CategoryGroup::query()->with('categories.suggestedTag')->orderBy('position')->orderBy('id')->get();
         $usage = Transaction::query()->whereNotNull('category_id')->groupBy('category_id')
             ->select('category_id', DB::raw('count(*) as total'))->pluck('total', 'category_id')
             ->map(static fn (mixed $count): int => (int) $count)->all();
@@ -39,6 +40,8 @@ class CategoryController extends Controller
             'retired' => Category::query()->with('group')->whereNotNull('retired_at')->orderBy('retired_at')->orderBy('id')->get(),
             'usage' => $usage,
             'budgeted' => CategoryService::withBudgetHistory(),
+            // Keep 0.6: a category can suggest a tax tag once there are tags.
+            'hasTaxTags' => TaxTag::query()->exists(),
             'values' => [
                 'name' => old('name', ''),
                 'group' => old('group', (string) ($groups->firstWhere('kind', CategoryKind::Out)?->id ?? $groups->first()?->id ?? 'new')),

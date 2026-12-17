@@ -8,10 +8,13 @@ use App\History\History;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\Rule;
+use App\Models\TaxTag;
+use App\Models\TaxTagLink;
 use App\Models\Transaction;
 use App\Money\Money;
 use App\Payees\TidyNames;
 use App\Support\KeepException;
+use App\Taxes\TagService;
 use App\Transactions\TransactionService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +48,7 @@ final class RuleService
     /** @return Collection<int, Rule> every rule, in order */
     public function all(): Collection
     {
-        return Rule::query()->with(['account', 'category.group', 'transferAccount'])->orderBy('position')->orderBy('id')->get();
+        return Rule::query()->with(['account', 'category.group', 'transferAccount', 'tag'])->orderBy('position')->orderBy('id')->get();
     }
 
     /**
@@ -276,9 +279,10 @@ final class RuleService
     }
 
     /**
-     * Apply the rules (or one rule) to the past, as pastChanges() previews.
+     * Apply the rules (or one rule) to the past, as pastChanges() previews,
+     * and (Keep 0.6) the tags they add, as TagService::rulePast() previews.
      *
-     * @return array{changed: int, names: int, categories: int}
+     * @return array{changed: int, names: int, categories: int, tags: int}
      */
     public function applyToPast(?Rule $only = null): array
     {
@@ -287,18 +291,30 @@ final class RuleService
             $names = 0;
             $categories = 0;
             $changes = $this->pastChanges($only);
+            $tagChanges = app(TagService::class)->rulePast($only);
+            $touched = [];
 
             foreach ($changes as $change) {
                 $this->set($change['transaction'], $change['decision'], $change['payee'], $change['category'], $batch);
                 $names += $change['payee'] ? 1 : 0;
                 $categories += $change['category'] ? 1 : 0;
+                $touched[$change['transaction']->id] = true;
+            }
+
+            $tags = 0;
+
+            foreach ($tagChanges as $change) {
+                if (app(TagService::class)->put($change['transaction'], $change['tag'], TaxTagLink::BY_RULE, $change['rule'], batch: $batch) !== null) {
+                    $tags++;
+                    $touched[$change['transaction']->id] = true;
+                }
             }
 
             if ($only !== null) {
-                History::record(Action::RULE_APPLIED_TO_PAST, 'rule', $only->id, null, ['changed' => count($changes), 'names' => $names, 'categories' => $categories], ['batch' => $batch]);
+                History::record(Action::RULE_APPLIED_TO_PAST, 'rule', $only->id, null, ['changed' => count($touched), 'names' => $names, 'categories' => $categories, 'tags' => $tags], ['batch' => $batch]);
             }
 
-            return ['changed' => count($changes), 'names' => $names, 'categories' => $categories];
+            return ['changed' => count($touched), 'names' => $names, 'categories' => $categories, 'tags' => $tags];
         });
     }
 
@@ -502,8 +518,23 @@ final class RuleService
             Account::query()->findOrFail($transferId);
         }
 
-        if ($payee === '' && $categoryId === null && $transferId === null) {
-            throw new KeepException('Choose what the rule sets: the payee, the category, or a transfer.');
+        // Keep 0.6 (Z4): the fourth action, "add a tag". A transfer takes no tag.
+        $tagId = array_key_exists('tax_tag_id', $values) ? $values['tax_tag_id'] : $rule->tax_tag_id;
+
+        if ($transferId !== null) {
+            $tagId = null;
+        }
+
+        if ($tagId !== null && $tagId !== $rule->getOriginal('tax_tag_id')) {
+            $tag = TaxTag::query()->findOrFail($tagId);
+
+            if ($tag->isRetired()) {
+                throw new KeepException("{$tag->name} is retired: bring it back on Taxes › Tags to use it again.");
+            }
+        }
+
+        if ($payee === '' && $categoryId === null && $transferId === null && $tagId === null) {
+            throw new KeepException('Choose what the rule sets: the payee, the category, a tag, or a transfer.');
         }
 
         $name = trim((string) ($values['name'] ?? $rule->name ?? ''));
@@ -521,6 +552,7 @@ final class RuleService
             'set_payee' => $payee === '' ? null : mb_substr($payee, 0, 255),
             'set_category_id' => $categoryId,
             'set_transfer_account_id' => $transferId,
+            'tax_tag_id' => $tagId,
         ]);
     }
 

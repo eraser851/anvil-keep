@@ -38,6 +38,7 @@ use App\Settings\HouseholdSettings;
 use App\Support\DateOnly;
 use App\Support\KeepException;
 use App\Support\Show;
+use App\Taxes\TagService;
 use App\Transactions\SplitLine;
 use App\Transactions\SplitService;
 use App\Transactions\TransactionService;
@@ -961,6 +962,14 @@ final class ImportService
         // A split from another app's file comes in as one transaction with its lines (QIF's S lines, Keep's own export).
         if ($app?->lines !== null) {
             app(SplitService::class)->split($transaction->refresh(), array_map(static fn (array $l): SplitLine => new SplitLine(self::mapped($l['source'], $categoryMap), $l['amount'], $l['memo']), $app->lines));
+        }
+
+        // Keep 0.6 (Z4): its category's suggested tax tag, and the tags the rules add. A row that
+        // becomes a transfer takes none (a split one's lines took their categories' tags above).
+        if ($app?->lines === null && $decision->transfer === null && $app?->transferTo === null) {
+            $tags = app(TagService::class);
+            $tags->fromCategory($transaction->refresh());
+            $tags->fromRules($transaction);
         }
 
         $this->added[$line] = $transaction;

@@ -422,7 +422,8 @@ async function worker(w, sync, app) {
   await each(w, 'plan: investments, gains, unrealized, nothing held', cells, at('/plan/investments/gains/unrealized'));
   await each(w, 'plan: investments, gains, the summary, nothing yet', cells, at('/plan/investments/gains/summary'));
   await each(w, 'plan: investments, received coins, nothing yet', cells, at('/plan/investments/gains/received'));
-  await each(w, 'taxes, not built yet', cells, at('/taxes'));
+  await each(w, 'taxes: year, first use', cells, at('/taxes'));
+  await each(w, 'taxes: tags, none yet', cells, at('/taxes/tags'));
   await each(w, 'settings', cells, at('/settings'));
   await each(w, 'settings: appearance', cells, at('/settings/appearance'));
   await each(w, 'settings: household', cells, at('/settings/branding'));
@@ -691,6 +692,32 @@ async function worker(w, sync, app) {
   await each(w, 'plan: investments, accounts', cells, at('/accounts'));
   await each(w, 'plan: investments, home', cells, at('/'));
   await each(w, 'plan: investments, net worth', cells, at('/spending/reports/net-worth?from=2025-11&to=2026-10'));
+  await sync();
+
+  // Keep 0.6, steps 5 and 6: tax tags on the sample (tests/browser/helper.php taxes), so every
+  // Taxes page and every tag control is seen with content: the Tags and Year tabs with totals,
+  // a tag's list (and one with an item moved in), a transaction with two tags and its split page,
+  // a split with its tag on one line, a category's Tax tag page with its preview, a rule that adds
+  // a tag, the bulk bar's tag and Spending filtered by a tag, and the import review's Tax tag column.
+  if (w.index === 0) fs.writeFileSync(path.join(app.data, 'browser-taxes.json'), App.helper(app.env, ['taxes']));
+  await sync();
+  const tax = JSON.parse(fs.readFileSync(path.join(app.data, 'browser-taxes.json'), 'utf8'));
+  await each(w, 'taxes: tags, with tags', cells, at('/taxes/tags?year=2026'));
+  await each(w, 'taxes: year, with totals', cells, at('/taxes?year=2026'));
+  await each(w, 'taxes: year, an item counted in another year', cells, at(`/taxes?year=${tax.movedFrom}`));
+  await each(w, 'taxes: a tag\'s list', cells, at(`/taxes/tags/${tax.medical}?year=2026`));
+  await each(w, 'taxes: a tag\'s list, an item moved in', cells, at(`/taxes/tags/${tax.giving}?year=2026`));
+  await each(w, 'taxes: a tag\'s list, nothing that year', cells, at(`/taxes/tags/${tax.giving}?year=2027`));
+  await each(w, 'taxes: edit a tag', cells, at(`/taxes/tags/${tax.medical}/edit`));
+  await each(w, 'taxes: make a tag, the name used', cells, async (pg) => { await go(pg, '/taxes/tags'); return submit(pg, 'Add the tag', { name: 'Childcare' }); });
+  await each(w, 'a transaction with tax tags', cells, at(`/transactions/${tax.two}`));
+  await each(w, 'splitting a tagged transaction', cells, at(`/transactions/${tax.two}/split`));
+  await each(w, 'a split with a tag on one line', cells, at(`/transactions/${tax.split}`));
+  await each(w, 'a category\'s tax tag', cells, at(`/categories/${tax.doctor}/tax-tag?from=2025-01-01`));
+  await each(w, 'a rule that adds a tag', cells, at(`/spending/rules/${tax.rule}/edit`));
+  await each(w, 'spending, one tax tag', cells, at(`/spending?tag=${tax.medical}&month=all`));
+  await each(w, 'categories, with tax tags', cells, at('/categories'));
+  await each(w, 'import review, the tax tag column', cells, at(`/imports/pending/${tax.review}/review`));
   await sync();
 
   // Keep 0.3: a statement reconciled and the next one being worked, and another app's file waiting.

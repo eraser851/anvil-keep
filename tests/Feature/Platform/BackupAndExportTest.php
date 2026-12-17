@@ -53,6 +53,8 @@ class BackupAndExportTest extends TestCase
         'goals', 'goal_entries', 'debt_terms', 'debt_plans', 'debt_plan_debts', 'planned_items', 'attachments',
         // Keep 0.5
         'securities', 'security_prices', 'investment_activities', 'lot_picks', 'holding_methods', 'lots', 'sale_pieces', 'investment_mappings',
+        // Keep 0.6
+        'tax_tags', 'tax_tag_links', 'tax_tag_dismissals', 'tax_payments', 'tax_targets', 'tax_manual_items',
     ];
 
     /** Keep 0.4's new tables (KEEP_0.4_PLAN.md, section I). */
@@ -60,6 +62,9 @@ class BackupAndExportTest extends TestCase
 
     /** Keep 0.5's new tables (KEEP_0.5_PLAN.md, section K). */
     private const KEEP_0_5_TABLES = ['securities', 'security_prices', 'investment_activities', 'lot_picks', 'holding_methods', 'lots', 'sale_pieces', 'investment_mappings'];
+
+    /** Keep 0.6's new tables (KEEP_0.6_PLAN.md, section I; step 5 leaves out the vault's and the package's). */
+    private const KEEP_0_6_TABLES = ['tax_tags', 'tax_tag_links', 'tax_tag_dismissals', 'tax_payments', 'tax_targets', 'tax_manual_items'];
 
     public function test_every_one_of_keeps_tables_travels_in_an_export_and_a_backup(): void
     {
@@ -167,7 +172,7 @@ class BackupAndExportTest extends TestCase
         $this->reconcileOneStatement();
         $rows = $this->snapshot();
 
-        foreach (array_diff(array_slice(self::KEEP_TABLES, 11), self::KEEP_0_4_TABLES, self::KEEP_0_5_TABLES) as $table) {
+        foreach (array_diff(array_slice(self::KEEP_TABLES, 11), self::KEEP_0_4_TABLES, self::KEEP_0_5_TABLES, self::KEEP_0_6_TABLES) as $table) {
             $this->assertNotEmpty($rows[$table], "{$table} has rows to carry");
         }
 
@@ -368,6 +373,85 @@ class BackupAndExportTest extends TestCase
      * A row in each of Keep 0.4's tables, and the new columns of categories,
      * accounts, recurring items and their occurrences set, on the household.
      */
+    /**
+     * Keep 0.6's six new tables (step 5: tags, payments and withholding,
+     * hand-typed items), every one with rows, and the two new columns set,
+     * come back from an export and from a backup exactly as they were.
+     */
+    public function test_keep_0_6s_tables_and_columns_come_back_from_an_export_and_a_backup(): void
+    {
+        $this->buildTheHousehold();
+        $this->addKeep06Rows();
+        $rows = $this->snapshot();
+
+        foreach (self::KEEP_0_6_TABLES as $table) {
+            $this->assertNotEmpty($rows[$table], "{$table} has rows to carry");
+        }
+
+        $keyPath = app(KeySource::class)->defaultKeyFilePath();
+        $this->assertTrue(BackupKeyFile::create($keyPath));
+        [$exit, $output] = $this->runCommand('anvil:backup');
+        $this->assertSame(0, $exit, $output);
+        $backups = glob(dirname($keyPath).DIRECTORY_SEPARATOR.'backups'.DIRECTORY_SEPARATOR.'*.anvilbak') ?: [];
+        $this->assertCount(1, $backups);
+        $kept = sys_get_temp_dir().DIRECTORY_SEPARATOR.'keep-backup-'.bin2hex(random_bytes(6));
+        mkdir($kept, 0700, true);
+        copy($backups[0], $kept.DIRECTORY_SEPARATOR.'backup.anvilbak');
+        copy($keyPath, $kept.DIRECTORY_SEPARATOR.'backup.key');
+        $this->beforeApplicationDestroyed(static function () use ($kept): void {
+            @unlink($kept.DIRECTORY_SEPARATOR.'backup.anvilbak');
+            @unlink($kept.DIRECTORY_SEPARATOR.'backup.key');
+            @rmdir($kept);
+        });
+
+        // From an export.
+        [$exit, $output] = $this->runCommand('anvil:import', ['file' => $this->exportThenWipe()]);
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame($rows, $this->snapshot());
+
+        // From the backup made before (the wipe makes an export too, so the first one goes).
+        @unlink($this->dataDirectory().DIRECTORY_SEPARATOR.'exports'.DIRECTORY_SEPARATOR.'export.zip');
+        $this->exportThenWipe();
+        [$exit, $output] = $this->runCommand('anvil:backup:restore', [
+            'file' => $kept.DIRECTORY_SEPARATOR.'backup.anvilbak',
+            '--key-file' => $kept.DIRECTORY_SEPARATOR.'backup.key',
+        ]);
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame($rows, $this->snapshot());
+    }
+
+    /**
+     * Keep 0.6, step 5: a row in each new table and the two new columns set,
+     * written straight to the tables, as addKeep04Rows() does.
+     */
+    private function addKeep06Rows(): void
+    {
+        $now = '2026-10-24 09:00:00';
+        $checking = (int) Account::query()->where('name', 'Everyday Checking')->value('id');
+        $plain = (int) Transaction::query()->whereNull('transfer_peer_id')->where('account_id', $checking)->where('amount_minor', '<', 0)->orderBy('id')->value('id');
+        $other = (int) Transaction::query()->whereNull('transfer_peer_id')->where('id', '!=', $plain)->where('amount_minor', '<', 0)->orderBy('id')->value('id');
+        $category = (int) DB::table('categories')->where('name', 'Groceries')->value('id');
+        $splitOf = (int) Transaction::query()->whereNull('transfer_peer_id')->whereNotIn('id', [$plain, $other])->where('amount_minor', '<', -1000)->orderBy('id')->value('id');
+        $amount = (int) DB::table('transactions')->where('id', $splitOf)->value('amount_minor');
+        DB::table('transactions')->where('id', $splitOf)->update(['category_id' => null]);
+        $line = DB::table('transaction_splits')->insertGetId(['transaction_id' => $splitOf, 'position' => 1, 'category_id' => $category, 'amount_minor' => $amount + 500, 'memo' => 'Most of it', 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('transaction_splits')->insert(['transaction_id' => $splitOf, 'position' => 2, 'category_id' => null, 'amount_minor' => -500, 'memo' => null, 'created_at' => $now, 'updated_at' => $now]);
+        $rule = DB::table('rules')->insertGetId(['name' => 'Pharmacy is medical', 'enabled' => true, 'position' => 1, 'match_field' => 'bank', 'match_op' => 'contains', 'match_text' => 'PHARMACY', 'account_id' => null, 'direction' => null, 'amount_min_minor' => null, 'amount_max_minor' => null, 'set_payee' => null, 'set_category_id' => null, 'set_transfer_account_id' => null, 'created_at' => $now, 'updated_at' => $now]);
+
+        $medical = DB::table('tax_tags')->insertGetId(['name' => 'Medical and dental', 'purpose' => 'medical', 'note' => null, 'position' => 1, 'retired_at' => null, 'created_at' => $now, 'updated_at' => $now]);
+        $giving = DB::table('tax_tags')->insertGetId(['name' => 'Charitable giving', 'purpose' => 'charitable', 'note' => 'Ask about the gala', 'position' => 2, 'retired_at' => '2026-10-20 08:00:00', 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('tax_tag_links')->insert(['tax_tag_id' => $medical, 'transaction_id' => $plain, 'transaction_split_id' => null, 'set_by' => 'rule', 'rule_id' => $rule, 'category_id' => null, 'tax_year' => 2025, 'moved_reason' => 'Paid for December', 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('tax_tag_links')->insert(['tax_tag_id' => $giving, 'transaction_id' => null, 'transaction_split_id' => $line, 'set_by' => 'category', 'rule_id' => null, 'category_id' => $category, 'tax_year' => null, 'moved_reason' => null, 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('tax_tag_dismissals')->insert(['tax_tag_id' => $medical, 'transaction_id' => $other, 'transaction_split_id' => null, 'rule_id' => $rule, 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('tax_payments')->insert(['tax_year' => 2026, 'paid_to' => 'Federal', 'kind' => 'estimated', 'period' => 'Fourth quarter', 'due_on' => '2027-01-15', 'paid_on' => '2027-01-14', 'amount_minor' => 50000, 'transaction_id' => $plain, 'transaction_split_id' => null, 'from_statement' => false, 'note' => null, 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('tax_payments')->insert(['tax_year' => 2026, 'paid_to' => 'State', 'kind' => 'other', 'period' => null, 'due_on' => null, 'paid_on' => '2026-12-31', 'amount_minor' => 714492, 'transaction_id' => null, 'transaction_split_id' => $line, 'from_statement' => true, 'note' => 'From the wage statement', 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('tax_targets')->insert(['tax_year' => 2026, 'paid_to' => 'Federal', 'amount_minor' => 160000, 'note' => 'From my preparer', 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('tax_manual_items')->insert(['tax_year' => 2026, 'tax_tag_id' => $giving, 'date' => '2026-06-14', 'recipient' => 'Eastbay Thrift', 'description' => 'Two bags of clothing', 'amount_minor' => 8500, 'note' => null, 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('categories')->where('id', $category)->update(['suggested_tax_tag_id' => $medical]);
+        DB::table('rules')->where('id', $rule)->update(['tax_tag_id' => $medical]);
+        DB::table('keep_settings')->insert(['name' => 'tax_starter_offered', 'value' => '1', 'created_at' => $now, 'updated_at' => $now]);
+    }
+
     private function addKeep04Rows(): void
     {
         $now = '2026-10-24 09:00:00';

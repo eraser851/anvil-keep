@@ -34,9 +34,10 @@ class SplitController extends Controller
         private readonly CategoryService $categories,
     ) {}
 
-    public function destroy(Transaction $transaction): RedirectResponse
+    public function destroy(Request $request, Transaction $transaction): RedirectResponse
     {
-        $this->splits->unsplit($transaction);
+        // Keep 0.6: the tax tags every line shares stay on the whole unless unticked.
+        $this->splits->unsplit($transaction, keepSharedTags: ! $request->boolean('asked') || $request->boolean('keep_tags'));
 
         return redirect()->route('transactions.edit', $transaction)->with('status', 'Undid the split.')
             ->with('status_detail', 'The whole amount is in the largest line\'s category now. Change it below if you like.');

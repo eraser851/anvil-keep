@@ -245,4 +245,29 @@ final class Action
 
     /** An activity file undone: how many activities went (each also has its own "removed" entry, in the same batch). */
     public const ACTIVITY_FILE_UNDONE = 'activity_import.undone';
+    // Keep 0.6, tax tags (plan section A). A tag's own changes are kept on the tag; a tag put on or
+    // taken off an item, and a move to another tax year, in the transaction's history (a line's, too).
+
+    /** A tag made (by hand or from the starter list): its name, purpose and note. */
+    public const TAX_TAG_ADDED = 'tax_tag.added';
+
+    /** Renamed, its purpose, note or place in the list changed: before and after. */
+    public const TAX_TAG_EDITED = 'tax_tag.edited';
+
+    /** Retired (it stays on its items and in their totals; no new item takes it) or brought back. */
+    public const TAX_TAG_RETIRED = 'tax_tag.retired';
+
+    public const TAX_TAG_RESTORED = 'tax_tag.restored';
+
+    /** A tag never used, deleted. */
+    public const TAX_TAG_DELETED = 'tax_tag.deleted';
+
+    /** Tags put on a transaction or on one of its lines: which, by whom (you, a rule, a category). */
+    public const TRANSACTION_TAGGED = 'transaction.tagged';
+
+    /** Tags taken off: which, and why (by you; by being split, unsplit, made a transfer). */
+    public const TRANSACTION_UNTAGGED = 'transaction.untagged';
+
+    /** "Count it in": the tax year it counts in, before and after, with the reason typed (Z5). */
+    public const TRANSACTION_TAX_YEAR = 'transaction.tax_year';
 }

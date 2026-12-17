@@ -199,6 +199,9 @@
                             </details>
                         @endif
                         <p class="muted small">Names are tidied from the bank's text, which is always kept. A rule's choice is only a starting point: change anything on the transaction afterwards, and a rule never changes what you set.</p>
+                        @if ($showTaxTags)
+                            <p class="muted small">“By rule” and “by category” say what added each tag, as “By rule” does for a category. A tag on a row you split afterwards stays on the lines you choose.</p>
+                        @endif
                     @endif
                     @if ($statement->balanceBefore !== null && $statement->balanceAfter !== null)
                         <p>Together they change {{ $name }}'s balance by <strong class="amount">{{ $statement->change()->formatSigned() }}</strong>, from {{ $statement->balanceBefore->format() }} to <strong class="amount">{{ $statement->balanceAfter->format() }}</strong>.@if ($dups !== []) A possible duplicate you keep adds to this.@endif</p>

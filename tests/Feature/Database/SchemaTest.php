@@ -62,7 +62,7 @@ class SchemaTest extends TestCase
 
     public function test_keeps_tables_are_there(): void
     {
-        foreach (['anvil_schema_fingerprint', 'accounts', 'account_ofx_ids', 'category_groups', 'categories', 'transactions', 'imports', 'import_statements', 'import_rows', 'csv_mappings', 'remembered_deletions', 'activity_history', 'keep_settings', 'rules', 'transaction_splits', 'budget_amounts', 'budget_rollovers', 'budget_moves', 'recurring_items', 'recurring_occurrences', 'recurring_dismissals', 'sample_rows', 'reconciliations', 'goals', 'goal_entries', 'debt_terms', 'debt_plans', 'debt_plan_debts', 'planned_items', 'attachments', 'securities', 'security_prices', 'investment_activities', 'lot_picks', 'holding_methods', 'lots', 'sale_pieces', 'investment_mappings'] as $table) {
+        foreach (['anvil_schema_fingerprint', 'accounts', 'account_ofx_ids', 'category_groups', 'categories', 'transactions', 'imports', 'import_statements', 'import_rows', 'csv_mappings', 'remembered_deletions', 'activity_history', 'keep_settings', 'rules', 'transaction_splits', 'budget_amounts', 'budget_rollovers', 'budget_moves', 'recurring_items', 'recurring_occurrences', 'recurring_dismissals', 'sample_rows', 'reconciliations', 'goals', 'goal_entries', 'debt_terms', 'debt_plans', 'debt_plan_debts', 'planned_items', 'attachments', 'securities', 'security_prices', 'investment_activities', 'lot_picks', 'holding_methods', 'lots', 'sale_pieces', 'investment_mappings', 'tax_tags', 'tax_tag_links', 'tax_tag_dismissals', 'tax_payments', 'tax_targets', 'tax_manual_items'] as $table) {
             $this->assertTrue(Schema::hasTable($table), "{$table} is missing on {$this->engine()}.");
         }
     }
@@ -165,6 +165,55 @@ class SchemaTest extends TestCase
         $this->assertNotContains('investment_activity_id > investment_activities restrict', $keys('transactions'));
         $this->assertSame([], array_filter($keys('transactions'), static fn (string $k): bool => str_starts_with($k, 'investment_activity_id')));
         $this->assertContains('investment_activities', TableCatalog::read(DB::connection())->names());
+    }
+
+    /**
+     * Keep 0.6, step 5 (KEEP_0.6_PLAN.md section I): the tables tags,
+     * payments and withholding, charitable and medical, and hand-typed items
+     * need, the two new columns, and their keys. The vault's and the
+     * package's tables (vault_keys, stored_files, tax_documents,
+     * tax_document_links, tax_packages) come with those steps.
+     */
+    public function test_keep_0_6s_tables_columns_and_keys_are_there(): void
+    {
+        $columns = [
+            'tax_tags' => ['name', 'purpose', 'note', 'position', 'retired_at'],
+            'tax_tag_links' => ['tax_tag_id', 'transaction_id', 'transaction_split_id', 'set_by', 'rule_id', 'category_id', 'tax_year', 'moved_reason'],
+            'tax_tag_dismissals' => ['tax_tag_id', 'transaction_id', 'transaction_split_id', 'rule_id'],
+            'tax_payments' => ['tax_year', 'paid_to', 'kind', 'period', 'due_on', 'paid_on', 'amount_minor', 'transaction_id', 'transaction_split_id', 'from_statement', 'note'],
+            'tax_targets' => ['tax_year', 'paid_to', 'amount_minor', 'note'],
+            'tax_manual_items' => ['tax_year', 'tax_tag_id', 'date', 'recipient', 'description', 'amount_minor', 'note'],
+            'categories' => ['suggested_tax_tag_id'],
+            'rules' => ['tax_tag_id'],
+        ];
+
+        foreach ($columns as $table => $names) {
+            foreach ($names as $column) {
+                $this->assertTrue(Schema::hasColumn($table, $column), "{$table}.{$column} is missing on {$this->engine()}.");
+            }
+        }
+
+        $tables = [];
+        foreach (SchemaFingerprint::describe(DB::connection())['tables'] as $table) {
+            $tables[$table['name']] = $table;
+        }
+        $keys = static fn (string $table): array => array_map(static fn (array $fk): string => implode(',', $fk['columns']).' > '.$fk['references']['table'].' '.$fk['on_delete'], $tables[$table]['foreign_keys']);
+
+        $this->assertEqualsCanonicalizing(
+            ['tax_tag_id > tax_tags restrict', 'transaction_id > transactions cascade', 'transaction_split_id > transaction_splits cascade', 'rule_id > rules set null', 'category_id > categories set null'],
+            $keys('tax_tag_links'),
+        );
+        $this->assertEqualsCanonicalizing([['tax_tag_id', 'transaction_id'], ['tax_tag_id', 'transaction_split_id']], $tables['tax_tag_links']['unique']);
+        $this->assertEqualsCanonicalizing([['tax_tag_id', 'transaction_id'], ['tax_tag_id', 'transaction_split_id']], $tables['tax_tag_dismissals']['unique']);
+        $this->assertEqualsCanonicalizing(['transaction_id > transactions set null', 'transaction_split_id > transaction_splits set null'], $keys('tax_payments'));
+        $this->assertSame([['tax_year', 'paid_to']], $tables['tax_targets']['unique']);
+        $this->assertSame(['tax_tag_id > tax_tags restrict'], $keys('tax_manual_items'));
+        $this->assertContains('suggested_tax_tag_id > tax_tags set null', $keys('categories'));
+        $this->assertContains('tax_tag_id > tax_tags set null', $keys('rules'));
+
+        foreach (['tax_tags', 'tax_tag_links', 'tax_tag_dismissals', 'tax_payments', 'tax_targets', 'tax_manual_items'] as $table) {
+            $this->assertContains($table, TableCatalog::read(DB::connection())->names());
+        }
     }
 
     public function test_money_columns_hold_whole_cents_and_no_float_column_exists(): void

@@ -43,11 +43,18 @@ The same migrations (the scripts that build the database layout, in `database/mi
 | `lot_picks`, `holding_methods` | Keep 0.5: the lots you chose for a sale, and each security's lot method in an account (first in, first out unless set; chosen lots; average cost for funds). |
 | `lots`, `sale_pieces` | Keep 0.5, worked out: every lot of a security in an account (where it came from, its date, its quantity and basis then and still open) and every piece of a sale (its quantity, its share of the proceeds, its basis, the dates and short or long term). Keep writes them again from the activity whenever the activity changes; they are kept, and carried in backups, so nothing has to be worked out again after a restore. |
 | `investment_mappings` | Keep 0.5: how each investment account's activity file is read (its columns, its actions, the sign and date format). |
+| `tax_tags` | Keep 0.6: your tax tags: a name, a purpose (medical, charitable giving, withholding, estimated payment or other), a note, their order, and when one was retired. |
+| `tax_tag_links` | Keep 0.6: a tag on a transaction or on one line of a split transaction, with what added it (you, a rule or a category, and which), and the tax year it was moved to with the reason, when it was moved. |
+| `tax_tag_dismissals` | Keep 0.6: a tag you took off a transaction or a line, so that no rule or category adds it there again. |
+| `tax_payments`, `tax_targets` | Keep 0.6: tax payments and withholding recorded for a tax year (to whom, the kind, the period, the dates and amount, the transaction or line it was paid by, or a figure from a year-end statement), and a year's target per payee. The screens for them come later in 0.6. |
+| `tax_manual_items` | Keep 0.6: an item typed by hand for a tax year under a tag, not in any account (a gift of goods, say): its date, recipient, description and amount. Its screen comes later in 0.6. |
 | `anvil_schema_fingerprint` | The shared platform's own: the schema fingerprint recorded after every migration run (below). |
 
 Keep 0.4 also adds columns to four tables: `categories.essential` (counted in the emergency-fund gauge), `accounts.in_cash_flow`, `accounts.cushion_minor` and `accounts.low_balance_warning` (cash flow and its low-balance warning; an empty `in_cash_flow` or `low_balance_warning` follows the account's kind), `recurring_items.ends_on` (no occurrences after it) and `recurring_occurrences.skipped_at` (one occurrence skipped).
 
 Keep 0.5 adds `accounts.tax_advantaged` (an account whose sales are left out of the capital-gains summary) and `transactions.investment_activity_id` (the mark on the cash of a buy, a sale, a reinvestment or cash in lieu). That mark is not a foreign key, because the activity already names its cash transaction and two tables that point at each other could not be exported or imported.
+
+Keep 0.6 adds `categories.suggested_tax_tag_id` (the tag a category suggests for its new transactions) and `rules.tax_tag_id` (the tag a rule adds).
 
 Quantities and prices are stored as text in plain decimal form ("0.12345678"), because SQLite has no exact decimal column; they are never added up, compared or sorted in SQL. All their arithmetic is exact decimals in the code (brick/math), and `php scripts/check-quantities.php` fails on SQL arithmetic over a quantity or price column (see [scripts](../scripts/README.md#the-quantities-check)).
 

@@ -59,6 +59,9 @@
                         @include('transactions.split-lines', ['rows' => $rows, 'categories' => $categories, 'total' => $transaction->amount(), 'out' => $transaction->amount()->isNegative()])
                     @endif
 
+                    {{-- Keep 0.6: its tax tags, and the tax year they count in. --}}
+                    @include('transactions.tags', ['tagging' => $tagging])
+
                     <dl class="facts">
                         @if ($transaction->bank_text !== null)
                             <dt>From the bank</dt><dd>{{ $transaction->bank_text }}</dd>
@@ -69,6 +72,9 @@
                         @endif
                         @if ($transaction->categorySetBy() !== null)
                             <dt>Category set by</dt><dd>@if ($transaction->categorySetBy() === Transaction::BY_RULE)The rule <q>{{ $transaction->categoryRule?->name ?? 'since deleted' }}</q>@else You @endif</dd>
+                        @endif
+                        @if ($tagging !== null && $tagging['facts'] !== [])
+                            <dt>Tags set by</dt><dd>{{ implode('; ', $tagging['facts']) }}</dd>
                         @endif
                         @if ($transaction->transfer_rule_id !== null)
                             <dt>Transfer made by</dt><dd>The rule <q>{{ $transaction->transferRule?->name }}</q></dd>
@@ -85,6 +91,12 @@
                         @endif
                     </dl>
 
+                    @if ($split && $tagging !== null && $tagging['shared'] !== [])
+                        {{-- Sent with "Undo the split" (the form below), not with "Save changes". --}}
+                        <label class="choice"><input type="checkbox" name="keep_tags" value="1" form="unsplit-form" checked><span>Keep the tax tags every line shares ({{ implode(', ', $tagging['shared']) }}) if you undo the split</span></label>
+                        <input type="hidden" name="asked" value="1" form="unsplit-form">
+                    @endif
+
                     <div class="form-actions">
                         @if (session('reconciled_ask') && $transaction->isReconciled())
                             <button type="submit" class="button primary" name="reconciled_ok" value="1">Change it anyway</button>
@@ -99,7 +111,8 @@
                     </div>
                 </form>
                 @if ($split)
-                    <form id="unsplit-form" method="post" action="{{ route('transactions.unsplit', $transaction) }}">@csrf</form>
+                    <form id="unsplit-form" method="post" action="{{ route('transactions.unsplit', $transaction) }}">@csrf
+                    </form>
                 @endif
             </section>
 

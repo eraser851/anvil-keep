@@ -73,7 +73,7 @@ These are settled. They guide every decision, and the project's review rules enf
 
 ## Where things are
 
-Anvil Keep has four places to go, plus Settings. Taxes joins them when it is built (until then it is left out of the navigation).
+Anvil Keep has five places to go, plus Settings. Taxes was left out of the navigation until it was built; in this repository (0.6, not released) it is back, after Plan.
 
 | Destination | What it is for | In 0.1 |
 |---|---|---|
@@ -81,7 +81,7 @@ Anvil Keep has four places to go, plus Settings. Taxes joins them when it is bui
 | **Spending** | Accounts, imports, categories, rules, search and reports. | Transactions with filters and search, the month's money in and out by category, accounts, imports, categories, transfers, and categorizing many at once. Built for 0.3, not released: reconciling against a statement, export, importing from another app, and Reports. Built for 0.4, not released: attachments on a transaction. Built for 0.5, not released: the four investment account kinds, and the net-worth report with investments. |
 | **Budget** | Monthly budgets, recurring bills and subscriptions. | Built for 0.2, not released: monthly budgets with rollover and envelope mode, a bill calendar, and what repeats. |
 | **Plan** | Goals, cash flow, getting out of debt, and investments. | Built for 0.4, not released: Goals with the emergency-fund gauge, Cash flow, and Debt, the payoff planner. Built for 0.5, not released: Investments (holdings, activity, securities, gains and prices). Net worth over time is in Spending › Reports (built for 0.3, not released; investments counted from 0.5). |
-| **Taxes** | Deduction tracking, and a year-end summary for your tax preparer. | Planned, later, and not in the navigation yet. |
+| **Taxes** | Gathering your records by tax year, and a package for your tax preparer. | Being built for 0.6, not released: tax tags (Year and Tags). Payments, documents and the package come later in 0.6. |
 | **Settings** | Households, themes, backups, privacy and AI. | Appearance (eight themes, two dark-only presets and Custom, and a look for everyone), your household's name and logo, encrypted backups, export and updates. Built for 0.4, not released: Security, the app lock. |
 
 ## What 0.1 does
@@ -119,10 +119,10 @@ In this repository, not released: **investments**, with crypto. Four account kin
 All of this is planned. None of it is built.
 
 - Investments, later: presets for particular brokers' and exchanges' files, and OFX and QFX investment statements.
-- Taxes, later: deduction tracking through the year, and a year-end summary to hand to your tax preparer.
+- Taxes, later in 0.6: payments and withholding, documents, and a package to hand to your tax preparer.
 - Households, and local encryption.
 
-**Taxes: not tax advice, and no e-filing.** Anvil Keep will organize information for you and your tax preparer. It is not tax advice and does not e-file. Read [the taxes page](docs/taxes.md) for what it plans to do and what it will not.
+**Taxes: not tax advice, and no e-filing.** Every Taxes page says: "Keep organizes your records for tax time. It isn't tax advice, and it doesn't file anything." Read [the taxes page](docs/taxes.md) for what is built, what comes next and what it will not do.
 
 ## Install paths
 

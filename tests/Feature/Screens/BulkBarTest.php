@@ -80,7 +80,7 @@ class BulkBarTest extends TestCase
 
         $this->post(route('spending.categorize'), ['picked' => [$a->id], 'category' => '', 'payee' => '  ', 'memo' => ''])
             ->assertRedirect(route('spending'))
-            ->assertSessionHasErrors(['picked' => 'Choose a category, or type a payee or a memo, to set on the ticked ones.']);
+            ->assertSessionHasErrors(['picked' => 'Choose a category or a tag, or type a payee or a memo, to set on the ticked ones.']);
         $this->assertSame('BLUE BOTTLE', $a->refresh()->payee);
     }
 }

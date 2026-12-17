@@ -1,0 +1,251 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Controllers\Concerns\RefusesPlainly;
+use App\Models\Account;
+use App\Models\Category;
+use App\Models\Rule;
+use App\Models\TaxTag;
+use App\Models\TaxTagLink;
+use App\Models\TransactionSplit;
+use App\Support\DateOnly;
+use App\Support\Show;
+use App\Taxes\StarterTags;
+use App\Taxes\TagPurpose;
+use App\Taxes\TagService;
+use App\Taxes\TagTotals;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule as ValidationRule;
+
+/**
+ * Taxes (Keep 0.6, KEEP_0.6_PLAN.md sections A and J; mockups year, tags):
+ * back in the navigation with the tabs built so far, Year and Tags. Every
+ * page says "Keep organizes your records for tax time. It isn't tax advice,
+ * and it doesn't file anything." (Z1), and every page with totals states the
+ * sign rule (Z21). Documents, Payments, Gains and Package come with 0.6's
+ * later steps.
+ */
+class TaxesController extends Controller
+{
+    use RefusesPlainly;
+
+    public function __construct(
+        private readonly TagService $tags,
+        private readonly TagTotals $totals,
+    ) {}
+
+    /** The Year tab: each tag's items and total in a tax year, by purpose, and what was moved. */
+    public function year(Request $request): View
+    {
+        $current = (int) DateOnly::today()->format('Y');
+        $years = $this->totals->years($current);
+        $year = self::chosenYear($request->query('year'), $current);
+
+        if (! in_array($year, $years, true)) {
+            $years[] = $year;
+            rsort($years);
+        }
+
+        $items = $this->totals->items($year);
+        $byTag = $this->totals->byTag($year);
+        $accounts = Account::query()->pluck('name', 'id');
+
+        // Counted in this year though dated in another (moved in), and dated in this year but counted in another (moved out).
+        $movedIn = $items->whereNotNull('moved_from')->unique('transaction_id')->values();
+        $movedOut = TaxTagLink::query()->with(['transaction', 'line.transaction', 'tag'])->whereNotNull('tax_year')->where('tax_year', '!=', $year)->get()
+            ->filter(fn (TaxTagLink $l): bool => (int) DateOnly::parse(($l->transaction ?? $l->line?->transaction)->date)->format('Y') === $year)
+            ->unique(fn (TaxTagLink $l): int => ($l->transaction ?? $l->line->transaction)->id)
+            ->values();
+
+        return view('taxes.year', [
+            'year' => $year,
+            'years' => $years,
+            'byPurpose' => $byTag->filter(fn (array $row): bool => $row['count'] > 0)->groupBy(fn (array $row): string => $row['tag']->purpose->value),
+            'tagNames' => TaxTag::query()->pluck('name', 'id'),
+            'movedIn' => $movedIn,
+            'movedOut' => $movedOut,
+            'accounts' => $accounts,
+            'hasTags' => TaxTag::query()->exists(),
+            'firstUse' => ! $this->tags->starterOffered(),
+            'starters' => array_keys(StarterTags::all()),
+            'nothing' => $items->isEmpty(),
+        ]);
+    }
+
+    /**
+     * One tag's items in a tax year (the list each total on the Year tab
+     * links to): every item TagTotals counts for the tag in that year, moved
+     * items included where they count, with the total at its foot, the same
+     * figure as the Year tab's (Z5, Z21).
+     */
+    public function items(Request $request, TaxTag $tag): View
+    {
+        $current = (int) DateOnly::today()->format('Y');
+        $year = self::chosenYear($request->query('year'), $current);
+        $years = $this->totals->years($current);
+
+        if (! in_array($year, $years, true)) {
+            $years[] = $year;
+            rsort($years);
+        }
+
+        $items = $this->totals->items($year)->where('tax_tag_id', $tag->id)->values();
+        $lines = TransactionSplit::query()->whereIn('transaction_id', $items->whereNotNull('line_id')->pluck('transaction_id')->unique())
+            ->selectRaw('transaction_id, count(*) as n')->groupBy('transaction_id')->pluck('n', 'transaction_id');
+
+        return view('taxes.tag-items', [
+            'tag' => $tag,
+            'year' => $year,
+            'years' => $years,
+            'items' => $items,
+            'total' => TagTotals::total($items->pluck('amount_minor')->all()),
+            'accounts' => Account::query()->pluck('name', 'id'),
+            'categories' => Category::query()->with('group')->get()->mapWithKeys(fn (Category $c): array => [$c->id => $c->label()]),
+            'rules' => Rule::query()->get(['id', 'position', 'name'])->keyBy('id'),
+            'lineCounts' => $lines->map(fn (mixed $n): int => (int) $n),
+        ]);
+    }
+
+    /** The Tags tab: the list in its order, the starter list offered once, and "Make your own". */
+    public function index(Request $request): View
+    {
+        $current = (int) DateOnly::today()->format('Y');
+        $year = self::chosenYear($request->query('year'), $current);
+        $byTag = $this->totals->byTag($year)->keyBy(fn (array $row): int => $row['tag']->id);
+        $tags = $this->tags->all();
+        $ruleCounts = [];
+
+        foreach ($this->totals->items($year) as $item) {
+            if ($item->rule_id !== null) {
+                $ruleCounts[$item->rule_id] = ($ruleCounts[$item->rule_id] ?? 0) + 1;
+            }
+        }
+
+        return view('taxes.tags', [
+            'year' => $year,
+            'tags' => $tags,
+            'byTag' => $byTag,
+            'used' => $tags->mapWithKeys(fn (TaxTag $t): array => [$t->id => $this->tags->isUsed($t)]),
+            'offerStarters' => ! $this->tags->starterOffered(),
+            'starters' => array_keys(array_filter(StarterTags::all(), fn (TagPurpose $p, string $name): bool => ! $tags->contains(fn (TaxTag $t): bool => mb_strtolower($t->name) === mb_strtolower($name)), ARRAY_FILTER_USE_BOTH)),
+            'purposes' => TagPurpose::cases(),
+            'suggesting' => Category::query()->with(['group', 'suggestedTag'])->whereNotNull('suggested_tax_tag_id')->get()->sortBy(fn (Category $c): string => $c->label())->values(),
+            'rules' => Rule::query()->with('tag')->whereNotNull('tax_tag_id')->orderBy('position')->get(),
+            'ruleCounts' => $ruleCounts,
+            'values' => ['name' => old('name', ''), 'purpose' => old('purpose', TagPurpose::Other->value), 'note' => old('note', '')],
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validated($request);
+
+        return $this->orBack(function () use ($data): RedirectResponse {
+            $tag = $this->tags->add($data['name'], TagPurpose::from($data['purpose']), $data['note'] ?? null);
+
+            return redirect()->route('taxes.tags')->with('status', "Added the tag {$tag->name}.")
+                ->with('status_detail', 'Tag transactions on their page, from Spending\'s bulk bar, by a rule or by a category.');
+        }, 'name');
+    }
+
+    /** The starter list (Z3): the names ticked, none ticked for the person. */
+    public function starters(Request $request): RedirectResponse
+    {
+        $names = array_values(array_filter((array) $request->input('starters', []), 'is_string'));
+
+        if ($names === []) {
+            return redirect()->route('taxes.tags')->withErrors(['starters' => 'Tick the tags to add, or choose Not now.']);
+        }
+
+        $added = $this->tags->addStarters($names);
+
+        return redirect()->route('taxes.tags')->with('status', 'Added '.Show::count($added, 'tag').'.')
+            ->with('status_detail', 'You can rename or retire any of them, and make your own.');
+    }
+
+    public function notNow(): RedirectResponse
+    {
+        $this->tags->markStarterOffered();
+
+        return redirect()->route('taxes.tags')->with('status', 'No tags added.')->with('status_detail', 'The list stays below whenever you want it.');
+    }
+
+    public function edit(TaxTag $tag): View
+    {
+        return view('taxes.tag-edit', [
+            'tag' => $tag,
+            'purposes' => TagPurpose::cases(),
+            'used' => $this->tags->isUsed($tag),
+            'values' => ['name' => old('name', $tag->name), 'purpose' => old('purpose', $tag->purpose->value), 'note' => old('note', (string) $tag->note)],
+        ]);
+    }
+
+    public function update(Request $request, TaxTag $tag): RedirectResponse
+    {
+        $data = $this->validated($request);
+
+        return $this->orBack(function () use ($tag, $data): RedirectResponse {
+            $this->tags->edit($tag, $data['name'], TagPurpose::from($data['purpose']), $data['note'] ?? null);
+
+            return redirect()->route('taxes.tags')->with('status', "Saved the tag {$tag->name}.");
+        }, 'name');
+    }
+
+    public function move(Request $request, TaxTag $tag): RedirectResponse
+    {
+        $up = $request->input('direction') === 'up';
+        $this->tags->move($tag, $up ? 'up' : 'down');
+
+        return redirect()->route('taxes.tags')->with('status', "Moved {$tag->name} ".($up ? 'up.' : 'down.'));
+    }
+
+    public function retire(TaxTag $tag): RedirectResponse
+    {
+        $this->tags->retire($tag);
+
+        return redirect()->route('taxes.tags')->with('status', "Retired {$tag->name}.")
+            ->with('status_detail', 'It stays on its items and in their totals; no new item takes it. It can be brought back.');
+    }
+
+    public function restore(TaxTag $tag): RedirectResponse
+    {
+        $this->tags->restore($tag);
+
+        return redirect()->route('taxes.tags')->with('status', "Brought back {$tag->name}.");
+    }
+
+    public function destroy(TaxTag $tag): RedirectResponse
+    {
+        return $this->orBack(function () use ($tag): RedirectResponse {
+            $name = $tag->name;
+            $this->tags->delete($tag);
+
+            return redirect()->route('taxes.tags')->with('status', "Deleted the tag {$name}.");
+        });
+    }
+
+    /** @return array{name: string, purpose: string, note?: string|null} */
+    private function validated(Request $request): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'purpose' => ['required', ValidationRule::enum(TagPurpose::class)],
+            'note' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'name.required' => 'Give the tag a name.',
+            'name.max' => 'A tag\'s name is at most 100 characters.',
+            'purpose.required' => 'Choose what the tag is for.',
+            'purpose.enum' => 'Choose what the tag is for.',
+        ]);
+    }
+
+    private static function chosenYear(mixed $value, int $current): int
+    {
+        $value = is_string($value) ? $value : '';
+
+        return preg_match('/^\d{4}$/', $value) === 1 && (int) $value >= 1900 && (int) $value <= 2200 ? (int) $value : $current;
+    }
+}

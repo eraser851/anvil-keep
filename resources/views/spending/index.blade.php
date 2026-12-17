@@ -18,7 +18,7 @@
     @php
         $back = request()->fullUrl();
         $single = $account !== null;
-        $filtered = $account !== null || $category !== null || $search !== '';
+        $filtered = $account !== null || $category !== null || $search !== '' || $tag !== null;
     @endphp
 
     @include('partials.spending-tabs')
@@ -63,6 +63,19 @@
                         <option value="all" @selected($month === null)>All months</option>
                     </select>
                 </div>
+                @if ($taxTags->isNotEmpty())
+                    {{-- Keep 0.6: the tax tag filter. --}}
+                    <div class="field">
+                        <label for="f-tag">Tax tag</label>
+                        <select id="f-tag" name="tag">
+                            <option value="" @selected($tag === null)>Any or none</option>
+                            <option value="none" @selected($tag === TransactionList::NO_TAG)>No tag</option>
+                            @foreach ($taxTags as $t)
+                                <option value="{{ $t->id }}" @selected($tag === $t->id)>{{ $t->name }}@if ($t->isRetired()) (retired)@endif</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endif
                 <div class="field">
                     <label for="f-search">Search</label>
                     <input id="f-search" name="q" type="search" value="{{ $search }}" placeholder="Payee, memo or amount">

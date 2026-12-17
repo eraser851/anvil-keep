@@ -18,22 +18,23 @@ use Tests\TestCase;
  * The sidebar: the destinations, then Settings apart (mockup question KM3),
  * in the shared layout's shell. Plan and Taxes left it in Keep 0.3 (W12;
  * see NotBuiltYetTest); Plan returns in Keep 0.4 (X18, mockup XM1), with
- * Goals, Cash flow and Debt as its tabs.
+ * Goals, Cash flow and Debt as its tabs; Taxes returns in Keep 0.6, with
+ * Year and Tags as its first tabs.
  */
 class NavigationTest extends TestCase
 {
     use ParsesHtml;
     use RunsOnEngines;
 
-    private const ORDER = ['Home', 'Spending', 'Budget', 'Plan', 'Settings'];
+    private const ORDER = ['Home', 'Spending', 'Budget', 'Plan', 'Taxes', 'Settings'];
 
-    private const ROUTES = ['home', 'spending', 'budget', 'plan', 'settings'];
+    private const ROUTES = ['home', 'spending', 'budget', 'plan', 'taxes', 'settings'];
 
-    public function test_the_navigation_has_four_destinations_plus_settings_in_order(): void
+    public function test_the_navigation_has_five_destinations_plus_settings_in_order(): void
     {
         $navigation = new Navigation;
 
-        $this->assertSame(['Home', 'Spending', 'Budget', 'Plan'], array_column($navigation->destinations(), 'label'));
+        $this->assertSame(['Home', 'Spending', 'Budget', 'Plan', 'Taxes'], array_column($navigation->destinations(), 'label'));
         $this->assertSame('Settings', $navigation->settings()['label']);
         $this->assertSame(self::ORDER, array_column($navigation->all(), 'label'));
     }
@@ -43,7 +44,7 @@ class NavigationTest extends TestCase
         $xpath = $this->xpath($this->htmlDocument($this->get(route('home'))->assertOk()->getContent()));
         $links = $xpath->query('//nav[@aria-label="Main"]//a');
 
-        $this->assertSame(5, $links->length);
+        $this->assertSame(6, $links->length);
 
         $labels = [];
         $hrefs = [];
@@ -58,11 +59,11 @@ class NavigationTest extends TestCase
         $this->assertSame(array_map(fn (string $name): string => route($name), self::ROUTES), $hrefs);
     }
 
-    public function test_the_first_four_links_are_the_destinations_and_settings_is_apart(): void
+    public function test_the_first_five_links_are_the_destinations_and_settings_is_apart(): void
     {
         $xpath = $this->xpath($this->htmlDocument($this->get(route('home'))->getContent()));
 
-        $this->assertSame(4, $xpath->query('//nav[@aria-label="Main"]/ul[1]//a')->length);
+        $this->assertSame(5, $xpath->query('//nav[@aria-label="Main"]/ul[1]//a')->length);
         $this->assertSame(1, $xpath->query('//nav[@aria-label="Main"]/ul[2]//a')->length);
         $this->assertSame('Settings', trim($xpath->query('//nav[@aria-label="Main"]/ul[2]//a')->item(0)->textContent));
     }

@@ -63,6 +63,11 @@ final class RuleText
             $acts[] = ($acts === [] ? 'set the category to ' : 'the category to ').'<strong>'.e((string) $rule->category?->label()).'</strong>';
         }
 
+        // Keep 0.6 (Z4): the fourth action.
+        if ($rule->setsTag()) {
+            $acts[] = 'add the tag <strong>'.e((string) $rule->tag?->name).'</strong>';
+        }
+
         return new HtmlString(implode(' and ', $acts).'.');
     }
 

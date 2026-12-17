@@ -45,6 +45,7 @@ use Illuminate\Support\Facades\DB;
  * @property-read Transaction|null $peer
  * @property-read Collection<int, TransactionSplit> $splits
  * @property-read Collection<int, Attachment> $attachments
+ * @property-read Collection<int, TaxTagLink> $tagLinks the tax tags on it as a whole (Keep 0.6); a split one has its tags on its lines
  */
 #[Unguarded]
 class Transaction extends Model
@@ -187,6 +188,17 @@ class Transaction extends Model
     public function attachments(): HasMany
     {
         return $this->hasMany(Attachment::class)->orderBy('id');
+    }
+
+    /**
+     * The tax tags on it as a whole (Keep 0.6, plan section A). A split
+     * transaction has none: its lines carry them.
+     *
+     * @return HasMany<TaxTagLink, $this>
+     */
+    public function tagLinks(): HasMany
+    {
+        return $this->hasMany(TaxTagLink::class)->orderBy('id');
     }
 
     /** @return BelongsTo<Rule, $this> */

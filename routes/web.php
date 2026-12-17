@@ -8,6 +8,7 @@ use App\Http\Controllers\BillsController;
 use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\CashFlowController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\CategoryTagController;
 use App\Http\Controllers\DebtController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\GainsController;
@@ -34,6 +35,7 @@ use App\Http\Controllers\SpendingController;
 use App\Http\Controllers\SplitController;
 use App\Http\Controllers\StatementBalanceController;
 use App\Http\Controllers\SubscriptionsController;
+use App\Http\Controllers\TaxesController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\TransferController;
 use App\Http\Middleware\AsksToRemoveSampleData;
@@ -131,6 +133,12 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::post('/{category}/retire', 'retire')->whereNumber('category')->name('retire');
         Route::post('/{category}/restore', 'restore')->whereNumber('category')->name('restore');
         Route::delete('/{category}', 'destroy')->whereNumber('category')->name('destroy');
+    });
+    // Keep 0.6 (Z4): a category's suggested tax tag, and tagging past transactions after a preview.
+    Route::controller(CategoryTagController::class)->prefix('categories/{category}/tax-tag')->whereNumber('category')->name('categories.tag')->group(function (): void {
+        Route::get('/', 'show')->name('');
+        Route::put('/', 'update')->name('.update');
+        Route::post('/past', 'apply')->name('.past');
     });
 
     // Importing a statement, in steps: the file waits in the data folder between them
@@ -358,9 +366,21 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::post('/overdue/{item}', 'resolve')->whereNumber('item')->name('cash-flow.overdue.store');
     });
 
-    // Taxes is out of the navigation until it is built (Keep 0.3, W12): an old bookmark gets
-    // a plain "not built yet" page, not "Page not found".
-    Route::view('/taxes', 'pages.taxes')->name('taxes');
+    // Taxes (Keep 0.6): back in the navigation (it left in 0.3, W12) with Year and Tags.
+    Route::controller(TaxesController::class)->prefix('taxes')->group(function (): void {
+        Route::get('/', 'year')->name('taxes');
+        Route::get('/tags', 'index')->name('taxes.tags');
+        Route::post('/tags', 'store')->name('taxes.tags.store');
+        Route::post('/tags/starters', 'starters')->name('taxes.tags.starters');
+        Route::post('/tags/not-now', 'notNow')->name('taxes.tags.not-now');
+        Route::get('/tags/{tag}', 'items')->whereNumber('tag')->name('taxes.tags.show');
+        Route::get('/tags/{tag}/edit', 'edit')->whereNumber('tag')->name('taxes.tags.edit');
+        Route::put('/tags/{tag}', 'update')->whereNumber('tag')->name('taxes.tags.update');
+        Route::post('/tags/{tag}/move', 'move')->whereNumber('tag')->name('taxes.tags.move');
+        Route::post('/tags/{tag}/retire', 'retire')->whereNumber('tag')->name('taxes.tags.retire');
+        Route::post('/tags/{tag}/restore', 'restore')->whereNumber('tag')->name('taxes.tags.restore');
+        Route::delete('/tags/{tag}', 'destroy')->whereNumber('tag')->name('taxes.tags.destroy');
+    });
 
     // Settings: one page that leads to each of the shared platform's settings pages, and
     // Keep's own household settings (tidy payee names, V5).
