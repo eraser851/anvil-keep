@@ -12,12 +12,14 @@ use App\Models\HistoryEntry;
 use App\Models\TaxDocument;
 use App\Models\TaxTag;
 use App\Models\User;
+use App\Support\Show;
 use App\Support\ZipStream;
 use App\Taxes\DocumentService;
 use App\Taxes\DocumentsYear;
 use App\Taxes\FieldRefused;
 use App\Taxes\TagTotals;
 use App\Vault\AttachmentUpgrade;
+use App\Vault\FileProblems;
 use App\Vault\FileResponse;
 use App\Vault\Vault;
 use App\Vault\VaultException;
@@ -47,7 +49,7 @@ class TaxDocumentController extends Controller
         private readonly Vault $vault,
     ) {}
 
-    public function index(Request $request, DocumentsYear $year, AttachmentUpgrade $upgrade, VaultKeys $keys): View
+    public function index(Request $request, DocumentsYear $year, AttachmentUpgrade $upgrade, VaultKeys $keys, FileProblems $files): View
     {
         // Documents removed more than 30 days ago go now, with their files.
         $this->documents->purgeRemoved();
@@ -56,6 +58,14 @@ class TaxDocumentController extends Controller
         $list = $year->documents($taxYear);
         $removed = TaxDocument::query()->whereNotNull('removed_at')->where('tax_year', $taxYear)->orderByDesc('removed_at')->get();
         $tooLarge = (int) $request->query('too_large', 0);
+        // The quick check (a stat per file) and the latest "Check the files"; nothing is decrypted here.
+        $problems = $files->listed();
+        $marks = [];
+        foreach ($problems as $p) {
+            if ($p['document_id'] !== null) {
+                $marks[$p['document_id']] = $p['problem'];
+            }
+        }
 
         return view('taxes.documents', [
             'year' => $taxYear,
@@ -72,7 +82,25 @@ class TaxDocumentController extends Controller
             'locked' => $keys->anyLocked(),
             'restoredWithoutKey' => HistoryEntry::query()->where('action', Action::VAULT_RESTORED_WITHOUT_KEY)->latest('id')->first(),
             'kinds' => TaxDocument::KINDS,
+            'problems' => $problems,
+            'marks' => $marks,
+            'lastCheck' => $files->lastCheck(),
         ]);
+    }
+
+    /**
+     * "Check the files": every stored file hashed against its name and opened,
+     * as a backup and "Open" would, and what was found recorded in the history.
+     */
+    public function check(Request $request, FileProblems $files): RedirectResponse
+    {
+        [$year] = $this->taxYear($request);
+        $found = $files->check();
+        $bad = count($files->listed());
+
+        return redirect()->route('taxes.documents', ['year' => $year])
+            ->with('status', 'Checked '.Show::count($found['checked'], 'file').' in the data folder: '.($bad === 0 ? 'every one opens.' : Show::count($bad, 'document or attachment', 'documents or attachments').' can\'t be opened.'))
+            ->with('status_detail', $bad === 0 ? null : 'Each is listed at the top of this page, with a link to it.');
     }
 
     public function store(Request $request): RedirectResponse
@@ -107,6 +135,9 @@ class TaxDocumentController extends Controller
 
         if ($document->hasFile()) {
             $canOpen = $document->storedFile !== null && $this->vault->opens($document->storedFile);
+            // A file there that no longer matches its name is the one that stops backups and exports.
+            $stopsBackups = $canOpen === false && $document->storedFile !== null && Vault::store()->has($document->storedFile->encrypted_sha256)
+                && ! Vault::store()->matches($document->storedFile->encrypted_sha256);
         }
 
         $tooLarge = (int) $request->query('too_large', 0);
@@ -117,6 +148,7 @@ class TaxDocumentController extends Controller
             'document' => $document,
             'year' => $document->tax_year,
             'canOpen' => $canOpen,
+            'stopsBackups' => $stopsBackups ?? false,
             'supports' => $this->documents->linkNames($document),
             'kinds' => TaxDocument::KINDS,
             'tags' => TaxTag::query()->orderBy('position')->orderBy('id')->get(),

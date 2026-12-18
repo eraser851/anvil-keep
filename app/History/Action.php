@@ -330,6 +330,9 @@ final class Action
     /** A restore brought vault keys this install can't open (no key in the backup): how many files they lock. */
     public const VAULT_RESTORED_WITHOUT_KEY = 'vault.restored_without_key';
 
+    /** Keep 0.6: "Check the files" on Taxes › Documents, with each stored file found missing, damaged or not opening. */
+    public const VAULT_FILES_CHECKED = 'vault.files_checked';
+
     // Keep 0.6, the package (plan section F).
 
     /** A package made for a tax year: its sections, whether the documents were in it, its manifest's SHA-256. */

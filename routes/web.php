@@ -424,6 +424,7 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::post('/', 'store')->name('.store');
         Route::post('/copy', 'copy')->name('.copy');
         Route::get('/download', 'download')->name('.download');
+        Route::post('/check', 'check')->name('.check');
         Route::get('/{document}', 'show')->whereNumber('document')->name('.show');
         Route::put('/{document}', 'update')->whereNumber('document')->name('.update');
         Route::put('/{document}/links', 'links')->whereNumber('document')->name('.links');

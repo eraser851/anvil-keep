@@ -755,7 +755,8 @@ async function worker(w, sync, app) {
   // document's page (opening, waiting for its file, can't be opened, removing for good), the Year
   // tab's Documents and Package sections with "changed since", Charitable giving's document marks,
   // and Package made, changed, failed, empty and its list of changes (mockups documents*, document*,
-  // package*, year).
+  // package*, year); and the damaged-document mark: a document whose file is missing (found on every
+  // view), "Check the files" finding the damaged one and an attachment, each listed with a link.
   if (w.index === 0) fs.writeFileSync(path.join(app.data, 'browser-tax-documents.json'), App.helper(app.env, ['tax-documents']));
   await sync();
   const vault = JSON.parse(fs.readFileSync(path.join(app.data, 'browser-tax-documents.json'), 'utf8'));
@@ -768,6 +769,8 @@ async function worker(w, sync, app) {
   await each(w, 'taxes: a document', cells, at(`/taxes/documents/${vault.receipt}`));
   await each(w, 'taxes: a document waiting for its file', cells, at(`/taxes/documents/${vault.waiting}`));
   await each(w, 'taxes: a document that can\'t be opened', cells, at(`/taxes/documents/${vault.damaged}`));
+  await each(w, 'taxes: a document whose file is missing', cells, at(`/taxes/documents/${vault.missing}`));
+  await each(w, 'taxes: documents, after check the files', cells, async (pg) => { await go(pg, '/taxes/documents?year=2026'); return submit(pg, 'Check the files'); });
   await each(w, 'taxes: a removed document', cells, at(`/taxes/documents/${vault.gone}`));
   await each(w, 'taxes: remove a document for good', cells, at(`/taxes/documents/${vault.gone}/delete`));
   await each(w, 'taxes: year, with documents and a package changed since', cells, at('/taxes?year=2026'));
@@ -808,7 +811,8 @@ async function worker(w, sync, app) {
   if (w.index === 0) App.helper(app.env, ['budget-mode', 'classic']);
   await sync();
 
-  // Backups once there is a key and a backup.
+  // Backups once there is a key and a backup. (From Keep 0.6 the backup stops on the document and
+  // the attachment the tax-documents helper damaged, so this page also shows Keep's notice naming them.)
   if (w.index === 0 && (wanted('settings: backups, with a key') || wanted('home, with the backup key reminder'))) {
     try {
       await go(page, '/settings/backups');

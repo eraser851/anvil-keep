@@ -6,9 +6,11 @@
     documents, each with its kind, who sent it, when it came, its type and size, its note and
     what it supports, "Open" and "Details"; rows copied from last year waiting for their file;
     the add form, its refusals tied to the file field; what the encryption does and doesn't;
-    "Removed" (30 days); "Download all documents"; the upgrade of older attachments while it runs.
+    "Removed" (30 days); "Download all documents"; the upgrade of older attachments while it runs;
+    the documents and attachments whose file can't be opened (missing, damaged, or not opening with
+    this install's key: App\Vault\FileProblems), each marked and linked, and "Check the files".
       year, years, documents, supports, removed, withFiles, first, adding, lastYear, tooLarge,
-      pending, locked, restoredWithoutKey, kinds
+      pending, locked, restoredWithoutKey, kinds, problems, marks, lastCheck
 --}}
 
 @use('App\Support\Show')
@@ -47,6 +49,21 @@
             </div>
         @endif
 
+        @if ($problems !== [])
+            @php $damaged = collect($problems)->where('problem', App\Vault\FileProblems::DAMAGED)->count(); @endphp
+            <div class="notice warning stack-sm" role="alert" data-vault-problems>
+                <strong>{{ Show::count(count($problems), 'document or attachment', 'documents or attachments') }} can't be opened.</strong>
+                @if ($damaged > 0)
+                    <p>Backups and exports stop while a file no longer matches its checksum: remove {{ $damaged === 1 ? 'it' : 'each' }}, or add {{ $damaged === 1 ? 'its' : 'each one\'s' }} file again, and they work again.</p>
+                @endif
+                <ul>
+                    @foreach ($problems as $p)
+                        <li data-problem="{{ $p['problem'] }}"><a href="{{ $p['url'] }}">{{ $p['label'] }}</a>: {{ $p['says'] }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         @if ($first)
             @include('taxes.encryption', ['first' => true])
         @endif
@@ -79,10 +96,18 @@
                         <p class="eyebrow">{{ Show::count($count, 'document') }}@if ($expected > 0), {{ $expected }} expected with no file yet @endif</p>
                         <h2 id="vault">The vault</h2>
                         <p class="muted small">Encrypted in the data folder; opened only for you, signed in. <a href="#enc">What the encryption does, and doesn't</a>.</p>
+                        <p class="muted small" id="check-help">“Check the files” reads every document and attachment in the data folder, as a backup would, and lists any that can't be opened. @if ($lastCheck !== null)Last checked {{ Show::moment($lastCheck->happened_at) }}.@else Not checked yet.@endif</p>
                     </div>
-                    @if ($withFiles > 0)
-                        <a class="button secondary" href="{{ route('taxes.documents.download', ['year' => $year]) }}">Download all documents for {{ $year }}</a>
-                    @endif
+                    <div class="cluster">
+                        @if ($withFiles > 0)
+                            <a class="button secondary" href="{{ route('taxes.documents.download', ['year' => $year]) }}">Download all documents for {{ $year }}</a>
+                        @endif
+                        <form method="post" action="{{ route('taxes.documents.check') }}">
+                            @csrf
+                            <input type="hidden" name="year" value="{{ $year }}">
+                            <button type="submit" class="button secondary" aria-describedby="check-help">Check the files</button>
+                        </form>
+                    </div>
                 </div>
                 <ul class="attach-list doc-list" data-documents>
                     @foreach ($documents as $document)
@@ -90,6 +115,10 @@
                             <svg class="file-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M12 5h14l8 8v26H12z"></path><path d="M26 5v8h8"></path><path d="M17 22h12M17 27h12M17 32h8"></path></svg>
                             <span>
                                 <span class="file-name">{{ $document->title }}</span>
+                                @if (isset($marks[$document->id]))
+                                    <span class="status danger" data-cant-open>Can't be opened</span>
+                                    <span class="file-meta">{{ App\Vault\FileProblems::SAYS[$marks[$document->id]] }}</span>
+                                @endif
                                 <span class="file-meta">{{ $document->kindLabel() }}@if ($document->from_name !== null) · from {{ $document->from_name }}@endif @if ($document->received_on !== null) · received {{ Show::shortDay($document->received_on) }}@endif @if ($document->hasFile()) · {{ $document->typeLabel() }} · {{ $document->storedFile?->size() }}@else · <span class="chip" data-expected>Expected, no file yet</span>@endif</span>
                                 @if ($document->note !== null)
                                     <span class="file-meta">Note: {{ $document->note }}</span>

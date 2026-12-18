@@ -6,7 +6,7 @@
     adding its file (a row copied from last year, or a file again), changing its details, what
     it supports (tags and the year's tagged transactions; payments and gifts point at it from
     their own forms), removing it, and its history.
-      document, year, canOpen (null: no file), supports, kinds, tags, linkedTags, items,
+      document, year, canOpen (null: no file), stopsBackups (its file no longer matches its checksum), supports, kinds, tags, linkedTags, items,
       linkedTransactions, adder, history, tooLarge, choices
 --}}
 
@@ -27,7 +27,7 @@
         @include('anvil-ui::partials.error-summary', ['title' => 'There is a problem.', 'fields' => ['file' => 'doc-file', 'title' => 'field-title', 'kind' => 'e-kind', 'year' => 'e-year']])
 
         @if ($canOpen === false)
-            <div class="notice danger" role="alert" data-cant-open><strong>This document can't be opened.</strong> {{ App\Vault\VaultException::CANT_OPEN }}</div>
+            <div class="notice danger" role="alert" data-cant-open><strong>This document can't be opened.</strong> {{ App\Vault\VaultException::CANT_OPEN }}@if ($stopsBackups ?? false) <span data-stops-backups>Its file no longer matches its checksum, so backups and exports stop until it is removed or its file is added again.</span>@endif</div>
         @endif
         @if ($document->removed_at !== null)
             <p class="notice warning" role="note">This document is under “Removed” since {{ Show::moment($document->removed_at) }}. It goes for good, with its file, after {{ Show::shortDay($document->removed_at->addDays(App\Models\TaxDocument::KEEP_REMOVED_DAYS)) }}.</p>

@@ -91,12 +91,14 @@ use App\Invest\PriceFiles\PriceFileColumns;
 use App\Invest\Prices;
 use App\Invest\SymbolsOnDays;
 use App\Models\Account;
+use App\Models\Attachment;
 use App\Models\Category;
 use App\Models\DebtPlan;
 use App\Models\DebtPlanDebt;
 use App\Models\Goal;
 use App\Models\RecurringItem;
 use App\Models\Rule;
+use App\Models\StoredFile;
 use App\Models\TaxDocument;
 use App\Models\TaxPayment;
 use App\Models\TaxTag;
@@ -588,8 +590,19 @@ if ($command === 'tax-documents') {
     $bytes = (string) file_get_contents($path);
     $bytes[40] = chr(ord($bytes[40]) ^ 1);
     file_put_contents($path, $bytes);
+    // One whose file is gone from the data folder (found on every view), and one attachment on a
+    // transaction damaged in place (found by "Check the files", and named on Settings › Backups).
+    $missing = $documents->add(['tax_year' => 2026, 'title' => 'A missing copy', 'kind' => 'receipt', 'from' => 'Pharmacy', 'received_on' => '2026-12-03', 'note' => null], 'missing.pdf', $pdf('A missing copy'));
+    unlink(Vault::store()->path($missing->storedFile->encrypted_sha256));
+    $attached = Attachment::query()->whereNotNull('stored_file_id')->orderBy('id')->first();
+    if ($attached !== null) {
+        $path = Vault::store()->path((string) StoredFile::query()->whereKey($attached->stored_file_id)->value('encrypted_sha256'));
+        $bytes = (string) file_get_contents($path);
+        $bytes[40] = chr(ord($bytes[40]) ^ 1);
+        file_put_contents($path, $bytes);
+    }
 
-    echo json_encode(['receipt' => $receipt->id, 'statement' => $statement->id, 'gone' => $gone->id, 'waiting' => $waiting->id, 'damaged' => $damaged->id, 'gift' => $gift?->id], JSON_THROW_ON_ERROR);
+    echo json_encode(['missing' => $missing->id, 'receipt' => $receipt->id, 'statement' => $statement->id, 'gone' => $gone->id, 'waiting' => $waiting->id, 'damaged' => $damaged->id, 'gift' => $gift?->id], JSON_THROW_ON_ERROR);
     exit(0);
 }
 

@@ -53,6 +53,8 @@ class TaxWordingTest extends TestCase
         // Steps 7 and 9: the vault, the documents on the lists, the package and its PDF; the attachments' panel.
         'taxes/documents.blade.php', 'taxes/document.blade.php', 'taxes/document-delete.blade.php', 'taxes/encryption.blade.php', 'taxes/document-pick.blade.php', 'taxes/document-cell.blade.php',
         'taxes/package.blade.php', 'taxes/package-changes.blade.php', 'taxes/package-pdf.blade.php', 'transactions/attachments.blade.php',
+        // The damaged-document mark: what a damaged file belongs to, on Settings › Backups and Export.
+        'vault/damaged-files.blade.php',
     ];
 
     public function test_no_view_the_tax_work_touches_and_not_docs_taxes_md_uses_a_forbidden_word(): void

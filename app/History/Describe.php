@@ -128,6 +128,7 @@ final class Describe
             Action::TAX_DOCUMENT_DELETED => [sprintf('Removed %s for good, with its file.', e((string) ($old['title'] ?? 'a document')))],
             Action::TAX_DOCUMENTS_DOWNLOADED => [sprintf('Downloaded %s for %s, decrypted, in one ZIP.', e(Show::count((int) ($new['documents'] ?? 0), 'document')), e((string) $entry->subject_id))],
             Action::VAULT_ATTACHMENTS_ENCRYPTED => [sprintf('The files attached to transactions were encrypted into the vault: %s encrypted, %s plain copies removed after each was checked.', (int) ($new['encrypted'] ?? 0), (int) ($new['removed'] ?? 0))],
+            Action::VAULT_FILES_CHECKED => [sprintf('Checked the files in the vault: %s checked, %s that can\'t be opened.', e(Show::count((int) ($new['checked'] ?? 0), 'file')), count((array) ($new['problems'] ?? [])))],
             Action::VAULT_RESTORED_WITHOUT_KEY => [sprintf('Restored from a backup that didn\'t carry the vault\'s key: %s can\'t be opened with this install\'s key.', e(Show::count((int) ($new['files'] ?? 0), 'stored file')))],
             Action::TAX_PACKAGE_MADE => [sprintf('Made the package for %s: %s%s.', e((string) $entry->subject_id), e((string) ($new['sections'] ?? '')), (int) ($new['documents'] ?? 0) > 0 ? ', with '.e(Show::count((int) $new['documents'], 'document')).' decrypted' : '')],
             Action::ATTACHMENT_ADDED => [sprintf(

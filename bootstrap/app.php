@@ -1,6 +1,7 @@
 <?php
 
 use Anvil\Platform\Wiring;
+use App\Http\Middleware\NamesDamagedStoredFiles;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -17,6 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // redirects, the cookie and trimming exceptions: the shared platform's
         // (see Anvil Books' docs/shared-platform.md).
         Wiring::middleware($middleware);
+
+        // Keep 0.6: on Settings › Backups and Export, what a damaged stored file belongs to, with a link
+        // (the platform's message names only its checksum). Every other page passes through untouched.
+        $middleware->appendToGroup('web', NamesDamagedStoredFiles::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         Wiring::exceptions($exceptions);
