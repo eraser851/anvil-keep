@@ -258,7 +258,11 @@ jobs:
     # 40, not 20: on December 8, 2026 both MySQL 8.0 legs were stopped at 20 minutes with no test
     # failing (87 of 98 test files done), and one MariaDB leg took 18. 60, not 40: on December 15,
     # 2026, with 0.5's tests, PHP 8.4 on MySQL took 31 minutes and PHP 8.3 on MySQL was stopped at 40
-    # with no test failing.
+    # with no test failing. On December 18, 2026, with 0.6's tests, both MySQL legs were stopped
+    # at 60 with no test failing (545 and 761 tests done, none of the vault's or the Taxes pages'),
+    # while MariaDB took 22 and 29. So MySQL's data folder is now kept in memory (the service's
+    # --tmpfs below): the time went to MySQL 8.0 writing every table change to disk, and nothing
+    # in a throwaway test database needs to survive.
     timeout-minutes: 60
 
     strategy:
@@ -291,6 +295,7 @@ jobs:
         ports:
           - 3306:3306
         options: >-
+          --tmpfs=/var/lib/mysql:rw,size=2g
           --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
           --health-interval=10s
           --health-timeout=5s
