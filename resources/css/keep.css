@@ -3882,3 +3882,9 @@ details.how > summary {
     font-weight: 600;
   }
 }
+
+/* Keep 0.6: a notice that names a stored file's checksum (a backup refused because a file in the
+   vault is damaged, say) wraps it at 320 px instead of running out of its box. */
+.notice {
+  overflow-wrap: anywhere;
+}

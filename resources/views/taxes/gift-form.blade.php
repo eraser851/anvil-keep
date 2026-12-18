@@ -7,7 +7,7 @@
     removed, and the history keeps it.
       item, tags, years, history, values
 
-    Not here yet: a link to its receipt in the vault (0.6's step 7).
+    Its receipt in the vault, if the person names one (0.6's step 7).
 --}}
 
 @section('title', $item === null ? 'Add a gift not in money' : 'A gift not in money')
@@ -61,6 +61,7 @@
                         </div>
                     </div>
                     <x-anvil-ui::field name="note" label="Note" :value="$values['note']" optional autocomplete="off" maxlength="2000" />
+                    @include('taxes.document-pick', ['documents' => $documents, 'value' => $values['document']])
                     <div class="form-actions">
                         <button type="submit" class="button primary">{{ $item === null ? 'Add the gift' : 'Save changes' }}</button>
                         <a class="button secondary" href="{{ route('taxes.charitable', ['year' => $item?->tax_year ?? $values['year']]) }}">Cancel</a>

@@ -35,9 +35,11 @@ use App\Http\Controllers\SpendingController;
 use App\Http\Controllers\SplitController;
 use App\Http\Controllers\StatementBalanceController;
 use App\Http\Controllers\SubscriptionsController;
+use App\Http\Controllers\TaxDocumentController;
 use App\Http\Controllers\TaxesController;
 use App\Http\Controllers\TaxGiftController;
 use App\Http\Controllers\TaxListsController;
+use App\Http\Controllers\TaxPackageController;
 use App\Http\Controllers\TaxPaymentController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\TransferController;
@@ -413,6 +415,31 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::get('/{item}/edit', 'edit')->whereNumber('item')->name('.edit');
         Route::put('/{item}', 'update')->whereNumber('item')->name('.update');
         Route::delete('/{item}', 'destroy')->whereNumber('item')->name('.destroy');
+    });
+
+    // Keep 0.6, step 7: Taxes › Documents, the vault (plan section B, Z7 and Z8). A document's file
+    // is decrypted only as it is sent to the person signed in.
+    Route::controller(TaxDocumentController::class)->prefix('taxes/documents')->name('taxes.documents')->group(function (): void {
+        Route::get('/', 'index');
+        Route::post('/', 'store')->name('.store');
+        Route::post('/copy', 'copy')->name('.copy');
+        Route::get('/download', 'download')->name('.download');
+        Route::get('/{document}', 'show')->whereNumber('document')->name('.show');
+        Route::put('/{document}', 'update')->whereNumber('document')->name('.update');
+        Route::put('/{document}/links', 'links')->whereNumber('document')->name('.links');
+        Route::post('/{document}/file', 'addFile')->whereNumber('document')->name('.file');
+        Route::get('/{document}/open', 'open')->whereNumber('document')->name('.open');
+        Route::post('/{document}/remove', 'remove')->whereNumber('document')->name('.remove');
+        Route::post('/{document}/restore', 'restore')->whereNumber('document')->name('.restore');
+        Route::get('/{document}/delete', 'confirmDelete')->whereNumber('document')->name('.delete');
+        Route::delete('/{document}', 'destroy')->whereNumber('document')->name('.destroy');
+    });
+
+    // Keep 0.6, step 9: Taxes › Package, a ZIP for a tax year made on request and not kept (plan section F, Z14 to Z16).
+    Route::controller(TaxPackageController::class)->prefix('taxes/package')->name('taxes.package')->group(function (): void {
+        Route::get('/', 'index');
+        Route::post('/', 'make')->name('.make');
+        Route::get('/changes', 'changes')->name('.changes');
     });
 
     // Settings: one page that leads to each of the shared platform's settings pages, and

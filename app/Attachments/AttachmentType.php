@@ -108,6 +108,10 @@ final class AttachmentType
         $text = ltrim(strtolower($start), "\xEF\xBB\xBF \t\r\n");
 
         return match (true) {
+            // Office files are ZIP archives; the part each kind always has names it (Keep 0.6, mockup documents-wrong-type).
+            str_starts_with($start, "PK\x03\x04") && str_contains($bytes, 'word/document.xml') => 'a Word document',
+            str_starts_with($start, "PK\x03\x04") && str_contains($bytes, 'xl/workbook.xml') => 'an Excel workbook',
+            str_starts_with($start, "PK\x03\x04") && str_contains($bytes, 'ppt/presentation.xml') => 'a PowerPoint presentation',
             str_starts_with($start, "PK\x03\x04"), str_starts_with($start, "PK\x05\x06") => 'a ZIP archive',
             str_starts_with($start, 'GIF87a'), str_starts_with($start, 'GIF89a') => 'a GIF picture',
             str_starts_with($start, 'BM') && strlen($start) >= 14 => 'a BMP picture',

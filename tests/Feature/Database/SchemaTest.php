@@ -170,9 +170,8 @@ class SchemaTest extends TestCase
     /**
      * Keep 0.6, step 5 (KEEP_0.6_PLAN.md section I): the tables tags,
      * payments and withholding, charitable and medical, and hand-typed items
-     * need, the two new columns, and their keys. The vault's and the
-     * package's tables (vault_keys, stored_files, tax_documents,
-     * tax_document_links, tax_packages) come with those steps.
+     * need, the two new columns, and their keys (with the document a payment
+     * or a gift names, from step 7).
      */
     public function test_keep_0_6s_tables_columns_and_keys_are_there(): void
     {
@@ -205,13 +204,61 @@ class SchemaTest extends TestCase
         );
         $this->assertEqualsCanonicalizing([['tax_tag_id', 'transaction_id'], ['tax_tag_id', 'transaction_split_id']], $tables['tax_tag_links']['unique']);
         $this->assertEqualsCanonicalizing([['tax_tag_id', 'transaction_id'], ['tax_tag_id', 'transaction_split_id']], $tables['tax_tag_dismissals']['unique']);
-        $this->assertEqualsCanonicalizing(['transaction_id > transactions set null', 'transaction_split_id > transaction_splits set null'], $keys('tax_payments'));
+        $this->assertEqualsCanonicalizing(['transaction_id > transactions set null', 'transaction_split_id > transaction_splits set null', 'tax_document_id > tax_documents set null'], $keys('tax_payments'));
         $this->assertSame([['tax_year', 'paid_to']], $tables['tax_targets']['unique']);
-        $this->assertSame(['tax_tag_id > tax_tags restrict'], $keys('tax_manual_items'));
+        $this->assertEqualsCanonicalizing(['tax_tag_id > tax_tags restrict', 'tax_document_id > tax_documents set null'], $keys('tax_manual_items'));
         $this->assertContains('suggested_tax_tag_id > tax_tags set null', $keys('categories'));
         $this->assertContains('tax_tag_id > tax_tags set null', $keys('rules'));
 
         foreach (['tax_tags', 'tax_tag_links', 'tax_tag_dismissals', 'tax_payments', 'tax_targets', 'tax_manual_items'] as $table) {
+            $this->assertContains($table, TableCatalog::read(DB::connection())->names());
+        }
+    }
+
+    /**
+     * Keep 0.6, steps 7 and 9 (KEEP_0.6_PLAN.md sections B and F): the vault's
+     * tables, the documents and their links, the attachments' stored file,
+     * and the packages made, with their keys. A stored file is never deleted
+     * while a document or an attachment names it (restrict); a document's
+     * links go with it.
+     */
+    public function test_keep_0_6s_vault_document_and_package_tables_are_there(): void
+    {
+        $columns = [
+            'vault_keys' => ['wrapped_key', 'wrapping', 'parameters', 'rewrapped_at'],
+            'stored_files' => ['vault_key_id', 'encrypted_sha256', 'plain_sha256', 'plain_bytes', 'encrypted_bytes', 'wrapped_file_key', 'stream_header', 'cipher', 'chunk_bytes', 'encrypted_at'],
+            'tax_documents' => ['tax_year', 'title', 'kind', 'from_name', 'received_on', 'note', 'stored_file_id', 'original_name', 'media_type', 'expected', 'added_by', 'removed_at'],
+            'tax_document_links' => ['tax_document_id', 'transaction_id', 'transaction_split_id', 'tax_tag_id'],
+            'tax_packages' => ['tax_year', 'made_at', 'made_by', 'manifest_sha256', 'sections', 'with_documents', 'contents'],
+            'attachments' => ['stored_file_id'],
+            'tax_payments' => ['tax_document_id'],
+            'tax_manual_items' => ['tax_document_id'],
+        ];
+
+        foreach ($columns as $table => $names) {
+            foreach ($names as $column) {
+                $this->assertTrue(Schema::hasColumn($table, $column), "{$table}.{$column} is missing on {$this->engine()}.");
+            }
+        }
+
+        $tables = [];
+        foreach (SchemaFingerprint::describe(DB::connection())['tables'] as $table) {
+            $tables[$table['name']] = $table;
+        }
+        $keys = static fn (string $table): array => array_map(static fn (array $fk): string => implode(',', $fk['columns']).' > '.$fk['references']['table'].' '.$fk['on_delete'], $tables[$table]['foreign_keys']);
+
+        $this->assertSame(['vault_key_id > vault_keys restrict'], $keys('stored_files'));
+        $this->assertEqualsCanonicalizing([['encrypted_sha256'], ['plain_sha256']], $tables['stored_files']['unique']);
+        $this->assertSame(['stored_file_id > stored_files restrict'], $keys('tax_documents'));
+        $this->assertContains('stored_file_id > stored_files restrict', $keys('attachments'));
+        $this->assertEqualsCanonicalizing(
+            ['tax_document_id > tax_documents cascade', 'transaction_id > transactions cascade', 'transaction_split_id > transaction_splits cascade', 'tax_tag_id > tax_tags cascade'],
+            $keys('tax_document_links'),
+        );
+        $this->assertSame([], $keys('vault_keys'));
+        $this->assertSame([], $keys('tax_packages'));
+
+        foreach (['vault_keys', 'stored_files', 'tax_documents', 'tax_document_links', 'tax_packages'] as $table) {
             $this->assertContains($table, TableCatalog::read(DB::connection())->names());
         }
     }

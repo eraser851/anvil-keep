@@ -5,12 +5,14 @@ namespace App\Attachments;
 use Anvil\Platform\Backup\BackupFormat;
 use Anvil\Platform\Files\FileStore;
 use Anvil\Platform\Files\FileStores;
-use Anvil\Platform\StorageException;
 use App\History\Action;
 use App\History\History;
 use App\Models\Attachment;
+use App\Models\StoredFile;
 use App\Models\Transaction;
 use App\Support\KeepException;
+use App\Vault\Vault;
+use App\Vault\VaultException;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 use Throwable;
@@ -23,9 +25,12 @@ use Throwable;
  *    the name's extension must agree. At most 10 MB each and 10 per transaction.
  *  - Pictures are drawn again (CleanImage), which drops hidden data such as a
  *    phone photo's GPS position. A PDF is kept as it is.
- *  - The bytes go in the data folder's "attachments" store (registered in
- *    config/anvil.php, so exports and backups carry them), named by their
- *    SHA-256, so a file attached twice is stored once. Nothing is under public/.
+ *  - From Keep 0.6 the bytes are encrypted into the vault (App\Vault\Vault,
+ *    plan section B, Z7), a file attached twice stored once; the row keeps
+ *    the plain file's SHA-256 and points at its stored file. Files attached
+ *    before 0.6 sat in the "attachments" store in the clear, named by their
+ *    SHA-256; App\Vault\AttachmentUpgrade encrypts them, and until it has, they
+ *    open from there as before. Nothing is under public/.
  *  - A stored file that no row uses any more is deleted, once the change that
  *    stopped using it is saved (forgetUnused()): removing one, deleting its
  *    transaction, undoing an import, removing the sample household.
@@ -45,6 +50,9 @@ final class AttachmentService
     /** The longest name kept, in characters. */
     private const MAX_NAME = 255;
 
+    public function __construct(private readonly Vault $vault) {}
+
+    /** The store of the files attached before Keep 0.6, in the clear until the upgrade has encrypted them. */
     public static function store(): FileStore
     {
         $store = FileStores::find(self::STORE);
@@ -102,19 +110,20 @@ final class AttachmentService
 
         $stored = AttachmentType::isImage($type) ? CleanImage::reencode($bytes, $type, $name) : $bytes;
 
-        $store = self::store();
-        $created = false;
+        if (strlen($stored) > self::MAX_BYTES) {
+            throw new KeepException($name.' is larger than 10 MB once its picture is drawn again. Nothing was added.');
+        }
+
+        $hash = hash('sha256', $stored);
 
         try {
-            $hash = self::putBytes($store, $stored, $created);
-        } catch (StorageException $e) {
-            throw new KeepException(strlen($stored) > self::MAX_BYTES
-                ? $name.' is larger than 10 MB once its picture is drawn again. Nothing was added.'
-                : 'The file could not be saved in the data folder: '.$e->getMessage());
+            $file = $this->vault->put($stored);
+        } catch (VaultException $e) {
+            throw new KeepException('The file could not be saved in the data folder: '.$e->getMessage());
         }
 
         try {
-            return DB::transaction(function () use ($transaction, $name, $type, $stored, $hash): Attachment {
+            return DB::transaction(function () use ($transaction, $name, $type, $stored, $hash, $file): Attachment {
                 // Counted again inside the change, so two at once can't pass ten.
                 $count = $transaction->attachments()->lockForUpdate()->count();
 
@@ -134,6 +143,7 @@ final class AttachmentService
                     'media_type' => $type,
                     'size_bytes' => strlen($stored),
                     'sha256' => $hash,
+                    'stored_file_id' => $file->id,
                     'added_by' => auth()->id(),
                 ]);
 
@@ -144,10 +154,8 @@ final class AttachmentService
                 return $attachment;
             });
         } catch (Throwable $e) {
-            // A file put in the store for this row only goes again when the row was not kept.
-            if ($created) {
-                $this->forgetUnused([$hash]);
-            }
+            // A stored file no row uses goes again.
+            $this->forgetUnused([$hash]);
 
             throw $e;
         }
@@ -190,9 +198,11 @@ final class AttachmentService
     }
 
     /**
-     * Delete the stored files with these hashes that no attachment uses any
-     * more. Inside a database change it waits until the change is saved, so a
-     * change that is rolled back never loses a file.
+     * Delete the files with these (plain) hashes that no attachment uses any
+     * more: a plain file from before 0.6 that no attachment uses, and an
+     * encrypted one that no attachment and no tax document uses. Inside a
+     * database change it waits until the change is saved, so a change that is
+     * rolled back never loses a file.
      *
      * @param  list<string>  $hashes
      */
@@ -202,15 +212,108 @@ final class AttachmentService
             return;
         }
 
-        DB::afterCommit(static function () use ($hashes): void {
+        $vault = $this->vault;
+
+        DB::afterCommit(static function () use ($hashes, $vault): void {
             $store = self::store();
+            $stored = [];
 
             foreach (array_unique($hashes) as $hash) {
-                if (FileStore::isHash($hash) && ! Attachment::query()->where('sha256', $hash)->exists()) {
+                if (! FileStore::isHash($hash)) {
+                    continue;
+                }
+
+                if (! Attachment::query()->where('sha256', $hash)->whereNull('stored_file_id')->exists()) {
                     $store->delete($hash);
                 }
+
+                $id = StoredFile::query()->where('plain_sha256', $hash)->value('id');
+
+                if ($id !== null) {
+                    $stored[] = (int) $id;
+                }
             }
+
+            $vault->forgetUnused($stored);
         });
+    }
+
+    /**
+     * Check that an attachment's file opens: decrypted from the vault and
+     * compared with its SHA-256, or, for a file the upgrade has not encrypted
+     * yet, compared in the attachments store. Nothing is kept.
+     *
+     * @throws VaultException missing, damaged, or not openable with this install's key
+     */
+    public function check(Attachment $attachment): void
+    {
+        $file = $this->storedFile($attachment);
+
+        if ($file !== null) {
+            $this->vault->check($file);
+
+            return;
+        }
+
+        $store = self::store();
+
+        if (! $store->has($attachment->sha256)) {
+            throw new VaultException('missing');
+        }
+
+        if (! $store->matches($attachment->sha256)) {
+            throw new VaultException('damaged');
+        }
+    }
+
+    /**
+     * Hand an attachment's bytes to $sink, chunk by chunk, after check().
+     *
+     * @param  callable(string): void  $sink
+     *
+     * @throws VaultException
+     */
+    public function stream(Attachment $attachment, callable $sink): void
+    {
+        $file = $this->storedFile($attachment);
+
+        if ($file !== null) {
+            $this->vault->stream($file, $sink);
+
+            return;
+        }
+
+        $in = @fopen(self::store()->path($attachment->sha256), 'rb');
+
+        if ($in === false) {
+            throw new VaultException('could not be read');
+        }
+
+        try {
+            while (! feof($in)) {
+                $chunk = fread($in, 65536);
+
+                if ($chunk === false) {
+                    throw new VaultException('could not be read');
+                }
+
+                if ($chunk !== '') {
+                    $sink($chunk);
+                }
+            }
+        } finally {
+            fclose($in);
+        }
+    }
+
+    /** @throws VaultException */
+    private function storedFile(Attachment $attachment): ?StoredFile
+    {
+        if ($attachment->stored_file_id === null) {
+            return null;
+        }
+
+        return StoredFile::query()->find($attachment->stored_file_id) ?? throw new VaultException('missing');
     }
 
     /**
@@ -238,27 +341,5 @@ final class AttachmentService
         $extension = $extension === '' || mb_strlen($extension) > 10 ? '' : '.'.$extension;
 
         return mb_substr(mb_substr($name, 0, mb_strlen($name) - mb_strlen($extension)), 0, self::MAX_NAME - mb_strlen($extension)).$extension;
-    }
-
-    /** @throws StorageException */
-    private static function putBytes(FileStore $store, string $bytes, bool &$created): string
-    {
-        $stream = fopen('php://temp', 'w+b');
-
-        if ($stream === false) {
-            throw new StorageException('A stored file could not be written.');
-        }
-
-        try {
-            fwrite($stream, $bytes);
-            rewind($stream);
-            $isNew = null;
-            $hash = $store->putStream($stream, null, $isNew);
-            $created = (bool) $isNew;
-
-            return $hash;
-        } finally {
-            fclose($stream);
-        }
     }
 }

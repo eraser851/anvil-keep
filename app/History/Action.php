@@ -302,4 +302,36 @@ final class Action
     public const TAX_ITEM_EDITED = 'tax_manual_item.edited';
 
     public const TAX_ITEM_REMOVED = 'tax_manual_item.removed';
+
+    // Keep 0.6, the vault (plan section B, Z7 to Z9). A document's own changes are kept on it.
+
+    /** A document added with its file, or a file added to a row copied from last year: its title, kind and file. */
+    public const TAX_DOCUMENT_ADDED = 'tax_document.added';
+
+    /** Its title, kind, sender, date received, note, tax year or links changed: before and after. */
+    public const TAX_DOCUMENT_EDITED = 'tax_document.edited';
+
+    /** Last year's list copied as rows expected this year (Z8): how many. */
+    public const TAX_DOCUMENTS_COPIED = 'tax_document.copied';
+
+    /** Moved to "Removed" (30 days), brought back from it, or deleted for good with its file. */
+    public const TAX_DOCUMENT_REMOVED = 'tax_document.removed';
+
+    public const TAX_DOCUMENT_RESTORED = 'tax_document.restored';
+
+    public const TAX_DOCUMENT_DELETED = 'tax_document.deleted';
+
+    /** A year's documents downloaded decrypted ("Download all documents"), or in a package with them ticked. */
+    public const TAX_DOCUMENTS_DOWNLOADED = 'tax_document.downloaded';
+
+    /** The upgrade encrypted 0.4's attachment files: how many, and how many plain files it removed. */
+    public const VAULT_ATTACHMENTS_ENCRYPTED = 'vault.attachments_encrypted';
+
+    /** A restore brought vault keys this install can't open (no key in the backup): how many files they lock. */
+    public const VAULT_RESTORED_WITHOUT_KEY = 'vault.restored_without_key';
+
+    // Keep 0.6, the package (plan section F).
+
+    /** A package made for a tax year: its sections, whether the documents were in it, its manifest's SHA-256. */
+    public const TAX_PACKAGE_MADE = 'tax_package.made';
 }

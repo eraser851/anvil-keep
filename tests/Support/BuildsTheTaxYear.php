@@ -11,6 +11,7 @@ use App\Imports\Csv\DateFormat;
 use App\Imports\ImportRequest;
 use App\Imports\ImportService;
 use App\Models\Rule;
+use App\Models\TaxDocument;
 use App\Models\TaxManualItem;
 use App\Models\TaxPayment;
 use App\Models\TaxTag;
@@ -18,6 +19,7 @@ use App\Models\Transaction;
 use App\Models\TransactionSplit;
 use App\Money\Money;
 use App\Rules\RuleService;
+use App\Taxes\DocumentService;
 use App\Taxes\ManualItemService;
 use App\Taxes\PaymentService;
 use App\Taxes\StarterTags;
@@ -49,7 +51,12 @@ use RuntimeException;
  *   its note, and the gift not in money at the value the person stated
  *   (0.6's step 8).
  *
- * Documents come with the vault (0.6's step 7). The 0.5 investments are not
+ * - the five documents of the vault (0.6's step 7), synthetic PDFs made by
+ *   HouseholdTax/documents.php, each added through Taxes › Documents' own
+ *   service (so encrypted), with what each supports: tags, the gift not in
+ *   money, the moved gift's card charge.
+ *
+ * The 0.5 investments are not
  * built by buildTheTaxYear(): none of their rows can take a tag, so no tag
  * figure reads them; addTheTaxYearsInvestments() adds them for money in by
  * category and the Gains tab.
@@ -72,6 +79,12 @@ trait BuildsTheTaxYear
 
     /** @var array<string, TaxManualItem> by tax.json's id */
     protected array $taxItems = [];
+
+    /** @var array<string, TaxDocument> by tax.json's id ("d1") */
+    protected array $taxDocuments = [];
+
+    /** @var array<string, string> the synthetic files' bytes by tax.json's id */
+    protected array $taxDocumentBytes = [];
 
     /** @return array<string, mixed> */
     protected function taxData(): array
@@ -182,6 +195,58 @@ trait BuildsTheTaxYear
         // The payments, each recorded from the transaction that paid it; the target; the gift not in money.
         $this->at('2027-01-20 09:30');
         $this->recordThePayments();
+
+        // The vault: the five documents as they arrived, each with what it supports.
+        $this->at('2027-01-20 09:45');
+        $this->addTheDocuments();
+    }
+
+    /** Keep 0.6, step 7: tax.json's documents, encrypted into the vault, and their links. */
+    private function addTheDocuments(): void
+    {
+        $make = require base_path('tests/Support/HouseholdTax/documents.php');
+        $this->taxDocumentBytes = $make($this->tax['documents']);
+        $kinds = array_flip(TaxDocument::KINDS);
+        $service = app(DocumentService::class);
+
+        foreach ($this->tax['documents'] as $d) {
+            $document = $service->add([
+                'tax_year' => (int) $d['tax_year'],
+                'title' => $d['title'],
+                'kind' => $kinds[$d['kind']],
+                'from' => $d['from'],
+                'received_on' => $d['received_on'],
+                'note' => $d['note'],
+            ], $d['id'].'.pdf', $this->taxDocumentBytes[$d['id']]);
+            $transactions = [];
+            $tags = [];
+
+            foreach ($d['links'] as $link) {
+                if (isset($link['tag'])) {
+                    $tags[] = $this->taxTags[$link['tag']]->id;
+                } elseif (isset($link['row'])) {
+                    $transactions[] = $this->taxRow($link['row'])->id;
+                } elseif (isset($link['manual_item'])) {
+                    $item = $this->taxItems[$link['manual_item']];
+                    app(ManualItemService::class)->update($item, [
+                        'tax_year' => $item->tax_year,
+                        'tag' => $item->tag,
+                        'date' => $item->date->format('Y-m-d'),
+                        'recipient' => $item->recipient,
+                        'description' => $item->description,
+                        'amount' => $item->amount(),
+                        'note' => $item->note,
+                        'document' => $document->id,
+                    ]);
+                }
+            }
+
+            if ($transactions !== [] || $tags !== []) {
+                $service->link($document, $transactions, $tags);
+            }
+
+            $this->taxDocuments[$d['id']] = $document->refresh();
+        }
     }
 
     /** Keep 0.6, step 8: tax.json's payments (from their rows), targets and gifts not in money. */

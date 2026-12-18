@@ -4,6 +4,7 @@ namespace App\Taxes;
 
 use App\History\Action;
 use App\History\History;
+use App\Models\TaxDocument;
 use App\Models\TaxManualItem;
 use App\Models\TaxTag;
 use App\Money\Money;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 final class ManualItemService
 {
     /**
-     * @param  array{tax_year: int, tag: TaxTag, date: string, recipient: string, description: string|null, amount: Money, note?: string|null}  $values
+     * @param  array{tax_year: int, tag: TaxTag, date: string, recipient: string, description: string|null, amount: Money, note?: string|null, document?: int|null}  $values
      */
     public function add(array $values): TaxManualItem
     {
@@ -34,7 +35,7 @@ final class ManualItemService
     }
 
     /**
-     * @param  array{tax_year: int, tag: TaxTag, date: string, recipient: string, description: string|null, amount: Money, note?: string|null}  $values
+     * @param  array{tax_year: int, tag: TaxTag, date: string, recipient: string, description: string|null, amount: Money, note?: string|null, document?: int|null}  $values
      */
     public function update(TaxManualItem $item, array $values): TaxManualItem
     {
@@ -98,5 +99,12 @@ final class ManualItemService
         $item->amount_minor = $values['amount']->minor();
         $note = trim((string) ($values['note'] ?? ''));
         $item->note = $note === '' ? null : $note;
+
+        // Keep 0.6, the vault: the document it came with (a receipt), if the person names one.
+        if (array_key_exists('document', $values)) {
+            $document = $values['document'] === null ? null : TaxDocument::query()->kept()->find((int) $values['document']);
+            $item->tax_document_id = $document?->id;
+            $item->unsetRelation('document');
+        }
     }
 }

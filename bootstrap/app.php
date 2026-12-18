@@ -31,6 +31,17 @@ return Application::configure(basePath: dirname(__DIR__))
                 return redirect()->to(route('transactions.edit', ['transaction' => (int) $match[1], 'too_large' => 1]).'#files');
             }
 
+            // Keep 0.6 (mockup documents-too-large): a document over 10 MB, the same way, back to
+            // Taxes › Documents with the size the browser said it was sending (a number only).
+            if ($request->isMethod('POST') && preg_match('#^taxes/documents(?:/([0-9]{1,18})/file)?$#D', $request->path(), $match) === 1) {
+                $size = (int) $request->server('CONTENT_LENGTH', 0);
+                $query = ['too_large' => max(1, min($size, PHP_INT_MAX))];
+
+                return isset($match[1]) && $match[1] !== ''
+                    ? redirect()->to(route('taxes.documents.show', ['document' => (int) $match[1]] + $query).'#file')
+                    : redirect()->to(route('taxes.documents', $query).'#add');
+            }
+
             return null;
         });
     })->create();

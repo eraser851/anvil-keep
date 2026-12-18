@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * The tax years the Taxes tabs offer (Keep 0.6, plan section J): every year
  * a tagged item counts in, every year a payment, a target or a hand-typed
- * item is for, and this year, newest first. The Gains tab adds the years
- * with a sale.
+ * item or a document (Keep 0.6, the vault) is for, and this year, newest
+ * first. The Gains tab adds the years with a sale.
  */
 final class TaxYears
 {
@@ -22,7 +22,7 @@ final class TaxYears
     {
         $years = array_fill_keys($this->totals->years($current), true);
 
-        foreach (['tax_payments', 'tax_targets', 'tax_manual_items'] as $table) {
+        foreach (['tax_payments', 'tax_targets', 'tax_manual_items', 'tax_documents'] as $table) {
             foreach (DB::table($table)->distinct()->pluck('tax_year') as $year) {
                 $years[(int) $year] = true;
             }

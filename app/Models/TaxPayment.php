@@ -36,6 +36,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $note
  * @property-read Transaction|null $transaction
  * @property-read TransactionSplit|null $line
+ * @property int|null $tax_document_id the document in the vault it came from or that supports it (Keep 0.6)
+ * @property-read TaxDocument|null $document
  */
 #[Unguarded]
 class TaxPayment extends Model
@@ -61,6 +63,7 @@ class TaxPayment extends Model
             'amount_minor' => 'integer',
             'transaction_id' => 'integer',
             'transaction_split_id' => 'integer',
+            'tax_document_id' => 'integer',
             'from_statement' => 'boolean',
         ];
     }
@@ -120,6 +123,13 @@ class TaxPayment extends Model
             'transaction_split_id' => $this->transaction_split_id,
             'from_statement' => $this->from_statement,
             'note' => $this->note,
+            'document' => $this->tax_document_id === null ? null : $this->document?->title,
         ];
+    }
+
+    /** @return BelongsTo<TaxDocument, $this> */
+    public function document(): BelongsTo
+    {
+        return $this->belongsTo(TaxDocument::class, 'tax_document_id');
     }
 }

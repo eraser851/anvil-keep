@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\History\Describe;
 use App\History\History;
 use App\Http\Controllers\Concerns\PicksTaxYear;
+use App\Models\TaxDocument;
 use App\Models\TaxPayment;
 use App\Models\TaxTag;
 use App\Models\TaxTagLink;
@@ -20,6 +21,7 @@ use App\Support\Show;
 use App\Taxes\FieldRefused;
 use App\Taxes\PaymentService;
 use App\Taxes\PaymentsYear;
+use App\Taxes\TagPurpose;
 use App\Taxes\TaxYears;
 use Closure;
 use Illuminate\Contracts\View\View;
@@ -67,6 +69,7 @@ class TaxPaymentController extends Controller
             'lastYear' => $lastYear,
             'tagNames' => TaxTag::query()->pluck('name', 'id'),
             'exampleTags' => $withholding['example'] === null ? collect() : TaxTagLink::query()->with('tag')->whereIn('transaction_split_id', $withholding['example']->splits->pluck('id'))->get()->groupBy('transaction_split_id'),
+            'statementsInVault' => TaxDocument::query()->kept()->where('tax_year', $year)->whereHas('links', fn ($q) => $q->whereIn('tax_tag_id', TaxTag::query()->where('purpose', TagPurpose::Withholding->value)->pluck('id')))->orderBy('id')->get(),
             'empty' => $byPayee === [] && $statements['rows']->isEmpty() && $withholding['items']->isEmpty() && $notRecorded->isEmpty(),
         ]);
     }
@@ -244,6 +247,7 @@ class TaxPaymentController extends Controller
             'years' => $choices,
             'payees' => array_values(array_unique([...TaxPayment::PAYEES, ...($payment === null ? [] : [$payment->paid_to])])),
             'kinds' => TaxPayment::KINDS,
+            'documents' => TaxDocument::query()->kept()->orderByDesc('tax_year')->orderBy('id')->get(),
             'history' => $payment === null ? [] : Describe::entries(History::of('tax_payment', $payment->id)),
             'values' => [
                 'year' => (int) old('year', $payment?->tax_year ?? $year),
@@ -254,6 +258,7 @@ class TaxPaymentController extends Controller
                 'paid_on' => old('paid_on', $payment?->paid_on?->format('Y-m-d') ?? ($fresh && $transaction !== null ? $transaction->date->format('Y-m-d') : '')),
                 'amount' => old('amount', $payment?->amount()?->toPlainString() ?? ($fresh && $out !== null ? $out->toPlainString() : '')),
                 'note' => old('note', (string) $payment?->note),
+                'document' => old('document', $payment?->tax_document_id),
             ],
         ];
     }
@@ -290,6 +295,7 @@ class TaxPaymentController extends Controller
             'amount' => ['required', 'string', 'max:40'],
             'from_statement' => ['nullable', 'boolean'],
             'note' => ['nullable', 'string', 'max:2000'],
+            'document' => ['nullable', 'integer'],
         ], [
             'year.required' => 'Choose the tax year it is for.',
             'year.integer' => 'Choose the tax year it is for.',
@@ -318,6 +324,7 @@ class TaxPaymentController extends Controller
             'amount' => $amount,
             'from_statement' => (bool) ($data['from_statement'] ?? false),
             'note' => $data['note'] ?? null,
+            'document' => isset($data['document']) ? (int) $data['document'] : null,
         ];
     }
 

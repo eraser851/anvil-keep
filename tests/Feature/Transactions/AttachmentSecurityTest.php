@@ -43,7 +43,8 @@ class AttachmentSecurityTest extends TestCase
         $this->assertStringContainsString("default-src 'self'", $response->headers->get('Content-Security-Policy'));
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('private', (string) $response->headers->get('Cache-Control'));
-        $this->assertSame(file_get_contents($this->storedPath($row->sha256)), file_get_contents($response->baseResponse->getFile()->getPathname()));
+        $this->assertSame($this->storedBytes($row->sha256), $response->streamedContent(), 'decrypted as it is sent');
+        $this->assertSame($row->sha256, hash('sha256', $response->streamedContent()));
     }
 
     public function test_a_pdf_is_always_a_download_never_shown_in_the_page(): void
@@ -92,11 +93,13 @@ class AttachmentSecurityTest extends TestCase
         $transaction = $this->transaction();
         $row = app(AttachmentService::class)->add($transaction, '../../public/evil.pdf', $this->receiptPdf());
 
+        // From Keep 0.6 in the vault, encrypted, named by the SHA-256 of its encrypted bytes.
         $path = $this->storedPath($row->sha256);
         $this->assertFileExists($path);
-        $this->assertSame($row->sha256, basename($path));
+        $this->assertSame(hash_file('sha256', $path), basename($path));
+        $this->assertNotSame($row->sha256, basename($path));
         $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', basename($path));
-        $this->assertSame(realpath($this->dataDirectory().DIRECTORY_SEPARATOR.'attachments'), realpath(dirname($path)));
+        $this->assertSame(realpath($this->dataDirectory().DIRECTORY_SEPARATOR.'vault'), realpath(dirname($path)));
         $this->assertStringStartsNotWith(realpath(public_path()), realpath($path));
         $this->assertFileDoesNotExist(public_path('evil.pdf'));
 

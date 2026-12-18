@@ -6,9 +6,8 @@
     worked out), by term with their totals, and what they leave out listed apart: a piece whose
     basis is missing and a piece in a tax-advantaged account. It opens with 0.5's first lines,
     always. A year with no sales says so and offers the latest year with one.
-      year, years, summary (Gains::summary), short, long, leftOut, otherYear
-
-    Not here yet: each piece's reference in the package's gains.csv (0.6's step 9).
+    Each piece carries its reference in the package's gains.csv (GNS, GNL, GNX).
+      year, years, summary (Gains::summary), short, long, leftOut, otherYear, refs
 --}}
 
 @use('App\Support\Show')
@@ -58,7 +57,7 @@
                     @if ($rows === [])
                         <p class="muted">No {{ Str::lower($label) }} piece sold in {{ $year }}.</p>
                     @else
-                        @include('investments.gains.pieces', ['rows' => $rows, 'capId' => 'g-'.$key.'-cap', 'caption' => $year.' '.Str::lower($label).' pieces'])
+                        @include('investments.gains.pieces', ['rows' => $rows, 'capId' => 'g-'.$key.'-cap', 'caption' => $year.' '.Str::lower($label).' pieces', 'refs' => $refs])
                     @endif
                 </section>
             @endforeach
@@ -70,10 +69,10 @@
                 @else
                     <ul class="stack-sm" data-gains-left-out>
                         @foreach ($summary['basis_missing'] as $r)
-                            <li><strong>{{ $r['symbol'] }}</strong>, sold {{ Show::shortDay($r['piece']->soldOn) }}, net proceeds {{ $r['piece']->proceeds->format() }}. Basis missing: <a href="{{ route('plan.investments.activity.edit', $r['piece']->saleActivityId) }}">enter its basis in Plan › Investments</a> to include it.</li>
+                            <li>{{ $refs[App\Taxes\PackageData::gainKey($r['piece'])] ?? '' }} <strong>{{ $r['symbol'] }}</strong>, sold {{ Show::shortDay($r['piece']->soldOn) }}, net proceeds {{ $r['piece']->proceeds->format() }}. Basis missing: <a href="{{ route('plan.investments.activity.edit', $r['piece']->saleActivityId) }}">enter its basis in Plan › Investments</a> to include it.</li>
                         @endforeach
                         @foreach ($summary['tax_advantaged'] as $r)
-                            <li><strong>{{ $r['symbol'] }}</strong>, sold {{ Show::shortDay($r['piece']->soldOn) }}, net proceeds {{ $r['piece']->proceeds->format() }}. Tax-advantaged account: in {{ $r['account']->name }}, a tax-advantaged account.</li>
+                            <li>{{ $refs[App\Taxes\PackageData::gainKey($r['piece'])] ?? '' }} <strong>{{ $r['symbol'] }}</strong>, sold {{ Show::shortDay($r['piece']->soldOn) }}, net proceeds {{ $r['piece']->proceeds->format() }}. Tax-advantaged account: in {{ $r['account']->name }}, a tax-advantaged account.</li>
                         @endforeach
                     </ul>
                 @endif

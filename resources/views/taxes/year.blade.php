@@ -6,12 +6,10 @@
     paid; charitable giving, money and not in money; payments and withholding, with your target
     and "paid less your target" (a subtraction, never advice, Z12); gains by term, from 0.5;
     money in by category, for reference; and the items counted in a year other than their
-    date's, with the reason the person gave (Z5). Each total links to the list that adds up to
+    date's, with the reason the person gave (Z5); the year's documents in the vault; and the
+    package, with what changed since the last one. Each total links to the list that adds up to
     it. Totals follow the sign rule (Z21): what was spent, given, withheld or paid; a refund
     lowers its total. The first time, the starter list is offered here (Z3).
-
-    Not here yet: the vault's "Documents" and the package's "The package" (0.6's steps 7 and 9),
-    and so no count of gifts with no document in the vault.
 --}}
 
 @use('App\Support\Show')
@@ -38,6 +36,7 @@
                 When a transaction carries a tag, a payment is recorded or a document is added for {{ $year }}, its totals gather here.
                 <x-slot:actions>
                     <a class="button primary" href="{{ route('taxes.tags') }}">Choose tags</a>
+                    <a class="button secondary" href="{{ route('taxes.documents', ['year' => $year, 'add' => 1]) }}#add">Add a document</a>
                     <a class="button secondary" href="{{ route('taxes.payments.create', ['year' => $year]) }}">Record a payment</a>
                 </x-slot:actions>
             </x-empty-state>
@@ -103,6 +102,9 @@
                             <dt>Together</dt>
                             <dd><a class="amount" href="{{ route('taxes.charitable', ['year' => $year]) }}#c-rec" data-total="together">{{ $charitable['together']->format() }}<span class="visually-hidden">: every gift, by recipient</span></a></dd>
                         </dl>
+                        @if ($withoutDocument > 0)
+                            <p class="muted small" data-without-document>{{ Show::count($withoutDocument, 'gift has', 'gifts have') }} no document in the vault.</p>
+                        @endif
                     @endif
                     <p><a href="{{ route('taxes.charitable', ['year' => $year]) }}">Every gift</a></p>
                 </section>
@@ -161,6 +163,18 @@
                     <p><a href="{{ route('taxes.gains', ['year' => $year]) }}">Every sale</a></p>
                 </section>
 
+                <section class="panel stack" aria-labelledby="y-docs" data-year-section="documents">
+                    <div class="panel-heading"><div><p class="eyebrow">In the vault</p><h2 id="y-docs">Documents</h2></div></div>
+                    @if ($documents->isEmpty())
+                        <p class="muted">No documents for {{ $year }}.</p>
+                        <p><a href="{{ route('taxes.documents', ['year' => $year, 'add' => 1]) }}#add">Add a document</a></p>
+                    @else
+                        @php $latest = $documents->whereNotNull('received_on')->max('received_on'); @endphp
+                        <p>{{ Show::count($documents->count(), 'document') }} for {{ $year }}@if ($latest !== null), the latest received {{ Show::shortDay($latest) }}@endif.</p>
+                        <p><a href="{{ route('taxes.documents', ['year' => $year]) }}">The documents</a></p>
+                    @endif
+                </section>
+
                 <section class="panel stack" aria-labelledby="y-inc" data-year-section="income">
                     <div class="panel-heading"><div><p class="eyebrow">For reference</p><h2 id="y-inc">Money in by category</h2></div></div>
                     @if ($income['groups'] === [])
@@ -201,6 +215,18 @@
                     @endif
                 </section>
             @endif
+
+            <section class="panel stack" aria-labelledby="y-package" data-year-section="package">
+                <div class="panel-heading"><div><p class="eyebrow">For your preparer</p><h2 id="y-package">The package</h2></div></div>
+                @if ($since === null)
+                    <p>Not made yet for {{ $year }}. It holds a PDF summary and one CSV per section, every figure with a reference to its rows.</p>
+                @elseif ($since['changes'] === [])
+                    <p>Made {{ Show::moment($since['package']->made_at) }}. Nothing it lists has changed since.</p>
+                @else
+                    <p class="notice warning" role="note" data-package-changed>Changed since the package of {{ Show::day($since['package']->made_at) }}: {{ Show::count(count($since['changes']), 'change') }}. <a href="{{ route('taxes.package.changes', ['year' => $year]) }}">What changed</a></p>
+                @endif
+                <p><a href="{{ route('taxes.package', ['year' => $year]) }}">{{ $since === null ? 'Make the package' : 'Make it again' }}</a></p>
+            </section>
         @endif
     </div>
 @endsection

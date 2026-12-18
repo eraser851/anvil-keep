@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $amount_minor
  * @property string|null $note
  * @property-read TaxTag $tag
+ * @property int|null $tax_document_id the document in the vault it came from or that supports it (Keep 0.6)
+ * @property-read TaxDocument|null $document
  */
 #[Unguarded]
 class TaxManualItem extends Model
@@ -34,6 +36,7 @@ class TaxManualItem extends Model
             'tax_tag_id' => 'integer',
             'date' => DateOnly::class,
             'amount_minor' => 'integer',
+            'tax_document_id' => 'integer',
         ];
     }
 
@@ -59,6 +62,13 @@ class TaxManualItem extends Model
             'description' => $this->description,
             'amount' => $this->amount_minor,
             'note' => $this->note,
+            'document' => $this->tax_document_id === null ? null : $this->document?->title,
         ];
+    }
+
+    /** @return BelongsTo<TaxDocument, $this> */
+    public function document(): BelongsTo
+    {
+        return $this->belongsTo(TaxDocument::class, 'tax_document_id');
     }
 }

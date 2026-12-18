@@ -4,10 +4,16 @@ namespace App\Providers;
 
 use Anvil\Platform\SettingsStore;
 use App\Install\CurrencyStep;
+use App\Vault\AttachmentUpgrade;
+use App\Vault\Vault;
+use App\Vault\VaultKeys;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Events\ConnectionEstablished;
+use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 use PDO;
@@ -20,7 +26,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Keep 0.6: the vault key, once opened, is kept for the rest of the request only.
+        $this->app->singleton(VaultKeys::class);
+        $this->app->singleton(Vault::class);
     }
 
     /**
@@ -30,6 +38,33 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->useCurrencyFromSettings();
         $this->sqliteLettersAsTheOtherEngines();
+        $this->encryptAttachmentsAfterTheUpgrade();
+    }
+
+    /**
+     * Keep 0.6 (plan section B, Z7): 0.4's attachment files are encrypted into the
+     * vault as soon as 0.6's migrations have run (the updater runs them after its
+     * backup), and by the scheduler every hour while any is left, so a run
+     * that was stopped carries on. A failure here never fails the migration:
+     * the files stay as they were, and the next run tries again.
+     */
+    private function encryptAttachmentsAfterTheUpgrade(): void
+    {
+        Event::listen(MigrationsEnded::class, static function (MigrationsEnded $event): void {
+            if ($event->method !== 'up' || ! AttachmentUpgrade::ready()) {
+                return;
+            }
+
+            try {
+                app(AttachmentUpgrade::class)->run();
+            } catch (Throwable $e) {
+                Log::error('The attachments could not all be encrypted after the upgrade.', ['event' => 'vault.upgrade_failed', 'error' => $e::class]);
+            }
+        });
+
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->command('keep:vault:upgrade')->hourly()->withoutOverlapping()->when(static fn (): bool => AttachmentUpgrade::ready() && app(AttachmentUpgrade::class)->pending()['files'] > 0);
+        });
     }
 
     /**

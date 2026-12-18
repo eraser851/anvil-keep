@@ -4,7 +4,9 @@ namespace Tests\Support;
 
 use App\Attachments\AttachmentService;
 use App\Models\Attachment;
+use App\Models\StoredFile;
 use App\Models\Transaction;
+use App\Vault\Vault;
 use GdImage;
 use RuntimeException;
 
@@ -116,10 +118,43 @@ trait MakesReceipts
         ];
     }
 
-    /** The path of a stored attachment in the test's data folder. */
+    /**
+     * The path of a stored attachment's file in the test's data folder, by
+     * the plain file's SHA-256: from Keep 0.6 the encrypted file in the
+     * vault; a file from before 0.6 (no stored file yet) in the attachments store.
+     */
     protected function storedPath(string $hash): string
     {
-        return AttachmentService::store()->path($hash);
+        $encrypted = StoredFile::query()->where('plain_sha256', $hash)->value('encrypted_sha256');
+
+        return $encrypted === null ? AttachmentService::store()->path($hash) : Vault::store()->path((string) $encrypted);
+    }
+
+    /** A stored attachment's plain bytes, decrypted from the vault and checked against its SHA-256. */
+    protected function storedBytes(string $hash): string
+    {
+        $file = StoredFile::query()->where('plain_sha256', $hash)->firstOrFail();
+
+        return app(Vault::class)->bytes($file);
+    }
+
+    /**
+     * The plain SHA-256 of every file kept: those in the vault whose
+     * encrypted file is there, and those still in the clear in the attachments store.
+     *
+     * @return list<string>
+     */
+    protected function storedHashes(): array
+    {
+        $vault = Vault::store();
+        $hashes = StoredFile::query()->get()->filter(fn (StoredFile $f): bool => $vault->has($f->encrypted_sha256))->pluck('plain_sha256')->all();
+
+        return array_values(array_unique(array_merge($hashes, AttachmentService::store()->hashes())));
+    }
+
+    protected function isStored(string $hash): bool
+    {
+        return in_array($hash, $this->storedHashes(), true);
     }
 
     private function drawReceipt(int $width, int $height): GdImage

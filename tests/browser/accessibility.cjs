@@ -750,6 +750,43 @@ async function worker(w, sync, app) {
   await each(w, 'a paycheck with withholding lines', cells, at(`/transactions/${tax.paycheck}`));
   await sync();
 
+  // Keep 0.6, steps 7 and 9: the vault and the package (tests/browser/helper.php tax-documents):
+  // Documents with content, removed, waiting and empty, adding (with the too-large refusal), a
+  // document's page (opening, waiting for its file, can't be opened, removing for good), the Year
+  // tab's Documents and Package sections with "changed since", Charitable giving's document marks,
+  // and Package made, changed, failed, empty and its list of changes (mockups documents*, document*,
+  // package*, year).
+  if (w.index === 0) fs.writeFileSync(path.join(app.data, 'browser-tax-documents.json'), App.helper(app.env, ['tax-documents']));
+  await sync();
+  const vault = JSON.parse(fs.readFileSync(path.join(app.data, 'browser-tax-documents.json'), 'utf8'));
+  await each(w, 'taxes: documents', cells, at('/taxes/documents?year=2026'));
+  await each(w, 'taxes: documents, copied and waiting', cells, at('/taxes/documents?year=2027'));
+  await each(w, 'taxes: documents, none', cells, at('/taxes/documents?year=2020'));
+  await each(w, 'taxes: documents, add one', cells, at('/taxes/documents?year=2020&add=1'));
+  await each(w, 'taxes: documents, a file too large', cells, at('/taxes/documents?year=2026&too_large=1'));
+  await each(w, 'taxes: documents, add one, with errors', cells, async (pg) => { await go(pg, '/taxes/documents?year=2020&add=1'); return submit(pg, 'Add the document', { title: '' }); });
+  await each(w, 'taxes: a document', cells, at(`/taxes/documents/${vault.receipt}`));
+  await each(w, 'taxes: a document waiting for its file', cells, at(`/taxes/documents/${vault.waiting}`));
+  await each(w, 'taxes: a document that can\'t be opened', cells, at(`/taxes/documents/${vault.damaged}`));
+  await each(w, 'taxes: a removed document', cells, at(`/taxes/documents/${vault.gone}`));
+  await each(w, 'taxes: remove a document for good', cells, at(`/taxes/documents/${vault.gone}/delete`));
+  await each(w, 'taxes: year, with documents and a package changed since', cells, at('/taxes?year=2026'));
+  await each(w, 'taxes: charitable giving, with documents', cells, at('/taxes/charitable?year=2026'));
+  await each(w, 'taxes: package, changed since', cells, at('/taxes/package?year=2026'));
+  await each(w, 'taxes: package, what changed', cells, at('/taxes/package/changes?year=2026'));
+  await each(w, 'taxes: package, not made yet', cells, at('/taxes/package?year=2025'));
+  await each(w, 'taxes: package, nothing recorded', cells, at('/taxes/package?year=2020'));
+  await each(w, 'taxes: package, failed', cells, async (pg) => {
+    await go(pg, '/taxes/package?year=2026');
+    await pg.locator('main input[name="documents"]').check({ force: true });
+    const [res] = await Promise.all([
+      pg.waitForNavigation({ waitUntil: 'load' }),
+      pg.locator('main button[type="submit"]', { hasText: 'Make the package' }).first().click(),
+    ]);
+    return res ? res.status() : 0;
+  });
+  await sync();
+
   // Keep 0.3: a statement reconciled and the next one being worked, and another app's file waiting.
   const recon = w.index === 0 ? App.helper(app.env, ['reconcile']) : null;
   if (w.index === 0) fs.writeFileSync(path.join(app.data, 'browser-reconcile.json'), recon);

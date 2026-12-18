@@ -20,7 +20,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $original_name
  * @property string $media_type application/pdf, image/jpeg, image/png or image/webp
  * @property int $size_bytes
- * @property string $sha256
+ * @property string $sha256 the plain file's
+ * @property int|null $stored_file_id its encrypted file in the vault (Keep 0.6); null until the upgrade has encrypted a file attached before 0.6
  * @property int|null $added_by
  * @property CarbonImmutable|null $created_at
  * @property-read Transaction $transaction
@@ -32,6 +33,7 @@ class Attachment extends Model
     {
         return [
             'transaction_id' => 'integer',
+            'stored_file_id' => 'integer',
             'size_bytes' => 'integer',
             'added_by' => 'integer',
             'created_at' => 'immutable_datetime',

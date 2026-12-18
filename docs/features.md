@@ -147,13 +147,14 @@ Built for 0.5, **Investments**, with a second row of its own: Holdings, Activity
 
 ## Taxes
 
-Being built for 0.6, not released; back in the navigation after Plan. Every Taxes page opens with "Keep organizes your records for tax time. It isn't tax advice, and it doesn't file anything."
+Being built for 0.6, not released; back in the navigation after Plan, with six tabs: Year, Tags, Documents, Payments, Gains and Package. Every Taxes page opens with "Keep organizes your records for tax time. It isn't tax advice, and it doesn't file anything."
 
 - **Tags:** tax tags beside the category, any number on a transaction or a split line, from a starter list of fifteen (none ticked) or your own; added by hand, by the bulk bar, by a category's suggested tag or by a rule's "Add a tag", each marked "by you", "by category" or "by rule". A tag you take off is never added to that item again. The past is tagged only through a preview.
 - **Year:** each tag's items and total for a tax year, grouped by purpose, a refund lowering its total; medical by the account that paid it; charitable giving, money and gifts not in money you type at the value you state; payments and withholding; gains by term; money in by category, for reference; an item moved to the year before or after, with its reason, shown wherever it is counted. Every total opens the list that adds up to it.
 - **Payments:** estimated payments and payments with an extension, each with the tax year it is for (its own field, not its date), recorded from the transaction that paid it or typed; a target you type and "paid less your target", a subtraction (Keep suggests no target and no due date); "Copy last year's periods"; withholding from the paycheck lines you tagged, by month, and withholding typed from a statement, listed apart.
 - **Gains:** Plan › Investments › Gains for the tax year, short term and long term, with what it leaves out listed apart.
-- Later in 0.6: documents and the package for your preparer. See [taxes](taxes.md).
+- **Documents:** a tax year's papers in a vault encrypted on disk, each with what it supports, opened only after its checksum is checked; copied from last year's list; downloaded decrypted only when you ask.
+- **Package:** one ZIP for your preparer, made when you ask: a PDF summary, one CSV per section with a reference on every row, a manifest with SHA-256s, and the documents only if ticked; "changed since" once one is made. See [taxes](taxes.md).
 
 ## Settings
 

@@ -20,7 +20,7 @@
 @endphp
 
 <section class="panel" aria-labelledby="files">
-    <div class="panel-heading"><div><p class="eyebrow">Attachments</p><h2 id="files" tabindex="-1">{{ $count === 0 ? 'No files yet' : Show::count($count, 'file') }}</h2>@if ($count > 0)<p class="muted small">Stored in the data folder, once per file however often it is attached, and carried by backups and exports. Not encrypted beyond the data folder until 0.7.</p>@endif</div></div>
+    <div class="panel-heading"><div><p class="eyebrow">Attachments</p><h2 id="files" tabindex="-1">{{ $count === 0 ? 'No files yet' : Show::count($count, 'file') }}</h2>@if ($count > 0)<p class="muted small">Stored once per file however often it is attached, encrypted with this install's key, and carried by backups and exports as stored.</p>@endif</div></div>
 
     @if ($count === 0)
         <p class="muted">No files.</p>

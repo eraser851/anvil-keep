@@ -11,7 +11,7 @@
     apart, linked to nothing. A copied period is recorded here too.
       payment, paidBy, transaction, out, links, statement, years, payees, kinds, history, values
 
-    Not here yet: a link to the confirmation in the vault (0.6's step 7).
+    The confirmation or statement in the vault, if the person names one (0.6's step 7).
 --}}
 
 @use('App\Support\Show')
@@ -110,6 +110,7 @@
                     </div>
                 </div>
                 <x-anvil-ui::field name="note" label="Note" :value="$values['note']" optional autocomplete="off" maxlength="2000" />
+                    @include('taxes.document-pick', ['documents' => $documents, 'value' => $values['document']])
 
                 @if ($payment !== null && $payment->transaction_id !== null)
                     <label class="choice"><input type="checkbox" name="unlink" value="1" @checked(old('unlink'))><span>Unlink it from the transaction that paid it (the payment stays)</span></label>

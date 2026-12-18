@@ -1,0 +1,191 @@
+@extends('anvil-ui::layouts.app')
+
+{{--
+    Taxes › Documents, the vault (Keep 0.6, plan section B, Z7 and Z8; mockups documents,
+    documents-empty, documents-first, documents-too-large, documents-wrong-type): a tax year's
+    documents, each with its kind, who sent it, when it came, its type and size, its note and
+    what it supports, "Open" and "Details"; rows copied from last year waiting for their file;
+    the add form, its refusals tied to the file field; what the encryption does and doesn't;
+    "Removed" (30 days); "Download all documents"; the upgrade of older attachments while it runs.
+      year, years, documents, supports, removed, withFiles, first, adding, lastYear, tooLarge,
+      pending, locked, restoredWithoutKey, kinds
+--}}
+
+@use('App\Support\Show')
+
+@section('title', 'Documents for '.$year)
+@section('heading', 'Taxes')
+
+@php
+    $fileError = $errors->first('file') ?: $tooLarge;
+    $count = $documents->count();
+    $expected = $documents->where('expected', true)->count();
+@endphp
+
+@section('content')
+    @include('taxes.tabs')
+
+    <div class="stack-lg">
+        @include('partials.status')
+        @if ($fileError !== null && count($errors->all()) <= 1)
+            <div class="notice danger" role="alert"><strong>There is a problem.</strong><ul><li><a href="#add-file">File: {{ $fileError }}</a></li></ul></div>
+        @else
+            @include('anvil-ui::partials.error-summary', ['title' => 'There is a problem.', 'fields' => ['form' => null, 'file' => 'add-file', 'title' => 'add-title-field', 'kind' => 'add-kind', 'from' => 'add-from', 'received_on' => 'add-received', 'year' => 'add-year']])
+        @endif
+
+        @if ($pending['files'] > 0)
+            <p class="notice info" role="status" data-vault-upgrade>Encrypting the files attached to transactions before the vault: {{ Show::count($pending['files'], 'file') }} left. Keep carries on by itself; each file is checked before its plain copy is removed, so nothing is lost if it stops.</p>
+        @endif
+        @if ($locked)
+            <div class="notice warning" role="note" data-vault-locked>
+                <strong>Some documents can't be opened with this install's key.</strong>
+                @if ($restoredWithoutKey !== null)
+                    They came with a backup or export that didn't carry the key that opens them (restored {{ Show::moment($restoredWithoutKey->happened_at) }}). Restore a backup made by the install they came from, or remove them.
+                @else
+                    They may have come from another install. Restore the backup they came with, or remove them.
+                @endif
+            </div>
+        @endif
+
+        @if ($first)
+            @include('taxes.encryption', ['first' => true])
+        @endif
+
+        @include('taxes.year-pick', ['route' => 'taxes.documents', 'id' => 'd-year'])
+
+        @if ($count === 0 && ! $adding)
+            <x-empty-state illustration="imports" title="No documents for {{ $year }}">
+                Keep papers for a tax year here: wage statements, brokerage statements, receipts, letters.
+                <x-slot:actions>
+                    <a class="button primary" href="{{ route('taxes.documents', ['year' => $year, 'add' => 1]) }}#add">Add a document</a>
+                    @if ($lastYear > 0)
+                        <form method="post" action="{{ route('taxes.documents.copy') }}">
+                            @csrf
+                            <input type="hidden" name="year" value="{{ $year }}">
+                            <button type="submit" class="button secondary">Copy last year's list</button>
+                        </form>
+                    @endif
+                </x-slot:actions>
+            </x-empty-state>
+            @if ($lastYear > 0)
+                <p class="muted small">“Copy last year's list” makes {{ $year - 1 }}'s {{ Show::count($lastYear, 'document') }} into rows expected for {{ $year }} (title, kind and from, no file), ticked off when a file arrives. Keep never says which documents you should have.</p>
+            @endif
+        @endif
+
+        @if ($count > 0)
+            <section class="panel stack" aria-labelledby="vault">
+                <div class="panel-heading">
+                    <div>
+                        <p class="eyebrow">{{ Show::count($count, 'document') }}@if ($expected > 0), {{ $expected }} expected with no file yet @endif</p>
+                        <h2 id="vault">The vault</h2>
+                        <p class="muted small">Encrypted in the data folder; opened only for you, signed in. <a href="#enc">What the encryption does, and doesn't</a>.</p>
+                    </div>
+                    @if ($withFiles > 0)
+                        <a class="button secondary" href="{{ route('taxes.documents.download', ['year' => $year]) }}">Download all documents for {{ $year }}</a>
+                    @endif
+                </div>
+                <ul class="attach-list doc-list" data-documents>
+                    @foreach ($documents as $document)
+                        <li data-document="{{ $document->id }}">
+                            <svg class="file-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M12 5h14l8 8v26H12z"></path><path d="M26 5v8h8"></path><path d="M17 22h12M17 27h12M17 32h8"></path></svg>
+                            <span>
+                                <span class="file-name">{{ $document->title }}</span>
+                                <span class="file-meta">{{ $document->kindLabel() }}@if ($document->from_name !== null) · from {{ $document->from_name }}@endif @if ($document->received_on !== null) · received {{ Show::shortDay($document->received_on) }}@endif @if ($document->hasFile()) · {{ $document->typeLabel() }} · {{ $document->storedFile?->size() }}@else · <span class="chip" data-expected>Expected, no file yet</span>@endif</span>
+                                @if ($document->note !== null)
+                                    <span class="file-meta">Note: {{ $document->note }}</span>
+                                @endif
+                                @if (($supports[$document->id] ?? []) !== [])
+                                    <span class="file-meta">Supports: {{ implode('; ', $supports[$document->id]) }}</span>
+                                @endif
+                            </span>
+                            <span class="cluster">
+                                @if ($document->hasFile())
+                                    <a class="button secondary" href="{{ route('taxes.documents.open', $document) }}">Open<span class="visually-hidden"> {{ $document->title }}</span></a>
+                                @else
+                                    <a class="button secondary" href="{{ route('taxes.documents.show', $document) }}#file">Add the file<span class="visually-hidden"> of {{ $document->title }}</span></a>
+                                @endif
+                                <a class="button secondary" href="{{ route('taxes.documents.show', $document) }}">Details<span class="visually-hidden"> of {{ $document->title }}</span></a>
+                            </span>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
+        @if ($adding || $count > 0)
+            <section class="panel stack" aria-labelledby="add" id="add-panel">
+                <div class="panel-heading"><div><p class="eyebrow">Tax year {{ $year }}</p><h2 id="add" tabindex="-1">Add a document</h2></div></div>
+                <form method="post" action="{{ route('taxes.documents.store') }}" enctype="multipart/form-data" class="stack attach-form" novalidate>
+                    @csrf
+                    <input type="hidden" name="year" value="{{ $year }}">
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="add-title-field">Title</label>
+                            <input id="add-title-field" name="title" type="text" value="{{ old('title') }}" maxlength="255" autocomplete="off" @error('title') aria-invalid="true" aria-describedby="add-title-error" @enderror>
+                            @error('title')<p class="error" id="add-title-error">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="field">
+                            <label for="add-kind">Kind</label>
+                            <select id="add-kind" name="kind" @error('kind') aria-invalid="true" aria-describedby="add-kind-error" @enderror>
+                                @foreach ($kinds as $value => $label)
+                                    <option value="{{ $value }}" @selected(old('kind', 'wage_statement') === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            @error('kind')<p class="error" id="add-kind-error">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="field">
+                            <label for="add-from">From <span class="optional">(optional)</span></label>
+                            <input id="add-from" name="from" type="text" value="{{ old('from') }}" maxlength="255" autocomplete="off">
+                        </div>
+                        <div class="field">
+                            <label for="add-received">Received on</label>
+                            <input id="add-received" name="received_on" type="date" value="{{ old('received_on') }}" @error('received_on') aria-invalid="true" aria-describedby="add-received-error" @enderror>
+                            @error('received_on')<p class="error" id="add-received-error">{{ $message }}</p>@enderror
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="add-note">Note <span class="optional">(optional)</span></label>
+                        <input id="add-note" name="note" type="text" value="{{ old('note') }}" maxlength="2000" autocomplete="off">
+                    </div>
+                    @if ($fileError !== null)
+                        <div class="notice danger error" role="alert" id="add-file-error"><strong>{{ $fileError }}</strong></div>
+                    @endif
+                    <div class="field">
+                        <label for="add-file">File</label>
+                        <input id="add-file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" aria-describedby="{{ $fileError !== null ? 'add-file-error ' : '' }}add-file-help" @if ($fileError !== null) aria-invalid="true" @endif>
+                        <p class="help" id="add-file-help">PDF, JPEG, PNG or WebP, up to 10 MB. The type is read from the file itself, not its name. Photos are re-encoded, which drops hidden data such as where a phone took them.</p>
+                    </div>
+                    <div class="form-actions"><button type="submit" class="button primary">Add the document</button></div>
+                </form>
+            </section>
+        @endif
+
+        @if ($removed->isNotEmpty())
+            <section class="panel stack" aria-labelledby="removed">
+                <div class="panel-heading"><div><p class="eyebrow">{{ Show::count($removed->count(), 'document') }}</p><h2 id="removed">Removed</h2><p class="muted small">Each goes with its file 30 days after it was removed. Until then you can bring it back.</p></div></div>
+                <ul class="attach-list doc-list">
+                    @foreach ($removed as $document)
+                        <li>
+                            <svg class="file-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M12 5h14l8 8v26H12z"></path><path d="M26 5v8h8"></path></svg>
+                            <span>
+                                <span class="file-name">{{ $document->title }}</span>
+                                <span class="file-meta">{{ $document->kindLabel() }} · removed {{ Show::moment($document->removed_at) }}; goes for good after {{ Show::shortDay($document->removed_at->addDays(App\Models\TaxDocument::KEEP_REMOVED_DAYS)) }}</span>
+                            </span>
+                            <span class="cluster">
+                                <form method="post" action="{{ route('taxes.documents.restore', $document) }}">
+                                    @csrf
+                                    <button type="submit" class="button secondary">Bring back<span class="visually-hidden"> {{ $document->title }}</span></button>
+                                </form>
+                                <a class="attach-remove" href="{{ route('taxes.documents.delete', $document) }}">Remove now<span class="visually-hidden"> {{ $document->title }}</span></a>
+                            </span>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @endif
+
+        @if (! $first)
+            @include('taxes.encryption')
+        @endif
+    </div>
+@endsection

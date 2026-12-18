@@ -8,6 +8,7 @@ use App\Invest\Term;
 use App\Models\Account;
 use App\Taxes\IncomeByCategory;
 use App\Taxes\ManualItemService;
+use App\Taxes\PackageData;
 use App\Taxes\PurposeItems;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -38,6 +39,7 @@ class TaxListsController extends Controller
             'account' => $account,
             'shown' => $shown,
             'shownTotal' => PurposeItems::sum($shown),
+            'refs' => app(PackageData::class)->medicalRefs($year),
             'accounts' => Account::query()->pluck('name', 'id'),
         ]);
     }
@@ -52,6 +54,7 @@ class TaxListsController extends Controller
             'charitable' => $purposes->charitable($year),
             'accounts' => Account::query()->pluck('name', 'id'),
             'canAdd' => ManualItemService::tags()->isNotEmpty(),
+            'rows' => app(PackageData::class)->charitableRows($year),
         ]);
     }
 
@@ -88,6 +91,7 @@ class TaxListsController extends Controller
             'long' => array_values(array_filter($summary['counted'], static fn (array $r): bool => $r['piece']->term === Term::Long)),
             'leftOut' => [...$summary['basis_missing'], ...$summary['tax_advantaged']],
             'otherYear' => $other === [] ? null : (int) $other[0],
+            'refs' => app(PackageData::class)->gainRefs($year),
         ]);
     }
 }

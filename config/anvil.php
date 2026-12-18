@@ -4,6 +4,8 @@ use Anvil\Core\ProductDefinition;
 use Anvil\Core\ReleaseFile;
 use Anvil\Platform\Install\OrganizationStep;
 use App\Install\CurrencyStep;
+use App\Vault\Vault;
+use App\Vault\VaultKeyKeeper;
 
 /*
 |--------------------------------------------------------------------------
@@ -165,15 +167,27 @@ return [
     | the attachments' rows, from 0.5 the securities, their prices, the
     | investment activity, the lots and sale pieces and the activity files'
     | columns, and from 0.6 the tax tags, their links and the tags taken
-    | off, the tax payments and targets, and the items typed by hand)
-    | travels in every export and backup.
+    | off, the tax payments and targets, the items typed by hand, the vault's
+    | sealed key and stored files' rows, the tax documents and their links,
+    | and the record of each package made) travels in every export and
+    | backup.
     |
     | "file_stores": the stored files that travel with them (the shared
     | platform's FileStore; export format 2). Keep 0.4's attachments (plan
     | decision X15): files kept with a transaction, in the data folder's
     | "attachments" folder, named by their SHA-256. 10 MB is the largest new
     | file it takes; a file already stored always goes into a backup, and a
-    | restore puts back whatever files the backup holds.
+    | restore puts back whatever files the backup holds. From 0.6 that store
+    | only holds files not yet encrypted (App\Vault\AttachmentUpgrade empties
+    | it): Keep 0.6's vault (plan section B, Z7) keeps attachments and tax
+    | documents encrypted in the "vault" folder, each named by the SHA-256 of
+    | its encrypted bytes. Its limit is 10 MB of plain bytes once encrypted
+    | (17 bytes more per 64 KiB: App\Vault\Vault::MAX_STORED_BYTES).
+    |
+    | "backup_secrets": what a backup carries inside its own encryption and
+    | nowhere else (the shared platform's SealedSecrets): the vault's keys,
+    | unsealed, so a backup restored into a new install opens every document
+    | (App\Vault\VaultKeyKeeper). An export never carries them.
     |
     */
 
@@ -181,7 +195,12 @@ return [
         'excluded_tables' => $product->excludedTables,
         'file_stores' => [
             'attachments' => ['max_bytes' => 10485760],
+            'vault' => ['max_bytes' => Vault::MAX_STORED_BYTES],
         ],
+    ],
+
+    'backup_secrets' => [
+        'vault_key' => VaultKeyKeeper::class,
     ],
 
     /*

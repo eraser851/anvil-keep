@@ -6,9 +6,8 @@
     from a health savings account shows apart) and by payee, with the total. Keep doesn't say
     what that means for anyone's taxes. A refund lowers its total (Z21). With ?account= the
     list shows one paying account's items, adding up to its figure on the Year tab.
-      year, years, medical (PurposeItems::medical), account, shown, shownTotal, accounts
-
-    Not here yet: the reference of each row in the package's medical.csv (0.6's step 9).
+    Each item carries its reference in the package's medical.csv (MED-3).
+      year, years, medical (PurposeItems::medical), account, shown, shownTotal, accounts, refs
 --}}
 
 @use('App\Support\Show')
@@ -81,6 +80,7 @@
                     <p class="eyebrow">{{ Show::count($shown->count(), 'item') }}</p>
                     <h2 id="m-items">{{ $account === null ? 'Every medical item' : 'Paid from '.$account->name }}</h2>
                     @if ($account !== null)<p class="muted small"><a href="{{ route('taxes.medical', ['year' => $year]) }}">Every medical item, from every account</a></p>@endif
+                    <p class="muted small">The reference names the row of medical.csv in the package.</p>
                 </div></div>
                 @if ($shown->isEmpty())
                     <p>No medical item in {{ $year }} was paid from {{ $account?->name }}.</p>
@@ -88,13 +88,13 @@
                     <div class="table-wrap">
                         <table class="stack-table" data-tax-list="medical">
                             <caption class="visually-hidden">{{ $account === null ? 'Every item tagged with a Medical tag in '.$year : 'The medical items of '.$year.' paid from '.$account->name }}</caption>
-                            <thead><tr><th scope="col" class="col-date">Date</th><th scope="col">Payee</th><th scope="col">Account</th><th scope="col">Tagged</th><th scope="col" class="numeric">Amount</th></tr></thead>
+                            <thead><tr><th scope="col">Reference</th><th scope="col" class="col-date">Date</th><th scope="col">Payee</th><th scope="col">Account</th><th scope="col">Tagged</th><th scope="col" class="numeric">Amount</th></tr></thead>
                             <tbody>
                                 @foreach ($shown as $item)
-                                    @include('taxes.item-row', ['item' => $item])
+                                    @include('taxes.item-row', ['item' => $item, 'ref' => $refs[$item->transaction_id.'|'.($item->line_id ?? '-')] ?? ''])
                                 @endforeach
                             </tbody>
-                            <tfoot><tr class="total-row"><th scope="row">Total</th><td></td><td></td><td class="numeric" data-label="Items">{{ Show::count($shown->count(), 'item') }}</td><td class="numeric" data-label="Total"><span class="amount" data-list-total>{{ $shownTotal->format() }}</span></td></tr></tfoot>
+                            <tfoot><tr class="total-row"><th scope="row">Total</th><td></td><td></td><td></td><td class="numeric" data-label="Items">{{ Show::count($shown->count(), 'item') }}</td><td class="numeric" data-label="Total"><span class="amount" data-list-total>{{ $shownTotal->format() }}</span></td></tr></tfoot>
                         </table>
                     </div>
                 @endif

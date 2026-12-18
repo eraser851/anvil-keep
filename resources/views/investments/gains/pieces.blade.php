@@ -4,16 +4,18 @@
 {{--
     Sale pieces as a table (Keep 0.5, plan section H, mockups YM35 and YM37): one row per lot a
     sale, a trade, cash in lieu or a network fee used.
-      rows  Gains::pieces(); capId, caption
+      rows  Gains::pieces(); capId, caption; refs  each piece's reference in the tax package's
+      gains.csv, by App\Taxes\PackageData::gainKey() (optional: Taxes › Gains, Keep 0.6)
 --}}
 <div class="table-wrap" role="region" aria-labelledby="{{ $capId }}" tabindex="0">
     <table class="piece-table two-line qf-18">
         <caption id="{{ $capId }}" class="visually-hidden">{{ $caption }}</caption>
-        <thead><tr><th scope="col">Security and account</th><th scope="col" class="numeric">Quantity</th><th scope="col">Acquired</th><th scope="col">Sold</th><th scope="col" class="numeric">Net proceeds</th><th scope="col" class="numeric">Basis</th><th scope="col" class="numeric">Gain or loss (− for a loss)</th><th scope="col">Term</th></tr></thead>
+        <thead><tr>@isset($refs)<th scope="col">Reference</th>@endisset<th scope="col">Security and account</th><th scope="col" class="numeric">Quantity</th><th scope="col">Acquired</th><th scope="col">Sold</th><th scope="col" class="numeric">Net proceeds</th><th scope="col" class="numeric">Basis</th><th scope="col" class="numeric">Gain or loss (− for a loss)</th><th scope="col">Term</th></tr></thead>
         <tbody>
             @foreach ($rows as $r)
                 @php $p = $r['piece']; @endphp
                 <tr @class(['is-flagged' => $r['basis_missing']]) @if ($p->basis !== null) data-gain-minor="{{ $p->gain()->minor() }}" @endif>
+                    @isset($refs)<td data-label="Reference" class="ref">{{ $refs[App\Taxes\PackageData::gainKey($p)] ?? '' }}</td>@endisset
                     <th scope="row"><span class="sym">{{ $r['symbol'] }}</span><span class="sec-name">{{ $r['account']->name }}</span>@if ($r['note'] !== null)<span class="label-note">{{ $r['note'] }}</span>@endif @if ($r['basis_missing'])<span class="label-note">Basis missing: left out of the summary's totals, counted</span>@endif @if ($r['tax_advantaged'])<span class="label-note">Tax-advantaged: left out of the summary</span>@endif</th>
                     <td class="numeric" data-label="Quantity">{{ Show::quantity($p->quantity) }}</td>
                     <td data-label="Acquired"><time datetime="{{ $p->acquiredOn }}">{{ Show::shortDay($p->acquiredOn) }}</time></td>

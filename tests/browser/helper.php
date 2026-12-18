@@ -22,6 +22,7 @@
  *       about, as JSON.
  *
  *   php tests/browser/helper.php taxes
+ *   php tests/browser/helper.php tax-documents
  *       Keep's own (0.6): with the sample loaded, tax tags through Keep's services:
  *       four starter tags, three categories' suggestions and a rule applied to the past,
  *       a transaction with two tags, a split with its tag on line 1, a gift moved to
@@ -96,6 +97,7 @@ use App\Models\DebtPlanDebt;
 use App\Models\Goal;
 use App\Models\RecurringItem;
 use App\Models\Rule;
+use App\Models\TaxDocument;
 use App\Models\TaxPayment;
 use App\Models\TaxTag;
 use App\Models\TaxTagLink;
@@ -117,11 +119,14 @@ use App\Recurring\RecurringService;
 use App\Rules\RuleService;
 use App\Settings\HouseholdSettings;
 use App\Support\DateOnly;
+use App\Taxes\DocumentService;
 use App\Taxes\ManualItemService;
+use App\Taxes\PackageMaker;
 use App\Taxes\PaymentService;
 use App\Taxes\TagService;
 use App\Transactions\SplitLine;
 use App\Transactions\SplitService;
+use App\Vault\Vault;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Cookie\CookieValuePrefix;
@@ -534,5 +539,59 @@ if ($command === 'taxes') {
     exit(0);
 }
 
-fwrite(STDERR, "Usage: php tests/browser/helper.php custom-cookie <json> | add-person <name> <email> | ids | budget-mode <classic|envelope> | reconcile | plan-goals | plan-essentials | plan-cash-flow | plan-home <on|off> | plan-debt <some|all|kept> | attachments | investments | taxes\n");
+// Keep 0.6, steps 7 and 9: the vault and the package, after `taxes`, so Taxes › Documents, a
+// document's page, Charitable giving's document marks, the Year tab's Documents and Package
+// sections and Taxes › Package are seen with content. Synthetic PDFs only (one line of text each),
+// never a real document: two for 2026 linked to a tag and a transaction, one copied for 2027 and
+// waiting for its file, one removed, and one whose stored file is then damaged so its page shows
+// "can't be opened"; a package made for 2026 and an item tagged after it, so "changed since" shows.
+if ($command === 'tax-documents') {
+    $pdf = static function (string $title): string {
+        $text = 'BT /F1 11 Tf 72 720 Td (SYNTHETIC TEST DOCUMENT - '.$title.') Tj ET';
+        $objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+            '<< /Length '.strlen($text)." >>\nstream\n".$text."\nendstream", '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+        $out = "%PDF-1.4\n";
+        $offsets = [];
+        foreach ($objects as $i => $object) {
+            $offsets[] = strlen($out);
+            $out .= ($i + 1)." 0 obj\n".$object."\nendobj\n";
+        }
+        $xref = strlen($out);
+        $out .= "xref\n0 ".(count($objects) + 1)."\n0000000000 65535 f \n";
+        foreach ($offsets as $offset) {
+            $out .= sprintf("%010d 00000 n \n", $offset);
+        }
+
+        return $out.'trailer << /Size '.(count($objects) + 1)." /Root 1 0 R >>\nstartxref\n".$xref."\n%%EOF\n";
+    };
+    $documents = app(DocumentService::class);
+    $medical = TaxTag::query()->where('name', 'Medical and dental')->firstOrFail();
+    $giving = TaxTag::query()->where('name', 'Charitable giving')->firstOrFail();
+    $gift = Transaction::query()->whereIn('id', TaxTagLink::query()->where('tax_tag_id', $giving->id)->whereNotNull('transaction_id')->select('transaction_id'))
+        ->whereBetween('date', ['2026-01-01', '2026-12-31'])->orderBy('date')->first();
+    $receipt = $documents->add(['tax_year' => 2026, 'title' => 'Donation receipt', 'kind' => 'receipt', 'from' => 'Food Bank', 'received_on' => '2026-12-20', 'note' => 'Synthetic, for the browser check'], 'receipt.pdf', $pdf('Donation receipt'));
+    $documents->link($receipt, $gift === null ? [] : [$gift->id], [$giving->id]);
+    $statement = $documents->add(['tax_year' => 2026, 'title' => 'Pharmacy statement', 'kind' => 'receipt', 'from' => 'Pharmacy', 'received_on' => '2026-12-28', 'note' => null], 'pharmacy.pdf', $pdf('Pharmacy statement'));
+    $documents->link($statement, [], [$medical->id]);
+    $gone = $documents->add(['tax_year' => 2026, 'title' => 'An older copy', 'kind' => 'receipt', 'from' => 'Pharmacy', 'received_on' => '2026-12-01', 'note' => null], 'older.pdf', $pdf('An older copy'));
+    $documents->remove($gone);
+    $documents->copyLastYear(2027);
+    $waiting = TaxDocument::query()->where('tax_year', 2027)->whereNull('stored_file_id')->orderBy('id')->firstOrFail();
+    $package = app(PackageMaker::class)->make(2026, ['tags', 'charitable', 'medical', 'payments', 'gains', 'income'], false, User::query()->orderBy('id')->firstOrFail());
+    unset($package);
+    $kaiser = Transaction::query()->whereNull('transfer_peer_id')->whereDoesntHave('splits')->whereDoesntHave('tagLinks')
+        ->whereBetween('date', ['2026-01-01', '2026-12-31'])->where('amount_minor', '<', 0)->orderBy('date')->firstOrFail();
+    app(TagService::class)->choose($kaiser, [$medical->id]);
+    $damaged = $documents->add(['tax_year' => 2026, 'title' => 'A damaged copy', 'kind' => 'receipt', 'from' => 'Pharmacy', 'received_on' => '2026-12-02', 'note' => null], 'damaged.pdf', $pdf('A damaged copy'));
+    $path = Vault::store()->path($damaged->storedFile->encrypted_sha256);
+    $bytes = (string) file_get_contents($path);
+    $bytes[40] = chr(ord($bytes[40]) ^ 1);
+    file_put_contents($path, $bytes);
+
+    echo json_encode(['receipt' => $receipt->id, 'statement' => $statement->id, 'gone' => $gone->id, 'waiting' => $waiting->id, 'damaged' => $damaged->id, 'gift' => $gift?->id], JSON_THROW_ON_ERROR);
+    exit(0);
+}
+
+fwrite(STDERR, "Usage: php tests/browser/helper.php custom-cookie <json> | add-person <name> <email> | ids | budget-mode <classic|envelope> | reconcile | plan-goals | plan-essentials | plan-cash-flow | plan-home <on|off> | plan-debt <some|all|kept> | attachments | investments | taxes | tax-documents\n");
 exit(2);

@@ -8,12 +8,15 @@ use App\Invest\Gains;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\Rule;
+use App\Models\TaxDocument;
 use App\Models\TaxTag;
 use App\Models\TaxTagLink;
 use App\Models\TransactionSplit;
 use App\Support\DateOnly;
 use App\Support\Show;
 use App\Taxes\IncomeByCategory;
+use App\Taxes\PackageData;
+use App\Taxes\PackageMaker;
 use App\Taxes\PaymentsYear;
 use App\Taxes\PurposeItems;
 use App\Taxes\StarterTags;
@@ -28,11 +31,12 @@ use Illuminate\Validation\Rule as ValidationRule;
 
 /**
  * Taxes (Keep 0.6, KEEP_0.6_PLAN.md sections A and J; mockups year, tags):
- * back in the navigation with the tabs built so far: Year, Tags, Payments
- * (TaxPaymentController) and Gains (TaxListsController). Every
+ * back in the navigation with six tabs: Year, Tags, Documents
+ * (TaxDocumentController), Payments (TaxPaymentController), Gains
+ * (TaxListsController) and Package (TaxPackageController). Every
  * page says "Keep organizes your records for tax time. It isn't tax advice,
  * and it doesn't file anything." (Z1), and every page with totals states the
- * sign rule (Z21). Documents and Package come with 0.6's later steps.
+ * sign rule (Z21).
  */
 class TaxesController extends Controller
 {
@@ -49,10 +53,10 @@ class TaxesController extends Controller
      * purpose; medical (by paying account), charitable giving (money and not
      * in money), payments and withholding, gains and money in by category,
      * each total linking to the list that adds up to it; and what was moved
-     * into the year or out of it (Z5). The vault's and the package's sections
-     * come with their steps.
+     * into the year or out of it (Z5); the year's documents in the vault; and
+     * the package, with what changed since the last one.
      */
-    public function year(Request $request, PurposeItems $purposes, PaymentsYear $payments, Gains $gains, IncomeByCategory $income): View
+    public function year(Request $request, PurposeItems $purposes, PaymentsYear $payments, Gains $gains, IncomeByCategory $income, PackageData $package, PackageMaker $maker): View
     {
         [$year, $years] = $this->taxYear($request);
 
@@ -70,6 +74,8 @@ class TaxesController extends Controller
         $byPayee = $payments->byPayee($year);
         $charitable = $purposes->charitable($year);
         $statements = $payments->fromStatements($year);
+        $documents = TaxDocument::query()->kept()->where('tax_year', $year)->get();
+        $packageData = $package->year($year);
 
         return view('taxes.year', [
             'year' => $year,
@@ -89,7 +95,10 @@ class TaxesController extends Controller
             'withholding' => $payments->withholding($year),
             'gains' => $summary,
             'income' => $income->year($year),
-            'nothing' => $items->isEmpty() && $movedOut->isEmpty() && $byPayee === [] && $statements['rows']->isEmpty()
+            'documents' => $documents,
+            'withoutDocument' => count(array_filter($packageData['charitable']['rows'], static fn (array $r): bool => $r['mark'] !== null)),
+            'since' => $maker->changesSince($year),
+            'nothing' => $items->isEmpty() && $movedOut->isEmpty() && $documents->isEmpty() && $byPayee === [] && $statements['rows']->isEmpty()
                 && $charitable['goods']->isEmpty() && $summary['counted'] === [] && $summary['basis_missing'] === [] && $summary['tax_advantaged'] === [],
         ]);
     }

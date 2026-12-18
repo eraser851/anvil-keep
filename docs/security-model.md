@@ -1,6 +1,6 @@
 # Security model
 
-Status: describes 0.1, a pre-release, with the shared platform's fixes that 0.3 brings, and the app lock and attachments built for 0.4 (in this repository, not released). Most of it is the shared platform's (`packages/platform` and `packages/ui`), the same as Anvil Books'.
+Status: describes 0.1, a pre-release, with the shared platform's fixes that 0.3 brings, the app lock and attachments built for 0.4, and the document vault built for 0.6 (in this repository, not released). Most of it is the shared platform's (`packages/platform` and `packages/ui`), the same as Anvil Books'.
 
 What Anvil Keep does to protect your records:
 
@@ -15,10 +15,28 @@ What Anvil Keep does to protect your records:
 - **Every change is kept:** adding, editing, deleting, categorizing, transfers, imports and undo are written to the activity history with what changed from what. The history is only ever added to.
 - **Backups are encrypted** and checked after they are made. See [backup and restore](backup-restore.md).
 - **The desktop app listens only on your own computer** (127.0.0.1, port 48081).
-- **Attachments are checked, not believed:** the type is read from the file's bytes (PDF, JPEG, PNG or WebP only), never from its name or what the browser says, and a name that disagrees with the contents is refused; 10 MB and ten files per transaction at most. Pictures are decoded and drawn again, keeping only the picture. Files are stored in the data folder, never under the web root, named by their SHA-256, and served only to someone signed in, under their own transaction, with `nosniff`, no caching, the app's Content-Security-Policy plus `sandbox`, and a PDF (or anything that is not a picture) always as a download. Their names are cleaned of folders and control characters and escaped wherever they are shown.
+- **Attachments are checked, not believed:** the type is read from the file's bytes (PDF, JPEG, PNG or WebP only), never from its name or what the browser says, and a name that disagrees with the contents is refused; 10 MB and ten files per transaction at most. Pictures are decoded and drawn again, keeping only the picture. Files are stored in the data folder, never under the web root, encrypted from 0.6 (below), and served only to someone signed in, under their own transaction, with `nosniff`, no caching, the app's Content-Security-Policy plus `sandbox`, and a PDF (or anything that is not a picture) always as a download. Their names are cleaned of folders and control characters and escaped wherever they are shown.
 - **Imports never trust a file:** a statement file is read with tolerant readers that refuse what they can't read with a reason, and nothing is imported without a review. Only the last four digits of an account number are kept.
 
-What it does not protect against: someone using your unlocked computer or your signed-in browser (the app lock, when it is on, narrows this to its 5, 15 or 60 minutes, and without JavaScript the page already on screen stays visible until a click); a lost backup key; a home server left open to the internet without HTTPS and a private network; and, until local encryption arrives, someone who can read the data folder.
+What it does not protect against: someone using your unlocked computer or your signed-in browser (the app lock, when it is on, narrows this to its 5, 15 or 60 minutes, and without JavaScript the page already on screen stays visible until a click); a lost backup key; a home server left open to the internet without HTTPS and a private network; and someone who can read the whole data folder: they can read the database (until the database file can be encrypted) and, on an install that keeps its application key in the data folder (the default), every document and attachment too (see the vault, below).
+
+## The vault
+
+Built for 0.6 (in this repository, not released). Tax documents and attachments are encrypted on disk with libsodium, the library PHP ships with; Keep adds no cryptography of its own.
+
+- **Each file has its own key**, 32 random bytes, used once. The file is encrypted as a stream (XChaCha20-Poly1305 secretstream, in 64 KiB pieces, each authenticated, the last marked final, so a file cut short, reordered or changed in one byte fails to open). The stream's header is random per file.
+- **Each file key is wrapped** (encrypted with XChaCha20-Poly1305, a fresh random 24-byte nonce each time, the file's own SHA-256 names bound in as associated data) by a **vault key**, 32 random bytes, kept in the database only wrapped the same way under a key derived from the install's application key (with libsodium's key derivation; the derived key is never stored). No vault key or file key is stored in the clear. The application key itself is not encrypted: it is `APP_KEY` in the environment when the install sets one, and otherwise the file `app.key` in the data folder, which is where the desktop app and an install from the plain files keep it.
+- **Nonces can't repeat in practice:** each is 24 random bytes from the system's random source, and each key is used for very few wrappings (a file key for one file, a vault key for the file keys), so the chance of two being equal is negligible.
+- **Checked after every decrypt:** a file is named by the SHA-256 of its encrypted bytes, checked before decrypting; the decrypted bytes are checked against the SHA-256 recorded when it was added, before anything is sent. A file that fails is not sent, and its page says it can't be opened.
+
+Who can read what:
+
+- **One stored file, the `vault` folder, or the database, each on its own** (a file copied, synced or indexed; a copy of the database): no document can be opened. The files need their keys, and the keys are wrapped under the application key, which none of these holds.
+- **The whole data folder, on an install without `APP_KEY` in its environment** (the default, and how the desktop app works): every document and attachment can be opened, because `app.key` is in that folder. **The encryption does not protect against someone who can read the whole data folder** on such an install, which is what Taxes › Documents says.
+- **The whole data folder, on an install that sets `APP_KEY` in its environment and keeps it elsewhere:** no document can be opened without that key.
+- **A backup:** nothing can be read without the backup's key file or passphrase. With it, everything can: a backup carries the vault key inside its own encryption, so that a restore into a new install opens every document. A backup never carries the application key. The backup key file (`backup.key`) is in the data folder by default too, so keep backups, and a copy of the key, somewhere else.
+- **An export:** it is not encrypted as a whole, and its database can be read, but its documents and attachments are only as stored, encrypted, and it carries neither the vault key nor the application key, so they open only in an install with the same application key.
+- **The whole install** (the data folder and the application key, wherever it is kept, as on the computer itself): every document, as Keep does.
 
 To report a problem, see [SECURITY.md](../SECURITY.md).
 

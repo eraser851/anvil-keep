@@ -37,7 +37,7 @@ final class TagTotals
             ->join('tax_tags as g', 'g.id', '=', 'l.tax_tag_id')
             ->where(fn ($q) => $q->where('l.tax_year', $year)
                 ->orWhere(fn ($q) => $q->whereNull('l.tax_year')->whereBetween('t.date', [$from, $to])))
-            ->orderBy('g.position')->orderBy('g.id')->orderBy('t.date')->orderBy('t.id')->orderBy('s.position')
+            ->orderBy('g.position')->orderBy('g.id')->orderBy('t.date')->orderBy('t.account_id')->orderBy('t.id')->orderBy('s.position')
             ->get([
                 'l.id as link_id', 'l.tax_tag_id', 'l.set_by', 'l.rule_id', 'l.category_id', 'l.tax_year as moved_to', 'l.moved_reason',
                 't.id as transaction_id', 't.date', 't.payee', 't.account_id', 't.amount_minor as whole_minor', 't.category_id as whole_category',

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\History\Describe;
 use App\History\History;
 use App\Http\Controllers\Concerns\PicksTaxYear;
+use App\Models\TaxDocument;
 use App\Models\TaxManualItem;
 use App\Models\TaxTag;
 use App\Money\AmountException;
@@ -96,6 +97,7 @@ class TaxGiftController extends Controller
             'item' => $item,
             'tags' => $tags,
             'years' => $choices,
+            'documents' => TaxDocument::query()->kept()->orderByDesc('tax_year')->orderBy('id')->get(),
             'history' => $item === null ? [] : Describe::entries(History::of('tax_manual_item', $item->id)),
             'values' => [
                 'year' => (int) old('year', $item?->tax_year ?? $year),
@@ -105,6 +107,7 @@ class TaxGiftController extends Controller
                 'description' => old('description', (string) $item?->description),
                 'amount' => old('amount', $item?->amount()->toPlainString() ?? ''),
                 'note' => old('note', (string) $item?->note),
+                'document' => old('document', $item?->tax_document_id),
             ],
         ];
     }
@@ -120,6 +123,7 @@ class TaxGiftController extends Controller
             'description' => ['required', 'string', 'max:2000'],
             'amount' => ['required', 'string', 'max:40'],
             'note' => ['nullable', 'string', 'max:2000'],
+            'document' => ['nullable', 'integer'],
         ], [
             'year.required' => 'Choose the tax year it is for.',
             'tag.required' => 'Choose its tag.',
@@ -145,6 +149,7 @@ class TaxGiftController extends Controller
             'description' => $data['description'],
             'amount' => $amount,
             'note' => $data['note'] ?? null,
+            'document' => isset($data['document']) ? (int) $data['document'] : null,
         ];
     }
 

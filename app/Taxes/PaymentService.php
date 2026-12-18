@@ -4,6 +4,7 @@ namespace App\Taxes;
 
 use App\History\Action;
 use App\History\History;
+use App\Models\TaxDocument;
 use App\Models\TaxPayment;
 use App\Models\TaxTarget;
 use App\Models\Transaction;
@@ -286,6 +287,13 @@ final class PaymentService
         $payment->note = self::text($values['note'] ?? null);
         $payment->transaction_id = $paidBy === null ? null : ($paidBy instanceof TransactionSplit ? $paidBy->transaction_id : $paidBy->id);
         $payment->transaction_split_id = $paidBy instanceof TransactionSplit ? $paidBy->id : null;
+
+        // Keep 0.6, the vault: the document it came from (a statement) or that shows it, if the person names one.
+        if (array_key_exists('document', $values)) {
+            $document = $values['document'] === null ? null : TaxDocument::query()->kept()->find((int) $values['document']);
+            $payment->tax_document_id = $document?->id;
+            $payment->unsetRelation('document');
+        }
     }
 
     /** The link's rules: money out, not a transfer, one payment per item, the same amount. */

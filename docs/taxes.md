@@ -1,6 +1,6 @@
 # Taxes
 
-Status: in this repository, not released (0.6, being built): **Taxes** is back in the navigation, after Plan, with four tabs so far, **Year**, **Tags**, **Payments** and **Gains**. Documents and the package for your preparer come later in 0.6. The capital-gains summary is built for 0.5 (not released), under Plan › Investments › Gains.
+Status: in this repository, not released (0.6, being built): **Taxes** is back in the navigation, after Plan, with six tabs: **Year**, **Tags**, **Documents**, **Payments**, **Gains** and **Package**. The capital-gains summary is built for 0.5 (not released), under Plan › Investments › Gains.
 
 > **Keep organizes your records for tax time. It isn't tax advice, and it doesn't file anything.**
 
@@ -11,7 +11,7 @@ Every Taxes page opens with that line. The aim is modest: to gather through the 
 A tax tag is a label beside the category, meaning "I may want this at tax time". A transaction keeps its one category, and it can have any number of tags.
 
 - **Starting:** the first time you open Taxes, Keep offers a list of fifteen common tags, with none ticked. Tick the ones you want, make your own, or choose **Not now**. The list stays under **More from the starter list** on the Tags tab. Keep doesn't know whether any of them applies to you.
-- **A tag's purpose** (Medical, Charitable giving, Withholding, Estimated payment or Other) decides only where its total appears on the Year tab and, later, in the package.
+- **A tag's purpose** (Medical, Charitable giving, Withholding, Estimated payment or Other) decides only where its total appears on the Year tab and in the package.
 - **Tagging:** on a transaction's page (the **Tax tags** boxes), on the ticked rows in Spending (the bulk bar's **Tag**, with **Add it** or **Remove it**), on a split transaction's lines (each line has its own boxes), by a category's **suggested tax tag**, and by a rule's **Add a tag**. A transfer, a trade's cash leg and a split transaction as a whole take no tag; on a split transaction, tag its lines.
 - **What added each tag** is shown with it: "by rule", "by category" or "by you". The import review has a **Tax tag** column that says which tag each new row will get and what adds it.
 - **Your own choices win.** Take a tag off an item, and no rule or category adds it to that item again. A rule's page says, under **What it did**, how many items it tagged in each year and which ones you took its tag off.
@@ -43,7 +43,12 @@ The Year tab also shows, for the year, each with a total that opens the list add
 - **Money in by category,** for reference: the same arithmetic as Spending (transfers and the cash of buys and sales left out, a split by its lines). Your wage and tax statements are the record.
 - **Moved into the year,** and dated in it but counted in another, with each reason.
 
-A year with nothing in it says so and offers **Choose tags** and **Record a payment**.
+- **Documents:** how many the vault holds for the year, and when the latest came.
+- **The package:** whether one was made for the year, and if anything it lists changed since (see below).
+
+On **Charitable giving**, each gift shows the documents in the vault that support it, or the mark "No document in the vault" (a mark, not a warning: it only says none is linked), and the Year tab counts the gifts with none. **Medical**, **Charitable giving** and the **Gains** tab show each row's reference in the package (MED-3, CHR-1, GNS-2), so a row on the screen, a line of the PDF and a row of a CSV can be matched.
+
+A year with nothing in it says so and offers **Choose tags**, **Add a document** and **Record a payment**.
 
 ## Payments and withholding
 
@@ -56,6 +61,33 @@ The **Payments** tab, for the year you choose:
 - **Withholding** is the total of the paycheck lines you tagged with a Withholding tag, by tag and by month, with the gross pay on the same paychecks (which opens the list of those paychecks) and one paycheck as you split it. Only tagged lines count: Social Security, Medicare or a premium on the same paycheck carry no Withholding tag. Withholding you have only on a statement can be **typed from a statement**; it is listed apart, in no total with the tagged lines, so nothing counts twice.
 
 Recording, changing and removing a payment, a target or a gift not in money is in History, on the item's own page and, for a linked payment, on its transaction's.
+
+## The Documents tab: the vault
+
+**Documents** keeps the papers of a tax year: wage statements, brokerage and interest statements, receipts, letters. Each has a title, a kind, who it is from, when it came, a note, its file, and what it supports: a tag, a transaction or a line. A payment and a gift not in money can each name one too (the **Document** box on their forms).
+
+- **Files:** PDF, JPEG, PNG or WebP, up to 10 MB each. The type is read from the file's bytes, not its name; a photo is drawn again, which drops its hidden data (such as where it was taken). A file of another kind, or a larger one, is refused with the reason, and nothing is kept.
+- **Open** decrypts the file, checks it against the SHA-256 recorded when it was added, and sends it; a PDF downloads and a picture opens in the browser. A file that doesn't match, or that this install's key can't open, is not sent: the document's page says it can't be opened, and offers **Restore a backup** or **Remove the document**.
+- **Copy last year's list** starts a year with last year's titles, kinds and senders, each waiting for its file.
+- **Remove** keeps a document for 30 days under **Removed**, where **Bring back** returns it and **Remove now** deletes it and its file.
+- **Download all documents for 2026** gives one ZIP with every document of the year, decrypted. It is not encrypted: anyone who gets it can read it.
+
+What the encryption does, and doesn't, is said on the tab itself, and in [Security model](security-model.md): the files are encrypted on disk, each with its own key, and the keys are kept encrypted under this install's application key. A stored file, the `vault` folder or the database on its own opens nothing. **Someone who can read the whole data folder can open every document** on an install that keeps its application key there (`app.key`, the default, as the desktop app does); only an install that sets its application key in its environment and keeps it elsewhere is protected against that.
+
+When Keep 0.6 starts for the first time, it encrypts the files attached to transactions in 0.4 into the vault as well, one by one, each checked before its plain copy is removed. While it runs, Documents says how many are left; if it stops, it carries on next time, and attachments keep opening throughout.
+
+## The Package tab
+
+**Package** makes one ZIP for a tax year, for your preparer, when you ask. Keep doesn't keep it.
+
+- **summary.pdf**, US Letter: a first page with what is in the package and the words "This package lists what you recorded in Anvil Keep. It is not a tax return and not tax advice. Your preparer and you decide what applies.", then a page for each section ticked: tags by purpose, charitable giving, medical, payments and withholding, gains, and money in by category.
+- **One CSV per section:** `tags.csv`, `charitable.csv`, `medical.csv`, `payments.csv`, `gains.csv`, `income-by-category.csv`. Every row has a reference (TAG, CHR, CHV, MED, PAY, WHF, WHS, GNS, GNL, GNX, INC) and names the transaction and split line, the gift typed by hand, the payment, or the sale and lot it came from.
+- **manifest.json:** each file's name, size and SHA-256, Keep's version, and the date made.
+- **documents/**, only if you tick **Include the documents for the year, decrypted** (off by default). The ZIP is not encrypted.
+
+Every total in the PDF is the exact sum of the `amount` of the CSV rows whose references it names. `amount` is what was spent, given, withheld or paid (a refund minus); `recorded_amount` is the amount as Keep stores it, with a minus for money out. Amounts are plain decimals with two places; a text cell that starts with `=`, `+`, `-` or `@` is written so a spreadsheet can't run it.
+
+Nothing is sent unless every file was made: a document that can't be opened stops the package with its name and a link to it, and the package can be made without the documents. Each package made is recorded (the year, when, who, its sections and its manifest's SHA-256). If something it listed changes afterwards, the Package and Year tabs say "Changed since the package of" its date, and **What changed** lists each row added, changed or no longer counted. Keep doesn't stop the change.
 
 ## The Gains tab
 

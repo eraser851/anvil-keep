@@ -31,6 +31,7 @@ use App\Models\Reconciliation;
 use App\Models\RecurringItem;
 use App\Models\Rule;
 use App\Models\SampleRow;
+use App\Models\TaxPayment;
 use App\Models\Transaction;
 use App\Money\Money;
 use App\Payees\TidyNames;
@@ -40,6 +41,7 @@ use App\Rules\RuleService;
 use App\Rules\RuleSubject;
 use App\Support\KeepException;
 use App\Support\Month;
+use App\Taxes\PaymentService;
 use App\Transactions\SplitLine;
 use App\Transactions\SplitService;
 use App\Transactions\TransactionService;
@@ -231,6 +233,14 @@ final class SampleHousehold
             BudgetMove::query()->whereIn('id', $this->ids('budget_moves'))->delete();
             BudgetAmount::query()->whereIn('id', $this->ids('budget_amounts'))->delete();
             BudgetRollover::query()->whereIn('id', $this->ids('budget_rollovers'))->delete();
+
+            // A payment recorded from one of its transactions (Keep 0.6) stays, unlinked, and its
+            // history says so, as when that transaction is deleted by hand.
+            foreach (array_chunk($transactions, 500) as $chunk) {
+                foreach (Transaction::query()->whereIn('id', TaxPayment::query()->whereIn('transaction_id', $chunk)->select('transaction_id'))->get() as $paid) {
+                    PaymentService::forgetTransaction($paid);
+                }
+            }
 
             foreach (array_chunk($transactions, 500) as $chunk) {
                 Transaction::query()->whereIn('id', $chunk)->update(['transfer_peer_id' => null]);

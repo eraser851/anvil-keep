@@ -2,19 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use Anvil\Platform\Http\Middleware\SecureResponseHeaders;
 use Anvil\Platform\Support\UploadLimits;
 use App\Attachments\AttachmentService;
-use App\Attachments\AttachmentType;
 use App\Models\Attachment;
 use App\Models\Transaction;
 use App\Support\KeepException;
+use App\Vault\FileResponse;
+use App\Vault\VaultException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Symfony\Component\HttpFoundation\HeaderUtils;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Files kept with a transaction (Keep 0.4, X15; mockups XM34 to XM37), on the
@@ -65,34 +64,28 @@ class AttachmentController extends Controller
             ->with('status_detail', $attachment->isImage() ? 'It was drawn again without its hidden data, such as where a phone took it.' : 'A PDF is kept as it is, and always downloaded.');
     }
 
-    /** A picture, shown in the browser; a PDF, always downloaded. */
-    public function show(Transaction $transaction, Attachment $attachment): BinaryFileResponse|RedirectResponse
+    /**
+     * A picture, shown in the browser; a PDF, always downloaded. From Keep 0.6
+     * the file is decrypted from the vault as it is sent, after it has been
+     * checked against its SHA-256; nothing is sent when it can't be opened.
+     */
+    public function show(Transaction $transaction, Attachment $attachment): StreamedResponse|RedirectResponse
     {
         $this->belongs($transaction, $attachment);
-        $store = AttachmentService::store();
 
-        if (! $store->matches($attachment->sha256)) {
-            return redirect()->to(route('transactions.edit', $transaction).'#files')->withErrors(['form' => $store->has($attachment->sha256)
-                ? $attachment->original_name.' is damaged in the data folder: its bytes no longer match. Restore a backup to bring it back, or remove it.'
-                : $attachment->original_name.' is missing from the data folder. Restore a backup to bring it back, or remove it.']);
+        try {
+            $this->attachments->check($attachment);
+        } catch (VaultException $e) {
+            $why = $e->getMessage();
+
+            return redirect()->to(route('transactions.edit', $transaction).'#files')->withErrors(['form' => match (true) {
+                str_starts_with($why, 'missing') => $attachment->original_name.' is missing from the data folder. Restore a backup to bring it back, or remove it.',
+                str_starts_with($why, 'damaged') => $attachment->original_name.' is damaged in the data folder: its bytes no longer match. Restore a backup to bring it back, or remove it.',
+                default => $attachment->original_name.' can\'t be opened. '.VaultException::CANT_OPEN,
+            }]);
         }
 
-        $inline = $attachment->isImage();
-        $type = in_array($attachment->media_type, AttachmentType::ALL, true) ? $attachment->media_type : 'application/octet-stream';
-        $response = new BinaryFileResponse($store->path($attachment->sha256), 200, [
-            'Content-Type' => $type,
-            'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'private, no-store',
-            // The app's own strict policy, and the file in a sandbox of its own besides.
-            'Content-Security-Policy' => SecureResponseHeaders::policy().'; sandbox',
-        ], false, null, false, false);
-        $response->headers->set('Content-Disposition', HeaderUtils::makeDisposition(
-            $inline ? HeaderUtils::DISPOSITION_INLINE : HeaderUtils::DISPOSITION_ATTACHMENT,
-            $attachment->original_name,
-            self::fallbackName($attachment->original_name),
-        ));
-
-        return $response;
+        return FileResponse::make($attachment->original_name, $attachment->media_type, $attachment->size_bytes, fn (callable $sink) => $this->attachments->stream($attachment, $sink));
     }
 
     public function confirmRemove(Transaction $transaction, Attachment $attachment): View
@@ -116,14 +109,5 @@ class AttachmentController extends Controller
     private function belongs(Transaction $transaction, Attachment $attachment): void
     {
         abort_unless($attachment->transaction_id === $transaction->id, 404);
-    }
-
-    /** The name in plain ASCII letters, for browsers that don't read the UTF-8 one. */
-    private static function fallbackName(string $name): string
-    {
-        $ascii = (string) preg_replace('/[^A-Za-z0-9._ -]+/', '_', (string) @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name));
-        $ascii = trim($ascii, ' ._');
-
-        return $ascii === '' ? 'attachment' : $ascii;
     }
 }

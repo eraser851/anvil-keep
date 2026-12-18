@@ -18,10 +18,12 @@ use App\Money\Money;
 use App\Reconcile\ReconciliationService;
 use App\Recurring\RecurringService;
 use App\Settings\HouseholdSettings;
+use App\Taxes\DocumentService;
 use App\Taxes\ManualItemService;
 use App\Taxes\PaymentService;
 use App\Taxes\TagPurpose;
 use App\Taxes\TagService;
+use App\Vault\Vault;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -59,6 +61,7 @@ class BackupAndExportTest extends TestCase
         'securities', 'security_prices', 'investment_activities', 'lot_picks', 'holding_methods', 'lots', 'sale_pieces', 'investment_mappings',
         // Keep 0.6
         'tax_tags', 'tax_tag_links', 'tax_tag_dismissals', 'tax_payments', 'tax_targets', 'tax_manual_items',
+        'vault_keys', 'stored_files', 'tax_documents', 'tax_document_links', 'tax_packages',
     ];
 
     /** Keep 0.4's new tables (KEEP_0.4_PLAN.md, section I). */
@@ -67,8 +70,8 @@ class BackupAndExportTest extends TestCase
     /** Keep 0.5's new tables (KEEP_0.5_PLAN.md, section K). */
     private const KEEP_0_5_TABLES = ['securities', 'security_prices', 'investment_activities', 'lot_picks', 'holding_methods', 'lots', 'sale_pieces', 'investment_mappings'];
 
-    /** Keep 0.6's new tables (KEEP_0.6_PLAN.md, section I; step 5 leaves out the vault's and the package's). */
-    private const KEEP_0_6_TABLES = ['tax_tags', 'tax_tag_links', 'tax_tag_dismissals', 'tax_payments', 'tax_targets', 'tax_manual_items'];
+    /** Keep 0.6's new tables (KEEP_0.6_PLAN.md, section I; the vault's and the package's from steps 7 and 9). */
+    private const KEEP_0_6_TABLES = ['tax_tags', 'tax_tag_links', 'tax_tag_dismissals', 'tax_payments', 'tax_targets', 'tax_manual_items', 'vault_keys', 'stored_files', 'tax_documents', 'tax_document_links', 'tax_packages'];
 
     public function test_every_one_of_keeps_tables_travels_in_an_export_and_a_backup(): void
     {
@@ -298,10 +301,11 @@ class BackupAndExportTest extends TestCase
     }
 
     /**
-     * Keep 0.4, step 10: the files themselves travel. The fixture's three
-     * receipts are attached, an export and a backup are made, the install is
-     * wiped and its data folder's files deleted, and each comes back byte for
-     * byte, under its rows, and opens.
+     * Keep 0.4, step 10, as 0.6's vault keeps them: the fixture's three
+     * receipts are attached (encrypted), an export and a backup are made, the
+     * install is wiped and its data folder's files deleted, and each comes
+     * back byte for byte as it was stored (encrypted, under its encrypted
+     * SHA-256), under its rows, and opens to its plain SHA-256.
      */
     public function test_attached_files_come_back_byte_for_byte_from_an_export_and_a_backup(): void
     {
@@ -311,11 +315,13 @@ class BackupAndExportTest extends TestCase
         $stored = [];
 
         foreach (['jpeg', 'png', 'pdf'] as $kind) {
-            $stored[$files[$kind]->sha256] = (string) file_get_contents($this->storedPath($files[$kind]->sha256));
+            $path = $this->storedPath($files[$kind]->sha256);
+            $stored[basename($path)] = (string) file_get_contents($path);
         }
 
         $this->assertCount(3, $stored);
-        $this->assertSame($files['given']['pdf'], $stored[$files['pdf']->sha256]);
+        $this->assertSame($files['given']['pdf'], $this->storedBytes($files['pdf']->sha256));
+        $this->assertSame([], AttachmentService::store()->hashes(), 'nothing in the clear');
         $rows = $this->snapshot();
 
         $keyPath = app(KeySource::class)->defaultKeyFilePath();
@@ -336,22 +342,27 @@ class BackupAndExportTest extends TestCase
 
         $wipeTheFiles = function () use ($stored): void {
             foreach (array_keys($stored) as $hash) {
-                unlink($this->storedPath($hash));
+                Vault::store()->delete($hash);
             }
 
-            $this->assertSame([], AttachmentService::store()->hashes());
+            $this->assertSame([], Vault::store()->hashes());
         };
 
         $theyAreBack = function () use ($rows, $stored, $files): void {
             $this->assertSame($rows, $this->snapshot());
-            $this->assertEqualsCanonicalizing(array_keys($stored), AttachmentService::store()->hashes());
+            $this->assertEqualsCanonicalizing(array_keys($stored), Vault::store()->hashes());
 
             foreach ($stored as $hash => $bytes) {
-                $this->assertSame($bytes, file_get_contents($this->storedPath($hash)), "{$hash} came back as it was");
+                $this->assertSame($bytes, file_get_contents(Vault::store()->path($hash)), "{$hash} came back as it was stored");
             }
 
-            $this->get(route('transactions.attachments.show', [$files['transaction']->id, $files['pdf']->id]))->assertOk()
+            foreach (['jpeg', 'png', 'pdf'] as $kind) {
+                $this->assertSame($files[$kind]->sha256, hash('sha256', $this->storedBytes($files[$kind]->sha256)));
+            }
+
+            $response = $this->get(route('transactions.attachments.show', [$files['transaction']->id, $files['pdf']->id]))->assertOk()
                 ->assertHeader('Content-Type', 'application/pdf');
+            $this->assertSame($files['given']['pdf'], $response->streamedContent());
         };
 
         // From an export.
@@ -491,6 +502,13 @@ class BackupAndExportTest extends TestCase
         DB::table('categories')->where('id', $category)->update(['suggested_tax_tag_id' => $medical]);
         DB::table('rules')->where('id', $rule)->update(['tax_tag_id' => $medical]);
         DB::table('keep_settings')->insert(['name' => 'tax_starter_offered', 'value' => '1', 'created_at' => $now, 'updated_at' => $now]);
+
+        // Steps 7 and 9: a document in the vault (through Keep, so encrypted, with its vault key and stored file), its links, a package made.
+        $document = app(DocumentService::class)->add(['tax_year' => 2026, 'title' => 'Synthetic statement', 'kind' => 'letter', 'from' => null, 'received_on' => '2027-01-08', 'note' => null], 's.pdf', $this->receiptPdf('vault'));
+        app(DocumentService::class)->link($document, [$plain], [$medical]);
+        DB::table('tax_payments')->where('paid_to', 'State')->update(['tax_document_id' => $document->id]);
+        DB::table('tax_manual_items')->update(['tax_document_id' => $document->id]);
+        DB::table('tax_packages')->insert(['tax_year' => 2026, 'made_at' => $now, 'made_by' => null, 'manifest_sha256' => str_repeat('ef', 32), 'sections' => 'tags,charitable', 'with_documents' => false, 'contents' => '{}', 'created_at' => $now, 'updated_at' => $now]);
     }
 
     private function addKeep04Rows(): void

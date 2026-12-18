@@ -54,7 +54,7 @@ final class IncomeByCategory
             'line_id' => $r->line_id === null ? null : (int) $r->line_id,
             'line' => $r->line === null ? null : (int) $r->line,
             'line_memo' => $r->line_memo,
-        ])->sortBy(fn (object $r): string => $r->date.'|'.str_pad((string) $r->transaction_id, 12, '0', STR_PAD_LEFT).'|'.str_pad((string) ($r->line ?? 0), 4, '0', STR_PAD_LEFT))->values();
+        ])->sortBy(fn (object $r): string => $r->date.'|'.str_pad((string) $r->account_id, 12, '0', STR_PAD_LEFT).'|'.str_pad((string) $r->transaction_id, 12, '0', STR_PAD_LEFT).'|'.str_pad((string) ($r->line ?? 0), 4, '0', STR_PAD_LEFT))->values();
 
         $groups = [];
 

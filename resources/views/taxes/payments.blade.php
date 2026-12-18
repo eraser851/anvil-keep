@@ -10,9 +10,8 @@
     and by month, with the paychecks they are on; one paycheck as it was split; withholding
     typed from a statement, listed apart; and "Copy last year's periods".
       year, years, byPayee (PaymentsYear::byPayee), statements, withholding, notRecorded, copy,
-      lastYear, tagNames, exampleTags, empty
-
-    Not here yet: the link to the wage statement in the vault (0.6's step 7).
+      lastYear, tagNames, exampleTags, empty, statementsInVault (the year's documents linked to a
+      Withholding tag: the wage statement)
 --}}
 
 @use('App\Support\Show')
@@ -158,7 +157,7 @@
                             <dt>Gross pay on the same paychecks</dt>
                             <dd><a class="amount" href="{{ route('taxes.payments.paychecks', ['year' => $year]) }}" data-total="gross">{{ $withholding['gross']->format() }}<span class="visually-hidden">: the paychecks</span></a></dd>
                         </dl>
-                        <p class="muted small">Only lines that carry a Withholding tag count. Other lines on the same paychecks, such as Social Security, Medicare or a premium, carry no Withholding tag, so they are in no total here. Your wage statement is the record.</p>
+                        <p class="muted small">Only lines that carry a Withholding tag count. Other lines on the same paychecks, such as Social Security, Medicare or a premium, carry no Withholding tag, so they are in no total here. Your wage statement is the record@if ($statementsInVault->isNotEmpty()): @foreach ($statementsInVault as $document)<a href="{{ route('taxes.documents.show', $document) }}">{{ $document->title }}</a>{{ $loop->last ? '' : ', ' }}@endforeach@endif.</p>
                     @endif
                     <p class="muted small"><a href="{{ route('taxes.payments.create', ['year' => $year, 'statement' => 1]) }}">Type withholding from a statement</a> by hand.</p>
                     @if ($statements['rows']->isNotEmpty())

@@ -72,13 +72,13 @@ class AttachmentsTest extends TestCase
         $this->assertSame([1, 1, 1], $rows->pluck('added_by')->all());
 
         foreach ($rows as $row) {
-            $stored = (string) file_get_contents($this->storedPath($row->sha256));
+            $stored = $this->storedBytes($row->sha256);
             $this->assertSame(hash('sha256', $stored), $row->sha256, 'named by the SHA-256 of what is stored');
             $this->assertSame(strlen($stored), $row->size_bytes);
         }
 
         // The PDF is kept exactly as it was.
-        $this->assertSame($pdf, file_get_contents($this->storedPath($rows[2]->sha256)));
+        $this->assertSame($pdf, $this->storedBytes($rows[2]->sha256));
 
         $page = $this->get(route('transactions.edit', $transaction))->assertOk();
         $x = $this->xpath($this->htmlDocument($page->getContent()));
@@ -108,7 +108,7 @@ class AttachmentsTest extends TestCase
         $this->assertStringContainsString('made-up camera comment', $given);
 
         $row = app(AttachmentService::class)->add($transaction, 'costco-receipt.jpg', $given);
-        $stored = (string) file_get_contents($this->storedPath($row->sha256));
+        $stored = $this->storedBytes($row->sha256);
 
         $this->assertStringStartsWith("\xFF\xD8\xFF", $stored);
         $this->assertStringNotContainsString('Exif', $stored);
@@ -118,14 +118,14 @@ class AttachmentsTest extends TestCase
 
         // A PNG's text chunks go too; a WebP is drawn again as a WebP.
         $png = app(AttachmentService::class)->add($transaction, 'back.png', $this->receiptPng());
-        $storedPng = (string) file_get_contents($this->storedPath($png->sha256));
+        $storedPng = $this->storedBytes($png->sha256);
         $this->assertStringNotContainsString('made-up hidden note', $storedPng);
         $this->assertStringNotContainsString('tEXt', $storedPng);
         $this->assertSame([40, 60], array_slice(getimagesizefromstring($storedPng), 0, 2));
 
         $webp = app(AttachmentService::class)->add($transaction, 'note.webp', $this->receiptWebp());
         $this->assertSame(AttachmentType::WEBP, $webp->media_type);
-        $this->assertSame(IMAGETYPE_WEBP, getimagesizefromstring((string) file_get_contents($this->storedPath($webp->sha256)))[2]);
+        $this->assertSame(IMAGETYPE_WEBP, getimagesizefromstring($this->storedBytes($webp->sha256))[2]);
     }
 
     public function test_a_photo_taken_sideways_is_turned_upright_before_its_flag_is_dropped(): void
@@ -135,7 +135,7 @@ class AttachmentsTest extends TestCase
         $this->assertSame(6, CleanImage::orientation($given));
 
         $row = app(AttachmentService::class)->add($transaction, 'sideways.jpg', $given);
-        $stored = (string) file_get_contents($this->storedPath($row->sha256));
+        $stored = $this->storedBytes($row->sha256);
 
         $this->assertSame([32, 64], array_slice(getimagesizefromstring($stored), 0, 2), 'turned a quarter to the right');
         $this->assertSame(1, CleanImage::orientation($stored));
@@ -151,7 +151,7 @@ class AttachmentsTest extends TestCase
         $b = app(AttachmentService::class)->add($other, 'same-warranty.pdf', $pdf);
 
         $this->assertSame($a->sha256, $b->sha256);
-        $this->assertSame([$a->sha256], AttachmentService::store()->hashes());
+        $this->assertSame([$a->sha256], $this->storedHashes());
 
         // On the same transaction, twice is refused.
         try {
@@ -196,7 +196,7 @@ class AttachmentsTest extends TestCase
         }
 
         $this->assertSame(0, Attachment::query()->count());
-        $this->assertSame([], AttachmentService::store()->hashes(), 'nothing stored');
+        $this->assertSame([], $this->storedHashes(), 'nothing stored');
 
         // The refusal shows on the page in the attach form, tied to the field (XM35).
         $this->post($url, ['file' => UploadedFile::fake()->createWithContent('receipt.pdf', $this->zipBytes())]);
@@ -263,7 +263,7 @@ class AttachmentsTest extends TestCase
         $this->get(route('transactions.edit', $transaction))->assertOk()->assertSee('10 files')
             ->assertSee('This transaction already has 10 files.')->assertSee('That is the most one transaction can hold. Remove one to add another.');
         $this->assertSame(10, $transaction->attachments()->count());
-        $this->assertCount(10, AttachmentService::store()->hashes());
+        $this->assertCount(10, $this->storedHashes());
 
         $this->post(route('transactions.attachments.store', $transaction), ['file' => UploadedFile::fake()->createWithContent('page-11.pdf', $this->receiptPdf('Page 11'))])
             ->assertSessionHasErrors(['file' => 'This transaction already has 10 files. That is the most one transaction can hold. Remove one to add another.']);
@@ -303,11 +303,11 @@ class AttachmentsTest extends TestCase
         $this->delete(route('transactions.attachments.destroy', [$transaction, $photo]))
             ->assertRedirect(route('transactions.edit', $transaction).'#files')->assertSessionHas('status', 'Removed receipt.png.');
         $this->assertNull($photo->fresh());
-        $this->assertFalse(AttachmentService::store()->has($photo->sha256), 'a file no row uses is deleted');
+        $this->assertFalse($this->isStored($photo->sha256), 'a file no row uses is deleted');
 
         // A file another transaction still uses stays.
         $this->delete(route('transactions.attachments.destroy', [$transaction, $kept]));
-        $this->assertTrue(AttachmentService::store()->has($shared->sha256));
+        $this->assertTrue($this->isStored($shared->sha256));
 
         $this->assertSame(2, History::of('transaction', $transaction->id)->where('action', Action::ATTACHMENT_REMOVED)->count());
         $this->get(route('transactions.edit', $transaction))->assertSee('Removed the attachment receipt.png.', false);
@@ -330,8 +330,8 @@ class AttachmentsTest extends TestCase
 
         $this->assertNull($transaction->fresh());
         $this->assertSame([$copy->id], Attachment::query()->pluck('id')->all());
-        $this->assertFalse(AttachmentService::store()->has($photo->sha256));
-        $this->assertTrue(AttachmentService::store()->has($pdf->sha256), 'still attached to the other transaction');
+        $this->assertFalse($this->isStored($photo->sha256));
+        $this->assertTrue($this->isStored($pdf->sha256), 'still attached to the other transaction');
 
         $deleted = History::of('transaction', $transaction->id)->firstWhere('action', Action::TRANSACTION_DELETED);
         $this->assertSame(['receipt.png', 'warranty.pdf'], $deleted->old_values['attachments']);
@@ -356,7 +356,7 @@ class AttachmentsTest extends TestCase
         app(TransactionService::class)->delete($out->fresh());
 
         $this->assertSame(0, Attachment::query()->count());
-        $this->assertFalse(AttachmentService::store()->has($file->sha256));
+        $this->assertFalse($this->isStored($file->sha256));
     }
 
     public function test_undoing_an_import_says_so_then_removes_the_files_of_what_it_removes(): void
@@ -379,8 +379,8 @@ class AttachmentsTest extends TestCase
         $this->post(route('imports.undo.store', $import))->assertRedirect();
 
         $this->assertSame(['warranty.pdf'], Attachment::query()->pluck('original_name')->all());
-        $this->assertFalse(AttachmentService::store()->has($photo->sha256));
-        $this->assertTrue(AttachmentService::store()->has($shared->sha256), 'the typed transaction still has it');
+        $this->assertFalse($this->isStored($photo->sha256));
+        $this->assertTrue($this->isStored($shared->sha256), 'the typed transaction still has it');
         $this->assertSame(2, History::of('import', $import->id)->firstWhere('action', Action::IMPORT_UNDONE)->new_values['attachments_removed']);
     }
 
@@ -399,7 +399,7 @@ class AttachmentsTest extends TestCase
         }
 
         $this->assertSame(0, Attachment::query()->count());
-        $this->assertSame([], AttachmentService::store()->hashes());
+        $this->assertSame([], $this->storedHashes());
     }
 
     // ---------------------------------------------------------------------

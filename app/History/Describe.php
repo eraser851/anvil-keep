@@ -114,8 +114,22 @@ final class Describe
                 : self::changes(['amount' => self::cents($old['amount'] ?? null), 'note' => $old['note'] ?? null], ['amount' => self::cents($new['amount'] ?? null), 'note' => $new['note'] ?? null], ['amount' => 'Your target', 'note' => 'Its note'])],
             Action::TAX_TARGET_REMOVED => [sprintf('Your target for %s, %s, of %s, taken away.', e((string) ($old['tax_year'] ?? '')), e((string) ($old['paid_to'] ?? '')), e(self::cents($old['amount'] ?? null)))],
             Action::TAX_ITEM_ADDED => [sprintf('Typed by hand for %s: %s, %s on %s, at the value you stated, %s.', e((string) ($new['tax_year'] ?? '')), e((string) ($new['recipient'] ?? '')), e((string) ($new['description'] ?? '')), e(Show::shortDay($new['date'] ?? null)), e(self::cents($new['amount'] ?? null)))],
-            Action::TAX_ITEM_EDITED => [self::changes(self::itemWords($old), self::itemWords($new), ['tax_year' => 'Tax year', 'tag' => 'Tag', 'date' => 'Date', 'recipient' => 'Recipient', 'description' => 'What', 'amount' => 'Value you stated', 'note' => 'Note'])],
+            Action::TAX_ITEM_EDITED => [self::changes(self::itemWords($old), self::itemWords($new), ['tax_year' => 'Tax year', 'tag' => 'Tag', 'date' => 'Date', 'recipient' => 'Recipient', 'description' => 'What', 'amount' => 'Value you stated', 'note' => 'Note', 'document' => 'Document'])],
             Action::TAX_ITEM_REMOVED => [sprintf('Removed: %s, %s, %s.', e((string) ($old['recipient'] ?? '')), e((string) ($old['description'] ?? '')), e(self::cents($old['amount'] ?? null)))],
+            Action::TAX_DOCUMENT_ADDED => [($old['expected'] ?? false)
+                ? sprintf('The file for %s came: %s, %s.', e((string) ($new['title'] ?? '')), e((string) ($new['file'] ?? 'a file')), e(BackupFormat::size((int) ($new['size'] ?? 0))))
+                : sprintf('Added to the vault for %s: %s%s, %s.', e((string) ($new['tax_year'] ?? '')), e((string) ($new['title'] ?? '')), ($new['from'] ?? null) !== null ? ' from '.e((string) $new['from']) : '', ($new['file'] ?? null) !== null ? e((string) $new['file']).', '.e(BackupFormat::size((int) ($new['size'] ?? 0))) : 'waiting for its file')],
+            Action::TAX_DOCUMENT_EDITED => [array_key_exists('supports', $new)
+                ? (($new['supports'] ?? []) === [] ? 'It supports nothing now.' : sprintf('It supports %s.', e(Show::list(array_map('strval', (array) $new['supports'])))))
+                : self::changes($old, $new, ['tax_year' => 'Tax year', 'title' => 'Title', 'kind' => 'Kind', 'from' => 'From', 'received_on' => 'Received on', 'note' => 'Note', 'file' => 'File', 'expected' => 'Waiting for its file'])],
+            Action::TAX_DOCUMENTS_COPIED => [sprintf('Copied last year\'s list from %s: %s, each waiting for its file.', e((string) ($new['from_year'] ?? '')), e(Show::count((int) ($new['copied'] ?? 0), 'document')))],
+            Action::TAX_DOCUMENT_REMOVED => [sprintf('Removed %s. It can be brought back for 30 days.', e((string) ($old['title'] ?? 'a document')))],
+            Action::TAX_DOCUMENT_RESTORED => [sprintf('Brought back %s.', e((string) ($new['title'] ?? 'a document')))],
+            Action::TAX_DOCUMENT_DELETED => [sprintf('Removed %s for good, with its file.', e((string) ($old['title'] ?? 'a document')))],
+            Action::TAX_DOCUMENTS_DOWNLOADED => [sprintf('Downloaded %s for %s, decrypted, in one ZIP.', e(Show::count((int) ($new['documents'] ?? 0), 'document')), e((string) $entry->subject_id))],
+            Action::VAULT_ATTACHMENTS_ENCRYPTED => [sprintf('The files attached to transactions were encrypted into the vault: %s encrypted, %s plain copies removed after each was checked.', (int) ($new['encrypted'] ?? 0), (int) ($new['removed'] ?? 0))],
+            Action::VAULT_RESTORED_WITHOUT_KEY => [sprintf('Restored from a backup that didn\'t carry the vault\'s key: %s can\'t be opened with this install\'s key.', e(Show::count((int) ($new['files'] ?? 0), 'stored file')))],
+            Action::TAX_PACKAGE_MADE => [sprintf('Made the package for %s: %s%s.', e((string) $entry->subject_id), e((string) ($new['sections'] ?? '')), (int) ($new['documents'] ?? 0) > 0 ? ', with '.e(Show::count((int) $new['documents'], 'document')).' decrypted' : '')],
             Action::ATTACHMENT_ADDED => [sprintf(
                 'Attached %s (%s, %s%s).',
                 e((string) ($new['name'] ?? 'a file')),
@@ -519,7 +533,7 @@ final class Describe
     }
 
     /** The words for a tax payment's changed fields (Keep 0.6). */
-    private const PAYMENT_WORDS = ['tax_year' => 'Tax year it is for', 'paid_to' => 'Paid to', 'kind' => 'Kind', 'period' => 'Period', 'due_on' => 'Due on', 'paid_on' => 'Paid on', 'amount' => 'Amount', 'linked' => 'Linked', 'from_statement' => 'From a statement', 'note' => 'Note'];
+    private const PAYMENT_WORDS = ['tax_year' => 'Tax year it is for', 'paid_to' => 'Paid to', 'kind' => 'Kind', 'period' => 'Period', 'due_on' => 'Due on', 'paid_on' => 'Paid on', 'amount' => 'Amount', 'linked' => 'Linked', 'from_statement' => 'From a statement', 'note' => 'Note', 'document' => 'Document'];
 
     /**
      * "Recorded: 2026, Federal, Estimated, 4th quarter, $500.00 paid on Jan 14, 2027."

@@ -1,5 +1,5 @@
 {
-  "fingerprint": "0201ef7d6fb4e74a3991f0e4de7db06845c0b246342cb86f3433dd89efdadbd0",
+  "fingerprint": "837fc09d3200b9e5882d1b14b6735e74a645463317d703c70695856cc2552ff0",
   "description": {
     "format": 1,
     "tables": [
@@ -336,6 +336,12 @@
             "default": null
           },
           {
+            "name": "stored_file_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
             "name": "transaction_id",
             "type": "integer",
             "nullable": false,
@@ -358,6 +364,18 @@
           ]
         ],
         "foreign_keys": [
+          {
+            "columns": [
+              "stored_file_id"
+            ],
+            "references": {
+              "table": "stored_files",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "restrict"
+          },
           {
             "columns": [
               "transaction_id"
@@ -4002,6 +4020,350 @@
         "foreign_keys": []
       },
       {
+        "name": "stored_files",
+        "columns": [
+          {
+            "name": "chunk_bytes",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "cipher",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "encrypted_at",
+            "type": "datetime",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "encrypted_bytes",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "encrypted_sha256",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "plain_bytes",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "plain_sha256",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "stream_header",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "vault_key_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "wrapped_file_key",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [
+          [
+            "encrypted_sha256"
+          ],
+          [
+            "plain_sha256"
+          ]
+        ],
+        "indexes": [],
+        "foreign_keys": [
+          {
+            "columns": [
+              "vault_key_id"
+            ],
+            "references": {
+              "table": "vault_keys",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "restrict"
+          }
+        ]
+      },
+      {
+        "name": "tax_document_links",
+        "columns": [
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "tax_document_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "tax_tag_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "transaction_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "transaction_split_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [
+          [
+            "tax_document_id",
+            "transaction_id",
+            "transaction_split_id",
+            "tax_tag_id"
+          ]
+        ],
+        "indexes": [
+          [
+            "tax_tag_id"
+          ],
+          [
+            "transaction_id"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "tax_document_id"
+            ],
+            "references": {
+              "table": "tax_documents",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          },
+          {
+            "columns": [
+              "tax_tag_id"
+            ],
+            "references": {
+              "table": "tax_tags",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          },
+          {
+            "columns": [
+              "transaction_id"
+            ],
+            "references": {
+              "table": "transactions",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          },
+          {
+            "columns": [
+              "transaction_split_id"
+            ],
+            "references": {
+              "table": "transaction_splits",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "cascade"
+          }
+        ]
+      },
+      {
+        "name": "tax_documents",
+        "columns": [
+          {
+            "name": "added_by",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "expected",
+            "type": "boolean",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "from_name",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "kind",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "media_type",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "note",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "original_name",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "received_on",
+            "type": "date",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "removed_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "stored_file_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "tax_year",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "tax_year",
+            "removed_at"
+          ]
+        ],
+        "foreign_keys": [
+          {
+            "columns": [
+              "stored_file_id"
+            ],
+            "references": {
+              "table": "stored_files",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "restrict"
+          }
+        ]
+      },
+      {
         "name": "tax_manual_items",
         "columns": [
           {
@@ -4047,6 +4409,12 @@
             "default": null
           },
           {
+            "name": "tax_document_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
             "name": "tax_tag_id",
             "type": "integer",
             "nullable": false,
@@ -4078,6 +4446,18 @@
         "foreign_keys": [
           {
             "columns": [
+              "tax_document_id"
+            ],
+            "references": {
+              "table": "tax_documents",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "set null"
+          },
+          {
+            "columns": [
               "tax_tag_id"
             ],
             "references": {
@@ -4089,6 +4469,82 @@
             "on_delete": "restrict"
           }
         ]
+      },
+      {
+        "name": "tax_packages",
+        "columns": [
+          {
+            "name": "contents",
+            "type": "text",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "made_at",
+            "type": "datetime",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "made_by",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "manifest_sha256",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "sections",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "tax_year",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "with_documents",
+            "type": "boolean",
+            "nullable": false,
+            "default": "0"
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
+        "indexes": [
+          [
+            "tax_year",
+            "made_at"
+          ]
+        ],
+        "foreign_keys": []
       },
       {
         "name": "tax_payments",
@@ -4154,6 +4610,12 @@
             "default": null
           },
           {
+            "name": "tax_document_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
             "name": "tax_year",
             "type": "integer",
             "nullable": false,
@@ -4192,6 +4654,18 @@
           ]
         ],
         "foreign_keys": [
+          {
+            "columns": [
+              "tax_document_id"
+            ],
+            "references": {
+              "table": "tax_documents",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "set null"
+          },
           {
             "columns": [
               "transaction_id"
@@ -5021,6 +5495,59 @@
             "email"
           ]
         ],
+        "indexes": [],
+        "foreign_keys": []
+      },
+      {
+        "name": "vault_keys",
+        "columns": [
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "parameters",
+            "type": "text",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "rewrapped_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "wrapped_key",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "wrapping",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [],
         "indexes": [],
         "foreign_keys": []
       }

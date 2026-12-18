@@ -58,7 +58,7 @@ final class PurposeItems
         }
 
         return collect(array_values($byItem))
-            ->sortBy(fn (object $i): string => $i->date.'|'.str_pad((string) $i->transaction_id, 12, '0', STR_PAD_LEFT).'|'.str_pad((string) ($i->line ?? 0), 4, '0', STR_PAD_LEFT))
+            ->sortBy(fn (object $i): string => $i->date.'|'.str_pad((string) $i->account_id, 12, '0', STR_PAD_LEFT).'|'.str_pad((string) $i->transaction_id, 12, '0', STR_PAD_LEFT).'|'.str_pad((string) ($i->line ?? 0), 4, '0', STR_PAD_LEFT))
             ->values();
     }
 

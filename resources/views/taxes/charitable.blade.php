@@ -6,10 +6,9 @@
     moved one saying so, Z5), gifts not in money typed by hand at the value the person stated
     (Keep values nothing), and both together by recipient. Each table's total is the figure
     the Year tab links to.
-      year, years, charitable (PurposeItems::charitable), accounts, canAdd
-
-    Not here yet (the vault, 0.6's step 7): the Document column and the neutral mark "No
-    document in the vault"; and each row's reference in the package's charitable.csv (step 9).
+    Each gift carries its reference in the package's charitable.csv (CHR-1, CHV-1) and the
+    documents in the vault that support it, or the neutral mark "No document in the vault".
+      year, years, charitable (PurposeItems::charitable), accounts, canAdd, rows (PackageData::charitableRows)
 --}}
 
 @use('App\Support\Show')
@@ -31,20 +30,21 @@
         <p class="muted small" data-sign-rule>Amounts are what was spent, given, withheld or paid. A refund shows with a minus and lowers its total.</p>
 
         <section class="panel stack" aria-labelledby="c-money" id="c-money-panel">
-            <div class="panel-heading"><div><p class="eyebrow">{{ Show::count($charitable['money']->count(), 'gift') }}</p><h2 id="c-money">Money given</h2></div></div>
+            <div class="panel-heading"><div><p class="eyebrow">{{ Show::count($charitable['money']->count(), 'gift') }}</p><h2 id="c-money">Money given</h2><p class="muted small">“No document in the vault” is a mark, not a warning: it only says no document is linked.</p></div></div>
             @if ($charitable['money']->isEmpty())
                 <p>No transaction with a Charitable giving tag counts in {{ $year }}.</p>
             @else
                 <div class="table-wrap">
                     <table class="stack-table" data-tax-list="given">
-                        <caption class="visually-hidden">Money given in {{ $year }}</caption>
-                        <thead><tr><th scope="col" class="col-date">Date</th><th scope="col">Recipient</th><th scope="col">Account</th><th scope="col" class="numeric">Amount</th></tr></thead>
+                        <caption class="visually-hidden">Money given in {{ $year }}, with references in charitable.csv</caption>
+                        <thead><tr><th scope="col">Reference</th><th scope="col" class="col-date">Date</th><th scope="col">Recipient</th><th scope="col">Account</th><th scope="col">Document</th><th scope="col" class="numeric">Amount</th></tr></thead>
                         <tbody>
                             @foreach ($charitable['money'] as $item)
-                                @include('taxes.item-row', ['item' => $item, 'recipient' => true])
+                                @php $row = $rows['money|'.$item->transaction_id.'|'.($item->line_id ?? '-')] ?? null; @endphp
+                                @include('taxes.item-row', ['item' => $item, 'recipient' => true, 'ref' => $row['ref'] ?? '', 'document' => $row])
                             @endforeach
                         </tbody>
-                        <tfoot><tr class="total-row"><th scope="row">Money given</th><td></td><td></td><td class="numeric" data-label="Total"><span class="amount" data-list-total>{{ $charitable['given']->format() }}</span></td></tr></tfoot>
+                        <tfoot><tr class="total-row"><td></td><td></td><th scope="row">Money given</th><td></td><td></td><td class="numeric" data-label="Total"><span class="amount" data-list-total>{{ $charitable['given']->format() }}</span></td></tr></tfoot>
                     </table>
                 </div>
             @endif
@@ -58,18 +58,21 @@
                 <div class="table-wrap">
                     <table class="stack-table" data-tax-list="goods">
                         <caption class="visually-hidden">Gifts not in money in {{ $year }}</caption>
-                        <thead><tr><th scope="col" class="col-date">Date</th><th scope="col">Recipient</th><th scope="col">What</th><th scope="col" class="numeric">Value you stated</th></tr></thead>
+                        <thead><tr><th scope="col">Reference</th><th scope="col" class="col-date">Date</th><th scope="col">Recipient</th><th scope="col">What</th><th scope="col">Document</th><th scope="col" class="numeric">Value you stated</th></tr></thead>
                         <tbody>
                             @foreach ($charitable['goods'] as $gift)
+                                @php $row = $rows['goods|'.$gift->id] ?? null; @endphp
                                 <tr data-amount-minor="{{ $gift->amount_minor }}">
+                                    <td data-label="Reference" class="ref">{{ $row['ref'] ?? '' }}</td>
                                     <td data-label="Date"><time datetime="{{ $gift->date->format('Y-m-d') }}">{{ Show::shortDay($gift->date) }}</time></td>
                                     <th scope="row" data-label="Recipient"><a href="{{ route('taxes.gifts.edit', $gift) }}">{{ $gift->recipient }}<span class="visually-hidden">: change this gift</span></a>@if ($gift->tag->purpose !== TagPurpose::Charitable)<span class="memo">Under the tag {{ $gift->tag->name }} ({{ $gift->tag->purpose->label() }})</span>@endif</th>
                                     <td data-label="What">{{ $gift->description }}</td>
+                                    @include('taxes.document-cell', ['row' => $row])
                                     <td class="numeric" data-label="Value you stated"><span class="amount">{{ $gift->amount()->format() }}</span></td>
                                 </tr>
                             @endforeach
                         </tbody>
-                        <tfoot><tr class="total-row"><th scope="row">Not in money</th><td></td><td></td><td class="numeric" data-label="Total"><span class="amount" data-list-total>{{ $charitable['not_in_money']->format() }}</span></td></tr></tfoot>
+                        <tfoot><tr class="total-row"><td></td><td></td><th scope="row">Not in money</th><td></td><td></td><td class="numeric" data-label="Total"><span class="amount" data-list-total>{{ $charitable['not_in_money']->format() }}</span></td></tr></tfoot>
                     </table>
                 </div>
             @endif

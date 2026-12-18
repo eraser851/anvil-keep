@@ -3,12 +3,15 @@
 namespace Tests\Feature\Plan;
 
 use App\Attachments\AttachmentService;
+use App\History\Action;
 use App\Models\Account;
 use App\Models\Attachment;
 use App\Models\DebtPlan;
 use App\Models\DebtTerm;
 use App\Models\Goal;
+use App\Models\HistoryEntry;
 use App\Models\PlannedItem;
+use App\Models\TaxPayment;
 use App\Models\Transaction;
 use App\Money\Money;
 use App\Plan\CashFlow\PlannedItems;
@@ -19,6 +22,7 @@ use App\Plan\Debt\Terms;
 use App\Plan\Goals\GoalService;
 use App\Sample\SampleHousehold;
 use App\Support\DateOnly;
+use App\Taxes\PaymentService;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\RunsOnEngines;
 use Tests\Support\LoadsTheSample;
@@ -107,6 +111,23 @@ class SampleRemovalTest extends TestCase
             $this->assertFileDoesNotExist($path);
         }
 
-        $this->assertSame([], AttachmentService::store()->hashes());
+        $this->assertSame([], $this->storedHashes());
+    }
+
+    public function test_a_payment_recorded_from_a_sample_transaction_stays_unlinked_and_its_history_says_so(): void
+    {
+        $this->loadTheSample();
+        $paidBy = Transaction::query()->where('amount_minor', '<', 0)->orderBy('id')->firstOrFail();
+        $payment = app(PaymentService::class)->record(['tax_year' => 2026, 'paid_to' => 'Federal', 'kind' => TaxPayment::ESTIMATED, 'period' => 'October', 'paid_on' => $paidBy->date->format('Y-m-d'), 'amount' => $paidBy->amount()->negated()], $paidBy);
+
+        $this->delete(route('sample.destroy'))->assertRedirect();
+
+        // The payment is the person's: it stays, with its amount, linked to nothing, and says why.
+        $payment->refresh();
+        $this->assertNull($payment->transaction_id);
+        $this->assertSame(-$paidBy->amount_minor, $payment->amount_minor);
+        $entry = HistoryEntry::query()->where('action', Action::TAX_PAYMENT_UNLINKED)->where('subject_type', 'tax_payment')->where('subject_id', $payment->id)->sole();
+        $this->assertSame('transaction', $entry->old_values['why']);
+        $this->assertSame($paidBy->id, $entry->old_values['transaction_id']);
     }
 }
