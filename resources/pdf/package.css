@@ -5,14 +5,19 @@
  * section; the running line at the top names the household, the year, the
  * day made and the page.
  */
-@page { margin: 0.7in 0.7in 0.8in; }
+/* The page margins are PackageMaker::PAGE_MARGINS, put into the document by PackageMaker::pdfHtml():
+   dompdf reads @page only from the document, not from a stylesheet added after it is loaded. */
 
 body { font-family: "DejaVu Sans", sans-serif; font-size: 9.5pt; line-height: 1.35; color: #000; background: #fff; }
 
-.running { position: fixed; top: -0.45in; left: 0; right: 0; font-size: 8pt; color: #333; border-bottom: 0.5pt solid #999; padding-bottom: 3pt; }
+.running { position: fixed; top: -0.5in; left: 0; right: 0; font-size: 8pt; color: #333; border-bottom: 0.5pt solid #999; padding-bottom: 3pt; }
 .running .right { float: right; }
-.running .page::after { content: counter(page) " of " counter(pages); }
-.closing { position: fixed; bottom: -0.55in; left: 0; right: 0; font-size: 7.5pt; color: #333; border-top: 0.5pt solid #999; padding-top: 3pt; }
+/* The page number only: dompdf leaves counter(pages) empty in a fixed box, so the total is written
+   into the page by PackageMaker after a first pass has counted the pages. */
+.running .page::after { content: counter(page); }
+/* The footer sits in the bottom margin, wholly on the paper: dompdf places a fixed box by its top,
+   so it is given a height and a top inside the margin rather than a bottom. */
+.closing { position: fixed; bottom: -0.62in; height: 0.42in; left: 0; right: 0; font-size: 7.5pt; line-height: 1.3; color: #333; border-top: 0.5pt solid #999; padding-top: 3pt; }
 
 section.page { page-break-after: always; }
 section.page.last { page-break-after: auto; }
@@ -21,7 +26,7 @@ h1 { font-size: 18pt; margin: 0 0 6pt; }
 h2 { font-size: 13pt; margin: 0 0 6pt; }
 h3 { font-size: 10.5pt; margin: 12pt 0 4pt; }
 p { margin: 0 0 6pt; }
-.disclaimer { border: 0.75pt solid #000; padding: 6pt 8pt; margin: 8pt 0 10pt; }
+.disclaimer { border: 0.75pt solid #000; padding: 6pt 8pt; margin: 8pt 0 10pt; font-weight: bold; }
 
 table { width: 100%; border-collapse: collapse; margin: 4pt 0 8pt; }
 caption { text-align: left; font-weight: bold; font-size: 8.5pt; padding-bottom: 2pt; }
@@ -33,3 +38,11 @@ tfoot th, tfoot td { border-top: 0.75pt solid #000; border-bottom: none; font-we
 .small { font-size: 8.5pt; }
 ul { margin: 0 0 6pt; padding-left: 14pt; }
 li { margin-bottom: 3pt; }
+
+/* No caption is printed: dompdf makes no tagged PDF, so a caption would only repeat the heading above
+   the table. The headings name every table. */
+caption { display: none; }
+/* A file's name on one line (income-by-category.csv). */
+td.file { white-space: nowrap; }
+/* A row's own reference on one line. */
+td.ref { white-space: nowrap; }

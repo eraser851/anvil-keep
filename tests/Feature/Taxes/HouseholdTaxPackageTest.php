@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Concerns\ParsesHtml;
 use Tests\Concerns\RunsOnEngines;
 use Tests\Support\BuildsTheTaxYear;
+use Tests\Support\PdfText;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -56,6 +57,39 @@ class HouseholdTaxPackageTest extends TestCase
         $this->assertStringContainsString('tax-package-'.$year.'.zip', (string) $response->headers->get('Content-Disposition'));
 
         return $this->unzip($response->streamedContent());
+    }
+
+    /**
+     * The PDF read as a person reads it, from its own text: every page says
+     * "page N of {total}" with the real total, carries the whole disclaimer
+     * with its full stops in its footer, prints its heading once (a table's
+     * caption doesn't repeat it), and has no stray space before a colon.
+     *
+     * @param  list<string>  $headings  each page's heading, when known
+     * @return list<string> each page's text, its lines joined by spaces
+     */
+    private function assertReadablePdf(string $pdf, int $pages, array $headings = []): array
+    {
+        $read = PdfText::pages($pdf);
+        $this->assertCount($pages, $read);
+        $texts = [];
+
+        foreach ($read as $i => $lines) {
+            $n = $i + 1;
+            $text = preg_replace('/\s+/u', ' ', implode(' ', $lines));
+            $this->assertStringContainsString("page {$n} of {$pages}", $text, "page {$n}'s running line");
+            $this->assertStringNotContainsString(' of 0', $text);
+            $this->assertSame(2, substr_count($text, PackageMaker::DISCLAIMER) + ($n === 1 ? 0 : 1), "page {$n} carries the whole disclaimer, full stops and all".($n === 1 ? ', in its box and its footer' : ', in its footer'));
+            $this->assertDoesNotMatchRegularExpression('/\s:/u', $text, "page {$n} has a space before a colon");
+
+            if (isset($headings[$i])) {
+                $this->assertSame(1, count(array_filter($lines, static fn (string $line): bool => trim($line) === $headings[$i])), "page {$n} prints its heading \"{$headings[$i]}\" once");
+            }
+
+            $texts[] = $text;
+        }
+
+        return $texts;
     }
 
     /** @return array<string, string> */
@@ -119,6 +153,10 @@ class HouseholdTaxPackageTest extends TestCase
         $this->assertStringStartsWith('%PDF-', $pdf);
         $this->assertSame(count($expected['pdf_pages']), preg_match_all('#/Type\s*/Page[^s]#', $pdf));
         $this->assertMatchesRegularExpression('#/MediaBox\s*\[\s*0\.?0*\s+0\.?0*\s+612\.?0*\s+792\.?0*\s*\]#', $pdf, 'US Letter');
+        $pages = $this->assertReadablePdf($pdf, count($expected['pdf_pages']), $expected['pdf_pages']);
+        $this->assertStringContainsString('page 1 of 7', $pages[0]);
+        $this->assertStringContainsString('Alameda Clothing Closet: Two bags of clothing, the value you stated', $pages[2]);
+        $this->assertStringContainsString('income-by-category.csv Money in by category', $pages[0], 'the file name on one line');
 
         // Every CSV: the rows expected.json lists, in order, field by field.
         $csv = [];
@@ -149,6 +187,7 @@ class HouseholdTaxPackageTest extends TestCase
         $html = app(PackageMaker::class)->pdfHtml(2026, self::SECTIONS, $data, CarbonImmutable::parse('2027-01-20 11:00'), null);
         $this->assertSame($expected['pdf_pages'], $this->texts($html, '//section/*[self::h1 or self::h2][1]'));
         $this->assertStringContainsString(PackageMaker::DISCLAIMER, $html);
+        $this->assertStringContainsString('<style>'.PackageMaker::PAGE_MARGINS.'</style></head>', $html, 'the margins that keep the running line and footer on the paper');
         $this->assertStringContainsString($expected['sign_rule'], $html);
 
         $byRef = [];
@@ -201,6 +240,7 @@ class HouseholdTaxPackageTest extends TestCase
         $byYear = $this->taxExpected()['tags_by_year'];
 
         $files = $this->makePackage(2025);
+        $this->assertReadablePdf($files['summary.pdf'], PackageMaker::pageCount($files['summary.pdf']));
         $tags = $this->readCsv($files['tags.csv']);
         foreach ($byYear['2025'] as $figure) {
             $mine = array_values(array_filter($tags, static fn (array $r): bool => $r['tag'] === $figure['name']));

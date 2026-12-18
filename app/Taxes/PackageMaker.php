@@ -77,10 +77,12 @@ final class PackageMaker
         $data = $this->data->year($year);
         $files = [];
 
-        $html = $this->pdfHtml($year, $sections, $data, $madeAt, $user);
-
         try {
-            $files['summary.pdf'] = $this->pdf->render($html, self::css(), 'letter', 'portrait', $madeAt);
+            // Two passes: dompdf leaves the page total empty in the running line, so the first pass counts
+            // the pages and the second writes "page N of {total}" (the total doesn't change the layout).
+            $first = $this->pdf->render($this->pdfHtml($year, $sections, $data, $madeAt, $user, 0), self::css(), 'letter', 'portrait', $madeAt);
+            $pages = self::pageCount($first);
+            $files['summary.pdf'] = $this->pdf->render($this->pdfHtml($year, $sections, $data, $madeAt, $user, $pages), self::css(), 'letter', 'portrait', $madeAt);
         } catch (PdfException $e) {
             throw new PackageFailed('The package for '.$year.' wasn\'t made, and nothing was downloaded. The PDF summary couldn\'t be made: '.$e->getMessage());
         }
@@ -127,7 +129,7 @@ final class PackageMaker
             'manifest_sha256' => hash('sha256', $manifest),
         ]);
 
-        return ['files' => $files, 'documents' => $documents, 'names' => $names, 'manifest' => $manifest, 'made_at' => $madeAt, 'pages' => 1 + count($sections)];
+        return ['files' => $files, 'documents' => $documents, 'names' => $names, 'manifest' => $manifest, 'made_at' => $madeAt, 'pages' => $pages];
     }
 
     /**
@@ -159,21 +161,37 @@ final class PackageMaker
      * @param  list<string>  $sections
      * @param  array<string, mixed>  $data
      */
-    public function pdfHtml(int $year, array $sections, array $data, CarbonImmutable $madeAt, ?User $user): string
+    public function pdfHtml(int $year, array $sections, array $data, CarbonImmutable $madeAt, ?User $user, int $pages = 0): string
     {
         $household = (string) (app(SettingsStore::class)->business()['name'] ?? '');
 
-        return view('taxes.package-pdf', [
+        $html = view('taxes.package-pdf', [
             'year' => $year,
             'sections' => $sections,
             'data' => $data,
             'household' => $household,
             'madeOn' => $madeAt->format('F j, Y'),
             'by' => $user?->name,
-            'pages' => 1 + count($sections),
+            'pages' => $pages,
             'disclaimer' => self::DISCLAIMER,
             'signRule' => self::SIGN_RULE,
         ])->render();
+
+        // The page margins go in the document itself: dompdf reads @page only from the HTML it loads, not from
+        // a stylesheet added after (so not from package.css), and a view may hold no <style> (ViewsAreCspReadyTest).
+        // This HTML is only ever given to the PDF library, never served to a browser.
+        return str_replace('</head>', '<style>'.self::PAGE_MARGINS.'</style></head>', $html);
+    }
+
+    /** US Letter margins wide enough to hold the running line and the footer wholly on the paper. */
+    public const PAGE_MARGINS = '@page { margin: 0.85in 0.75in 0.95in; }';
+
+    /** How many pages a PDF dompdf made has: its page tree's count. */
+    public static function pageCount(string $pdf): int
+    {
+        preg_match_all('#/Type\s*/Page[^s]#', $pdf, $m);
+
+        return count($m[0]);
     }
 
     /** The PDF's styles: white paper, black ink, the PDF library's own font. */

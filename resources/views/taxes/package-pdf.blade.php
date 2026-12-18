@@ -4,7 +4,10 @@
     then one page per section ticked. Every figure carries the references of the CSV rows whose
     amount adds up to it. No link, font or picture from outside the app; styles in
     resources/pdf/package.css.
-      year, sections, data (PackageData::year), household, madeOn, by, pages, disclaimer, signRule
+      year, sections, data (PackageData::year), household, madeOn, by, pages (the total, counted by a
+      first pass; 0 in that pass), disclaimer, signRule
+    The tables keep their captions in the HTML, but the PDF shows none (package.css): dompdf makes
+    no tagged PDF, so a caption would only print the heading's words a second time.
 --}}
 @use('App\Money\Money')
 @use('App\Support\Show')
@@ -20,7 +23,7 @@
 <title>The package, tax year {{ $year }}</title>
 </head>
 <body>
-<div class="running"><span class="right">Made {{ $madeOn }} · page <span class="page"></span></span>{{ $household !== '' ? $household.' · ' : '' }}tax year {{ $year }}</div>
+<div class="running"><span class="right">Made {{ $madeOn }} · page <span class="page"></span> of {{ $pages }}</span>{{ $household !== '' ? $household.' · ' : '' }}tax year {{ $year }}</div>
 <div class="closing">{{ $disclaimer }}</div>
 
 <section class="page{{ $order === [] ? ' last' : '' }}">
@@ -33,9 +36,9 @@
         <thead><tr><th>File</th><th>What it lists</th><th>References</th><th class="numeric">Rows</th></tr></thead>
         <tbody>
             @foreach ($order as $section)
-                <tr><td>{{ PackageData::SECTIONS[$section]['file'] }}</td><td>{{ PackageData::SECTIONS[$section]['title'] }}</td><td>{{ PackageData::SECTIONS[$section]['refs'] }}</td><td class="numeric">{{ number_format(count($data[$section]['rows'])) }}</td></tr>
+                <tr><td class="file">{{ PackageData::SECTIONS[$section]['file'] }}</td><td>{{ PackageData::SECTIONS[$section]['title'] }}</td><td>{{ PackageData::SECTIONS[$section]['refs'] }}</td><td class="numeric">{{ number_format(count($data[$section]['rows'])) }}</td></tr>
             @endforeach
-            <tr><td>manifest.json</td><td>Each file's name, size and SHA-256, Keep's version and the date made</td><td></td><td></td></tr>
+            <tr><td class="file">manifest.json</td><td>Each file's name, size and SHA-256, Keep's version and the date made</td><td></td><td></td></tr>
         </tbody>
     </table>
     <p>Every total in this summary is the exact sum of the amount of the CSV rows whose references it names. Amounts are in US dollars. {{ $signRule }}</p>
@@ -79,17 +82,22 @@
                     <tbody>
                         @foreach ($data['charitable']['rows'] as $row)
                             <tr>
-                                <td>{{ $row['ref'] }}</td>
+                                <td class="ref">{{ $row['ref'] }}</td>
                                 <td>{{ Show::shortDay($row['date']) }}</td>
-                                <td>{{ $row['payee'] }}@if ($row['moved_from']) (moved from {{ $row['moved_from'] }})@endif @if ($row['gift_id'] !== null): {{ $row['description'] }}, the value you stated @endif</td>
+                                @php($recipient = $row['payee'].($row['moved_from'] ? ' (moved from '.$row['moved_from'].')' : '').($row['gift_id'] !== null ? ': '.$row['description'].', the value you stated' : ''))
+                                <td>{{ $recipient }}</td>
                                 <td>{{ $row['documents'] === [] ? PackageData::MARK : implode('; ', $row['documents']) }}</td>
                                 <td class="numeric">{{ $money($row['amount']) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                     <tfoot>
-                        <tr data-total="{{ $s['money_given']->minor() }}" data-refs="{{ $s['money_refs'] }}"><th colspan="4">Money given{{ $s['money_refs'] !== '' ? ', '.$s['money_refs'] : '' }}</th><td class="numeric">{{ $s['money_given']->format() }}</td></tr>
-                        <tr data-total="{{ $s['not_in_money']->minor() }}" data-refs="{{ $s['goods_refs'] }}"><th colspan="4">Not in money, the value you stated{{ $s['goods_refs'] !== '' ? ', '.$s['goods_refs'] : '' }}</th><td class="numeric">{{ $s['not_in_money']->format() }}</td></tr>
+                        @if ($s['money_refs'] !== '')
+                            <tr data-total="{{ $s['money_given']->minor() }}" data-refs="{{ $s['money_refs'] }}"><th colspan="4">Money given, {{ $s['money_refs'] }}</th><td class="numeric">{{ $s['money_given']->format() }}</td></tr>
+                        @endif
+                        @if ($s['goods_refs'] !== '')
+                            <tr data-total="{{ $s['not_in_money']->minor() }}" data-refs="{{ $s['goods_refs'] }}"><th colspan="4">Not in money, the value you stated, {{ $s['goods_refs'] }}</th><td class="numeric">{{ $s['not_in_money']->format() }}</td></tr>
+                        @endif
                     </tfoot>
                 </table>
             @endif
@@ -131,7 +139,7 @@
                         <thead><tr><th>Reference</th><th>Period</th><th>Paid on</th><th>Paid from</th><th class="numeric">Amount</th></tr></thead>
                         <tbody>
                             @foreach ($payee['rows'] as $row)
-                                <tr><td>{{ $row['ref'] }}</td><td>{{ $row['period'] ?? $row['kind'] }}</td><td>{{ Show::shortDay($row['paid_on']) }}@if ($row['paid_on'] !== null && (int) substr($row['paid_on'], 0, 4) !== $year), for {{ $year }}@endif</td><td>{{ $row['account'] ?? 'Not linked' }}</td><td class="numeric">{{ $money($row['amount']) }}</td></tr>
+                                <tr><td class="ref">{{ $row['ref'] }}</td><td>{{ $row['period'] ?? $row['kind'] }}</td><td>{{ Show::shortDay($row['paid_on']) }}@if ($row['paid_on'] !== null && (int) substr($row['paid_on'], 0, 4) !== $year), for {{ $year }}@endif</td><td>{{ $row['account'] ?? 'Not linked' }}</td><td class="numeric">{{ $money($row['amount']) }}</td></tr>
                             @endforeach
                         </tbody>
                         <tfoot><tr data-total="{{ $payee['total']->minor() }}" data-refs="{{ $payee['refs'] }}"><th colspan="4">For {{ $year }}, {{ $payee['refs'] }}</th><td class="numeric">{{ $payee['total']->format() }}</td></tr></tfoot>
