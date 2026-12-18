@@ -1,0 +1,4657 @@
+{
+    "about": "Worked out by tests/Support/HouseholdPeople/expectations.php from people.json and the earlier fixtures, without Keep's code. Cents; balances keep Keep's sign (a card owed is minus), money in and money out are positive amounts of what they name. A Whose choice is everyone, shared, or a person's key (that person's own accounts only).",
+    "today": "2026-10-24",
+    "people": [
+        {
+            "key": "dana",
+            "name": "Dana Moreno",
+            "role": "owner",
+            "active": true
+        },
+        {
+            "key": "luis",
+            "name": "Luis Moreno",
+            "role": "member",
+            "active": true
+        },
+        {
+            "key": "sam",
+            "name": "Sam Moreno",
+            "role": "viewer",
+            "active": true
+        },
+        {
+            "key": "elena",
+            "name": "Elena Moreno",
+            "role": "viewer",
+            "active": false
+        }
+    ],
+    "choices": {
+        "everyone": "Everyone",
+        "shared": "Shared",
+        "dana": "Dana Moreno",
+        "luis": "Luis Moreno",
+        "sam": "Sam Moreno",
+        "elena": "Elena Moreno"
+    },
+    "whose": [
+        {
+            "key": "chk",
+            "name": "Everyday Checking",
+            "kind": "checking",
+            "whose": null,
+            "investment": false
+        },
+        {
+            "key": "sav",
+            "name": "Joint Savings",
+            "kind": "savings",
+            "whose": null,
+            "investment": false
+        },
+        {
+            "key": "emg",
+            "name": "Emergency Fund",
+            "kind": "savings",
+            "whose": null,
+            "investment": false
+        },
+        {
+            "key": "visa",
+            "name": "Travel Rewards Visa",
+            "kind": "credit",
+            "whose": null,
+            "investment": false
+        },
+        {
+            "key": "mc",
+            "name": "Everyday Cash Mastercard",
+            "kind": "credit",
+            "whose": "dana",
+            "investment": false
+        },
+        {
+            "key": "cash",
+            "name": "Wallet cash",
+            "kind": "cash",
+            "whose": "luis",
+            "investment": false
+        },
+        {
+            "key": "car",
+            "name": "Car loan",
+            "kind": "loan",
+            "whose": null,
+            "investment": false
+        },
+        {
+            "key": "hsa",
+            "name": "Health savings (HSA)",
+            "kind": "other",
+            "whose": "dana",
+            "investment": false
+        },
+        {
+            "key": "old",
+            "name": "College checking",
+            "kind": "checking",
+            "whose": null,
+            "investment": false
+        },
+        {
+            "key": "fuelcard",
+            "name": "Fuel Rewards card",
+            "kind": "credit",
+            "whose": null,
+            "investment": false
+        },
+        {
+            "key": "rosa",
+            "name": "Loan from Aunt Rosa",
+            "kind": "loan",
+            "whose": "luis",
+            "investment": false
+        },
+        {
+            "key": "store",
+            "name": "Oakline Home store card",
+            "kind": "credit",
+            "whose": null,
+            "investment": false
+        },
+        {
+            "key": "brk",
+            "name": "Harborview Brokerage",
+            "kind": "brokerage",
+            "whose": null,
+            "investment": true
+        },
+        {
+            "key": "ira",
+            "name": "Retirement IRA",
+            "kind": "retirement",
+            "whose": "dana",
+            "investment": true
+        },
+        {
+            "key": "exch",
+            "name": "Coin exchange",
+            "kind": "crypto_exchange",
+            "whose": "luis",
+            "investment": true
+        },
+        {
+            "key": "wal",
+            "name": "Hardware wallet",
+            "kind": "crypto_wallet",
+            "whose": "sam",
+            "investment": true
+        }
+    ],
+    "accounts_today": {
+        "day": "2026-10-24",
+        "accounts": {
+            "chk": {
+                "name": "Everyday Checking",
+                "kind": "checking",
+                "archived": null,
+                "whose": null,
+                "balance": 421836
+            },
+            "sav": {
+                "name": "Joint Savings",
+                "kind": "savings",
+                "archived": null,
+                "whose": null,
+                "balance": 1265000
+            },
+            "emg": {
+                "name": "Emergency Fund",
+                "kind": "savings",
+                "archived": null,
+                "whose": null,
+                "balance": 800512
+            },
+            "visa": {
+                "name": "Travel Rewards Visa",
+                "kind": "credit",
+                "archived": null,
+                "whose": null,
+                "balance": -128457
+            },
+            "mc": {
+                "name": "Everyday Cash Mastercard",
+                "kind": "credit",
+                "archived": null,
+                "whose": "dana",
+                "balance": -31840
+            },
+            "cash": {
+                "name": "Wallet cash",
+                "kind": "cash",
+                "archived": null,
+                "whose": "luis",
+                "balance": 14200
+            },
+            "car": {
+                "name": "Car loan",
+                "kind": "loan",
+                "archived": null,
+                "whose": null,
+                "balance": -1487219
+            },
+            "hsa": {
+                "name": "Health savings (HSA)",
+                "kind": "other",
+                "archived": null,
+                "whose": "dana",
+                "balance": 341288
+            },
+            "old": {
+                "name": "College checking",
+                "kind": "checking",
+                "archived": "2026-03-02",
+                "whose": null,
+                "balance": 0
+            },
+            "fuelcard": {
+                "name": "Fuel Rewards card",
+                "kind": "credit",
+                "archived": "2026-06-30",
+                "whose": null,
+                "balance": 0
+            },
+            "rosa": {
+                "name": "Loan from Aunt Rosa",
+                "kind": "loan",
+                "archived": null,
+                "whose": "luis",
+                "balance": -120000
+            },
+            "store": {
+                "name": "Oakline Home store card",
+                "kind": "credit",
+                "archived": null,
+                "whose": null,
+                "balance": -86000
+            }
+        },
+        "by_whose": {
+            "everyone": {
+                "accounts": 12,
+                "total": 989320,
+                "groups": {
+                    "Checking, savings and cash": 2501548,
+                    "Credit cards": -246297,
+                    "Loans": -1607219,
+                    "Other": 341288
+                },
+                "own": 2842836,
+                "owe": 1853516
+            },
+            "shared": {
+                "accounts": 8,
+                "total": 785672,
+                "groups": {
+                    "Checking, savings and cash": 2487348,
+                    "Credit cards": -214457,
+                    "Loans": -1487219,
+                    "Other": 0
+                },
+                "own": 2487348,
+                "owe": 1701676
+            },
+            "dana": {
+                "accounts": 2,
+                "total": 309448,
+                "groups": {
+                    "Checking, savings and cash": 0,
+                    "Credit cards": -31840,
+                    "Loans": 0,
+                    "Other": 341288
+                },
+                "own": 341288,
+                "owe": 31840
+            },
+            "luis": {
+                "accounts": 2,
+                "total": -105800,
+                "groups": {
+                    "Checking, savings and cash": 14200,
+                    "Credit cards": 0,
+                    "Loans": -120000,
+                    "Other": 0
+                },
+                "own": 14200,
+                "owe": 120000
+            },
+            "sam": {
+                "accounts": 0,
+                "total": 0,
+                "groups": {
+                    "Checking, savings and cash": 0,
+                    "Credit cards": 0,
+                    "Loans": 0,
+                    "Other": 0
+                },
+                "own": 0,
+                "owe": 0
+            },
+            "elena": {
+                "accounts": 0,
+                "total": 0,
+                "groups": {
+                    "Checking, savings and cash": 0,
+                    "Credit cards": 0,
+                    "Loans": 0,
+                    "Other": 0
+                },
+                "own": 0,
+                "owe": 0
+            }
+        }
+    },
+    "home": {
+        "day": "2026-10-24",
+        "budgeted_categories_october": [
+            "Home › Rent or mortgage",
+            "Home › Home improvement",
+            "Bills › Utilities",
+            "Bills › Internet",
+            "Bills › Phone",
+            "Bills › Insurance",
+            "Food › Groceries",
+            "Food › Dining out",
+            "Transportation › Fuel",
+            "Transportation › Transit",
+            "Transportation › Rideshare",
+            "Transportation › Car maintenance",
+            "Shopping › Household",
+            "Shopping › Clothing",
+            "Health › Pharmacy",
+            "Health › Doctor",
+            "Fun › Subscriptions",
+            "Fun › Entertainment",
+            "Fun › Travel",
+            "Kids › School",
+            "Kids › Lessons",
+            "Kids › Childcare",
+            "Giving › Gifts",
+            "Giving › Donations"
+        ],
+        "by_whose": {
+            "everyone": {
+                "cash": 2501548,
+                "credit_cards": -246297,
+                "cards_owed": 3,
+                "net_worth": 989320,
+                "spent_all_october": 515223,
+                "spent_in_budgeted_october": 507598,
+                "needs_category_out_october": 7625,
+                "six_months": {
+                    "2026-05": {
+                        "in": 642594,
+                        "out": 603144,
+                        "net": 39450
+                    },
+                    "2026-06": {
+                        "in": 639024,
+                        "out": 662775,
+                        "net": -23751
+                    },
+                    "2026-07": {
+                        "in": 639110,
+                        "out": 569669,
+                        "net": 69441
+                    },
+                    "2026-08": {
+                        "in": 639111,
+                        "out": 613193,
+                        "net": 25918
+                    },
+                    "2026-09": {
+                        "in": 639056,
+                        "out": 401276,
+                        "net": 237780
+                    },
+                    "2026-10": {
+                        "in": 642448,
+                        "out": 515223,
+                        "net": 127225
+                    }
+                }
+            },
+            "shared": {
+                "cash": 2487348,
+                "credit_cards": -214457,
+                "cards_owed": 2,
+                "net_worth": 785672,
+                "spent_all_october": 506159,
+                "spent_in_budgeted_october": 499084,
+                "needs_category_out_october": 7075,
+                "six_months": {
+                    "2026-05": {
+                        "in": 642594,
+                        "out": 567242,
+                        "net": 75352
+                    },
+                    "2026-06": {
+                        "in": 639024,
+                        "out": 632787,
+                        "net": 6237
+                    },
+                    "2026-07": {
+                        "in": 639110,
+                        "out": 537336,
+                        "net": 101774
+                    },
+                    "2026-08": {
+                        "in": 639111,
+                        "out": 572793,
+                        "net": 66318
+                    },
+                    "2026-09": {
+                        "in": 639056,
+                        "out": 359100,
+                        "net": 279956
+                    },
+                    "2026-10": {
+                        "in": 642448,
+                        "out": 506159,
+                        "net": 136289
+                    }
+                }
+            },
+            "dana": {
+                "cash": 0,
+                "credit_cards": -31840,
+                "cards_owed": 1,
+                "net_worth": 309448,
+                "spent_all_october": 6664,
+                "spent_in_budgeted_october": 6114,
+                "needs_category_out_october": 550,
+                "six_months": {
+                    "2026-05": {
+                        "in": 0,
+                        "out": 29252,
+                        "net": -29252
+                    },
+                    "2026-06": {
+                        "in": 0,
+                        "out": 23388,
+                        "net": -23388
+                    },
+                    "2026-07": {
+                        "in": 0,
+                        "out": 17433,
+                        "net": -17433
+                    },
+                    "2026-08": {
+                        "in": 0,
+                        "out": 23750,
+                        "net": -23750
+                    },
+                    "2026-09": {
+                        "in": 0,
+                        "out": 25176,
+                        "net": -25176
+                    },
+                    "2026-10": {
+                        "in": 0,
+                        "out": 6664,
+                        "net": -6664
+                    }
+                }
+            },
+            "luis": {
+                "cash": 14200,
+                "credit_cards": 0,
+                "cards_owed": 0,
+                "net_worth": -105800,
+                "spent_all_october": 2400,
+                "spent_in_budgeted_october": 2400,
+                "needs_category_out_october": 0,
+                "six_months": {
+                    "2026-05": {
+                        "in": 0,
+                        "out": 6650,
+                        "net": -6650
+                    },
+                    "2026-06": {
+                        "in": 0,
+                        "out": 6600,
+                        "net": -6600
+                    },
+                    "2026-07": {
+                        "in": 0,
+                        "out": 14900,
+                        "net": -14900
+                    },
+                    "2026-08": {
+                        "in": 0,
+                        "out": 16650,
+                        "net": -16650
+                    },
+                    "2026-09": {
+                        "in": 0,
+                        "out": 17000,
+                        "net": -17000
+                    },
+                    "2026-10": {
+                        "in": 0,
+                        "out": 2400,
+                        "net": -2400
+                    }
+                }
+            },
+            "sam": {
+                "cash": 0,
+                "credit_cards": 0,
+                "cards_owed": 0,
+                "net_worth": 0,
+                "spent_all_october": 0,
+                "spent_in_budgeted_october": 0,
+                "needs_category_out_october": 0,
+                "six_months": {
+                    "2026-05": {
+                        "in": 0,
+                        "out": 0,
+                        "net": 0
+                    },
+                    "2026-06": {
+                        "in": 0,
+                        "out": 0,
+                        "net": 0
+                    },
+                    "2026-07": {
+                        "in": 0,
+                        "out": 0,
+                        "net": 0
+                    },
+                    "2026-08": {
+                        "in": 0,
+                        "out": 0,
+                        "net": 0
+                    },
+                    "2026-09": {
+                        "in": 0,
+                        "out": 0,
+                        "net": 0
+                    },
+                    "2026-10": {
+                        "in": 0,
+                        "out": 0,
+                        "net": 0
+                    }
+                }
+            },
+            "elena": {
+                "cash": 0,
+                "credit_cards": 0,
+                "cards_owed": 0,
+                "net_worth": 0,
+                "spent_all_october": 0,
+                "spent_in_budgeted_october": 0,
+                "needs_category_out_october": 0,
+                "six_months": {
+                    "2026-05": {
+                        "in": 0,
+                        "out": 0,
+                        "net": 0
+                    },
+                    "2026-06": {
+                        "in": 0,
+                        "out": 0,
+                        "net": 0
+                    },
+                    "2026-07": {
+                        "in": 0,
+                        "out": 0,
+                        "net": 0
+                    },
+                    "2026-08": {
+                        "in": 0,
+                        "out": 0,
+                        "net": 0
+                    },
+                    "2026-09": {
+                        "in": 0,
+                        "out": 0,
+                        "net": 0
+                    },
+                    "2026-10": {
+                        "in": 0,
+                        "out": 0,
+                        "net": 0
+                    }
+                }
+            }
+        }
+    },
+    "months": {
+        "range": {
+            "from": "2025-11",
+            "to": "2026-10"
+        },
+        "by_whose": {
+            "everyone": {
+                "2025-11": {
+                    "rows": 80,
+                    "in": 620534,
+                    "out": 646632,
+                    "net": -26098,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2238,
+                        "Income › Paycheck": 618296
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14260,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 18964,
+                        "Food › Dining out": 30098,
+                        "Food › Groceries": 81836,
+                        "Fun › Entertainment": 5400,
+                        "Fun › Subscriptions": 11246,
+                        "Fun › Travel": 70075,
+                        "Fun › Video rentals": 399,
+                        "Health › Doctor": 3000,
+                        "Health › Pharmacy": 11134,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 52500,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 5200,
+                        "Shopping › Clothing": 24980,
+                        "Shopping › Household": 71876,
+                        "Transportation › Fuel": 23080,
+                        "Transportation › Rideshare": 4084,
+                        "Transportation › Transit": 4000
+                    },
+                    "transfers_in": 193265,
+                    "transfers_out": 193265
+                },
+                "2025-12": {
+                    "rows": 85,
+                    "in": 676627,
+                    "out": 579568,
+                    "net": 97059,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Gifts received": 6000,
+                        "Income › Interest": 2331,
+                        "Income › Other income": 50000,
+                        "Income › Paycheck": 618296
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14260,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 21921,
+                        "Food › Dining out": 33128,
+                        "Food › Groceries": 101439,
+                        "Fun › Entertainment": 4380,
+                        "Fun › Subscriptions": 13745,
+                        "Fun › Video rentals": 599,
+                        "Giving › Donations": 5000,
+                        "Giving › Gifts": 39010,
+                        "Health › Pharmacy": 4140,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 45000,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 4000,
+                        "Shopping › Household": 33092,
+                        "Transportation › Fuel": 24697,
+                        "Transportation › Rideshare": 12657,
+                        "Transportation › Transit": 8000
+                    },
+                    "transfers_in": 286605,
+                    "transfers_out": 286605
+                },
+                "2026-01": {
+                    "rows": 72,
+                    "in": 620611,
+                    "out": 587043,
+                    "net": 33568,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2315,
+                        "Income › Paycheck": 618296
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14260,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 22185,
+                        "Food › Dining out": 37670,
+                        "Food › Groceries": 87818,
+                        "Fun › Subscriptions": 11246,
+                        "Fun › Video rentals": 399,
+                        "Health › Doctor": 3000,
+                        "Health › Pharmacy": 3435,
+                        "Home › Home improvement": 6418,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 45000,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 4000,
+                        "Shopping › Clothing": 8995,
+                        "Shopping › Household": 35177,
+                        "Transportation › Car maintenance": 68450,
+                        "Transportation › Fuel": 20490,
+                        "Transportation › Transit": 4000
+                    },
+                    "transfers_in": 361220,
+                    "transfers_out": 361220
+                },
+                "2026-02": {
+                    "rows": 81,
+                    "in": 620391,
+                    "out": 557688,
+                    "net": 62703,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2095,
+                        "Income › Paycheck": 618296
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14260,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 20616,
+                        "Food › Dining out": 49024,
+                        "Food › Groceries": 71880,
+                        "Fun › Entertainment": 3225,
+                        "Fun › Subscriptions": 25146,
+                        "Fun › Video rentals": 599,
+                        "Health › Doctor": 18500,
+                        "Health › Pharmacy": 5919,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 51000,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 4000,
+                        "Shopping › Clothing": -8995,
+                        "Shopping › Household": 39987,
+                        "Transportation › Car maintenance": 7999,
+                        "Transportation › Fuel": 24311,
+                        "Transportation › Rideshare": 11117,
+                        "Transportation › Transit": 4600
+                    },
+                    "transfers_in": 210076,
+                    "transfers_out": 210076
+                },
+                "2026-03": {
+                    "rows": 79,
+                    "in": 744549,
+                    "out": 557667,
+                    "net": 186882,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2253,
+                        "Income › Other income": 124000,
+                        "Income › Paycheck": 618296
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14260,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 18105,
+                        "Food › Dining out": 17397,
+                        "Food › Groceries": 95182,
+                        "Fun › Subscriptions": 13745,
+                        "Health › Doctor": 3000,
+                        "Health › Pharmacy": 8464,
+                        "Home › Furniture": 34900,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 45000,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 4000,
+                        "Shopping › Clothing": 16908,
+                        "Shopping › Household": 35863,
+                        "Transportation › Fuel": 23174,
+                        "Transportation › Rideshare": 5169,
+                        "Transportation › Transit": 8000
+                    },
+                    "transfers_in": 305272,
+                    "transfers_out": 305272
+                },
+                "2026-04": {
+                    "rows": 71,
+                    "in": 957468,
+                    "out": 569348,
+                    "net": 388120,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2202,
+                        "Income › Paycheck": 955266
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14260,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 16161,
+                        "Food › Dining out": 30863,
+                        "Food › Groceries": 77778,
+                        "Fun › Entertainment": 5400,
+                        "Fun › Subscriptions": 11246,
+                        "Fun › Travel": 36450,
+                        "Fun › Video rentals": 399,
+                        "Giving › Donations": 4000,
+                        "Giving › Gifts": 4599,
+                        "Health › Doctor": 35000,
+                        "Health › Pharmacy": 4385,
+                        "Home › Home improvement": 11236,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 52500,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 4000,
+                        "Shopping › Household": 15557,
+                        "Transportation › Car maintenance": 1500,
+                        "Transportation › Fuel": 18954,
+                        "Transportation › Rideshare": 6560,
+                        "Transportation › Transit": 4000
+                    },
+                    "transfers_in": 425506,
+                    "transfers_out": 425506
+                },
+                "2026-05": {
+                    "rows": 79,
+                    "in": 642594,
+                    "out": 603144,
+                    "net": 39450,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2250,
+                        "Income › Other income": 3500,
+                        "Income › Paycheck": 636844
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14820,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 15550,
+                        "Food › Dining out": 36184,
+                        "Food › Groceries": 96841,
+                        "Fun › Subscriptions": 11246,
+                        "Fun › Video rentals": 499,
+                        "Health › Pharmacy": 11954,
+                        "Home › Furniture": 24900,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 45000,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 5799,
+                        "Shopping › Clothing": 2599,
+                        "Shopping › Household": 50481,
+                        "Transportation › Car maintenance": 41236,
+                        "Transportation › Fuel": 18490,
+                        "Transportation › Rideshare": 5045,
+                        "Transportation › Transit": 8000
+                    },
+                    "transfers_in": 188885,
+                    "transfers_out": 188885
+                },
+                "2026-06": {
+                    "rows": 80,
+                    "in": 639024,
+                    "out": 662775,
+                    "net": -23751,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2180,
+                        "Income › Paycheck": 636844
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14820,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 16654,
+                        "Food › Dining out": 25840,
+                        "Food › Groceries": 106730,
+                        "Fun › Entertainment": 4700,
+                        "Fun › Subscriptions": 13745,
+                        "Fun › Travel": 64230,
+                        "Giving › Gifts": 15000,
+                        "Health › Doctor": 3000,
+                        "Health › Pharmacy": 7177,
+                        "Home › Home improvement": 4587,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 64000,
+                        "Kids › Lessons": 12000,
+                        "Shopping › Clothing": 7488,
+                        "Shopping › Household": 30486,
+                        "Transportation › Car maintenance": 28600,
+                        "Transportation › Fuel": 29550,
+                        "Transportation › Rideshare": 7668,
+                        "Transportation › Transit": 4000
+                    },
+                    "transfers_in": 203428,
+                    "transfers_out": 203428
+                },
+                "2026-07": {
+                    "rows": 74,
+                    "in": 639110,
+                    "out": 569669,
+                    "net": 69441,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2266,
+                        "Income › Paycheck": 636844
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14820,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 18158,
+                        "Food › Dining out": 37207,
+                        "Food › Groceries": 71422,
+                        "Fun › Entertainment": 9200,
+                        "Fun › Subscriptions": 10547,
+                        "Fun › Travel": 61925,
+                        "Fun › Video rentals": 599,
+                        "Health › Pharmacy": 5073,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 64000,
+                        "Kids › Lessons": 12000,
+                        "Shopping › Household": 31502,
+                        "Transportation › Fuel": 22940,
+                        "Transportation › Rideshare": 3776,
+                        "Transportation › Transit": 4000
+                    },
+                    "transfers_in": 392335,
+                    "transfers_out": 392335
+                },
+                "2026-08": {
+                    "rows": 75,
+                    "in": 639111,
+                    "out": 613193,
+                    "net": 25918,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2267,
+                        "Income › Paycheck": 636844
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14820,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 19225,
+                        "Food › Dining out": 24093,
+                        "Food › Groceries": 99232,
+                        "Fun › Entertainment": 6200,
+                        "Fun › Subscriptions": 10547,
+                        "Fun › Travel": 76720,
+                        "Health › Doctor": 12500,
+                        "Health › Pharmacy": 8202,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 14000,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 10448,
+                        "Shopping › Clothing": 8812,
+                        "Shopping › Household": 50002,
+                        "Transportation › Fuel": 30875,
+                        "Transportation › Rideshare": 9017,
+                        "Transportation › Transit": 4000
+                    },
+                    "transfers_in": 206380,
+                    "transfers_out": 206380
+                },
+                "2026-09": {
+                    "rows": 63,
+                    "in": 639056,
+                    "out": 401276,
+                    "net": 237780,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2212,
+                        "Income › Paycheck": 636844
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14820,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 17736,
+                        "Food › Dining out": 13485,
+                        "Food › Groceries": 67461,
+                        "Fun › Subscriptions": 13046,
+                        "Health › Pharmacy": 5631,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 9400,
+                        "Shopping › Clothing": 6127,
+                        "Shopping › Household": 14663,
+                        "Transportation › Fuel": 13562,
+                        "Transportation › Rideshare": 6845,
+                        "Transportation › Transit": 4000
+                    },
+                    "transfers_in": 523197,
+                    "transfers_out": 523197
+                },
+                "2026-10": {
+                    "rows": 62,
+                    "in": 642448,
+                    "out": 515223,
+                    "net": 127225,
+                    "needs_category_in": 4500,
+                    "needs_category_out": 7625,
+                    "in_by_category": {
+                        "Income › Interest": 1104,
+                        "Income › Paycheck": 636844
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14820,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 17638,
+                        "Food › Dining out": 11890,
+                        "Food › Groceries": 73281,
+                        "Fun › Entertainment": 8625,
+                        "Fun › Subscriptions": 3047,
+                        "Fun › Travel": 73060,
+                        "Health › Doctor": 3000,
+                        "Health › Pharmacy": 5267,
+                        "Home › Home improvement": 21045,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 4000,
+                        "Shopping › Clothing": 13595,
+                        "Shopping › Household": 15039,
+                        "Transportation › Fuel": 19839,
+                        "Transportation › Rideshare": 4952,
+                        "Transportation › Transit": 4000
+                    },
+                    "transfers_in": 138947,
+                    "transfers_out": 138947
+                }
+            },
+            "shared": {
+                "2025-11": {
+                    "rows": 66,
+                    "in": 620534,
+                    "out": 615756,
+                    "net": 4778,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2238,
+                        "Income › Paycheck": 618296
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14260,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 18964,
+                        "Food › Dining out": 26872,
+                        "Food › Groceries": 68473,
+                        "Fun › Entertainment": 5400,
+                        "Fun › Subscriptions": 10247,
+                        "Fun › Travel": 70075,
+                        "Fun › Video rentals": 399,
+                        "Health › Doctor": 3000,
+                        "Health › Pharmacy": 8026,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 45000,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 4000,
+                        "Shopping › Clothing": 24980,
+                        "Shopping › Household": 71876,
+                        "Transportation › Fuel": 23080,
+                        "Transportation › Rideshare": 2604,
+                        "Transportation › Transit": 4000
+                    },
+                    "transfers_in": 168947,
+                    "transfers_out": 193265
+                },
+                "2025-12": {
+                    "rows": 70,
+                    "in": 676627,
+                    "out": 542830,
+                    "net": 133797,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Gifts received": 6000,
+                        "Income › Interest": 2331,
+                        "Income › Other income": 50000,
+                        "Income › Paycheck": 618296
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14260,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 21921,
+                        "Food › Dining out": 30354,
+                        "Food › Groceries": 86395,
+                        "Fun › Entertainment": 4380,
+                        "Fun › Subscriptions": 10247,
+                        "Fun › Video rentals": 599,
+                        "Giving › Donations": 5000,
+                        "Giving › Gifts": 35010,
+                        "Health › Pharmacy": 2359,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 45000,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 4000,
+                        "Shopping › Household": 26592,
+                        "Transportation › Fuel": 24697,
+                        "Transportation › Rideshare": 9516,
+                        "Transportation › Transit": 8000
+                    },
+                    "transfers_in": 248947,
+                    "transfers_out": 286605
+                },
+                "2026-01": {
+                    "rows": 60,
+                    "in": 620611,
+                    "out": 564647,
+                    "net": 55964,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2315,
+                        "Income › Paycheck": 618296
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14260,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 22185,
+                        "Food › Dining out": 30856,
+                        "Food › Groceries": 75822,
+                        "Fun › Subscriptions": 10247,
+                        "Fun › Video rentals": 399,
+                        "Health › Doctor": 3000,
+                        "Health › Pharmacy": 848,
+                        "Home › Home improvement": 6418,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 45000,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 4000,
+                        "Shopping › Clothing": 8995,
+                        "Shopping › Household": 35177,
+                        "Transportation › Car maintenance": 68450,
+                        "Transportation › Fuel": 20490,
+                        "Transportation › Transit": 4000
+                    },
+                    "transfers_in": 228947,
+                    "transfers_out": 361220
+                },
+                "2026-02": {
+                    "rows": 65,
+                    "in": 620391,
+                    "out": 505336,
+                    "net": 115055,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2095,
+                        "Income › Paycheck": 618296
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14260,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 20616,
+                        "Food › Dining out": 42060,
+                        "Food › Groceries": 58480,
+                        "Fun › Entertainment": 3225,
+                        "Fun › Subscriptions": 24147,
+                        "Fun › Video rentals": 599,
+                        "Health › Pharmacy": 3566,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 45000,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 4000,
+                        "Shopping › Clothing": -8995,
+                        "Shopping › Household": 39987,
+                        "Transportation › Car maintenance": 7999,
+                        "Transportation › Fuel": 24311,
+                        "Transportation › Rideshare": 7581,
+                        "Transportation › Transit": 4000
+                    },
+                    "transfers_in": 188947,
+                    "transfers_out": 210076
+                },
+                "2026-03": {
+                    "rows": 66,
+                    "in": 744549,
+                    "out": 530616,
+                    "net": 213933,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2253,
+                        "Income › Other income": 124000,
+                        "Income › Paycheck": 618296
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14260,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 18105,
+                        "Food › Dining out": 15366,
+                        "Food › Groceries": 81470,
+                        "Fun › Subscriptions": 10247,
+                        "Health › Doctor": 3000,
+                        "Health › Pharmacy": 5913,
+                        "Home › Furniture": 34900,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 45000,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 4000,
+                        "Shopping › Clothing": 16908,
+                        "Shopping › Household": 32363,
+                        "Transportation › Fuel": 23174,
+                        "Transportation › Rideshare": 3410,
+                        "Transportation › Transit": 8000
+                    },
+                    "transfers_in": 268947,
+                    "transfers_out": 305272
+                },
+                "2026-04": {
+                    "rows": 61,
+                    "in": 957468,
+                    "out": 540540,
+                    "net": 416928,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2202,
+                        "Income › Paycheck": 955266
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14260,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 16161,
+                        "Food › Dining out": 27087,
+                        "Food › Groceries": 64399,
+                        "Fun › Entertainment": 5400,
+                        "Fun › Subscriptions": 10247,
+                        "Fun › Travel": 36450,
+                        "Fun › Video rentals": 399,
+                        "Giving › Donations": 4000,
+                        "Giving › Gifts": 4599,
+                        "Health › Doctor": 35000,
+                        "Health › Pharmacy": 2731,
+                        "Home › Home improvement": 11236,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 45000,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 4000,
+                        "Shopping › Household": 15557,
+                        "Transportation › Fuel": 18954,
+                        "Transportation › Rideshare": 6560,
+                        "Transportation › Transit": 4000
+                    },
+                    "transfers_in": 398947,
+                    "transfers_out": 425506
+                },
+                "2026-05": {
+                    "rows": 63,
+                    "in": 642594,
+                    "out": 567242,
+                    "net": 75352,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2250,
+                        "Income › Other income": 3500,
+                        "Income › Paycheck": 636844
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14820,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 15550,
+                        "Food › Dining out": 32146,
+                        "Food › Groceries": 76780,
+                        "Fun › Subscriptions": 10247,
+                        "Fun › Video rentals": 499,
+                        "Health › Pharmacy": 5146,
+                        "Home › Furniture": 24900,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 45000,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 5799,
+                        "Shopping › Clothing": 2599,
+                        "Shopping › Household": 47681,
+                        "Transportation › Car maintenance": 41236,
+                        "Transportation › Fuel": 18490,
+                        "Transportation › Rideshare": 3849,
+                        "Transportation › Transit": 8000
+                    },
+                    "transfers_in": 158947,
+                    "transfers_out": 188885
+                },
+                "2026-06": {
+                    "rows": 67,
+                    "in": 639024,
+                    "out": 632787,
+                    "net": 6237,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2180,
+                        "Income › Paycheck": 636844
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14820,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 16654,
+                        "Food › Dining out": 23380,
+                        "Food › Groceries": 91711,
+                        "Fun › Entertainment": 4700,
+                        "Fun › Subscriptions": 10247,
+                        "Fun › Travel": 64230,
+                        "Giving › Gifts": 15000,
+                        "Health › Doctor": 3000,
+                        "Health › Pharmacy": 5341,
+                        "Home › Home improvement": 4587,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 64000,
+                        "Kids › Lessons": 12000,
+                        "Shopping › Clothing": 7488,
+                        "Shopping › Household": 26986,
+                        "Transportation › Car maintenance": 28600,
+                        "Transportation › Fuel": 29550,
+                        "Transportation › Rideshare": 3993,
+                        "Transportation › Transit": 4000
+                    },
+                    "transfers_in": 168947,
+                    "transfers_out": 203428
+                },
+                "2026-07": {
+                    "rows": 60,
+                    "in": 639110,
+                    "out": 537336,
+                    "net": 101774,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2266,
+                        "Income › Paycheck": 636844
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14820,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 18158,
+                        "Food › Dining out": 33588,
+                        "Food › Groceries": 59036,
+                        "Fun › Entertainment": 9200,
+                        "Fun › Subscriptions": 9548,
+                        "Fun › Travel": 53425,
+                        "Fun › Video rentals": 599,
+                        "Health › Pharmacy": 2977,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Childcare": 64000,
+                        "Kids › Lessons": 12000,
+                        "Shopping › Household": 28002,
+                        "Transportation › Fuel": 22940,
+                        "Transportation › Rideshare": 2543,
+                        "Transportation › Transit": 4000
+                    },
+                    "transfers_in": 348947,
+                    "transfers_out": 392335
+                },
+                "2026-08": {
+                    "rows": 64,
+                    "in": 639111,
+                    "out": 572793,
+                    "net": 66318,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2267,
+                        "Income › Paycheck": 636844
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14820,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 19225,
+                        "Food › Dining out": 22450,
+                        "Food › Groceries": 87250,
+                        "Fun › Entertainment": 6200,
+                        "Fun › Subscriptions": 9548,
+                        "Fun › Travel": 76720,
+                        "Health › Doctor": 3000,
+                        "Health › Pharmacy": 5926,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 10448,
+                        "Shopping › Clothing": 8812,
+                        "Shopping › Household": 50002,
+                        "Transportation › Fuel": 30875,
+                        "Transportation › Rideshare": 9017,
+                        "Transportation › Transit": 4000
+                    },
+                    "transfers_in": 178947,
+                    "transfers_out": 206380
+                },
+                "2026-09": {
+                    "rows": 44,
+                    "in": 639056,
+                    "out": 359100,
+                    "net": 279956,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": {
+                        "Income › Interest": 2212,
+                        "Income › Paycheck": 636844
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14820,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 17736,
+                        "Food › Dining out": 8569,
+                        "Food › Groceries": 53897,
+                        "Fun › Subscriptions": 9548,
+                        "Health › Pharmacy": 999,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 4000,
+                        "Shopping › Clothing": 6127,
+                        "Shopping › Household": 8163,
+                        "Transportation › Fuel": 13562,
+                        "Transportation › Rideshare": 3179,
+                        "Transportation › Transit": 4000
+                    },
+                    "transfers_in": 498947,
+                    "transfers_out": 523197
+                },
+                "2026-10": {
+                    "rows": 56,
+                    "in": 642448,
+                    "out": 506159,
+                    "net": 136289,
+                    "needs_category_in": 4500,
+                    "needs_category_out": 7075,
+                    "in_by_category": {
+                        "Income › Interest": 1104,
+                        "Income › Paycheck": 636844
+                    },
+                    "out_by_category": {
+                        "Bills › Insurance": 14820,
+                        "Bills › Internet": 8000,
+                        "Bills › Phone": 9500,
+                        "Bills › Utilities": 17638,
+                        "Food › Dining out": 10265,
+                        "Food › Groceries": 68671,
+                        "Fun › Entertainment": 8625,
+                        "Fun › Subscriptions": 3047,
+                        "Fun › Travel": 73060,
+                        "Health › Doctor": 3000,
+                        "Health › Pharmacy": 4418,
+                        "Home › Home improvement": 21045,
+                        "Home › Rent or mortgage": 185000,
+                        "Kids › Lessons": 12000,
+                        "Kids › School": 4000,
+                        "Shopping › Clothing": 13595,
+                        "Shopping › Household": 15039,
+                        "Transportation › Fuel": 19839,
+                        "Transportation › Rideshare": 3522,
+                        "Transportation › Transit": 4000
+                    },
+                    "transfers_in": 128947,
+                    "transfers_out": 138947
+                }
+            },
+            "dana": {
+                "2025-11": {
+                    "rows": 11,
+                    "in": 0,
+                    "out": 19976,
+                    "net": -19976,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Dining out": 3226,
+                        "Food › Groceries": 11163,
+                        "Fun › Subscriptions": 999,
+                        "Health › Pharmacy": 3108,
+                        "Transportation › Rideshare": 1480
+                    },
+                    "transfers_in": 14318,
+                    "transfers_out": 0
+                },
+                "2025-12": {
+                    "rows": 12,
+                    "in": 0,
+                    "out": 24388,
+                    "net": -24388,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Dining out": 2774,
+                        "Food › Groceries": 13194,
+                        "Fun › Subscriptions": 3498,
+                        "Health › Pharmacy": 1781,
+                        "Transportation › Rideshare": 3141
+                    },
+                    "transfers_in": 21658,
+                    "transfers_out": 0
+                },
+                "2026-01": {
+                    "rows": 9,
+                    "in": 0,
+                    "out": 14696,
+                    "net": -14696,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Dining out": 3614,
+                        "Food › Groceries": 7496,
+                        "Fun › Subscriptions": 999,
+                        "Health › Pharmacy": 2587
+                    },
+                    "transfers_in": 124273,
+                    "transfers_out": 0
+                },
+                "2026-02": {
+                    "rows": 12,
+                    "in": 0,
+                    "out": 40652,
+                    "net": -40652,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Dining out": 3964,
+                        "Food › Groceries": 11300,
+                        "Fun › Subscriptions": 999,
+                        "Health › Doctor": 18500,
+                        "Health › Pharmacy": 2353,
+                        "Transportation › Rideshare": 3536
+                    },
+                    "transfers_in": 13129,
+                    "transfers_out": 0
+                },
+                "2026-03": {
+                    "rows": 10,
+                    "in": 0,
+                    "out": 20201,
+                    "net": -20201,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Dining out": 1131,
+                        "Food › Groceries": 11262,
+                        "Fun › Subscriptions": 3498,
+                        "Health › Pharmacy": 2551,
+                        "Transportation › Rideshare": 1759
+                    },
+                    "transfers_in": 26325,
+                    "transfers_out": 0
+                },
+                "2026-04": {
+                    "rows": 7,
+                    "in": 0,
+                    "out": 17908,
+                    "net": -17908,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Dining out": 3776,
+                        "Food › Groceries": 11479,
+                        "Fun › Subscriptions": 999,
+                        "Health › Pharmacy": 1654
+                    },
+                    "transfers_in": 20559,
+                    "transfers_out": 0
+                },
+                "2026-05": {
+                    "rows": 13,
+                    "in": 0,
+                    "out": 29252,
+                    "net": -29252,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Dining out": 2938,
+                        "Food › Groceries": 17311,
+                        "Fun › Subscriptions": 999,
+                        "Health › Pharmacy": 6808,
+                        "Transportation › Rideshare": 1196
+                    },
+                    "transfers_in": 13938,
+                    "transfers_out": 0
+                },
+                "2026-06": {
+                    "rows": 11,
+                    "in": 0,
+                    "out": 23388,
+                    "net": -23388,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Dining out": 2460,
+                        "Food › Groceries": 11919,
+                        "Fun › Subscriptions": 3498,
+                        "Health › Pharmacy": 1836,
+                        "Transportation › Rideshare": 3675
+                    },
+                    "transfers_in": 24481,
+                    "transfers_out": 0
+                },
+                "2026-07": {
+                    "rows": 10,
+                    "in": 0,
+                    "out": 17433,
+                    "net": -17433,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Dining out": 3619,
+                        "Food › Groceries": 9486,
+                        "Fun › Subscriptions": 999,
+                        "Health › Pharmacy": 2096,
+                        "Transportation › Rideshare": 1233
+                    },
+                    "transfers_in": 23388,
+                    "transfers_out": 0
+                },
+                "2026-08": {
+                    "rows": 7,
+                    "in": 0,
+                    "out": 23750,
+                    "net": -23750,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Dining out": 1343,
+                        "Food › Groceries": 9632,
+                        "Fun › Subscriptions": 999,
+                        "Health › Doctor": 9500,
+                        "Health › Pharmacy": 2276
+                    },
+                    "transfers_in": 17433,
+                    "transfers_out": 0
+                },
+                "2026-09": {
+                    "rows": 13,
+                    "in": 0,
+                    "out": 25176,
+                    "net": -25176,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Dining out": 2516,
+                        "Food › Groceries": 10864,
+                        "Fun › Subscriptions": 3498,
+                        "Health › Pharmacy": 4632,
+                        "Transportation › Rideshare": 3666
+                    },
+                    "transfers_in": 14250,
+                    "transfers_out": 0
+                },
+                "2026-10": {
+                    "rows": 5,
+                    "in": 0,
+                    "out": 6664,
+                    "net": -6664,
+                    "needs_category_in": 0,
+                    "needs_category_out": 550,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Dining out": 1625,
+                        "Food › Groceries": 2210,
+                        "Health › Pharmacy": 849,
+                        "Transportation › Rideshare": 1430
+                    },
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                }
+            },
+            "luis": {
+                "2025-11": {
+                    "rows": 3,
+                    "in": 0,
+                    "out": 10900,
+                    "net": -10900,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Groceries": 2200,
+                        "Kids › Childcare": 7500,
+                        "Kids › School": 1200
+                    },
+                    "transfers_in": 10000,
+                    "transfers_out": 0
+                },
+                "2025-12": {
+                    "rows": 3,
+                    "in": 0,
+                    "out": 12350,
+                    "net": -12350,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Groceries": 1850,
+                        "Giving › Gifts": 4000,
+                        "Shopping › Household": 6500
+                    },
+                    "transfers_in": 16000,
+                    "transfers_out": 0
+                },
+                "2026-01": {
+                    "rows": 3,
+                    "in": 0,
+                    "out": 7700,
+                    "net": -7700,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Dining out": 3200,
+                        "Food › Groceries": 4500
+                    },
+                    "transfers_in": 8000,
+                    "transfers_out": 0
+                },
+                "2026-02": {
+                    "rows": 4,
+                    "in": 0,
+                    "out": 11700,
+                    "net": -11700,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Dining out": 3000,
+                        "Food › Groceries": 2100,
+                        "Kids › Childcare": 6000,
+                        "Transportation › Transit": 600
+                    },
+                    "transfers_in": 8000,
+                    "transfers_out": 0
+                },
+                "2026-03": {
+                    "rows": 3,
+                    "in": 0,
+                    "out": 6850,
+                    "net": -6850,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Dining out": 900,
+                        "Food › Groceries": 2450,
+                        "Shopping › Household": 3500
+                    },
+                    "transfers_in": 10000,
+                    "transfers_out": 0
+                },
+                "2026-04": {
+                    "rows": 3,
+                    "in": 0,
+                    "out": 10900,
+                    "net": -10900,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Groceries": 1900,
+                        "Kids › Childcare": 7500,
+                        "Transportation › Car maintenance": 1500
+                    },
+                    "transfers_in": 6000,
+                    "transfers_out": 0
+                },
+                "2026-05": {
+                    "rows": 3,
+                    "in": 0,
+                    "out": 6650,
+                    "net": -6650,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Dining out": 1100,
+                        "Food › Groceries": 2750,
+                        "Shopping › Household": 2800
+                    },
+                    "transfers_in": 16000,
+                    "transfers_out": 0
+                },
+                "2026-06": {
+                    "rows": 2,
+                    "in": 0,
+                    "out": 6600,
+                    "net": -6600,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Groceries": 3100,
+                        "Shopping › Household": 3500
+                    },
+                    "transfers_in": 10000,
+                    "transfers_out": 0
+                },
+                "2026-07": {
+                    "rows": 4,
+                    "in": 0,
+                    "out": 14900,
+                    "net": -14900,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Groceries": 2900,
+                        "Fun › Travel": 8500,
+                        "Shopping › Household": 3500
+                    },
+                    "transfers_in": 20000,
+                    "transfers_out": 0
+                },
+                "2026-08": {
+                    "rows": 4,
+                    "in": 0,
+                    "out": 16650,
+                    "net": -16650,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Dining out": 300,
+                        "Food › Groceries": 2350,
+                        "Kids › Childcare": 14000
+                    },
+                    "transfers_in": 10000,
+                    "transfers_out": 0
+                },
+                "2026-09": {
+                    "rows": 6,
+                    "in": 0,
+                    "out": 17000,
+                    "net": -17000,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Dining out": 2400,
+                        "Food › Groceries": 2700,
+                        "Kids › School": 5400,
+                        "Shopping › Household": 6500
+                    },
+                    "transfers_in": 10000,
+                    "transfers_out": 0
+                },
+                "2026-10": {
+                    "rows": 1,
+                    "in": 0,
+                    "out": 2400,
+                    "net": -2400,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": {
+                        "Food › Groceries": 2400
+                    },
+                    "transfers_in": 10000,
+                    "transfers_out": 0
+                }
+            },
+            "sam": {
+                "2025-11": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2025-12": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-01": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-02": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-03": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-04": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-05": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-06": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-07": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-08": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-09": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-10": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                }
+            },
+            "elena": {
+                "2025-11": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2025-12": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-01": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-02": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-03": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-04": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-05": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-06": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-07": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-08": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-09": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                },
+                "2026-10": {
+                    "rows": 0,
+                    "in": 0,
+                    "out": 0,
+                    "net": 0,
+                    "needs_category_in": 0,
+                    "needs_category_out": 0,
+                    "in_by_category": [],
+                    "out_by_category": [],
+                    "transfers_in": 0,
+                    "transfers_out": 0
+                }
+            }
+        }
+    },
+    "net_worth": {
+        "by_whose": {
+            "everyone": {
+                "2025-10": {
+                    "day": "2025-10-31",
+                    "net_worth": -22977
+                },
+                "2025-11": {
+                    "day": "2025-11-30",
+                    "groups": {
+                        "Checking, savings and cash": 1758223,
+                        "Credit cards": -165160,
+                        "Loans": -1915636,
+                        "Other": 273498
+                    },
+                    "own": 2031721,
+                    "owe": 2080796,
+                    "net_worth": -49075,
+                    "change": -26098,
+                    "opened": 0
+                },
+                "2025-12": {
+                    "day": "2025-12-31",
+                    "groups": {
+                        "Checking, savings and cash": 1786810,
+                        "Credit cards": -135635,
+                        "Loans": -1876689,
+                        "Other": 273498
+                    },
+                    "own": 2060308,
+                    "owe": 2012324,
+                    "net_worth": 47984,
+                    "change": 97059,
+                    "opened": 0
+                },
+                "2026-01": {
+                    "day": "2026-01-31",
+                    "groups": {
+                        "Checking, savings and cash": 1598658,
+                        "Credit cards": -52862,
+                        "Loans": -1837742,
+                        "Other": 373498
+                    },
+                    "own": 1972156,
+                    "owe": 1890604,
+                    "net_worth": 81552,
+                    "change": 33568,
+                    "opened": 0
+                },
+                "2026-02": {
+                    "day": "2026-02-28",
+                    "groups": {
+                        "Checking, savings and cash": 1619232,
+                        "Credit cards": -31180,
+                        "Loans": -1798795,
+                        "Other": 354998
+                    },
+                    "own": 1974230,
+                    "owe": 1829975,
+                    "net_worth": 144255,
+                    "change": 62703,
+                    "opened": 0
+                },
+                "2026-03": {
+                    "day": "2026-03-31",
+                    "groups": {
+                        "Checking, savings and cash": 1773489,
+                        "Credit cards": -37502,
+                        "Loans": -1759848,
+                        "Other": 354998
+                    },
+                    "own": 2128487,
+                    "owe": 1797350,
+                    "net_worth": 331137,
+                    "change": 186882,
+                    "opened": 0
+                },
+                "2026-04": {
+                    "day": "2026-04-30",
+                    "groups": {
+                        "Checking, savings and cash": 2084670,
+                        "Credit cards": 490,
+                        "Loans": -1720901,
+                        "Other": 354998
+                    },
+                    "own": 2453535,
+                    "owe": 1734278,
+                    "net_worth": 719257,
+                    "change": 388120,
+                    "opened": 0
+                },
+                "2026-05": {
+                    "day": "2026-05-31",
+                    "groups": {
+                        "Checking, savings and cash": 2126985,
+                        "Credit cards": -37112,
+                        "Loans": -1681954,
+                        "Other": 350788
+                    },
+                    "own": 2477773,
+                    "owe": 1719066,
+                    "net_worth": 758707,
+                    "change": 39450,
+                    "opened": 0
+                },
+                "2026-06": {
+                    "day": "2026-06-30",
+                    "groups": {
+                        "Checking, savings and cash": 2108162,
+                        "Credit cards": -80987,
+                        "Loans": -1643007,
+                        "Other": 350788
+                    },
+                    "own": 2458950,
+                    "owe": 1723994,
+                    "net_worth": 734956,
+                    "change": -23751,
+                    "opened": 0
+                },
+                "2026-07": {
+                    "day": "2026-07-31",
+                    "groups": {
+                        "Checking, savings and cash": 2091482,
+                        "Credit cards": -33813,
+                        "Loans": -1604060,
+                        "Other": 350788
+                    },
+                    "own": 2442270,
+                    "owe": 1637873,
+                    "net_worth": 804397,
+                    "change": 69441,
+                    "opened": 0
+                },
+                "2026-08": {
+                    "day": "2026-08-31",
+                    "groups": {
+                        "Checking, savings and cash": 2156157,
+                        "Credit cards": -102017,
+                        "Loans": -1565113,
+                        "Other": 341288
+                    },
+                    "own": 2497445,
+                    "owe": 1667130,
+                    "net_worth": 830315,
+                    "change": 25918,
+                    "opened": 0
+                },
+                "2026-09": {
+                    "day": "2026-09-30",
+                    "groups": {
+                        "Checking, savings and cash": 2335640,
+                        "Credit cards": -82667,
+                        "Loans": -1526166,
+                        "Other": 341288
+                    },
+                    "own": 2676928,
+                    "owe": 1608833,
+                    "net_worth": 1068095,
+                    "change": 237780,
+                    "opened": 0
+                },
+                "2026-10": {
+                    "day": "2026-10-24",
+                    "groups": {
+                        "Checking, savings and cash": 2501548,
+                        "Credit cards": -246297,
+                        "Loans": -1607219,
+                        "Other": 341288
+                    },
+                    "own": 2842836,
+                    "owe": 1853516,
+                    "net_worth": 989320,
+                    "change": -78775,
+                    "opened": -206000
+                }
+            },
+            "shared": {
+                "2025-10": {
+                    "day": "2025-10-31",
+                    "net_worth": -286957
+                },
+                "2025-11": {
+                    "day": "2025-11-30",
+                    "groups": {
+                        "Checking, savings and cash": 1754323,
+                        "Credit cards": -145184,
+                        "Loans": -1915636,
+                        "Other": 0
+                    },
+                    "own": 1754323,
+                    "owe": 2060820,
+                    "net_worth": -306497,
+                    "change": -19540,
+                    "opened": 0
+                },
+                "2025-12": {
+                    "day": "2025-12-31",
+                    "groups": {
+                        "Checking, savings and cash": 1779260,
+                        "Credit cards": -112929,
+                        "Loans": -1876689,
+                        "Other": 0
+                    },
+                    "own": 1779260,
+                    "owe": 1989618,
+                    "net_worth": -210358,
+                    "change": 96139,
+                    "opened": 0
+                },
+                "2026-01": {
+                    "day": "2026-01-31",
+                    "groups": {
+                        "Checking, savings and cash": 1590808,
+                        "Credit cards": -39733,
+                        "Loans": -1837742,
+                        "Other": 0
+                    },
+                    "own": 1590808,
+                    "owe": 1877475,
+                    "net_worth": -286667,
+                    "change": -76309,
+                    "opened": 0
+                },
+                "2026-02": {
+                    "day": "2026-02-28",
+                    "groups": {
+                        "Checking, savings and cash": 1615082,
+                        "Credit cards": -9028,
+                        "Loans": -1798795,
+                        "Other": 0
+                    },
+                    "own": 1615082,
+                    "owe": 1807823,
+                    "net_worth": -192741,
+                    "change": 93926,
+                    "opened": 0
+                },
+                "2026-03": {
+                    "day": "2026-03-31",
+                    "groups": {
+                        "Checking, savings and cash": 1766189,
+                        "Credit cards": -21474,
+                        "Loans": -1759848,
+                        "Other": 0
+                    },
+                    "own": 1766189,
+                    "owe": 1781322,
+                    "net_worth": -15133,
+                    "change": 177608,
+                    "opened": 0
+                },
+                "2026-04": {
+                    "day": "2026-04-30",
+                    "groups": {
+                        "Checking, savings and cash": 2082270,
+                        "Credit cards": 13867,
+                        "Loans": -1720901,
+                        "Other": 0
+                    },
+                    "own": 2096137,
+                    "owe": 1720901,
+                    "net_worth": 375236,
+                    "change": 390369,
+                    "opened": 0
+                },
+                "2026-05": {
+                    "day": "2026-05-31",
+                    "groups": {
+                        "Checking, savings and cash": 2115235,
+                        "Credit cards": -12631,
+                        "Loans": -1681954,
+                        "Other": 0
+                    },
+                    "own": 2115235,
+                    "owe": 1694585,
+                    "net_worth": 420650,
+                    "change": 45414,
+                    "opened": 0
+                },
+                "2026-06": {
+                    "day": "2026-06-30",
+                    "groups": {
+                        "Checking, savings and cash": 2093012,
+                        "Credit cards": -57599,
+                        "Loans": -1643007,
+                        "Other": 0
+                    },
+                    "own": 2093012,
+                    "owe": 1700606,
+                    "net_worth": 392406,
+                    "change": -28244,
+                    "opened": 0
+                },
+                "2026-07": {
+                    "day": "2026-07-31",
+                    "groups": {
+                        "Checking, savings and cash": 2071232,
+                        "Credit cards": -16380,
+                        "Loans": -1604060,
+                        "Other": 0
+                    },
+                    "own": 2071232,
+                    "owe": 1620440,
+                    "net_worth": 450792,
+                    "change": 58386,
+                    "opened": 0
+                },
+                "2026-08": {
+                    "day": "2026-08-31",
+                    "groups": {
+                        "Checking, savings and cash": 2142557,
+                        "Credit cards": -87767,
+                        "Loans": -1565113,
+                        "Other": 0
+                    },
+                    "own": 2142557,
+                    "owe": 1652880,
+                    "net_worth": 489677,
+                    "change": 38885,
+                    "opened": 0
+                },
+                "2026-09": {
+                    "day": "2026-09-30",
+                    "groups": {
+                        "Checking, savings and cash": 2329040,
+                        "Credit cards": -57491,
+                        "Loans": -1526166,
+                        "Other": 0
+                    },
+                    "own": 2329040,
+                    "owe": 1583657,
+                    "net_worth": 745383,
+                    "change": 255706,
+                    "opened": 0
+                },
+                "2026-10": {
+                    "day": "2026-10-24",
+                    "groups": {
+                        "Checking, savings and cash": 2487348,
+                        "Credit cards": -214457,
+                        "Loans": -1487219,
+                        "Other": 0
+                    },
+                    "own": 2487348,
+                    "owe": 1701676,
+                    "net_worth": 785672,
+                    "change": 40289,
+                    "opened": -86000
+                }
+            },
+            "dana": {
+                "2025-10": {
+                    "day": "2025-10-31",
+                    "net_worth": 259180
+                },
+                "2025-11": {
+                    "day": "2025-11-30",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": -19976,
+                        "Loans": 0,
+                        "Other": 273498
+                    },
+                    "own": 273498,
+                    "owe": 19976,
+                    "net_worth": 253522,
+                    "change": -5658,
+                    "opened": 0
+                },
+                "2025-12": {
+                    "day": "2025-12-31",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": -22706,
+                        "Loans": 0,
+                        "Other": 273498
+                    },
+                    "own": 273498,
+                    "owe": 22706,
+                    "net_worth": 250792,
+                    "change": -2730,
+                    "opened": 0
+                },
+                "2026-01": {
+                    "day": "2026-01-31",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": -13129,
+                        "Loans": 0,
+                        "Other": 373498
+                    },
+                    "own": 373498,
+                    "owe": 13129,
+                    "net_worth": 360369,
+                    "change": 109577,
+                    "opened": 0
+                },
+                "2026-02": {
+                    "day": "2026-02-28",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": -22152,
+                        "Loans": 0,
+                        "Other": 354998
+                    },
+                    "own": 354998,
+                    "owe": 22152,
+                    "net_worth": 332846,
+                    "change": -27523,
+                    "opened": 0
+                },
+                "2026-03": {
+                    "day": "2026-03-31",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": -16028,
+                        "Loans": 0,
+                        "Other": 354998
+                    },
+                    "own": 354998,
+                    "owe": 16028,
+                    "net_worth": 338970,
+                    "change": 6124,
+                    "opened": 0
+                },
+                "2026-04": {
+                    "day": "2026-04-30",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": -13377,
+                        "Loans": 0,
+                        "Other": 354998
+                    },
+                    "own": 354998,
+                    "owe": 13377,
+                    "net_worth": 341621,
+                    "change": 2651,
+                    "opened": 0
+                },
+                "2026-05": {
+                    "day": "2026-05-31",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": -24481,
+                        "Loans": 0,
+                        "Other": 350788
+                    },
+                    "own": 350788,
+                    "owe": 24481,
+                    "net_worth": 326307,
+                    "change": -15314,
+                    "opened": 0
+                },
+                "2026-06": {
+                    "day": "2026-06-30",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": -23388,
+                        "Loans": 0,
+                        "Other": 350788
+                    },
+                    "own": 350788,
+                    "owe": 23388,
+                    "net_worth": 327400,
+                    "change": 1093,
+                    "opened": 0
+                },
+                "2026-07": {
+                    "day": "2026-07-31",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": -17433,
+                        "Loans": 0,
+                        "Other": 350788
+                    },
+                    "own": 350788,
+                    "owe": 17433,
+                    "net_worth": 333355,
+                    "change": 5955,
+                    "opened": 0
+                },
+                "2026-08": {
+                    "day": "2026-08-31",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": -14250,
+                        "Loans": 0,
+                        "Other": 341288
+                    },
+                    "own": 341288,
+                    "owe": 14250,
+                    "net_worth": 327038,
+                    "change": -6317,
+                    "opened": 0
+                },
+                "2026-09": {
+                    "day": "2026-09-30",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": -25176,
+                        "Loans": 0,
+                        "Other": 341288
+                    },
+                    "own": 341288,
+                    "owe": 25176,
+                    "net_worth": 316112,
+                    "change": -10926,
+                    "opened": 0
+                },
+                "2026-10": {
+                    "day": "2026-10-24",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": -31840,
+                        "Loans": 0,
+                        "Other": 341288
+                    },
+                    "own": 341288,
+                    "owe": 31840,
+                    "net_worth": 309448,
+                    "change": -6664,
+                    "opened": 0
+                }
+            },
+            "luis": {
+                "2025-10": {
+                    "day": "2025-10-31",
+                    "net_worth": 4800
+                },
+                "2025-11": {
+                    "day": "2025-11-30",
+                    "groups": {
+                        "Checking, savings and cash": 3900,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 3900,
+                    "owe": 0,
+                    "net_worth": 3900,
+                    "change": -900,
+                    "opened": 0
+                },
+                "2025-12": {
+                    "day": "2025-12-31",
+                    "groups": {
+                        "Checking, savings and cash": 7550,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 7550,
+                    "owe": 0,
+                    "net_worth": 7550,
+                    "change": 3650,
+                    "opened": 0
+                },
+                "2026-01": {
+                    "day": "2026-01-31",
+                    "groups": {
+                        "Checking, savings and cash": 7850,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 7850,
+                    "owe": 0,
+                    "net_worth": 7850,
+                    "change": 300,
+                    "opened": 0
+                },
+                "2026-02": {
+                    "day": "2026-02-28",
+                    "groups": {
+                        "Checking, savings and cash": 4150,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 4150,
+                    "owe": 0,
+                    "net_worth": 4150,
+                    "change": -3700,
+                    "opened": 0
+                },
+                "2026-03": {
+                    "day": "2026-03-31",
+                    "groups": {
+                        "Checking, savings and cash": 7300,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 7300,
+                    "owe": 0,
+                    "net_worth": 7300,
+                    "change": 3150,
+                    "opened": 0
+                },
+                "2026-04": {
+                    "day": "2026-04-30",
+                    "groups": {
+                        "Checking, savings and cash": 2400,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 2400,
+                    "owe": 0,
+                    "net_worth": 2400,
+                    "change": -4900,
+                    "opened": 0
+                },
+                "2026-05": {
+                    "day": "2026-05-31",
+                    "groups": {
+                        "Checking, savings and cash": 11750,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 11750,
+                    "owe": 0,
+                    "net_worth": 11750,
+                    "change": 9350,
+                    "opened": 0
+                },
+                "2026-06": {
+                    "day": "2026-06-30",
+                    "groups": {
+                        "Checking, savings and cash": 15150,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 15150,
+                    "owe": 0,
+                    "net_worth": 15150,
+                    "change": 3400,
+                    "opened": 0
+                },
+                "2026-07": {
+                    "day": "2026-07-31",
+                    "groups": {
+                        "Checking, savings and cash": 20250,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 20250,
+                    "owe": 0,
+                    "net_worth": 20250,
+                    "change": 5100,
+                    "opened": 0
+                },
+                "2026-08": {
+                    "day": "2026-08-31",
+                    "groups": {
+                        "Checking, savings and cash": 13600,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 13600,
+                    "owe": 0,
+                    "net_worth": 13600,
+                    "change": -6650,
+                    "opened": 0
+                },
+                "2026-09": {
+                    "day": "2026-09-30",
+                    "groups": {
+                        "Checking, savings and cash": 6600,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 6600,
+                    "owe": 0,
+                    "net_worth": 6600,
+                    "change": -7000,
+                    "opened": 0
+                },
+                "2026-10": {
+                    "day": "2026-10-24",
+                    "groups": {
+                        "Checking, savings and cash": 14200,
+                        "Credit cards": 0,
+                        "Loans": -120000,
+                        "Other": 0
+                    },
+                    "own": 14200,
+                    "owe": 120000,
+                    "net_worth": -105800,
+                    "change": -112400,
+                    "opened": -120000
+                }
+            },
+            "sam": {
+                "2025-10": {
+                    "day": "2025-10-31",
+                    "net_worth": 0
+                },
+                "2025-11": {
+                    "day": "2025-11-30",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2025-12": {
+                    "day": "2025-12-31",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-01": {
+                    "day": "2026-01-31",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-02": {
+                    "day": "2026-02-28",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-03": {
+                    "day": "2026-03-31",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-04": {
+                    "day": "2026-04-30",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-05": {
+                    "day": "2026-05-31",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-06": {
+                    "day": "2026-06-30",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-07": {
+                    "day": "2026-07-31",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-08": {
+                    "day": "2026-08-31",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-09": {
+                    "day": "2026-09-30",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-10": {
+                    "day": "2026-10-24",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                }
+            },
+            "elena": {
+                "2025-10": {
+                    "day": "2025-10-31",
+                    "net_worth": 0
+                },
+                "2025-11": {
+                    "day": "2025-11-30",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2025-12": {
+                    "day": "2025-12-31",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-01": {
+                    "day": "2026-01-31",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-02": {
+                    "day": "2026-02-28",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-03": {
+                    "day": "2026-03-31",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-04": {
+                    "day": "2026-04-30",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-05": {
+                    "day": "2026-05-31",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-06": {
+                    "day": "2026-06-30",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-07": {
+                    "day": "2026-07-31",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-08": {
+                    "day": "2026-08-31",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-09": {
+                    "day": "2026-09-30",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                },
+                "2026-10": {
+                    "day": "2026-10-24",
+                    "groups": {
+                        "Checking, savings and cash": 0,
+                        "Credit cards": 0,
+                        "Loans": 0,
+                        "Other": 0
+                    },
+                    "own": 0,
+                    "owe": 0,
+                    "net_worth": 0,
+                    "change": 0,
+                    "opened": 0
+                }
+            }
+        }
+    },
+    "investments": {
+        "about": "0.5's tests only: the investment accounts' value at each 0.5 month end (October 2026 at October 31; 0.5 has no value for October 24), and the dividends, fees and interest they add to Spending.",
+        "value": {
+            "by_whose": {
+                "everyone": {
+                    "2025-11-30": {
+                        "investment_accounts": 5307497,
+                        "hsa_difference": 0,
+                        "net_worth_before": -49075,
+                        "net_worth": 5258422
+                    },
+                    "2025-12-31": {
+                        "investment_accounts": 5316256,
+                        "hsa_difference": 0,
+                        "net_worth_before": 47984,
+                        "net_worth": 5364240
+                    },
+                    "2026-01-31": {
+                        "investment_accounts": 5301975,
+                        "hsa_difference": 0,
+                        "net_worth_before": 81552,
+                        "net_worth": 5383527
+                    },
+                    "2026-02-28": {
+                        "investment_accounts": 5226928,
+                        "hsa_difference": 0,
+                        "net_worth_before": 144255,
+                        "net_worth": 5371183
+                    },
+                    "2026-03-31": {
+                        "investment_accounts": 5212117,
+                        "hsa_difference": 0,
+                        "net_worth_before": 331137,
+                        "net_worth": 5543254
+                    },
+                    "2026-04-30": {
+                        "investment_accounts": 5335531,
+                        "hsa_difference": 0,
+                        "net_worth_before": 719257,
+                        "net_worth": 6054788
+                    },
+                    "2026-05-31": {
+                        "investment_accounts": 5461256,
+                        "hsa_difference": 0,
+                        "net_worth_before": 758707,
+                        "net_worth": 6219963
+                    },
+                    "2026-06-30": {
+                        "investment_accounts": 5540914,
+                        "hsa_difference": 0,
+                        "net_worth_before": 734956,
+                        "net_worth": 6275870
+                    },
+                    "2026-07-31": {
+                        "investment_accounts": 5570179,
+                        "hsa_difference": 0,
+                        "net_worth_before": 804397,
+                        "net_worth": 6374576
+                    },
+                    "2026-08-31": {
+                        "investment_accounts": 5535604,
+                        "hsa_difference": 0,
+                        "net_worth_before": 830315,
+                        "net_worth": 6365919
+                    },
+                    "2026-09-30": {
+                        "investment_accounts": 5629102,
+                        "hsa_difference": 0,
+                        "net_worth_before": 1068095,
+                        "net_worth": 6697197
+                    },
+                    "2026-10-31": {
+                        "investment_accounts": 5698845,
+                        "hsa_difference": 405,
+                        "net_worth_before": 989320,
+                        "net_worth": 6688570
+                    }
+                },
+                "shared": {
+                    "2025-11-30": {
+                        "investment_accounts": 2504733,
+                        "hsa_difference": 0,
+                        "net_worth_before": -306497,
+                        "net_worth": 2198236
+                    },
+                    "2025-12-31": {
+                        "investment_accounts": 2531368,
+                        "hsa_difference": 0,
+                        "net_worth_before": -210358,
+                        "net_worth": 2321010
+                    },
+                    "2026-01-31": {
+                        "investment_accounts": 2511696,
+                        "hsa_difference": 0,
+                        "net_worth_before": -286667,
+                        "net_worth": 2225029
+                    },
+                    "2026-02-28": {
+                        "investment_accounts": 2507503,
+                        "hsa_difference": 0,
+                        "net_worth_before": -192741,
+                        "net_worth": 2314762
+                    },
+                    "2026-03-31": {
+                        "investment_accounts": 2524385,
+                        "hsa_difference": 0,
+                        "net_worth_before": -15133,
+                        "net_worth": 2509252
+                    },
+                    "2026-04-30": {
+                        "investment_accounts": 2542232,
+                        "hsa_difference": 0,
+                        "net_worth_before": 375236,
+                        "net_worth": 2917468
+                    },
+                    "2026-05-31": {
+                        "investment_accounts": 2572875,
+                        "hsa_difference": 0,
+                        "net_worth_before": 420650,
+                        "net_worth": 2993525
+                    },
+                    "2026-06-30": {
+                        "investment_accounts": 2584175,
+                        "hsa_difference": 0,
+                        "net_worth_before": 392406,
+                        "net_worth": 2976581
+                    },
+                    "2026-07-31": {
+                        "investment_accounts": 2599047,
+                        "hsa_difference": 0,
+                        "net_worth_before": 450792,
+                        "net_worth": 3049839
+                    },
+                    "2026-08-31": {
+                        "investment_accounts": 2608466,
+                        "hsa_difference": 0,
+                        "net_worth_before": 489677,
+                        "net_worth": 3098143
+                    },
+                    "2026-09-30": {
+                        "investment_accounts": 2610715,
+                        "hsa_difference": 0,
+                        "net_worth_before": 745383,
+                        "net_worth": 3356098
+                    },
+                    "2026-10-31": {
+                        "investment_accounts": 2626573,
+                        "hsa_difference": 0,
+                        "net_worth_before": 785672,
+                        "net_worth": 3412245
+                    }
+                },
+                "dana": {
+                    "2025-11-30": {
+                        "investment_accounts": 800000,
+                        "hsa_difference": 0,
+                        "net_worth_before": 253522,
+                        "net_worth": 1053522
+                    },
+                    "2025-12-31": {
+                        "investment_accounts": 800750,
+                        "hsa_difference": 0,
+                        "net_worth_before": 250792,
+                        "net_worth": 1051542
+                    },
+                    "2026-01-31": {
+                        "investment_accounts": 803300,
+                        "hsa_difference": 0,
+                        "net_worth_before": 360369,
+                        "net_worth": 1163669
+                    },
+                    "2026-02-28": {
+                        "investment_accounts": 805700,
+                        "hsa_difference": 0,
+                        "net_worth_before": 332846,
+                        "net_worth": 1138546
+                    },
+                    "2026-03-31": {
+                        "investment_accounts": 809150,
+                        "hsa_difference": 0,
+                        "net_worth_before": 338970,
+                        "net_worth": 1148120
+                    },
+                    "2026-04-30": {
+                        "investment_accounts": 812600,
+                        "hsa_difference": 0,
+                        "net_worth_before": 341621,
+                        "net_worth": 1154221
+                    },
+                    "2026-05-31": {
+                        "investment_accounts": 814550,
+                        "hsa_difference": 0,
+                        "net_worth_before": 326307,
+                        "net_worth": 1140857
+                    },
+                    "2026-06-30": {
+                        "investment_accounts": 818300,
+                        "hsa_difference": 0,
+                        "net_worth_before": 327400,
+                        "net_worth": 1145700
+                    },
+                    "2026-07-31": {
+                        "investment_accounts": 820650,
+                        "hsa_difference": 0,
+                        "net_worth_before": 333355,
+                        "net_worth": 1154005
+                    },
+                    "2026-08-31": {
+                        "investment_accounts": 822350,
+                        "hsa_difference": 0,
+                        "net_worth_before": 327038,
+                        "net_worth": 1149388
+                    },
+                    "2026-09-30": {
+                        "investment_accounts": 823250,
+                        "hsa_difference": 0,
+                        "net_worth_before": 316112,
+                        "net_worth": 1139362
+                    },
+                    "2026-10-31": {
+                        "investment_accounts": 824750,
+                        "hsa_difference": 405,
+                        "net_worth_before": 309448,
+                        "net_worth": 1134603
+                    }
+                },
+                "luis": {
+                    "2025-11-30": {
+                        "investment_accounts": 2002764,
+                        "hsa_difference": 0,
+                        "net_worth_before": 3900,
+                        "net_worth": 2006664
+                    },
+                    "2025-12-31": {
+                        "investment_accounts": 1984138,
+                        "hsa_difference": 0,
+                        "net_worth_before": 7550,
+                        "net_worth": 1991688
+                    },
+                    "2026-01-31": {
+                        "investment_accounts": 1986979,
+                        "hsa_difference": 0,
+                        "net_worth_before": 7850,
+                        "net_worth": 1994829
+                    },
+                    "2026-02-28": {
+                        "investment_accounts": 1913725,
+                        "hsa_difference": 0,
+                        "net_worth_before": 4150,
+                        "net_worth": 1917875
+                    },
+                    "2026-03-31": {
+                        "investment_accounts": 1878582,
+                        "hsa_difference": 0,
+                        "net_worth_before": 7300,
+                        "net_worth": 1885882
+                    },
+                    "2026-04-30": {
+                        "investment_accounts": 1980699,
+                        "hsa_difference": 0,
+                        "net_worth_before": 2400,
+                        "net_worth": 1983099
+                    },
+                    "2026-05-31": {
+                        "investment_accounts": 2073831,
+                        "hsa_difference": 0,
+                        "net_worth_before": 11750,
+                        "net_worth": 2085581
+                    },
+                    "2026-06-30": {
+                        "investment_accounts": 2138439,
+                        "hsa_difference": 0,
+                        "net_worth_before": 15150,
+                        "net_worth": 2153589
+                    },
+                    "2026-07-31": {
+                        "investment_accounts": 2150482,
+                        "hsa_difference": 0,
+                        "net_worth_before": 20250,
+                        "net_worth": 2170732
+                    },
+                    "2026-08-31": {
+                        "investment_accounts": 931319,
+                        "hsa_difference": 0,
+                        "net_worth_before": 13600,
+                        "net_worth": 944919
+                    },
+                    "2026-09-30": {
+                        "investment_accounts": 1349501,
+                        "hsa_difference": 0,
+                        "net_worth_before": 6600,
+                        "net_worth": 1356101
+                    },
+                    "2026-10-31": {
+                        "investment_accounts": 1372417,
+                        "hsa_difference": 0,
+                        "net_worth_before": -105800,
+                        "net_worth": 1266617
+                    }
+                },
+                "sam": {
+                    "2025-11-30": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2025-12-31": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2026-01-31": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2026-02-28": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2026-03-31": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2026-04-30": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2026-05-31": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2026-06-30": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2026-07-31": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2026-08-31": {
+                        "investment_accounts": 1173469,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 1173469
+                    },
+                    "2026-09-30": {
+                        "investment_accounts": 845636,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 845636
+                    },
+                    "2026-10-31": {
+                        "investment_accounts": 875105,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 875105
+                    }
+                },
+                "elena": {
+                    "2025-11-30": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2025-12-31": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2026-01-31": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2026-02-28": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2026-03-31": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2026-04-30": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2026-05-31": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2026-06-30": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2026-07-31": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2026-08-31": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2026-09-30": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    },
+                    "2026-10-31": {
+                        "investment_accounts": 0,
+                        "hsa_difference": 0,
+                        "net_worth_before": 0,
+                        "net_worth": 0
+                    }
+                }
+            }
+        },
+        "money": {
+            "by_whose": {
+                "everyone": {
+                    "2025-11": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2025-12": {
+                        "in": 1920,
+                        "out": 0,
+                        "in_by_category": {
+                            "Income › Dividends": 1920
+                        },
+                        "out_by_category": []
+                    },
+                    "2026-01": {
+                        "in": 0,
+                        "out": 7500,
+                        "in_by_category": [],
+                        "out_by_category": {
+                            "Bills › Interest and fees": 7500
+                        }
+                    },
+                    "2026-02": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-03": {
+                        "in": 1920,
+                        "out": 0,
+                        "in_by_category": {
+                            "Income › Dividends": 1920
+                        },
+                        "out_by_category": []
+                    },
+                    "2026-04": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-05": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-06": {
+                        "in": 1929,
+                        "out": 0,
+                        "in_by_category": {
+                            "Income › Dividends": 1929
+                        },
+                        "out_by_category": []
+                    },
+                    "2026-07": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-08": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-09": {
+                        "in": 1206,
+                        "out": 0,
+                        "in_by_category": {
+                            "Income › Dividends": 369,
+                            "Income › Interest": 837
+                        },
+                        "out_by_category": []
+                    },
+                    "2026-10": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    }
+                },
+                "shared": {
+                    "2025-11": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2025-12": {
+                        "in": 1920,
+                        "out": 0,
+                        "in_by_category": {
+                            "Income › Dividends": 1920
+                        },
+                        "out_by_category": []
+                    },
+                    "2026-01": {
+                        "in": 0,
+                        "out": 7500,
+                        "in_by_category": [],
+                        "out_by_category": {
+                            "Bills › Interest and fees": 7500
+                        }
+                    },
+                    "2026-02": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-03": {
+                        "in": 1920,
+                        "out": 0,
+                        "in_by_category": {
+                            "Income › Dividends": 1920
+                        },
+                        "out_by_category": []
+                    },
+                    "2026-04": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-05": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-06": {
+                        "in": 1929,
+                        "out": 0,
+                        "in_by_category": {
+                            "Income › Dividends": 1929
+                        },
+                        "out_by_category": []
+                    },
+                    "2026-07": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-08": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-09": {
+                        "in": 1206,
+                        "out": 0,
+                        "in_by_category": {
+                            "Income › Dividends": 369,
+                            "Income › Interest": 837
+                        },
+                        "out_by_category": []
+                    },
+                    "2026-10": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    }
+                },
+                "dana": {
+                    "2025-11": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2025-12": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-01": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-02": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-03": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-04": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-05": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-06": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-07": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-08": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-09": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-10": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    }
+                },
+                "luis": {
+                    "2025-11": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2025-12": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-01": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-02": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-03": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-04": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-05": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-06": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-07": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-08": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-09": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-10": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    }
+                },
+                "sam": {
+                    "2025-11": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2025-12": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-01": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-02": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-03": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-04": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-05": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-06": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-07": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-08": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-09": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-10": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    }
+                },
+                "elena": {
+                    "2025-11": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2025-12": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-01": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-02": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-03": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-04": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-05": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-06": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-07": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-08": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-09": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    },
+                    "2026-10": {
+                        "in": 0,
+                        "out": 0,
+                        "in_by_category": [],
+                        "out_by_category": []
+                    }
+                }
+            }
+        }
+    },
+    "tax_year_paychecks": {
+        "about": "0.6's tests only: with every 2026 paycheck split, each month's money in and money out both rise by these amounts, in the account the paycheck lands in.",
+        "by_whose": {
+            "everyone": {
+                "2026-01": 261704,
+                "2026-02": 261704,
+                "2026-03": 261704,
+                "2026-04": 406734,
+                "2026-05": 271156,
+                "2026-06": 271156,
+                "2026-07": 271156,
+                "2026-08": 271156,
+                "2026-09": 271156,
+                "2026-10": 271156
+            },
+            "shared": {
+                "2026-01": 261704,
+                "2026-02": 261704,
+                "2026-03": 261704,
+                "2026-04": 406734,
+                "2026-05": 271156,
+                "2026-06": 271156,
+                "2026-07": 271156,
+                "2026-08": 271156,
+                "2026-09": 271156,
+                "2026-10": 271156
+            },
+            "dana": {
+                "2026-01": 0,
+                "2026-02": 0,
+                "2026-03": 0,
+                "2026-04": 0,
+                "2026-05": 0,
+                "2026-06": 0,
+                "2026-07": 0,
+                "2026-08": 0,
+                "2026-09": 0,
+                "2026-10": 0
+            },
+            "luis": {
+                "2026-01": 0,
+                "2026-02": 0,
+                "2026-03": 0,
+                "2026-04": 0,
+                "2026-05": 0,
+                "2026-06": 0,
+                "2026-07": 0,
+                "2026-08": 0,
+                "2026-09": 0,
+                "2026-10": 0
+            },
+            "sam": {
+                "2026-01": 0,
+                "2026-02": 0,
+                "2026-03": 0,
+                "2026-04": 0,
+                "2026-05": 0,
+                "2026-06": 0,
+                "2026-07": 0,
+                "2026-08": 0,
+                "2026-09": 0,
+                "2026-10": 0
+            },
+            "elena": {
+                "2026-01": 0,
+                "2026-02": 0,
+                "2026-03": 0,
+                "2026-04": 0,
+                "2026-05": 0,
+                "2026-06": 0,
+                "2026-07": 0,
+                "2026-08": 0,
+                "2026-09": 0,
+                "2026-10": 0
+            }
+        }
+    },
+    "sums": [
+        {
+            "figure": "Accounts: total of every balance, 2026-10-24",
+            "everyone": 989320,
+            "shared": 785672,
+            "dana": 309448,
+            "luis": -105800,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Home: Cash, 2026-10-24",
+            "everyone": 2501548,
+            "shared": 2487348,
+            "dana": 0,
+            "luis": 14200,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Home: Credit cards, 2026-10-24",
+            "everyone": -246297,
+            "shared": -214457,
+            "dana": -31840,
+            "luis": 0,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Home: spent in budgeted categories, October 2026",
+            "everyone": 507598,
+            "shared": 499084,
+            "dana": 6114,
+            "luis": 2400,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money in, 2025-11",
+            "everyone": 620534,
+            "shared": 620534,
+            "dana": 0,
+            "luis": 0,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money out, 2025-11",
+            "everyone": 646632,
+            "shared": 615756,
+            "dana": 19976,
+            "luis": 10900,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money in, 2025-12",
+            "everyone": 676627,
+            "shared": 676627,
+            "dana": 0,
+            "luis": 0,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money out, 2025-12",
+            "everyone": 579568,
+            "shared": 542830,
+            "dana": 24388,
+            "luis": 12350,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money in, 2026-01",
+            "everyone": 620611,
+            "shared": 620611,
+            "dana": 0,
+            "luis": 0,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money out, 2026-01",
+            "everyone": 587043,
+            "shared": 564647,
+            "dana": 14696,
+            "luis": 7700,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money in, 2026-02",
+            "everyone": 620391,
+            "shared": 620391,
+            "dana": 0,
+            "luis": 0,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money out, 2026-02",
+            "everyone": 557688,
+            "shared": 505336,
+            "dana": 40652,
+            "luis": 11700,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money in, 2026-03",
+            "everyone": 744549,
+            "shared": 744549,
+            "dana": 0,
+            "luis": 0,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money out, 2026-03",
+            "everyone": 557667,
+            "shared": 530616,
+            "dana": 20201,
+            "luis": 6850,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money in, 2026-04",
+            "everyone": 957468,
+            "shared": 957468,
+            "dana": 0,
+            "luis": 0,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money out, 2026-04",
+            "everyone": 569348,
+            "shared": 540540,
+            "dana": 17908,
+            "luis": 10900,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money in, 2026-05",
+            "everyone": 642594,
+            "shared": 642594,
+            "dana": 0,
+            "luis": 0,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money out, 2026-05",
+            "everyone": 603144,
+            "shared": 567242,
+            "dana": 29252,
+            "luis": 6650,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money in, 2026-06",
+            "everyone": 639024,
+            "shared": 639024,
+            "dana": 0,
+            "luis": 0,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money out, 2026-06",
+            "everyone": 662775,
+            "shared": 632787,
+            "dana": 23388,
+            "luis": 6600,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money in, 2026-07",
+            "everyone": 639110,
+            "shared": 639110,
+            "dana": 0,
+            "luis": 0,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money out, 2026-07",
+            "everyone": 569669,
+            "shared": 537336,
+            "dana": 17433,
+            "luis": 14900,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money in, 2026-08",
+            "everyone": 639111,
+            "shared": 639111,
+            "dana": 0,
+            "luis": 0,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money out, 2026-08",
+            "everyone": 613193,
+            "shared": 572793,
+            "dana": 23750,
+            "luis": 16650,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money in, 2026-09",
+            "everyone": 639056,
+            "shared": 639056,
+            "dana": 0,
+            "luis": 0,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money out, 2026-09",
+            "everyone": 401276,
+            "shared": 359100,
+            "dana": 25176,
+            "luis": 17000,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money in, 2026-10",
+            "everyone": 642448,
+            "shared": 642448,
+            "dana": 0,
+            "luis": 0,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Spending: money out, 2026-10",
+            "everyone": 515223,
+            "shared": 506159,
+            "dana": 6664,
+            "luis": 2400,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Reports: money in, November 2025 to October 2026",
+            "everyone": 8081523,
+            "shared": 8081523,
+            "dana": 0,
+            "luis": 0,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Reports: money out, November 2025 to October 2026",
+            "everyone": 6863226,
+            "shared": 6475142,
+            "dana": 263484,
+            "luis": 124600,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Reports: net worth, 2025-11-30",
+            "everyone": -49075,
+            "shared": -306497,
+            "dana": 253522,
+            "luis": 3900,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Reports: net worth, 2025-12-31",
+            "everyone": 47984,
+            "shared": -210358,
+            "dana": 250792,
+            "luis": 7550,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Reports: net worth, 2026-01-31",
+            "everyone": 81552,
+            "shared": -286667,
+            "dana": 360369,
+            "luis": 7850,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Reports: net worth, 2026-02-28",
+            "everyone": 144255,
+            "shared": -192741,
+            "dana": 332846,
+            "luis": 4150,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Reports: net worth, 2026-03-31",
+            "everyone": 331137,
+            "shared": -15133,
+            "dana": 338970,
+            "luis": 7300,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Reports: net worth, 2026-04-30",
+            "everyone": 719257,
+            "shared": 375236,
+            "dana": 341621,
+            "luis": 2400,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Reports: net worth, 2026-05-31",
+            "everyone": 758707,
+            "shared": 420650,
+            "dana": 326307,
+            "luis": 11750,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Reports: net worth, 2026-06-30",
+            "everyone": 734956,
+            "shared": 392406,
+            "dana": 327400,
+            "luis": 15150,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Reports: net worth, 2026-07-31",
+            "everyone": 804397,
+            "shared": 450792,
+            "dana": 333355,
+            "luis": 20250,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Reports: net worth, 2026-08-31",
+            "everyone": 830315,
+            "shared": 489677,
+            "dana": 327038,
+            "luis": 13600,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Reports: net worth, 2026-09-30",
+            "everyone": 1068095,
+            "shared": 745383,
+            "dana": 316112,
+            "luis": 6600,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Reports: net worth, 2026-10-24",
+            "everyone": 989320,
+            "shared": 785672,
+            "dana": 309448,
+            "luis": -105800,
+            "sam": 0,
+            "elena": 0,
+            "parts_add_up": true
+        },
+        {
+            "figure": "Net worth with investments, 2026-10-31",
+            "everyone": 6688570,
+            "shared": 3412245,
+            "dana": 1134603,
+            "luis": 1266617,
+            "sam": 875105,
+            "elena": 0,
+            "parts_add_up": true
+        }
+    ],
+    "checks": {
+        "total": 271,
+        "failed": []
+    }
+}
