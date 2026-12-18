@@ -12,7 +12,7 @@ Anvil Keep is not affiliated with any other product or company named Anvil.
 
 ## A look at it
 
-These pictures are of the made-up Moreno household that Keep offers as sample data on its first run, in the Glacier theme, taken on December 15, 2026. The sample has no investments and no debt terms: the investment accounts, their activity and prices, and the debts' rates and minimums are the made-up ones of the project's tests, added on top. The reconciliation is one statement in, with a $2.00 bank fee not typed yet.
+These pictures are of the made-up Moreno household that Keep offers as sample data on its first run, in the Glacier theme, taken on December 15, 2026 (the Taxes picture on December 18, 2026). The sample has no investments, no debt terms and no tax records: the investment accounts, their activity and prices, the debts' rates and minimums, and the tax tags, payments and gift not in money are the made-up ones of the project's tests, added on top. The reconciliation is one statement in, with a $2.00 bank fee not typed yet.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/keep-home-dark-desktop.png">
@@ -52,6 +52,11 @@ These pictures are of the made-up Moreno household that Keep offers as sample da
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/keep-plan-gains-dark-desktop.png">
   <img src="docs/images/keep-plan-gains-light-desktop.png" width="820" alt="Plan, Investments, Gains, the summary for tax year 2026: short term, 6 pieces, $2,984.16 of net proceeds on a basis of $2,963.60, a gain of $20.56; long term, 3 pieces, $6,694.68 on $5,850.83, a gain of $843.85. Below it, what is left out of the totals (one piece with its basis missing, one in a tax-advantaged account) and the first of the pieces.">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/keep-taxes-year-dark-desktop.png">
+  <img src="docs/images/keep-taxes-year-light-desktop.png" width="820" alt="Taxes, Year, partway down, for tax year 2026: Tags by purpose lists Medical and dental, 34 items, $1,194.37; Charitable giving, 3 items, $102.99; Estimated payment: federal, 2 items, $184.00; and Childcare, 11 items, $3,805.00. Below it, Medical: $1,194.37 in 34 items, $225.50 paid from Everyday Cash Mastercard, $688.87 from Everyday Checking and $280.00 from Health savings (HSA); and Charitable giving: $102.99 given in 3 gifts, $85.00 not in money at the value stated, $187.99 together, and 4 gifts with no document in the vault.">
 </picture>
 
 ## Who it is for
