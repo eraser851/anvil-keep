@@ -1,14 +1,14 @@
 # Anvil Keep documentation
 
-Status: describes 0.1, a pre-release, with 0.2, 0.3, 0.4 and 0.5 built in the repository and not released. No version has been released; the preview `0.4.0-preview.1` was built on December 14, 2026 and not published, and the next one meant to be built is `0.5.0-preview.1`.
+Status: describes 0.1, a pre-release, with 0.2, 0.3, 0.4, 0.5 and 0.6 built in the repository and not released. No version has been released; the preview `0.4.0-preview.1` was built on December 14, 2026 and not published, and the next one meant to be built is `0.5.0-preview.1`.
 
 This is the index of the Anvil Keep documentation. Anvil Keep is a free, open-source, local-first personal finance companion. Version 0.1 keeps track of your accounts, imports the statements you download from your bank (OFX, QFX and CSV), sorts transactions into categories, and shows your balances and the month's spending, on the platform it shares with Anvil Books (setup, sign-in, themes, encrypted backups, export and the desktop app). Each page says plainly what is built, what has only been tested in a certain way, and what is still planned.
 
 ## What it does
 
-- [Features](features.md): what Keep does and what is planned, under Home, Spending, Budget, Plan (with Investments, built for 0.5), Taxes and Settings.
+- [Features](features.md): what Keep does and what is planned, under Home, Spending, Budget, Plan (with Investments, built for 0.5), Taxes (built for 0.6) and Settings.
 - [How Keep works out the numbers](numbers.md): the rules and rounding behind Plan's goals, emergency-fund gauge, cash flow and debt planner.
-- [Taxes](taxes.md): the capital-gains summary built for 0.5 and the rules behind it, what the tax tools plan to do, and what they will not. Anvil Keep organizes information. It is not tax advice and does not e-file. (The Taxes destination is planned.)
+- [Taxes](taxes.md): the Taxes destination built for 0.6 (tax tags, payments and withholding, medical and charitable giving, gains by tax year, the document vault and the package for your preparer), the capital-gains summary built for 0.5 and the rules behind it, and what the tax tools will not do. Anvil Keep organizes information. It is not tax advice and does not e-file.
 - [FAQ](faq.md): short answers to common questions.
 
 ## Installing
@@ -23,8 +23,8 @@ There is no release yet. The first public release will offer two formats: the Wi
 
 ## Running it
 
-- [Upgrading](upgrade.md): moving to a newer version safely.
-- [Backup and restore](backup-restore.md): encrypted backups, export and import, transfers included.
+- [Upgrading](upgrade.md): moving to a newer version safely, and what moving to 0.6 does to the files attached to transactions.
+- [Backup and restore](backup-restore.md): encrypted backups, export and import, transfers and the document vault included.
 - [Databases](databases.md): SQLite, MySQL 8 and MariaDB 11.8, Keep's tables, and the schema fingerprint.
 - [Configuration](configuration.md): the settings you can change, the currency and the data folder.
 - [Branding and themes](branding-theming.md): the themes, Custom, the fonts, your household's name and logo, and Keep's icon.

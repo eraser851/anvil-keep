@@ -1,6 +1,6 @@
 # Configuration
 
-Status: describes 0.1, a pre-release, with what 0.3 adds (the time zone, About, the owner-only pages, and the settings for an install reached from other computers).
+Status: describes 0.1, a pre-release, with what 0.3 adds (the time zone, About, the owner-only pages, and the settings for an install reached from other computers), and the vault folder and the application key's part in it, built for 0.6 and not released.
 
 Most settings live inside the app and are changed with a click: **Settings** leads to General, Security, Appearance, Household, Backups, Updates, Export and About. General, Security, Household, Backups, Updates and Export are for the owner (the first account) only; anyone else who is signed in does not see them and gets a 403. A few are chosen at setup and kept in `settings.json` in the data folder: the database (unless the environment names one), the household's name and address, the time zone, and the currency. Settings › Security adds the app lock's minutes there (`lock_minutes`: 5, 15 or 60; no field when the lock is off, the default), and an export or a backup carries it.
 
@@ -22,11 +22,11 @@ For developers: the one place that knows the time zone is the shared `Anvil\Core
 
 ## The data folder
 
-The data folder holds the install's own files: `install.json` (setup has finished), `settings.json` (it can hold a database password, so it is private and never committed), the application key, the backup key and backups, the logo, and statement files waiting between the steps of an import. It is `storage/app` in a checkout, `%LOCALAPPDATA%\anvil-keep` (Windows) or `~/.local/share/anvil-keep` (Linux) in the desktop app, or whatever `ANVIL_DATA_DIR` names. Home shows where it is, and so does Settings › About, for the owner. Keep it on the computer's own disk, not on a network drive or in a folder a sync program copies (see [databases](databases.md#keep-a-sqlite-database-on-the-computers-own-disk)).
+The data folder holds the install's own files: `install.json` (setup has finished), `settings.json` (it can hold a database password, so it is private and never committed), the application key (`app.key`, unless `APP_KEY` is set in the environment), the backup key and backups, the logo, statement files waiting between the steps of an import, and from 0.6 the `vault` folder, where tax documents and the files attached to transactions are kept encrypted (an install upgraded from 0.4 or 0.5 also has an `attachments` folder until its files are encrypted). The application key opens the vault, so someone who can read the whole data folder can open every document unless the key is set in the environment and kept elsewhere (see [security model](security-model.md#the-vault)). It is `storage/app` in a checkout, `%LOCALAPPDATA%\anvil-keep` (Windows) or `~/.local/share/anvil-keep` (Linux) in the desktop app, or whatever `ANVIL_DATA_DIR` names. Home shows where it is, and so does Settings › About, for the owner. Keep it on the computer's own disk, not on a network drive or in a folder a sync program copies (see [databases](databases.md#keep-a-sqlite-database-on-the-computers-own-disk)).
 
 ## Settings in the environment
 
-Low-level settings use names that start with `ANVIL_` (and one with `KEEP_`), in the environment or in a `.env` file. All are optional; `.env.example` lists them with their defaults:
+Low-level settings use names that start with `ANVIL_` (and one with `KEEP_`, and Laravel's `APP_KEY`), in the environment or in a `.env` file. All are optional; `.env.example` lists them with their defaults:
 
 | Setting | What it does |
 |---|---|
@@ -34,6 +34,7 @@ Low-level settings use names that start with `ANVIL_` (and one with `KEEP_`), in
 | `ANVIL_PALETTE`, `ANVIL_THEME`, `ANVIL_ACCENT` | The theme, light or dark mode and accent a new browser starts with (default Glacier, follow the device, #0a6d82). |
 | `ANVIL_LOGO` | A logo path or address, instead of uploading one. |
 | `ANVIL_DATA_DIR` | The data folder. It must be outside the web root (`public/`). |
+| `APP_KEY` | The application key. Not set: Keep makes one and keeps it in `app.key` in the data folder. The vault's keys are wrapped under it (from 0.6), so a different key can't open the documents already stored: don't change it on an install that has them (a backup restored into a new install is sealed again under that install's key). |
 | `ANVIL_BACKUP_*` | The backup key, folder, daily time, catch-up, retention and checks. See [backup and restore](backup-restore.md). |
 | `KEEP_CURRENCY` | The currency before setup (default USD). |
 | `ANVIL_HOST` | The host names this install answers to, separated by spaces or commas. A request for any other name is refused with "421"; `127.0.0.1` and `localhost` are always answered. Not set: every name is answered. For an install behind a reverse proxy. |

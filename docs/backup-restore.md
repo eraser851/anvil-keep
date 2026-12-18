@@ -18,7 +18,7 @@ Anvil Keep's backups, export and import are the shared platform's (`packages/pla
 
 ## Restore
 
-A backup is restored into a new, empty install of the same version, never over your data. On the new install's setup pages, after choosing the database, follow "restore it" on the account step and give the backup file and the key file or passphrase; or run `php artisan anvil:backup:restore FILE --key-file=KEY`. Then sign in with an account from the install the backup came from. With investments, `php artisan keep:lots:verify` then works the lots and sale pieces out again from the activity and compares them with what was restored, changing nothing (Keep's suite runs it after a restore and after an export is imported; the desktop trial's drill does not run it yet).
+A backup is restored into a new, empty install of the same version, never over your data. So a backup made by 0.4 or 0.5 goes into a new install of that version, which is then upgraded to 0.6; any attachments still in the clear are encrypted by that upgrade (see [upgrading](upgrade.md#upgrading-to-06)). On the new install's setup pages, after choosing the database, follow "restore it" on the account step and give the backup file and the key file or passphrase; or run `php artisan anvil:backup:restore FILE --key-file=KEY`. Then sign in with an account from the install the backup came from. With investments, `php artisan keep:lots:verify` then works the lots and sale pieces out again from the activity and compares them with what was restored, changing nothing (Keep's suite runs it after a restore and after an export is imported; the desktop trial's drill does not run it yet).
 
 ## Export and import
 

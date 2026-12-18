@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-Status: describes 0.1, a pre-release, with 0.2, 0.3, 0.4 and 0.5 built in the repository and not released.
+Status: describes 0.1, a pre-release, with 0.2, 0.3, 0.4, 0.5 and 0.6 built in the repository and not released.
 
 Short answers to common questions.
 
@@ -36,7 +36,23 @@ Investments (built for 0.5, not released) are not investment advice either: Keep
 
 ## Will it do my taxes?
 
-It will help you get ready. Built for 0.5 (not released): a capital-gains summary for a tax year, shaped to be compared with your broker's year-end form, which is the authority; it does not work out wash sales. Later: deduction tracking through the year and a year-end summary for your tax preparer. Anvil Keep organizes information. It is not tax advice, it does not fill in or print tax forms, and it does not e-file. See [taxes](taxes.md).
+No. Keep is not tax software: it organizes your records for tax time. Built for 0.6 (not released): tax tags, payments and withholding, medical and charitable giving totals, gains by tax year, a vault for your tax documents and a package for your tax preparer. Built for 0.5 (not released): a capital-gains summary for a tax year, shaped to be compared with your broker's year-end form, which is the authority; it does not work out wash sales. See [taxes](taxes.md).
+
+## Does it file my return or give tax advice?
+
+No. Keep does not decide what counts on a return, fill in or print tax forms, or e-file, and it sends nothing to a tax agency. Every Taxes page says: "Keep organizes your records for tax time. It isn't tax advice, and it doesn't file anything." Your preparer and the official forms are the authority; Keep's figures are your own records, added up.
+
+## Are my tax documents encrypted?
+
+Yes (built for 0.6, not released). Tax documents and the files attached to transactions are encrypted on disk, each with its own key, and those keys are kept encrypted under the install's application key. A single stored file, the `vault` folder or the database, each on its own, opens nothing, and neither does a backup without its key file or passphrase. But on a default install the application key (`app.key`) is in the data folder too, so **someone who can read the whole data folder can open every document**; only an install that sets its application key in its environment and keeps it elsewhere is protected against that. Anyone using Keep while you are signed in can open them too; the app lock helps there. See [security model](security-model.md#the-vault).
+
+## What is in the package I give my preparer?
+
+One ZIP for a tax year, made when you ask on Taxes › Package; Keep doesn't keep it. It holds `summary.pdf` (what is in the package, then a page for each section, every page numbered "page N of M" with the line "This package lists what you recorded in Anvil Keep. It is not a tax return and not tax advice. Your preparer and you decide what applies." at its foot), one CSV per section with a reference on every row, `manifest.json` with each file's SHA-256, and the year's documents, decrypted, only if you tick them. The ZIP is not encrypted. See [taxes](taxes.md#the-package-tab).
+
+## What happens if a document's file is damaged or missing?
+
+Keep says so and never sends a wrong file. A document or attachment whose file is missing, or not the size it was stored at, is marked "Can't be opened" on Taxes › Documents, which lists each one at the top with a link to it. **Check the files** reads and opens every file, to find one changed inside or one this install's key can't open. A damaged file stops backups and exports until its document or attachment is removed or its file is added again, and Settings › Backups and Export say which one it is. A backup made before the damage still holds the file. See [taxes](taxes.md#the-documents-tab-the-vault).
 
 ## Will it connect to my bank?
 

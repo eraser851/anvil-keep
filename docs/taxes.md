@@ -1,6 +1,6 @@
 # Taxes
 
-Status: in this repository, not released (0.6, being built): **Taxes** is back in the navigation, after Plan, with six tabs: **Year**, **Tags**, **Documents**, **Payments**, **Gains** and **Package**. The capital-gains summary is built for 0.5 (not released), under Plan › Investments › Gains.
+Status: built for 0.6 in this repository, not released, and so far tested on SQLite and MariaDB, not yet on MySQL: **Taxes** is back in the navigation, after Plan, with six tabs: **Year**, **Tags**, **Documents**, **Payments**, **Gains** and **Package**. The capital-gains summary is built for 0.5 (not released), under Plan › Investments › Gains.
 
 > **Keep organizes your records for tax time. It isn't tax advice, and it doesn't file anything.**
 
@@ -42,7 +42,6 @@ The Year tab also shows, for the year, each with a total that opens the list add
 - **Gains** by term, and the pieces left out (see below).
 - **Money in by category,** for reference: the same arithmetic as Spending (transfers and the cash of buys and sales left out, a split by its lines). Your wage and tax statements are the record.
 - **Moved into the year,** and dated in it but counted in another, with each reason.
-
 - **Documents:** how many the vault holds for the year, and when the latest came.
 - **The package:** whether one was made for the year, and if anything it lists changed since (see below).
 
@@ -75,13 +74,13 @@ Recording, changing and removing a payment, a target or a gift not in money is i
 
 What the encryption does, and doesn't, is said on the tab itself, and in [Security model](security-model.md): the files are encrypted on disk, each with its own key, and the keys are kept encrypted under this install's application key. A stored file, the `vault` folder or the database on its own opens nothing. **Someone who can read the whole data folder can open every document** on an install that keeps its application key there (`app.key`, the default, as the desktop app does); only an install that sets its application key in its environment and keeps it elsewhere is protected against that.
 
-When Keep 0.6 starts for the first time, it encrypts the files attached to transactions in 0.4 into the vault as well, one by one, each checked before its plain copy is removed. While it runs, Documents says how many are left; if it stops, it carries on next time, and attachments keep opening throughout.
+When an install moves to 0.6, Keep encrypts the files attached to transactions before it into the vault as well, once 0.6's database changes have run: one by one, each checked before its plain copy is removed. While it runs, Documents says how many are left; if it stops, it carries on next time, and attachments keep opening throughout. See [upgrading](upgrade.md#upgrading-to-06).
 
 ## The Package tab
 
 **Package** makes one ZIP for a tax year, for your preparer, when you ask. Keep doesn't keep it.
 
-- **summary.pdf**, US Letter: a first page with what is in the package and the words "This package lists what you recorded in Anvil Keep. It is not a tax return and not tax advice. Your preparer and you decide what applies.", then a page for each section ticked: tags by purpose, charitable giving, medical, payments and withholding, gains, and money in by category.
+- **summary.pdf**, US Letter: a first page with what is in the package and the words "This package lists what you recorded in Anvil Keep. It is not a tax return and not tax advice. Your preparer and you decide what applies.", then a page for each section ticked: tags by purpose, charitable giving, medical, payments and withholding, gains, and money in by category. Every page has a line at its top with the tax year (and the household's name, if one is set), the day it was made and "page N of M", and the same words at its foot.
 - **One CSV per section:** `tags.csv`, `charitable.csv`, `medical.csv`, `payments.csv`, `gains.csv`, `income-by-category.csv`. Every row has a reference (TAG, CHR, CHV, MED, PAY, WHF, WHS, GNS, GNL, GNX, INC) and names the transaction and split line, the gift typed by hand, the payment, or the sale and lot it came from.
 - **manifest.json:** each file's name, size and SHA-256, Keep's version, and the date made.
 - **documents/**, only if you tick **Include the documents for the year, decrypted** (off by default). The ZIP is not encrypted.

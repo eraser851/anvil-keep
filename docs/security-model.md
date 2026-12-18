@@ -1,6 +1,6 @@
 # Security model
 
-Status: describes 0.1, a pre-release, with the shared platform's fixes that 0.3 brings, the app lock and attachments built for 0.4, and the document vault built for 0.6 (in this repository, not released). Most of it is the shared platform's (`packages/platform` and `packages/ui`), the same as Anvil Books'.
+Status: describes 0.1, a pre-release, with the shared platform's fixes that 0.3 brings, the app lock and attachments built for 0.4, and the document vault built for 0.6 (in this repository, not released, and so far tested on SQLite and MariaDB, not yet on MySQL). Most of it is the shared platform's (`packages/platform` and `packages/ui`), the same as Anvil Books'.
 
 What Anvil Keep does to protect your records:
 
@@ -28,6 +28,7 @@ Built for 0.6 (in this repository, not released). Tax documents and attachments 
 - **Each file key is wrapped** (encrypted with XChaCha20-Poly1305, a fresh random 24-byte nonce each time, the file's own SHA-256 names bound in as associated data) by a **vault key**, 32 random bytes, kept in the database only wrapped the same way under a key derived from the install's application key (with libsodium's key derivation; the derived key is never stored). No vault key or file key is stored in the clear. The application key itself is not encrypted: it is `APP_KEY` in the environment when the install sets one, and otherwise the file `app.key` in the data folder, which is where the desktop app and an install from the plain files keep it.
 - **Nonces can't repeat in practice:** each is 24 random bytes from the system's random source, and each key is used for very few wrappings (a file key for one file, a vault key for the file keys), so the chance of two being equal is negligible.
 - **Checked after every decrypt:** a file is named by the SHA-256 of its encrypted bytes, checked before decrypting; the decrypted bytes are checked against the SHA-256 recorded when it was added, before anything is sent. A file that fails is not sent, and its page says it can't be opened.
+- **Damaged files are marked, not hidden:** a document or attachment whose file is missing or not the size it was stored at is marked "Can't be opened" on Taxes › Documents on every visit; **Check the files** decrypts and checks every one, and records that it did in History. A file that no longer matches its checksum stops backups and exports, which name the document or attachment it belongs to, until it is removed or its file is added again.
 
 Who can read what:
 
