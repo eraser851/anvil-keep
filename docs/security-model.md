@@ -1,6 +1,6 @@
 # Security model
 
-Status: describes 0.1, a pre-release, with the shared platform's fixes that 0.3 brings, the app lock and attachments built for 0.4, and the document vault built for 0.6 (in this repository, not released, and so far tested on SQLite and MariaDB, not yet on MySQL). Most of it is the shared platform's (`packages/platform` and `packages/ui`), the same as Anvil Books'.
+Status: describes 0.1, a pre-release, with the shared platform's fixes that 0.3 brings, the app lock and attachments built for 0.4, and the document vault built for 0.6 (in this repository, not released, and tested on SQLite, MySQL 8.0 and MariaDB 11.8). Most of it is the shared platform's (`packages/platform` and `packages/ui`), the same as Anvil Books'.
 
 What Anvil Keep does to protect your records:
 

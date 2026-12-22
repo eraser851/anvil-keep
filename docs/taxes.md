@@ -1,6 +1,6 @@
 # Taxes
 
-Status: built for 0.6 in this repository, not released, and so far tested on SQLite and MariaDB, not yet on MySQL: **Taxes** is back in the navigation, after Plan, with six tabs: **Year**, **Tags**, **Documents**, **Payments**, **Gains** and **Package**. The capital-gains summary is built for 0.5 (not released), under Plan › Investments › Gains.
+Status: built for 0.6 in this repository, not released, and tested on SQLite, MySQL 8.0 and MariaDB 11.8: **Taxes** is back in the navigation, after Plan, with six tabs: **Year**, **Tags**, **Documents**, **Payments**, **Gains** and **Package**. The capital-gains summary is built for 0.5 (not released), under Plan › Investments › Gains.
 
 > **Keep organizes your records for tax time. It isn't tax advice, and it doesn't file anything.**
 

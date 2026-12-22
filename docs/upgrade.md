@@ -10,7 +10,7 @@ Checking for updates is always something you start: the app never contacts anyon
 
 ## Upgrading to 0.6
 
-0.6 is built in this repository and not released, and is so far tested on SQLite and MariaDB, not yet on MySQL. Moving to it changes how the files attached to transactions are kept, so:
+0.6 is built in this repository and not released, and is tested on SQLite, MySQL 8.0 and MariaDB 11.8. Moving to it changes how the files attached to transactions are kept, so:
 
 - **Make a backup first,** and keep a copy of its key somewhere other than the computer. The desktop updater makes one by itself before it changes anything; on a server or a checkout, run `php artisan anvil:backup` before `php artisan migrate`.
 - **The files attached to transactions are encrypted into the vault** (see [Security model](security-model.md#the-vault)) as soon as 0.6's database changes have run: in the desktop app as part of the update, and on a server or a checkout right after `php artisan migrate`. One file at a time, each is encrypted to a new file and opened again to check that it matches before its plain copy is removed.

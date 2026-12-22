@@ -1,6 +1,6 @@
 # Features
 
-Status: 0.1, a pre-release, with 0.2, 0.3, 0.4, 0.5 and 0.6 built in this repository. The features marked **Built in 0.1**, **Built for 0.2**, **Built for 0.3**, **Built for 0.4**, **Built for 0.5** and **Built for 0.6** exist and are tested (0.6 so far on SQLite and MariaDB, not yet on MySQL), with the fixes of 0.3's first step (marked "Keep 0.3"). No version has been released. The preview `0.4.0-preview.1` was built by the release workflow on December 14, 2026, and not published; the next one meant to be built is `0.5.0-preview.1`. No preview of 0.3 was built.
+Status: 0.1, a pre-release, with 0.2, 0.3, 0.4, 0.5 and 0.6 built in this repository. The features marked **Built in 0.1**, **Built for 0.2**, **Built for 0.3**, **Built for 0.4**, **Built for 0.5** and **Built for 0.6** exist and are tested (0.6 on SQLite, MySQL 8.0 and MariaDB 11.8), with the fixes of 0.3's first step (marked "Keep 0.3"). No version has been released. The preview `0.4.0-preview.1` was built by the release workflow on December 14, 2026, and not published; the next one meant to be built is `0.5.0-preview.1`. No preview of 0.3 was built.
 
 This page lists what Anvil Keep does, grouped under its destinations (Home, Spending, Budget, Plan and, built for 0.6, Taxes) and Settings. It is written in plain language, with no accounting jargon.
 
