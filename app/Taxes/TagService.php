@@ -619,17 +619,22 @@ final class TagService
     /** Set (or clear) a category's suggested tag. Past items are only tagged through the preview. */
     public function suggest(Category $category, ?TaxTag $tag): void
     {
-        if ($tag !== null && $tag->isRetired() && $category->suggested_tax_tag_id !== $tag->id) {
-            throw new KeepException("{$tag->name} is retired: bring it back on Taxes › Tags to use it again.");
-        }
+        Saving::run(function () use ($category, $tag): void {
+            $category->refresh();
+            $tag?->refresh();
 
-        $before = $category->suggestedTag?->name;
-        $category->suggested_tax_tag_id = $tag?->id;
-        $category->save();
+            if ($tag !== null && $tag->isRetired() && $category->suggested_tax_tag_id !== $tag->id) {
+                throw new KeepException("{$tag->name} is retired: bring it back on Taxes › Tags to use it again.");
+            }
 
-        if ($before !== $tag?->name) {
-            History::record(Action::CATEGORY_EDITED, 'category', $category->id, ['suggested_tag' => $before], ['suggested_tag' => $tag?->name]);
-        }
+            $before = $category->suggestedTag?->name;
+            $category->suggested_tax_tag_id = $tag?->id;
+            $category->save();
+
+            if ($before !== $tag?->name) {
+                History::record(Action::CATEGORY_EDITED, 'category', $category->id, ['suggested_tag' => $before], ['suggested_tag' => $tag?->name]);
+            }
+        });
     }
 
     // ---------------------------------------------------------------------

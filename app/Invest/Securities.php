@@ -138,11 +138,13 @@ final class Securities
      */
     public function retire(Security $security): Security
     {
-        if ($security->retired_at !== null) {
-            return $security;
-        }
+        return Saving::run(function () use ($security): Security {
+            $security->refresh();
 
-        return DB::transaction(function () use ($security): Security {
+            if ($security->retired_at !== null) {
+                return $security;
+            }
+
             $security->retired_at = Clock::utc();
             $security->save();
             History::record(Action::SECURITY_EDITED, 'security', $security->id, ['retired' => false], ['retired' => true]);
@@ -154,11 +156,13 @@ final class Securities
     /** Bring a retired security back, so it can be chosen again. */
     public function unretire(Security $security): Security
     {
-        if ($security->retired_at === null) {
-            return $security;
-        }
+        return Saving::run(function () use ($security): Security {
+            $security->refresh();
 
-        return DB::transaction(function () use ($security): Security {
+            if ($security->retired_at === null) {
+                return $security;
+            }
+
             $security->retired_at = null;
             $security->save();
             History::record(Action::SECURITY_EDITED, 'security', $security->id, ['retired' => true], ['retired' => false]);
@@ -169,17 +173,18 @@ final class Securities
 
     public function delete(Security $security): void
     {
-        $count = self::activityCount($security->id);
+        Saving::run(function () use ($security): void {
+            $security->refresh();
+            $count = self::activityCount($security->id);
 
-        if ($count > 0) {
-            throw new KeepException(sprintf("%s is named by %d investment %s, so it can't be deleted.", $security->symbol, $count, $count === 1 ? 'activity' : 'activities'));
-        }
+            if ($count > 0) {
+                throw new KeepException(sprintf("%s is named by %d investment %s, so it can't be deleted.", $security->symbol, $count, $count === 1 ? 'activity' : 'activities'));
+            }
 
-        if (DB::table('security_prices')->where('security_id', $security->id)->exists()) {
-            throw new KeepException(sprintf("%s has prices, so it can't be deleted.", $security->symbol));
-        }
+            if (DB::table('security_prices')->where('security_id', $security->id)->exists()) {
+                throw new KeepException(sprintf("%s has prices, so it can't be deleted.", $security->symbol));
+            }
 
-        DB::transaction(function () use ($security): void {
             $snapshot = self::snapshot($security);
             $id = $security->id;
             DB::table('holding_methods')->where('security_id', $id)->delete();

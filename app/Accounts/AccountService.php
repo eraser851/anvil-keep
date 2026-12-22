@@ -95,36 +95,38 @@ final class AccountService
             $values['opening_date'] = DateOnly::text($changes['opening_date']);
         }
 
-        $values = $this->checked($values, $account);
-
-        if (isset($values['kind']) && ! $values['kind']->isInvestment() && $account->kind->isInvestment()) {
-            $activity = DB::table('investment_activities')->where('account_id', $account->id)->orWhere('other_account_id', $account->id)->count();
-
-            if ($activity > 0) {
-                throw new KeepException(sprintf(
-                    '%s holds %d investment %s, so it stays an investment account (brokerage, retirement, crypto exchange or crypto wallet). Remove its activity first to make it another kind.',
-                    $account->name,
-                    $activity,
-                    $activity === 1 ? 'activity' : 'activities',
-                ));
-            }
-        }
-
-        if (isset($values['opening_date'])) {
-            $earlier = $account->transactions()->where('date', '<=', $values['opening_date'])->count();
-
-            if ($earlier > 0) {
-                throw new KeepException(sprintf(
-                    '%d %s on or before %s. The opening balance is the balance at the end of that day, so %s would be counted twice. Choose an earlier day.',
-                    $earlier,
-                    $earlier === 1 ? 'transaction is' : 'transactions are',
-                    DateOnly::parse($values['opening_date'])->format('F j, Y'),
-                    $earlier === 1 ? 'it' : 'they',
-                ));
-            }
-        }
-
         return Saving::run(function () use ($account, $values): Account {
+            // Checked on what the save before this one left, not on what the page was opened with.
+            $account->refresh();
+            $values = $this->checked($values, $account);
+
+            if (isset($values['kind']) && ! $values['kind']->isInvestment() && $account->kind->isInvestment()) {
+                $activity = DB::table('investment_activities')->where('account_id', $account->id)->orWhere('other_account_id', $account->id)->count();
+
+                if ($activity > 0) {
+                    throw new KeepException(sprintf(
+                        '%s holds %d investment %s, so it stays an investment account (brokerage, retirement, crypto exchange or crypto wallet). Remove its activity first to make it another kind.',
+                        $account->name,
+                        $activity,
+                        $activity === 1 ? 'activity' : 'activities',
+                    ));
+                }
+            }
+
+            if (isset($values['opening_date'])) {
+                $earlier = $account->transactions()->where('date', '<=', $values['opening_date'])->count();
+
+                if ($earlier > 0) {
+                    throw new KeepException(sprintf(
+                        '%d %s on or before %s. The opening balance is the balance at the end of that day, so %s would be counted twice. Choose an earlier day.',
+                        $earlier,
+                        $earlier === 1 ? 'transaction is' : 'transactions are',
+                        DateOnly::parse($values['opening_date'])->format('F j, Y'),
+                        $earlier === 1 ? 'it' : 'they',
+                    ));
+                }
+            }
+
             $before = $this->snapshot($account);
             $account->fill($values)->save();
             $after = $this->snapshot($account);
@@ -173,35 +175,38 @@ final class AccountService
      */
     public function archive(Account $account, DateTimeInterface|string|null $closedOn = null): Account
     {
-        if ($account->isArchived()) {
-            return $account;
-        }
+        return Saving::run(function () use ($account, $closedOn): Account {
+            // Its balance and its last transaction are the ones it has now, after any save it waited for.
+            $account->refresh();
 
-        $warning = $this->archiveWarning($account);
-        $closed = $closedOn === null || $closedOn === '' ? null : DateOnly::text($closedOn);
-
-        if ($warning !== null && $closed === null) {
-            throw new KeepException($warning);
-        }
-
-        if ($closed !== null) {
-            $last = Transaction::query()->where('account_id', $account->id)->max('date');
-            $last = $last === null ? null : DateOnly::text((string) $last);
-
-            if ($closed <= $account->opening_date->format('Y-m-d') || ($last !== null && $closed < $last)) {
-                throw new KeepException(sprintf(
-                    'Enter a day on or after %s, %s.',
-                    DateOnly::parse($last ?? $account->opening_date->addDay())->format('F j, Y'),
-                    $last === null ? 'the day after its opening date' : 'its last transaction',
-                ));
+            if ($account->isArchived()) {
+                return $account;
             }
 
-            if ($closed > Clock::date()) {
-                throw new KeepException('Enter the day it closed: today or earlier.');
-            }
-        }
+            $warning = $this->archiveWarning($account);
+            $closed = $closedOn === null || $closedOn === '' ? null : DateOnly::text($closedOn);
 
-        return Saving::run(function () use ($account, $closed): Account {
+            if ($warning !== null && $closed === null) {
+                throw new KeepException($warning);
+            }
+
+            if ($closed !== null) {
+                $last = Transaction::query()->where('account_id', $account->id)->max('date');
+                $last = $last === null ? null : DateOnly::text((string) $last);
+
+                if ($closed <= $account->opening_date->format('Y-m-d') || ($last !== null && $closed < $last)) {
+                    throw new KeepException(sprintf(
+                        'Enter a day on or after %s, %s.',
+                        DateOnly::parse($last ?? $account->opening_date->addDay())->format('F j, Y'),
+                        $last === null ? 'the day after its opening date' : 'its last transaction',
+                    ));
+                }
+
+                if ($closed > Clock::date()) {
+                    throw new KeepException('Enter the day it closed: today or earlier.');
+                }
+            }
+
             $account->archived_at = Clock::utc();
             $account->closed_on = $closed;
             $account->save();
@@ -217,11 +222,13 @@ final class AccountService
 
     public function restore(Account $account): Account
     {
-        if (! $account->isArchived()) {
-            return $account;
-        }
-
         return Saving::run(function () use ($account): Account {
+            $account->refresh();
+
+            if (! $account->isArchived()) {
+                return $account;
+            }
+
             $before = ['archived_at' => $account->archived_at->toIso8601String(), 'closed_on' => $account->closed_on?->format('Y-m-d')];
             $account->archived_at = null;
             $account->closed_on = null;
@@ -235,65 +242,68 @@ final class AccountService
     /** Delete an account that has never held a transaction. */
     public function delete(Account $account): void
     {
-        $count = $account->transactions()->count();
-
-        if ($count > 0) {
-            throw new KeepException(sprintf(
-                "%s holds %d %s, so it can't be deleted. Archive it instead: its transactions stay, and you can restore it at any time.",
-                $account->name,
-                $count,
-                $count === 1 ? 'transaction' : 'transactions',
-            ));
-        }
-
-        // Investment activity keeps its account (Keep 0.5), even one with no cash, such as a wallet's.
-        $activity = DB::table('investment_activities')->where('account_id', $account->id)->orWhere('other_account_id', $account->id)->count();
-
-        if ($activity > 0) {
-            throw new KeepException(sprintf(
-                "%s holds %d investment %s, so it can't be deleted. Archive it instead, or remove its activity first.",
-                $account->name,
-                $activity,
-                $activity === 1 ? 'activity' : 'activities',
-            ));
-        }
-
-        // A debt plan keeps its debts' accounts (Keep 0.4): the plan's snapshot names them.
-        $plan = DebtPlan::query()->whereIn('id', DebtPlanDebt::query()->where('account_id', $account->id)->select('debt_plan_id'))->orderByDesc('id')->value('name');
-
-        if ($plan !== null) {
-            throw new KeepException(sprintf(
-                "%s is in a debt plan (%s), so it can't be deleted. Archive it instead: the plan and its schedule stay.",
-                $account->name,
-                $plan,
-            ));
-        }
-
-        // A goal whose money is in it keeps it (Keep 0.4, X2): the database refuses to delete
-        // an account a goal names, so Keep says so first, and what to do instead.
-        $goal = Goal::query()->where('account_id', $account->id)->orderBy('id')->value('name');
-
-        if ($goal !== null) {
-            throw new KeepException(sprintf(
-                "%s holds the money of a goal (%s), so it can't be deleted. Archive it instead: the goal stays and says the account is archived. Or change or delete the goal first.",
-                $account->name,
-                $goal,
-            ));
-        }
-
-        // So does a one-time expected item in it or into it (Keep 0.4, X9).
-        $item = PlannedItem::query()->where('account_id', $account->id)->orWhere('transfer_account_id', $account->id)->orderBy('date')->orderBy('id')->first(['name', 'date']);
-
-        if ($item !== null) {
-            throw new KeepException(sprintf(
-                "%s has a one-time expected item (%s, %s), so it can't be deleted. Delete the item in Budget › Bills first, or archive the account instead.",
-                $account->name,
-                $item->name,
-                $item->date->format('M j, Y'),
-            ));
-        }
-
         Saving::run(function () use ($account): void {
+            // What it holds is counted once no other save is under way: one may just have put something in it.
+            $account->refresh();
+
+            $count = $account->transactions()->count();
+
+            if ($count > 0) {
+                throw new KeepException(sprintf(
+                    "%s holds %d %s, so it can't be deleted. Archive it instead: its transactions stay, and you can restore it at any time.",
+                    $account->name,
+                    $count,
+                    $count === 1 ? 'transaction' : 'transactions',
+                ));
+            }
+
+            // Investment activity keeps its account (Keep 0.5), even one with no cash, such as a wallet's.
+            $activity = DB::table('investment_activities')->where('account_id', $account->id)->orWhere('other_account_id', $account->id)->count();
+
+            if ($activity > 0) {
+                throw new KeepException(sprintf(
+                    "%s holds %d investment %s, so it can't be deleted. Archive it instead, or remove its activity first.",
+                    $account->name,
+                    $activity,
+                    $activity === 1 ? 'activity' : 'activities',
+                ));
+            }
+
+            // A debt plan keeps its debts' accounts (Keep 0.4): the plan's snapshot names them.
+            $plan = DebtPlan::query()->whereIn('id', DebtPlanDebt::query()->where('account_id', $account->id)->select('debt_plan_id'))->orderByDesc('id')->value('name');
+
+            if ($plan !== null) {
+                throw new KeepException(sprintf(
+                    "%s is in a debt plan (%s), so it can't be deleted. Archive it instead: the plan and its schedule stay.",
+                    $account->name,
+                    $plan,
+                ));
+            }
+
+            // A goal whose money is in it keeps it (Keep 0.4, X2): the database refuses to delete
+            // an account a goal names, so Keep says so first, and what to do instead.
+            $goal = Goal::query()->where('account_id', $account->id)->orderBy('id')->value('name');
+
+            if ($goal !== null) {
+                throw new KeepException(sprintf(
+                    "%s holds the money of a goal (%s), so it can't be deleted. Archive it instead: the goal stays and says the account is archived. Or change or delete the goal first.",
+                    $account->name,
+                    $goal,
+                ));
+            }
+
+            // So does a one-time expected item in it or into it (Keep 0.4, X9).
+            $item = PlannedItem::query()->where('account_id', $account->id)->orWhere('transfer_account_id', $account->id)->orderBy('date')->orderBy('id')->first(['name', 'date']);
+
+            if ($item !== null) {
+                throw new KeepException(sprintf(
+                    "%s has a one-time expected item (%s, %s), so it can't be deleted. Delete the item in Budget › Bills first, or archive the account instead.",
+                    $account->name,
+                    $item->name,
+                    $item->date->format('M j, Y'),
+                ));
+            }
+
             $snapshot = $this->snapshot($account);
             $id = $account->id;
             // A reconciliation started on an account with nothing in it goes with it (Keep 0.3).

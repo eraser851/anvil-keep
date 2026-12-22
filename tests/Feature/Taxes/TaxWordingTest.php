@@ -55,6 +55,8 @@ class TaxWordingTest extends TestCase
         'taxes/package.blade.php', 'taxes/package-changes.blade.php', 'taxes/package-pdf.blade.php', 'transactions/attachments.blade.php',
         // The damaged-document mark: what a damaged file belongs to, on Settings › Backups and Export.
         'vault/damaged-files.blade.php',
+        // The page a save stopped by another one gets (bootstrap/app.php; its words are there).
+        'errors/another-save.blade.php',
     ];
 
     public function test_no_view_the_tax_work_touches_and_not_docs_taxes_md_uses_a_forbidden_word(): void

@@ -31,7 +31,11 @@ use Throwable;
  * they begin (config/database.php, transaction_mode).
  *
  * What was read before the save began (a model the page's address named, for
- * one) is still as old as it was: read it again inside, with refresh().
+ * one) is still as old as it was: read it again inside, with refresh(), and
+ * make there the checks the save depends on.
+ *
+ * A save the database stops all the same, its wait run out for one, is undone
+ * and the person told so ({@see TurnMissed}).
  *
  * A save that only adds rows, or whose first statement is its write, may use
  * DB::transaction(). One that calls another of Keep's saves may not: it has to

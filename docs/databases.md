@@ -19,7 +19,17 @@ One save waits for the other, then reads what it wrote, on all three databases:
 - **SQLite** has one write lock for the whole file, and a save takes it when it begins (on PHP 8.4 and later). The next one waits up to five seconds.
 - **MySQL and MariaDB** (from Keep 0.6): a save that reads before it writes begins by locking one row, the first person's in `users`, without changing it, and the next such save waits there, for as long as the server allows (`innodb_lock_wait_timeout`, normally 50 seconds). Opening a page to read it doesn't wait; the preview of an investment change does, because it makes the change and undoes it. MariaDB's `innodb_snapshot_isolation` can stay on, as it is by default from 11.6.2. The tests that show this with two processes have not yet run on a server.
 
-A few small saves that change one thing, such as renaming a category or turning a rule off, do not wait. On MariaDB another save that has just read that same row can still be refused; it is then not kept, and has to be done again.
+The small saves on the Transactions, Categories, Rules, Accounts and Investments pages wait too: renaming, moving or retiring a category or bringing it back, a category's suggested tax tag, turning a rule on or off, removing an attached file, changing or removing a price, and retiring, bringing back or deleting a security. So all of these also wait behind a long import. What a save depends on is looked at after the wait, not only when the page was opened: whether an account is empty before it is deleted, whether a transaction or an investment's cash has been reconciled (Keep then asks, as it does otherwise), which rows of an activity file are in Keep already, and what is owed when a debt plan starts.
+
+What still does not wait:
+
+- A save that only adds something, such as a transaction, a category or a price typed by hand.
+- Small changes on the other pages: a category's rollover and the budget's mode; bills and subscriptions (dismiss, cancel, review, skip, mark as paid, delete); one-time items; a goal's status, its entries and deleting it; the accounts Cash flow counts; tax documents, retiring a tax tag and removing a payment target; and Settings.
+- What Keep does by itself, such as looking for bills again after a save.
+
+On MariaDB a save that has just read a row one of these changes can still be refused.
+
+When a save can't take its turn, because the server's wait ran out (error 1205), each save waited for the other (1213) or MariaDB refused it (1020), it is undone and the person sees a page that says so: "Another save was under way at the same moment, so this one was stopped. Nothing was saved. Go back and do it again." It is sent with status 409 and no `Retry-After`; Keep tries nothing again by itself, and the log has the error as before. If the same request had already saved something, or for any other database error, the page is the usual "Something went wrong".
 
 ## Keep's tables
 

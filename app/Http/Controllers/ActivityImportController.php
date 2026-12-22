@@ -298,13 +298,13 @@ class ActivityImportController extends Controller
         }
 
         try {
-            $made = $this->import->commit($file, [
+            ['made' => $made, 'file' => $imported] = $this->import->commit($file, [
                 'file_name' => $pending->fileName,
                 'bytes' => $pending->bytes(),
                 'account_id' => $account->id,
                 'token' => $pending->token,
                 'mapping' => $mapping->toArray(),
-            ])['made'];
+            ]);
         } catch (KeepException $e) {
             return redirect()->route('plan.investments.activity.import.review', $token)->withErrors(['form' => $e->getMessage()]);
         }
@@ -314,12 +314,12 @@ class ActivityImportController extends Controller
         }
 
         $this->pending->forget($pending);
-        $counts = $file->counts();
-        $left = count($file->rows) - $counts[ActivityFile::IMPORT];
+        $left = self::leftOut($imported);
+        $asListed = $left === self::leftOut($file);
         $status = $made === []
             ? "Read {$pending->fileName}: nothing to import into {$account->name}."
             : sprintf('From %s: imported %s into %s.', $pending->fileName, Show::count(count($made), 'activity', 'activities'), $account->name);
-        $detail = $left > 0 ? sprintf('%s left out, as the review listed.', Show::count($left, 'row')) : null;
+        $detail = $left > 0 ? sprintf($asListed ? '%s left out, as the review listed.' : '%s left out.', Show::count($left, 'row')) : null;
 
         return redirect()->route('plan.investments.activity', ['account' => $account->id])->with('status', $status)->with('status_detail', $detail);
     }
@@ -336,6 +336,11 @@ class ActivityImportController extends Controller
     }
 
     // ---------------------------------------------------------------------
+
+    private static function leftOut(ActivityFile $file): int
+    {
+        return count($file->rows) - $file->counts()[ActivityFile::IMPORT];
+    }
 
     /** @return array{keep: list<int>, values: array<int, string>} */
     private static function reviewChoices(Request $request): array

@@ -13,6 +13,7 @@ use App\Models\CategoryGroup;
 use App\Models\TransactionSplit;
 use App\Support\KeepException;
 use App\Support\Saving;
+use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -158,9 +159,8 @@ final class CategoryService
     public function rename(Category $category, string $name): Category
     {
         $name = $this->name($name);
-        $this->refuseTakenName($category->group, $name, $category);
 
-        return $this->change($category, ['name' => $name]);
+        return $this->change($category, ['name' => $name], fn () => $this->refuseTakenName($category->group, $name, $category));
     }
 
     /** Change whether a category counts as money in or money out. */
@@ -172,18 +172,18 @@ final class CategoryService
     /** Move a category to another group. It keeps its own kind. */
     public function move(Category $category, CategoryGroup $group): Category
     {
-        $this->refuseTakenName($group, $category->name, $category);
-
-        return $this->change($category, ['category_group_id' => $group->id]);
+        return $this->change($category, ['category_group_id' => $group->id], fn () => $this->refuseTakenName($group, $category->name, $category));
     }
 
     public function retire(Category $category): Category
     {
-        if ($category->isRetired()) {
-            return $category;
-        }
+        return Saving::run(function () use ($category): Category {
+            $category->refresh();
 
-        return DB::transaction(function () use ($category): Category {
+            if ($category->isRetired()) {
+                return $category;
+            }
+
             $category->retired_at = Clock::utc();
             $category->save();
             History::record(Action::CATEGORY_RETIRED, 'category', $category->id, null, [
@@ -198,11 +198,13 @@ final class CategoryService
     /** Bring a retired category back, so it can be chosen again. */
     public function restore(Category $category): Category
     {
-        if (! $category->isRetired()) {
-            return $category;
-        }
+        return Saving::run(function () use ($category): Category {
+            $category->refresh();
 
-        return DB::transaction(function () use ($category): Category {
+            if (! $category->isRetired()) {
+                return $category;
+            }
+
             $before = ['retired_at' => $category->retired_at->toIso8601String()];
             $category->retired_at = null;
             $category->save();
@@ -330,10 +332,13 @@ final class CategoryService
 
     /**
      * @param  array<string, mixed>  $values
+     * @param  (Closure(): mixed)|null  $check  what may refuse the change, asked once it is this save's turn
      */
-    private function change(Category $category, array $values): Category
+    private function change(Category $category, array $values, ?Closure $check = null): Category
     {
-        return DB::transaction(function () use ($category, $values): Category {
+        return Saving::run(function () use ($category, $values, $check): Category {
+            $category->refresh();
+            $check === null || $check();
             $before = [];
             $after = [];
 

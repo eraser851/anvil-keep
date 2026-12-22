@@ -65,6 +65,7 @@ class SplitController extends Controller
         return view('transactions.rebalance', [
             'transaction' => $transaction,
             'new' => $new,
+            'reconciledOk' => $request->boolean('reconciled_ok'),
             'difference' => $new->minus($transaction->amount()),
             'largest' => SplitService::largest($lines),
             'categories' => $this->categories->choosable(),
@@ -92,10 +93,16 @@ class SplitController extends Controller
             $lines = null;
         }
 
-        return $this->orBack(function () use ($transactions, $transaction, $new, $lines, $how): RedirectResponse {
-            Saving::run(function () use ($transactions, $transaction, $new, $lines, $how): void {
+        return $this->orBack(function () use ($request, $transactions, $transaction, $new, $lines, $how): RedirectResponse {
+            $saved = Saving::run(function () use ($request, $transactions, $transaction, $new, $lines, $how): bool {
                 // Read once it is this save's turn, so the difference goes into the lines as they are now.
                 $transaction->refresh();
+
+                // Reconciled since its form was sent, so nobody was asked yet.
+                if ($transaction->isReconciled() && ! $new->equals($transaction->amount()) && ! $request->boolean('reconciled_ok')) {
+                    return false;
+                }
+
                 $lines ??= match (true) {
                     str_starts_with($how, 'line-') => $this->splits->rebalanced($transaction, $new, SplitService::TO_LINE, (int) substr($how, 5)),
                     $how === SplitService::TO_NEW_LINE => $this->splits->rebalanced($transaction, $new, SplitService::TO_NEW_LINE),
@@ -103,7 +110,14 @@ class SplitController extends Controller
                 };
 
                 $transactions->edit($transaction, ['amount' => $new, 'splits' => $lines]);
+
+                return true;
             });
+
+            if (! $saved) {
+                // The transaction's own form asks, with the new amount in it, and comes back here.
+                return redirect()->route('transactions.edit', $transaction)->withInput($request->only(['amount', 'direction']))->with('reconciled_ask', true);
+            }
 
             return redirect()->route('transactions.edit', $transaction)->with('status', 'Saved the new amount, '.$new->abs()->formatUnsigned().', with the lines rebalanced.');
         });

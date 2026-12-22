@@ -97,11 +97,11 @@ final class Planner
     /** Type or change a debt's terms. The history keeps what changed, on the account. */
     public function saveTerms(Account $account, Terms $terms): void
     {
-        if (! self::isDebtKind($account)) {
-            throw new KeepException('Terms are for a loan or a credit card.');
-        }
-
         Saving::run(function () use ($account, $terms): void {
+            if (! self::isDebtKind($account->refresh())) {
+                throw new KeepException('Terms are for a loan or a credit card.');
+            }
+
             $row = DebtTerm::query()->firstOrNew(['account_id' => $account->id]);
             $before = $row->exists ? $row->terms()->columns() : null;
             $after = $terms->columns();
@@ -246,16 +246,20 @@ final class Planner
     /**
      * Keep a draft as the plan to track. The active plan, if there is one,
      * is archived: kept, read-only, and listed.
+     *
+     * The draft is worked out again once it is this save's turn, so the plan
+     * starts from what is owed then, after any save it waited for.
      */
     public function keep(Draft $draft): DebtPlan
     {
-        $schedule = $draft->chosen();
+        return Saving::run(function () use ($draft): DebtPlan {
+            $draft = $this->draft($draft->query(), $draft->today);
+            $schedule = $draft->chosen();
 
-        if (! $draft->canKeep() || $schedule === null) {
-            throw new KeepException('This plan has something to fix first.');
-        }
+            if (! $draft->canKeep() || $schedule === null) {
+                throw new KeepException($draft->errors === [] ? 'There is no debt in this plan to keep.' : 'This plan has something to fix first.');
+            }
 
-        return Saving::run(function () use ($draft, $schedule): DebtPlan {
             foreach (DebtPlan::query()->where('status', DebtPlan::ACTIVE)->get() as $old) {
                 $old->status = DebtPlan::ARCHIVED;
                 $old->save();

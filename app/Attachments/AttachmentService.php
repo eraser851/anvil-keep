@@ -11,6 +11,7 @@ use App\Models\Attachment;
 use App\Models\StoredFile;
 use App\Models\Transaction;
 use App\Support\KeepException;
+use App\Support\Saving;
 use App\Vault\Vault;
 use App\Vault\VaultException;
 use Illuminate\Support\Facades\DB;
@@ -164,8 +165,8 @@ final class AttachmentService
     /** Remove one file from its transaction. */
     public function remove(Attachment $attachment): void
     {
-        DB::transaction(function () use ($attachment): void {
-            $transaction = $attachment->transaction;
+        Saving::run(function () use ($attachment): void {
+            $transaction = $attachment->refresh()->transaction;
             $before = ['attachment_id' => $attachment->id] + $attachment->snapshot();
             $attachment->delete();
 

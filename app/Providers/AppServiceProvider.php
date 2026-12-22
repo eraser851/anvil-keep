@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use Anvil\Platform\SettingsStore;
 use App\Install\CurrencyStep;
+use App\Support\TurnMissed;
 use App\Vault\AttachmentUpgrade;
 use App\Vault\Vault;
 use App\Vault\VaultKeys;
@@ -11,6 +12,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Database\Events\MigrationsEnded;
+use Illuminate\Database\Events\TransactionCommitted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
@@ -39,6 +41,20 @@ class AppServiceProvider extends ServiceProvider
         $this->useCurrencyFromSettings();
         $this->sqliteLettersAsTheOtherEngines();
         $this->encryptAttachmentsAfterTheUpgrade();
+        $this->rememberWhatWasSaved();
+    }
+
+    /**
+     * Keep 0.6: once a request has finished a save, a later one stopped by
+     * another person's save no longer says "Nothing was saved" (TurnMissed).
+     */
+    private function rememberWhatWasSaved(): void
+    {
+        Event::listen(TransactionCommitted::class, static function (TransactionCommitted $event): void {
+            if ($event->connection->transactionLevel() === 0) {
+                TurnMissed::savedSomething(request());
+            }
+        });
     }
 
     /**

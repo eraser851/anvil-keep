@@ -69,6 +69,35 @@ final class ActivityPreview
     }
 
     /**
+     * Make the change and keep it, unless it alters cash on a finished
+     * reconciliation and nobody was asked. The preview looked at that before
+     * this save's turn, and a statement may have been finished since; so it is
+     * looked at again here, and nothing is kept when there is something to ask.
+     *
+     * @param  Closure(): (int|list<int>)  $write  as run() takes it
+     * @param  list<int>  $existing  the activities being changed
+     * @return list<array<string, string>> the reconciled cash to ask about; empty when it was saved
+     */
+    public function save(Closure $write, array $existing, bool $reconciledOk): array
+    {
+        try {
+            Saving::run(static function () use ($write, $existing, $reconciledOk): void {
+                $before = self::cashRows($existing);
+                $write();
+                $touched = $reconciledOk ? [] : self::reconciledTouched($before, self::cashRows($existing));
+
+                if ($touched !== []) {
+                    throw new CashIsReconciled($touched);
+                }
+            });
+        } catch (CashIsReconciled $e) {
+            return $e->rows;
+        }
+
+        return [];
+    }
+
+    /**
      * Start a transaction that will be rolled back, holding the write lock from its start.
      *
      * On SQLite a deferred transaction that reads first and writes later fails at once

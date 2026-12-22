@@ -193,14 +193,8 @@ class TransactionController extends Controller
         }
 
         // A reconciled transaction asks before its amount, date or account changes (Keep 0.3, WM7).
-        $touchesStatement = $transaction->isReconciled() && (
-            (int) $data['account'] !== $transaction->account_id
-            || $data['date'] !== $transaction->date->format('Y-m-d')
-            || ! $amount->equals($transaction->amount())
-        );
-
-        if ($touchesStatement && ! $request->boolean('reconciled_ok')) {
-            return redirect()->route('transactions.edit', $transaction)->withInput($request->except(['_token', '_method']))->with('reconciled_ask', true);
+        if (self::mustAsk($request, $transaction, $data, $amount)) {
+            return self::askFirst($request, $transaction);
         }
 
         $split = $transaction->splits()->exists();
@@ -216,15 +210,30 @@ class TransactionController extends Controller
             // The amount changed and the lines weren't changed to it: rebalance first (VM11).
             if ($split && ! $amount->equals($transaction->amount()) && ! Money::sum(array_map(fn (SplitLine $l): Money => $l->amount, $lines))->equals($amount)) {
                 // The other changes are saved now; the amount waits for the lines.
-                return $this->orBack(function () use ($transaction, $data, $amount): RedirectResponse {
-                    $this->transactions->edit($transaction, [
-                        'account_id' => (int) $data['account'],
-                        'date' => $data['date'],
-                        'payee' => (string) $data['payee'],
-                        'memo' => $data['memo'] ?? null,
-                    ]);
+                return $this->orBack(function () use ($request, $transaction, $data, $amount): RedirectResponse {
+                    $saved = Saving::run(function () use ($request, $transaction, $data, $amount): bool {
+                        // Asked again once it is this save's turn: its statement may just have been finished.
+                        if (self::mustAsk($request, $transaction->refresh(), $data, $amount)) {
+                            return false;
+                        }
 
-                    return redirect()->route('transactions.rebalance', [$transaction, 'amount' => $amount->abs()->toPlainString(), 'direction' => $data['direction']]);
+                        $this->transactions->edit($transaction, [
+                            'account_id' => (int) $data['account'],
+                            'date' => $data['date'],
+                            'payee' => (string) $data['payee'],
+                            'memo' => $data['memo'] ?? null,
+                        ]);
+
+                        return true;
+                    });
+
+                    if (! $saved) {
+                        return self::askFirst($request, $transaction);
+                    }
+
+                    // "Change it anyway" goes with the amount, which is saved on the next page.
+                    return redirect()->route('transactions.rebalance', [$transaction, 'amount' => $amount->abs()->toPlainString(), 'direction' => $data['direction']]
+                        + ($request->boolean('reconciled_ok') ? ['reconciled_ok' => 1] : []));
                 });
             }
         }
@@ -258,11 +267,23 @@ class TransactionController extends Controller
                 $changes['category_id'] = isset($data['category']) ? (int) $data['category'] : null;
             }
 
-            Saving::run(function () use ($request, $transaction, $changes): void {
+            $saved = Saving::run(function () use ($request, $transaction, $data, $amount, $changes): bool {
+                // Asked again once it is this save's turn: its statement may just have been finished.
+                if (self::mustAsk($request, $transaction->refresh(), $data, $amount)) {
+                    return false;
+                }
+
                 $batch = History::batch();
                 $this->transactions->edit($transaction, $changes, $batch);
                 $this->saveTags($request, $transaction->refresh(), $batch);
+
+                return true;
             });
+
+            if (! $saved) {
+                return self::askFirst($request, $transaction);
+            }
+
             $transaction->refresh();
             app(RecurringService::class)->refreshAll(DateOnly::today());
 
@@ -283,6 +304,27 @@ class TransactionController extends Controller
         });
     }
 
+    /**
+     * Whether a change to a reconciled transaction has to be asked about first:
+     * its amount, date or account changes, and "Change it anyway" was not chosen.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function mustAsk(Request $request, Transaction $transaction, array $data, Money $amount): bool
+    {
+        return $transaction->isReconciled() && ! $request->boolean('reconciled_ok') && (
+            (int) $data['account'] !== $transaction->account_id
+            || $data['date'] !== $transaction->date->format('Y-m-d')
+            || ! $amount->equals($transaction->amount())
+        );
+    }
+
+    /** Back to the form with what was typed, which says why it asks and gives both choices. */
+    private static function askFirst(Request $request, Transaction $transaction): RedirectResponse
+    {
+        return redirect()->route('transactions.edit', $transaction)->withInput($request->except(['_token', '_method']))->with('reconciled_ask', true);
+    }
+
     public function confirmDelete(Transaction $transaction): View
     {
         $transaction->load(['account', 'category.group', 'peer.account', 'import', 'splits.category.group']);
@@ -301,12 +343,31 @@ class TransactionController extends Controller
         $back = self::back($request->input('back'));
 
         // A reconciled transaction is deleted only from the page that asked first (Keep 0.3, WM7).
-        if ($transaction->isReconciled() && ! $request->boolean('reconciled_ok')) {
-            return redirect()->route('transactions.delete', array_filter([$transaction, 'back' => $back]));
+        $asks = static fn (): bool => $transaction->isReconciled() && ! $request->boolean('reconciled_ok');
+        $ask = static fn (): RedirectResponse => redirect()->route('transactions.delete', array_filter([$transaction, 'back' => $back]));
+
+        if ($asks()) {
+            return $ask();
         }
 
-        return $this->orBack(function () use ($transaction, $account, $payee, $back): RedirectResponse {
-            $this->transactions->delete($transaction);
+        return $this->orBack(function () use ($transaction, $account, $payee, $back, $asks, $ask): RedirectResponse {
+            $deleted = Saving::run(function () use ($transaction, $asks): bool {
+                // Asked again once it is this save's turn: its statement may just have been finished.
+                $transaction->refresh();
+
+                if ($asks()) {
+                    return false;
+                }
+
+                $this->transactions->delete($transaction);
+
+                return true;
+            });
+
+            if (! $deleted) {
+                return $ask();
+            }
+
             app(RecurringService::class)->refreshAll(DateOnly::today());
 
             return redirect()->to($back ?? route('accounts.show', $account))->with('status', "Deleted {$payee}.")

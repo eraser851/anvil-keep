@@ -5,6 +5,7 @@ namespace App\Invest\ActivityFiles;
 use App\Imports\Csv\CsvFile;
 use App\Invest\ActivityKind;
 use App\Models\Account;
+use Closure;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -63,8 +64,15 @@ final class ActivityFile
     /**
      * @param  list<array<string, mixed>>  $rows
      * @param  array<int, string>  $errors  a typed value that can't be read, by line
+     * @param  Closure(): self  $again
      */
-    private function __construct(public readonly array $rows, public readonly array $errors) {}
+    private function __construct(public readonly array $rows, public readonly array $errors, private readonly Closure $again) {}
+
+    /** The same file, read against what is in Keep now: rows added since are left out. */
+    public function readAgain(): self
+    {
+        return ($this->again)();
+    }
 
     /**
      * @param  list<int>  $keep  lines whose duplicate (or row already in Keep) is imported anyway
@@ -137,7 +145,7 @@ final class ActivityFile
             $rows[$i]['kept'] = true;
         }
 
-        return new self($rows, $errors);
+        return new self($rows, $errors, static fn (): self => self::read($file, $mapping, $account->refresh(), $keep, $typed));
     }
 
     /** @return array<string, int> how many rows end in each state, and how many have their sign flipped */

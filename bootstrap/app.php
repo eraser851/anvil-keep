@@ -2,6 +2,7 @@
 
 use Anvil\Platform\Wiring;
 use App\Http\Middleware\NamesDamagedStoredFiles;
+use App\Support\TurnMissed;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -48,5 +49,21 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             return null;
+        });
+
+        // Keep 0.6: on MySQL and MariaDB, a save stopped because of another one at the same
+        // moment (App\Support\TurnMissed) says so, in place of the plain 500 page. 409, a
+        // conflict: nothing is broken or down, and there is no Retry-After, so nothing sends the
+        // form again but the person. It is logged as an error all the same.
+        $exceptions->render(function (PDOException $exception, Request $request) {
+            if (! TurnMissed::is($exception, $request)) {
+                return null;
+            }
+
+            $message = 'Another save was under way at the same moment, so this one was stopped. Nothing was saved. Go back and do it again.';
+
+            return $request->is('api/*') || $request->expectsJson()
+                ? response()->json(['message' => $message], 409)
+                : response()->view('errors.another-save', ['message' => $message], 409);
         });
     })->create();

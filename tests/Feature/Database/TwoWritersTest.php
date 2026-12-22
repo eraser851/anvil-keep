@@ -4,16 +4,22 @@ namespace Tests\Feature\Database;
 
 use App\Accounts\AccountKind;
 use App\Accounts\AccountService;
+use App\Categories\CategoryService;
 use App\Imports\RowStatus;
 use App\Invest\ActivityService;
 use App\Invest\Lots;
 use App\Models\Account;
+use App\Models\DebtPlan;
 use App\Models\ImportRow;
 use App\Models\Reconciliation;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Money\Money;
+use App\Plan\Debt\InterestMethod;
+use App\Plan\Debt\MinimumRule;
+use App\Plan\Debt\Planner;
 use App\Plan\Debt\StatementBalance;
+use App\Plan\Debt\Terms;
 use App\Reconcile\ReconciliationService;
 use App\Support\Saving;
 use App\Transactions\SplitLine;
@@ -267,5 +273,65 @@ class TwoWritersTest extends TestCase
         $this->assertStringEndsWith('There is nothing to add.', $answer['refused'] ?? '');
         $this->assertTheSecondWriterWasRefused($answer['refused'], $answer);
         $this->assertSame([-1000], Transaction::query()->where('account_id', $loan->id)->pluck('amount_minor')->all());
+    }
+
+    public function test_a_category_renamed_while_another_takes_the_name_is_refused(): void
+    {
+        $this->needsAServer();
+        $groceries = $this->starter("Food \u{203A} Groceries");
+        $other = app(CategoryService::class)->add($groceries->group, 'Snacks');
+
+        Saving::begin();
+        app(CategoryService::class)->rename($other, 'Food shop');
+
+        $answer = $this->answerAfterCommitting(['do' => 'rename_category', 'category' => $groceries->id, 'name' => 'Food shop']);
+
+        $this->assertTheSecondWriterWasRefused('Food already has a category called Food shop.', $answer);
+        $this->assertSame(['Groceries', 'Food shop'], [$groceries->refresh()->name, $other->refresh()->name]);
+    }
+
+    public function test_an_account_is_not_deleted_with_the_transaction_just_put_in_it(): void
+    {
+        $this->needsAServer();
+        $account = $this->account();
+
+        Saving::begin();
+        $this->typed($account, '2026-03-05', '-42.50', 'Corner Grocer');
+
+        $answer = $this->answerAfterCommitting(['do' => 'delete_account', 'account' => $account->id]);
+
+        $this->assertStringStartsWith('Test checking holds 1 transaction, so it can\'t be deleted.', $answer['refused'] ?? '');
+        $this->assertTheSecondWriterWasRefused($answer['refused'], $answer);
+        $this->assertSame(1, Transaction::query()->where('account_id', $account->id)->count());
+    }
+
+    public function test_a_debt_plan_starts_after_the_payment_it_waited_for(): void
+    {
+        $this->needsAServer();
+        $card = $this->account('Test card', AccountKind::Credit, '-900.00');
+        app(Planner::class)->saveTerms($card, new Terms(22990, InterestMethod::Daily, MinimumRule::Fixed, minimumAmount: Money::of('40'), dueDay: 21));
+
+        Saving::begin();
+        $this->typed($card, '2026-03-05', '250.00', 'Payment');
+
+        $answer = $this->answerAfterCommitting(['do' => 'keep_debt_plan', 'draft' => ['starts_on' => '2026-03-06'], 'today' => '2026-03-06']);
+
+        $this->assertTheSecondWriterWentThrough($answer);
+        $this->assertSame(65000, (int) DebtPlan::query()->sole()->debts()->sole()->start_balance_minor);
+    }
+
+    /** The second waits one second at most, and the first is finished only once it has given up. */
+    public function test_a_save_whose_wait_runs_out_is_known_and_leaves_nothing(): void
+    {
+        $this->needsAServer();
+        $transaction = $this->typed($this->account(), '2026-03-05', '-50.00', 'Corner Grocer');
+
+        Saving::begin();
+        $answer = $this->theSecondWritersAnswer($this->startTheSecondWriter(['do' => 'edit_amount', 'transaction' => $transaction->id, 'amount' => '-60.00', 'lock_wait' => 1]));
+        DB::commit();
+
+        $this->assertSame([1205, true], [$answer['error']['database_error'] ?? null, $answer['error']['turn_missed'] ?? null], (string) json_encode($answer));
+        $this->assertSame(0, $answer['transaction_level'], 'nothing left open');
+        $this->assertSame(-5000, $transaction->refresh()->amount_minor);
     }
 }

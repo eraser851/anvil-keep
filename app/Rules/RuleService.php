@@ -114,15 +114,19 @@ final class RuleService
 
     public function setEnabled(Rule $rule, bool $enabled): Rule
     {
-        if ($rule->enabled === $enabled) {
+        return Saving::run(function () use ($rule, $enabled): Rule {
+            $rule->refresh();
+
+            if ($rule->enabled === $enabled) {
+                return $rule;
+            }
+
+            $rule->enabled = $enabled;
+            $rule->save();
+            History::record($enabled ? Action::RULE_TURNED_ON : Action::RULE_TURNED_OFF, 'rule', $rule->id, null, ['name' => $rule->name]);
+
             return $rule;
-        }
-
-        $rule->enabled = $enabled;
-        $rule->save();
-        History::record($enabled ? Action::RULE_TURNED_ON : Action::RULE_TURNED_OFF, 'rule', $rule->id, null, ['name' => $rule->name]);
-
-        return $rule;
+        });
     }
 
     /** Delete a rule. What it set stays as it is. */

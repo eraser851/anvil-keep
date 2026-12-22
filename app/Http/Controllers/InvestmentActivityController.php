@@ -23,6 +23,7 @@ use App\Money\AmountException;
 use App\Money\Money;
 use App\Money\Quantity;
 use App\Support\DateOnly;
+use App\Support\Saving;
 use App\Support\Show;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -173,14 +174,29 @@ class InvestmentActivityController extends Controller
         $ids = array_values(array_filter([(int) $row->id, $row->peer_activity_id === null ? null : (int) $row->peer_activity_id]));
 
         // An activity with cash on a finished statement is removed only from the page that asked first.
-        if (ActivityPreview::reconciledOnRemove($ids) !== [] && ! $request->boolean('reconciled_ok')) {
+        $asks = static fn (): bool => ! $request->boolean('reconciled_ok') && ActivityPreview::reconciledOnRemove($ids) !== [];
+
+        if ($asks()) {
             return redirect()->route('plan.investments.activity.delete', $activity);
         }
 
         $what = ActivityForm::title(ActivityForm::kindOf(ActivityKind::from((string) $row->kind)));
 
-        return $this->orBack(function () use ($activity, $what): RedirectResponse {
-            $this->activities->remove($activity);
+        return $this->orBack(function () use ($activity, $what, $asks): RedirectResponse {
+            $removed = Saving::run(function () use ($activity, $asks): bool {
+                // Asked again once it is this save's turn: its statement may just have been finished.
+                if ($asks()) {
+                    return false;
+                }
+
+                $this->activities->remove($activity);
+
+                return true;
+            });
+
+            if (! $removed) {
+                return redirect()->route('plan.investments.activity.delete', $activity);
+            }
 
             return redirect()->route('plan.investments.activity')->with('status', "{$what} removed.")
                 ->with('status_detail', 'Its cash went with it, and the lots were worked out again. The change history keeps a record of it.');
@@ -344,12 +360,20 @@ class InvestmentActivityController extends Controller
             return $back->withInput()->withErrors(['form' => $preview['error']]);
         }
 
+        $ask = static fn (array $reconciled): RedirectResponse => $back->withInput($request->except(['_token', '_method', 'reconciled_ok']))
+            ->with('reconciled_ask', $reconciled)->with('activity_preview', ['reconciled' => $reconciled] + $preview);
+
         if ($preview['reconciled'] !== [] && ! $request->boolean('reconciled_ok')) {
-            return $back->withInput($request->except(['_token', '_method', 'reconciled_ok']))->with('reconciled_ask', $preview['reconciled'])->with('activity_preview', $preview);
+            return $ask($preview['reconciled']);
         }
 
-        return $this->orBack(function () use ($write, $form, $row): RedirectResponse {
-            $write();
+        return $this->orBack(function () use ($request, $write, $existing, $ask, $form, $row): RedirectResponse {
+            $reconciled = $this->preview->save($write, $existing, $request->boolean('reconciled_ok'));
+
+            if ($reconciled !== []) {
+                return $ask($reconciled);
+            }
+
             $title = ActivityForm::title($form->kind);
             $status = $row === null ? "{$title} added." : "{$title} saved.";
             $detail = match (true) {

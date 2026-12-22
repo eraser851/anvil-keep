@@ -20,25 +20,34 @@
 | service, and prints one line of JSON: whether it went through ("ok"), what
 | was written ("result"), the words Keep refused it in ("refused"), any other
 | error with its class, message and the database's own error number ("error"),
-| how long the service call took ("waited_ms"), and the transaction level it
-| was left at. It exits 0 whenever it could answer.
+| whether Keep answers that error with its page for a save that could not take
+| its turn ("turn_missed"), how long the service call took ("waited_ms"), and
+| the transaction level it was left at. It exits 0 whenever it could answer.
+|
+| "lock_wait" sets how many seconds this connection, and no other, waits for a
+| lock, for the test in which the wait runs out.
 |
 | Nothing in Keep uses this file.
 |
 */
 
+use App\Accounts\AccountService;
+use App\Categories\CategoryService;
 use App\Imports\ImportService;
 use App\Invest\ActivityPreview;
 use App\Invest\ActivityService;
 use App\Models\Account;
+use App\Models\Category;
 use App\Models\ImportRow;
 use App\Models\Reconciliation;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Money\Money;
+use App\Plan\Debt\Planner;
 use App\Plan\Debt\StatementBalance;
 use App\Reconcile\ReconciliationService;
 use App\Support\KeepException;
+use App\Support\TurnMissed;
 use App\Transactions\SplitLine;
 use App\Transactions\SplitService;
 use App\Transactions\TransactionService;
@@ -67,6 +76,10 @@ if (is_string($order['now'] ?? null)) {
 $engine = DB::connection()->getDriverName();
 DB::select('select 1');
 
+if (is_int($order['lock_wait'] ?? null)) {
+    DB::statement('set session innodb_lock_wait_timeout = '.$order['lock_wait']);
+}
+
 if (is_int($order['user'] ?? null)) {
     auth()->setUser(User::query()->findOrFail($order['user']));
 }
@@ -75,6 +88,8 @@ $transaction = isset($order['transaction']) ? Transaction::query()->findOrFail($
 $account = isset($order['account']) ? Account::query()->findOrFail($order['account']) : null;
 $row = isset($order['row']) ? ImportRow::query()->with(['import', 'account'])->findOrFail($order['row']) : null;
 $reconciliation = isset($order['reconciliation']) ? Reconciliation::query()->with('account')->findOrFail($order['reconciliation']) : null;
+$category = isset($order['category']) ? Category::query()->with('group')->findOrFail($order['category']) : null;
+$draft = isset($order['draft']) ? app(Planner::class)->draft($order['draft'], $order['today']) : null;
 
 fwrite(STDOUT, "READY\n");
 fflush(STDOUT);
@@ -93,6 +108,13 @@ try {
         'save_ticks' => app(ReconciliationService::class)->saveTicks($reconciliation, $order['ids']),
         'finish_reconciliation' => ['state' => app(ReconciliationService::class)->finish($reconciliation)->state],
         'statement_balance' => ['id' => app(StatementBalance::class)->add($account, Money::of($order['owed']), $order['date'])->id],
+        'rename_category' => ['name' => app(CategoryService::class)->rename($category, $order['name'])->name],
+        'delete_account' => ['deleted' => (static function () use ($account): bool {
+            app(AccountService::class)->delete($account);
+
+            return true;
+        })()],
+        'keep_debt_plan' => ['id' => app(Planner::class)->keep($draft)->id],
         default => throw new InvalidArgumentException("second-writer.php does not know how to \"{$order['do']}\"."),
     };
 
@@ -104,6 +126,7 @@ try {
         'class' => $error::class,
         'message' => mb_substr($error->getMessage(), 0, 700),
         'database_error' => $error instanceof PDOException ? ($error->errorInfo[1] ?? null) : null,
+        'turn_missed' => TurnMissed::is($error, request()),
     ]];
 }
 

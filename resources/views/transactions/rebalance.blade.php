@@ -34,6 +34,10 @@
             <form class="stack-lg" method="post" action="{{ route('transactions.rebalance.store', $transaction) }}" novalidate>
                 @csrf
                 <input type="hidden" name="direction" value="{{ $new->isNegative() ? AmountEntry::OUT : AmountEntry::IN }}">
+                @if ($reconciledOk)
+                    {{-- "Change it anyway" was chosen on the transaction's own form. --}}
+                    <input type="hidden" name="reconciled_ok" value="1">
+                @endif
                 <div class="field narrow-field">
                     <label for="t-amount">Amount, {{ $new->isNegative() ? 'money out' : 'money in' }}</label>
                     <div class="money-input"><span class="money-prefix" aria-hidden="true">{{ trim(App\Money\Currency::current()->symbol) }}</span><input id="t-amount" name="amount" type="text" inputmode="decimal" value="{{ old('amount', $now->toPlainString()) }}" autocomplete="off" aria-describedby="t-amount-was{{ $errors->has('amount') ? ' t-amount-error' : '' }}" @error('amount') aria-invalid="true" @enderror></div>

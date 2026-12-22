@@ -38,25 +38,30 @@ final class ActivityImport
      * waiting file's token (unique, so a second press of the button imports
      * nothing twice) and the mapping used.
      *
+     * The file is read again once it is this save's turn: another file, or a
+     * person typing, may have added some of its rows since the review, and
+     * those are left out as they would have been there.
+     *
      * @param  array{file_name: string, bytes: string, account_id: int, token: string|null, mapping: array<string, mixed>}  $source
-     * @return array{import: Import|null, made: array<int, list<int>>} the import and the activity ids made, by line
+     * @return array{import: Import|null, made: array<int, list<int>>, file: ActivityFile} the import, the activity ids made, by line, and the file as it was read then
      *
      * @throws KeepException naming the line refused; nothing is kept
      */
     public function commit(ActivityFile $file, array $source): array
     {
-        $entries = $file->entries();
-
-        if ($entries === []) {
-            return ['import' => null, 'made' => []];
-        }
-
-        if ($source['token'] !== null && Import::query()->where('pending_token', $source['token'])->exists()) {
-            throw new KeepException('This file was already imported. Nothing was imported twice.');
-        }
-
         try {
-            return Saving::run(function () use ($file, $entries, $source): array {
+            return Saving::run(function () use (&$file, $source): array {
+                if ($source['token'] !== null && Import::query()->where('pending_token', $source['token'])->exists()) {
+                    throw new KeepException('This file was already imported. Nothing was imported twice.');
+                }
+
+                $file = $file->readAgain();
+                $entries = $file->entries();
+
+                if ($entries === []) {
+                    return ['import' => null, 'made' => [], 'file' => $file];
+                }
+
                 $counts = $file->counts();
 
                 try {
@@ -92,7 +97,7 @@ final class ActivityImport
                     'rows' => count($made),
                 ], ['import_id' => $import->id, 'account_id' => $import->account_id]);
 
-                return ['import' => $import->refresh(), 'made' => $made];
+                return ['import' => $import->refresh(), 'made' => $made, 'file' => $file];
             });
         } catch (ActivityBatchRefused $e) {
             throw new KeepException(self::refusal($file, $e));

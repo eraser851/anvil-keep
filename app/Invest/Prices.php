@@ -77,17 +77,18 @@ final class Prices
     /** A price changed by hand: its day, its price, or both. It is "by hand" afterwards. */
     public function change(int $priceId, string $date, Price $price): void
     {
-        $row = $this->find($priceId);
         $date = DateOnly::text($date);
-        $this->refuseTaken((int) $row->security_id, $date, $priceId);
-        $before = ['date' => substr((string) $row->date, 0, 10), 'price' => (string) $row->price];
-        $after = ['date' => $date, 'price' => $price->toPlainString()];
 
-        if ($before === $after) {
-            return;
-        }
+        Saving::run(function () use ($priceId, $date, $price): void {
+            $row = $this->find($priceId);
+            $this->refuseTaken((int) $row->security_id, $date, $priceId);
+            $before = ['date' => substr((string) $row->date, 0, 10), 'price' => (string) $row->price];
+            $after = ['date' => $date, 'price' => $price->toPlainString()];
 
-        DB::transaction(function () use ($row, $before, $after): void {
+            if ($before === $after) {
+                return;
+            }
+
             DB::table('security_prices')->where('id', $row->id)->update($after + ['source' => self::BY_HAND, 'updated_at' => self::now()]);
             History::record(Action::PRICE_CHANGED, 'security', (int) $row->security_id, $before, $after);
         });
@@ -95,9 +96,8 @@ final class Prices
 
     public function remove(int $priceId): void
     {
-        $row = $this->find($priceId);
-
-        DB::transaction(function () use ($row): void {
+        Saving::run(function () use ($priceId): void {
+            $row = $this->find($priceId);
             DB::table('security_prices')->where('id', $row->id)->delete();
             History::record(Action::PRICE_REMOVED, 'security', (int) $row->security_id, ['date' => substr((string) $row->date, 0, 10), 'price' => (string) $row->price, 'source' => (string) $row->source], null);
         });
