@@ -20,6 +20,7 @@ use App\Settings\HouseholdSettings;
 use App\Support\DateOnly;
 use App\Support\Month;
 use App\Support\MonthRange;
+use App\Support\Saving;
 use App\Support\Show;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -150,16 +151,19 @@ class BudgetController extends Controller
         }
 
         return $this->orBack(function () use ($request, $month, $amounts, $categories): RedirectResponse {
-            $this->budget->setAmounts($month, $amounts);
-            $rolls = array_map('intval', (array) $request->input('rollover', []));
+            // One save for the whole form: all of it, or none.
+            Saving::run(function () use ($request, $month, $amounts, $categories): void {
+                $this->budget->setAmounts($month, $amounts);
+                $rolls = array_map('intval', (array) $request->input('rollover', []));
 
-            foreach ($categories->choosable()->filter(fn (Category $c): bool => $c->kind === CategoryKind::Out) as $category) {
-                $this->budget->setRollover($category, in_array($category->id, $rolls, true));
-            }
+                foreach ($categories->choosable()->filter(fn (Category $c): bool => $c->kind === CategoryKind::Out) as $category) {
+                    $this->budget->setRollover($category, in_array($category->id, $rolls, true));
+                }
 
-            if (in_array($request->input('mode'), [HouseholdSettings::CLASSIC, HouseholdSettings::ENVELOPE], true)) {
-                $this->budget->setMode((string) $request->input('mode'));
-            }
+                if (in_array($request->input('mode'), [HouseholdSettings::CLASSIC, HouseholdSettings::ENVELOPE], true)) {
+                    $this->budget->setMode((string) $request->input('mode'));
+                }
+            });
 
             return redirect()->route('budget', ['month' => $month])->with('status', 'Saved '.Month::label($month).'\'s budget.')
                 ->with('status_detail', 'A month you don\'t set copies the month before, so it carries on until you change it.');

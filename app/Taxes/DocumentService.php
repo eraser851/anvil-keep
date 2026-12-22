@@ -20,7 +20,6 @@ use App\Support\Saving;
 use App\Vault\Vault;
 use App\Vault\VaultException;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * The vault's documents (Keep 0.6, plan section B, Z7 and Z8; mockups
@@ -46,7 +45,8 @@ final class DocumentService
 
     /**
      * Add a document with its file, or add the file to a row copied from last
-     * year ($expected).
+     * year ($expected). Such a row keeps its own title, kind, sender, year and
+     * note; only the day it came is taken from $values, if it has none.
      *
      * @param  array{tax_year: int, title: string, kind: string, from: ?string, received_on: ?string, note?: ?string}  $values
      *
@@ -63,8 +63,9 @@ final class DocumentService
         }
 
         try {
-            return DB::transaction(function () use ($values, $type, $name, $file, $expected): TaxDocument {
-                $fields = self::fields($values) + [
+            return Saving::run(function () use ($values, $type, $name, $file, $expected): TaxDocument {
+                $given = self::fields($values);
+                $fields = [
                     'stored_file_id' => $file->id,
                     'original_name' => $name,
                     'media_type' => $type,
@@ -72,6 +73,19 @@ final class DocumentService
                 ];
 
                 if ($expected !== null) {
+                    $had = $expected->stored_file_id;
+                    $expected->refresh();
+
+                    if ($expected->stored_file_id !== $had) {
+                        if ($expected->stored_file_id === $file->id) {
+                            return $expected;
+                        }
+
+                        throw new FieldRefused('Another file was added to '.$expected->title.' in the meantime, so this one was not. Look at that one first.', 'file');
+                    }
+
+                    // Its title, kind and the rest are the row's own, as they are by now.
+                    $fields['received_on'] = $expected->received_on ?? $given['received_on'];
                     $before = $expected->snapshot();
                     $expected->forceFill($fields)->save();
                     History::record(Action::TAX_DOCUMENT_ADDED, 'tax_document', $expected->id, $before, $expected->snapshot() + ['size' => $file->plain_bytes]);
@@ -79,7 +93,7 @@ final class DocumentService
                     return $expected;
                 }
 
-                $document = TaxDocument::query()->create($fields + ['added_by' => auth()->id()]);
+                $document = TaxDocument::query()->create($given + $fields + ['added_by' => auth()->id()]);
                 History::record(Action::TAX_DOCUMENT_ADDED, 'tax_document', $document->id, null, $document->snapshot() + ['size' => $file->plain_bytes]);
 
                 return $document;
@@ -98,7 +112,9 @@ final class DocumentService
      */
     public function update(TaxDocument $document, array $values): void
     {
-        DB::transaction(function () use ($document, $values): void {
+        Saving::run(function () use ($document, $values): void {
+            $document->refresh();
+
             $before = $document->snapshot();
             $document->forceFill(self::fields($values))->save();
             $after = $document->snapshot();
@@ -185,7 +201,13 @@ final class DocumentService
     /** Move a document to "Removed" for 30 days. Its file is kept until then. */
     public function remove(TaxDocument $document): void
     {
-        DB::transaction(function () use ($document): void {
+        Saving::run(function () use ($document): void {
+            $document->refresh();
+
+            if ($document->removed_at !== null) {
+                return;
+            }
+
             $document->forceFill(['removed_at' => Clock::utc()])->save();
             History::record(Action::TAX_DOCUMENT_REMOVED, 'tax_document', $document->id, $document->snapshot(), null);
         });
@@ -194,7 +216,13 @@ final class DocumentService
     /** Bring a document back from "Removed". */
     public function restore(TaxDocument $document): void
     {
-        DB::transaction(function () use ($document): void {
+        Saving::run(function () use ($document): void {
+            $document->refresh();
+
+            if ($document->removed_at === null) {
+                return;
+            }
+
             $document->forceFill(['removed_at' => null])->save();
             History::record(Action::TAX_DOCUMENT_RESTORED, 'tax_document', $document->id, null, $document->snapshot());
         });

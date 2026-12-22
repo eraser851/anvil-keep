@@ -8,6 +8,7 @@ use Anvil\Platform\Files\FileStore;
 use Anvil\Platform\Files\FileStores;
 use Anvil\Platform\StorageException;
 use App\Models\StoredFile;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use LogicException;
@@ -175,9 +176,16 @@ final class Vault
 
             return StoredFile::query()->create($values);
         } catch (Throwable $e) {
+            // The same file stored by someone else at the same moment: theirs is used, as if it had been there.
+            $theirs = $e instanceof UniqueConstraintViolationException ? StoredFile::query()->where('plain_sha256', $plainSha256)->first() : null;
+
             // The row was not kept: neither is the file, unless another row uses it.
             if (! StoredFile::query()->where('encrypted_sha256', $encryptedSha256)->exists()) {
                 self::store()->delete($encryptedSha256);
+            }
+
+            if ($theirs !== null && $this->opens($theirs)) {
+                return $theirs;
             }
 
             throw $e;

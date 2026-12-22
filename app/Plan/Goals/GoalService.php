@@ -70,22 +70,30 @@ final class GoalService
             throw new KeepException('Choose active, reached or archived.');
         }
 
-        if ($goal->status !== $status) {
-            $before = $goal->status;
-            $goal->status = $status;
-            $goal->save();
-            History::record(Action::GOAL_STATUS, 'goal', $goal->id, ['status' => $before], ['status' => $status]);
-        }
+        return Saving::run(function () use ($goal, $status): Goal {
+            $goal->refresh();
 
-        return $goal;
+            if ($goal->status !== $status) {
+                $before = $goal->status;
+                $goal->status = $status;
+                $goal->save();
+                History::record(Action::GOAL_STATUS, 'goal', $goal->id, ['status' => $before], ['status' => $status]);
+            }
+
+            return $goal;
+        });
     }
 
     public function delete(Goal $goal): void
     {
-        $before = $goal->snapshot();
-        $id = $goal->id;
-        $goal->delete();
-        History::record(Action::GOAL_DELETED, 'goal', $id, $before, null);
+        Saving::run(function () use ($goal): void {
+            $goal->refresh();
+
+            $before = $goal->snapshot();
+            $id = $goal->id;
+            $goal->delete();
+            History::record(Action::GOAL_DELETED, 'goal', $id, $before, null);
+        });
     }
 
     /** An entry: plus sets money aside, minus takes it back; it may name the transfer that moved the money. */
@@ -117,10 +125,14 @@ final class GoalService
 
     public function deleteEntry(GoalEntry $entry): void
     {
-        $before = ['date' => $entry->date->format('Y-m-d'), 'amount' => $entry->amount()->toPlainString(), 'memo' => $entry->memo, 'transaction_id' => $entry->transaction_id];
-        $goalId = $entry->goal_id;
-        $entry->delete();
-        History::record(Action::GOAL_ENTRY_DELETED, 'goal', $goalId, $before, null);
+        Saving::run(function () use ($entry): void {
+            $entry->refresh();
+
+            $before = ['date' => $entry->date->format('Y-m-d'), 'amount' => $entry->amount()->toPlainString(), 'memo' => $entry->memo, 'transaction_id' => $entry->transaction_id];
+            $goalId = $entry->goal_id;
+            $entry->delete();
+            History::record(Action::GOAL_ENTRY_DELETED, 'goal', $goalId, $before, null);
+        });
     }
 
     /** @param  array<string, mixed>  $values */

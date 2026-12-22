@@ -171,24 +171,32 @@ final class TagService
     /** Retire a tag: it stays on its items and counts in their totals; no new item takes it. */
     public function retire(TaxTag $tag): void
     {
-        if ($tag->isRetired()) {
-            return;
-        }
+        Saving::run(function () use ($tag): void {
+            $tag->refresh();
 
-        $tag->retired_at = Clock::utc();
-        $tag->save();
-        History::record(Action::TAX_TAG_RETIRED, 'tax_tag', $tag->id, null, ['name' => $tag->name]);
+            if ($tag->isRetired()) {
+                return;
+            }
+
+            $tag->retired_at = Clock::utc();
+            $tag->save();
+            History::record(Action::TAX_TAG_RETIRED, 'tax_tag', $tag->id, null, ['name' => $tag->name]);
+        });
     }
 
     public function restore(TaxTag $tag): void
     {
-        if (! $tag->isRetired()) {
-            return;
-        }
+        Saving::run(function () use ($tag): void {
+            $tag->refresh();
 
-        $tag->retired_at = null;
-        $tag->save();
-        History::record(Action::TAX_TAG_RESTORED, 'tax_tag', $tag->id, null, ['name' => $tag->name]);
+            if (! $tag->isRetired()) {
+                return;
+            }
+
+            $tag->retired_at = null;
+            $tag->save();
+            History::record(Action::TAX_TAG_RESTORED, 'tax_tag', $tag->id, null, ['name' => $tag->name]);
+        });
     }
 
     /** Delete a tag never used. A used one can only be retired. */

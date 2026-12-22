@@ -45,6 +45,26 @@ class VaultTest extends TestCase
         ], 'statement.pdf', $bytes);
     }
 
+    /** Two people add the same file at the same moment: the second one's row is refused by the unique key, and the first one's is used. */
+    public function test_a_file_stored_by_someone_else_at_the_same_moment_is_used(): void
+    {
+        $plain = $this->pdf('The same file, twice at once');
+        $theirs = null;
+        StoredFile::creating(static function () use ($plain, &$theirs): void {
+            if ($theirs === null) {
+                $theirs = 0;
+                $theirs = app(Vault::class)->put($plain)->id;
+            }
+        });
+
+        $document = $this->document($plain);
+
+        $this->assertSame($theirs, $document->stored_file_id);
+        $stored = StoredFile::query()->sole();
+        $this->assertSame($plain, app(Vault::class)->bytes($stored));
+        $this->assertSame([$stored->encrypted_sha256], Vault::store()->hashes(), 'the second copy is gone again');
+    }
+
     public function test_a_stored_file_holds_none_of_the_plain_bytes_and_opens_to_its_sha256(): void
     {
         $plain = $this->pdf('A line that must never be on disk in the clear');

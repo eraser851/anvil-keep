@@ -17,6 +17,7 @@ use App\Plan\CashFlow\Projection;
 use App\Plan\PlanChart;
 use App\Recurring\RecurringService;
 use App\Support\DateOnly;
+use App\Support\Saving;
 use App\Support\Show;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -95,9 +96,12 @@ class CashFlowController extends Controller
         $data = $request->validate(['in_cash_flow' => ['nullable', 'array'], 'in_cash_flow.*' => ['integer']]);
         $on = array_flip(array_map('intval', $data['in_cash_flow'] ?? []));
 
-        foreach (Account::query()->active()->get() as $account) {
-            $this->cashFlow->saveAccount($account, isset($on[$account->id]), Money::ofMinor($account->cushion_minor ?? 0), $account->low_balance_warning);
-        }
+        // One save for them all; each keeps the cushion and warning it has by then.
+        Saving::run(function () use ($on): void {
+            foreach (Account::query()->active()->get() as $account) {
+                $this->cashFlow->saveAccount($account, isset($on[$account->id]), Money::ofMinor($account->cushion_minor ?? 0), $account->low_balance_warning);
+            }
+        });
 
         return redirect()->route('cash-flow')->with('status', 'Saved which accounts cash flow counts.');
     }
@@ -120,7 +124,8 @@ class CashFlowController extends Controller
         $back = array_intersect_key($data['back'] ?? [], array_flip(['account', 'days', 'shown', 'everyday']));
 
         return $this->orBack(function () use ($account, $cushion, $data, $back): RedirectResponse {
-            $this->cashFlow->saveAccount($account, $account->in_cash_flow, $cushion, (bool) ($data['warn'] ?? false));
+            // Whether cash flow counts it is not on this form: it stays as it is by then.
+            Saving::run(fn () => $this->cashFlow->saveAccount($account, $account->refresh()->in_cash_flow, $cushion, (bool) ($data['warn'] ?? false)));
 
             return redirect()->route('cash-flow', $back)->with('status', "Saved {$account->name}'s cushion, {$cushion->format()}, and its warning.");
         }, 'cushion');

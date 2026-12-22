@@ -115,13 +115,15 @@ final class RecurringService
     /** Dismiss a proposal: the same payee, the same way, is not offered again. */
     public function dismiss(string $payee, string $direction, ?Rhythm $rhythm = null): void
     {
-        $dismissal = RecurringDismissal::query()->firstOrNew(['payee' => $payee, 'direction' => $direction]);
-        $dismissal->rhythm = $rhythm?->value;
-        $dismissal->dismissed_at = Clock::utc();
-        $dismissal->user_id = auth()->id();
-        $dismissal->save();
+        Saving::run(function () use ($payee, $direction, $rhythm): void {
+            $dismissal = RecurringDismissal::query()->firstOrNew(['payee' => $payee, 'direction' => $direction]);
+            $dismissal->rhythm = $rhythm?->value;
+            $dismissal->dismissed_at = Clock::utc();
+            $dismissal->user_id = auth()->id();
+            $dismissal->save();
 
-        History::record(Action::RECURRING_DISMISSED, 'recurring_item', null, null, ['payee' => $payee, 'direction' => $direction, 'rhythm' => $rhythm?->value]);
+            History::record(Action::RECURRING_DISMISSED, 'recurring_item', null, null, ['payee' => $payee, 'direction' => $direction, 'rhythm' => $rhythm?->value]);
+        });
     }
 
     // ---------------------------------------------------------------------
@@ -165,36 +167,48 @@ final class RecurringService
 
     public function cancel(RecurringItem $item, DateTimeInterface|string $on): RecurringItem
     {
-        if (! $item->isActive()) {
+        return Saving::run(function () use ($item, $on): RecurringItem {
+            $item->refresh();
+
+            if (! $item->isActive()) {
+                return $item;
+            }
+
+            $item->status = RecurringItem::CANCELLED;
+            $item->cancelled_on = DateOnly::text($on);
+            $item->next_date = null;
+            $item->save();
+            History::record(Action::RECURRING_CANCELLED, 'recurring_item', $item->id, ['status' => RecurringItem::ACTIVE], ['status' => RecurringItem::CANCELLED, 'cancelled_on' => $item->cancelled_on->format('Y-m-d')]);
+
             return $item;
-        }
-
-        $item->status = RecurringItem::CANCELLED;
-        $item->cancelled_on = DateOnly::text($on);
-        $item->next_date = null;
-        $item->save();
-        History::record(Action::RECURRING_CANCELLED, 'recurring_item', $item->id, ['status' => RecurringItem::ACTIVE], ['status' => RecurringItem::CANCELLED, 'cancelled_on' => $item->cancelled_on->format('Y-m-d')]);
-
-        return $item;
+        });
     }
 
     public function setReview(RecurringItem $item, bool $review): RecurringItem
     {
-        if ($item->review !== $review) {
-            $item->review = $review;
-            $item->save();
-            History::record(Action::RECURRING_EDITED, 'recurring_item', $item->id, ['review' => ! $review], ['review' => $review]);
-        }
+        return Saving::run(function () use ($item, $review): RecurringItem {
+            $item->refresh();
 
-        return $item;
+            if ($item->review !== $review) {
+                $item->review = $review;
+                $item->save();
+                History::record(Action::RECURRING_EDITED, 'recurring_item', $item->id, ['review' => ! $review], ['review' => $review]);
+            }
+
+            return $item;
+        });
     }
 
     public function delete(RecurringItem $item): void
     {
-        $before = $item->snapshot();
-        $id = $item->id;
-        $item->delete();
-        History::record(Action::RECURRING_DELETED, 'recurring_item', $id, $before, null);
+        Saving::run(function () use ($item): void {
+            $item->refresh();
+
+            $before = $item->snapshot();
+            $id = $item->id;
+            $item->delete();
+            History::record(Action::RECURRING_DELETED, 'recurring_item', $id, $before, null);
+        });
     }
 
     /**
@@ -205,54 +219,63 @@ final class RecurringService
     {
         $day = DateOnly::text($date);
 
-        if (! $item->isActive() || ! $this->isExpectedOn($item, $day)) {
-            throw new KeepException("{$item->name} isn't expected on ".DateOnly::parse($day)->format('M j, Y').'.');
-        }
+        Saving::run(function () use ($item, $day): void {
+            $item->refresh();
 
-        $occurrence = RecurringOccurrence::query()->firstOrNew(['recurring_item_id' => $item->id, 'due_date' => $day]);
+            if (! $item->isActive() || ! $this->isExpectedOn($item, $day)) {
+                throw new KeepException("{$item->name} isn't expected on ".DateOnly::parse($day)->format('M j, Y').'.');
+            }
 
-        if ($occurrence->transaction_id !== null) {
-            throw new KeepException("{$item->name} on ".DateOnly::parse($day)->format('M j').' is already paid.');
-        }
+            $occurrence = RecurringOccurrence::query()->firstOrNew(['recurring_item_id' => $item->id, 'due_date' => $day]);
 
-        if ($occurrence->skipped_at !== null) {
-            return;
-        }
+            if ($occurrence->transaction_id !== null) {
+                throw new KeepException("{$item->name} on ".DateOnly::parse($day)->format('M j').' is already paid.');
+            }
 
-        $occurrence->skipped_at = Clock::utc();
-        $occurrence->save();
-        History::record(Action::RECURRING_SKIPPED, 'recurring_item', $item->id, null, ['skipped' => $day]);
-        $this->refresh($item, DateOnly::today());
+            if ($occurrence->skipped_at !== null) {
+                return;
+            }
+
+            $occurrence->skipped_at = Clock::utc();
+            $occurrence->save();
+            History::record(Action::RECURRING_SKIPPED, 'recurring_item', $item->id, null, ['skipped' => $day]);
+            $this->refresh($item, DateOnly::today());
+        });
     }
 
     /** Undo a skip: the date is expected again. */
     public function unskip(RecurringItem $item, DateTimeInterface|string $date): void
     {
         $day = DateOnly::text($date);
-        $occurrence = RecurringOccurrence::query()->where('recurring_item_id', $item->id)->where('due_date', $day)->whereNotNull('skipped_at')->first();
 
-        if ($occurrence === null) {
-            return;
-        }
+        Saving::run(function () use ($item, $day): void {
+            $item->refresh();
 
-        $paid = $occurrence->transaction_id !== null;
+            $occurrence = RecurringOccurrence::query()->where('recurring_item_id', $item->id)->where('due_date', $day)->whereNotNull('skipped_at')->first();
 
-        if ($paid) {
-            $occurrence->skipped_at = null;
-            $occurrence->save();
-        } else {
-            $occurrence->delete();
-        }
+            if ($occurrence === null) {
+                return;
+            }
 
-        History::record(Action::RECURRING_UNSKIPPED, 'recurring_item', $item->id, ['skipped' => $day], null);
+            $paid = $occurrence->transaction_id !== null;
 
-        // A skipped date that had passed is expected again: the next date moves back to it.
-        if (! $paid && $item->isActive() && $item->next_date !== null && $day < $item->next_date->format('Y-m-d')) {
-            $item->next_date = $day;
-            $item->save();
-        }
+            if ($paid) {
+                $occurrence->skipped_at = null;
+                $occurrence->save();
+            } else {
+                $occurrence->delete();
+            }
 
-        $this->refresh($item, DateOnly::today());
+            History::record(Action::RECURRING_UNSKIPPED, 'recurring_item', $item->id, ['skipped' => $day], null);
+
+            // A skipped date that had passed is expected again: the next date moves back to it.
+            if (! $paid && $item->isActive() && $item->next_date !== null && $day < $item->next_date->format('Y-m-d')) {
+                $item->next_date = $day;
+                $item->save();
+            }
+
+            $this->refresh($item, DateOnly::today());
+        });
     }
 
     /**
@@ -264,21 +287,26 @@ final class RecurringService
     {
         $day = DateOnly::text($date);
 
-        if (! $this->isExpectedOn($item, $day)) {
-            throw new KeepException("{$item->name} isn't expected on ".DateOnly::parse($day)->format('M j, Y').'.');
-        }
+        Saving::run(function () use ($item, $day, $transaction): void {
+            $item->refresh();
+            $transaction->refresh();
 
-        if (! $this->stillPays($item, $transaction)) {
-            throw new KeepException("That transaction can't pay {$item->name}: choose one from {$item->account->name}, the same way.");
-        }
+            if (! $this->isExpectedOn($item, $day)) {
+                throw new KeepException("{$item->name} isn't expected on ".DateOnly::parse($day)->format('M j, Y').'.');
+            }
 
-        if (RecurringOccurrence::query()->where('transaction_id', $transaction->id)->where(fn ($q) => $q->where('recurring_item_id', '!=', $item->id)->orWhere('due_date', '!=', $day))->exists()) {
-            throw new KeepException('That transaction already pays another expected date.');
-        }
+            if (! $this->stillPays($item, $transaction)) {
+                throw new KeepException("That transaction can't pay {$item->name}: choose one from {$item->account->name}, the same way.");
+            }
 
-        RecurringOccurrence::query()->updateOrCreate(['recurring_item_id' => $item->id, 'due_date' => $day], ['transaction_id' => $transaction->id, 'skipped_at' => null]);
-        History::record(Action::RECURRING_PAID, 'recurring_item', $item->id, null, ['date' => $day, 'transaction_id' => $transaction->id]);
-        $this->refresh($item, DateOnly::today());
+            if (RecurringOccurrence::query()->where('transaction_id', $transaction->id)->where(fn ($q) => $q->where('recurring_item_id', '!=', $item->id)->orWhere('due_date', '!=', $day))->exists()) {
+                throw new KeepException('That transaction already pays another expected date.');
+            }
+
+            RecurringOccurrence::query()->updateOrCreate(['recurring_item_id' => $item->id, 'due_date' => $day], ['transaction_id' => $transaction->id, 'skipped_at' => null]);
+            History::record(Action::RECURRING_PAID, 'recurring_item', $item->id, null, ['date' => $day, 'transaction_id' => $transaction->id]);
+            $this->refresh($item, DateOnly::today());
+        });
     }
 
     /** Whether one expected date of an item is skipped. */

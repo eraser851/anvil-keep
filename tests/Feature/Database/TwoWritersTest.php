@@ -5,16 +5,21 @@ namespace Tests\Feature\Database;
 use App\Accounts\AccountKind;
 use App\Accounts\AccountService;
 use App\Categories\CategoryService;
+use App\History\Action;
 use App\Imports\RowStatus;
 use App\Invest\ActivityService;
 use App\Invest\Lots;
 use App\Models\Account;
 use App\Models\DebtPlan;
+use App\Models\HistoryEntry;
 use App\Models\ImportRow;
+use App\Models\PlannedItem;
 use App\Models\Reconciliation;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Money\Money;
+use App\Plan\CashFlow\CashFlow;
+use App\Plan\CashFlow\PlannedItems;
 use App\Plan\Debt\InterestMethod;
 use App\Plan\Debt\MinimumRule;
 use App\Plan\Debt\Planner;
@@ -318,6 +323,37 @@ class TwoWritersTest extends TestCase
 
         $this->assertTheSecondWriterWentThrough($answer);
         $this->assertSame(65000, (int) DebtPlan::query()->sole()->debts()->sole()->start_balance_minor);
+    }
+
+    public function test_a_cushion_saved_twice_at_once_records_the_one_before_it(): void
+    {
+        $this->needsAServer();
+        $account = $this->account();
+
+        Saving::begin();
+        app(CashFlow::class)->saveAccount($account, null, Money::of('75'), null);
+
+        $answer = $this->answerAfterCommitting(['do' => 'cushion', 'account' => $account->id, 'cushion' => '200.00']);
+
+        $this->assertTheSecondWriterWentThrough($answer);
+        $this->assertSame(20000, (int) $account->refresh()->cushion_minor);
+        $this->assertSame('75.00', HistoryEntry::query()->where('action', Action::CASH_FLOW_ACCOUNT)->orderByDesc('id')->firstOrFail()->old_values['cushion'] ?? null);
+    }
+
+    public function test_one_transaction_linked_to_two_one_time_items_at_once_pays_one(): void
+    {
+        $this->needsAServer();
+        $account = $this->account();
+        [$first, $second] = array_map(fn (string $name): PlannedItem => app(PlannedItems::class)->add(['name' => $name, 'account_id' => $account->id, 'amount' => Money::of('-120'), 'date' => '2026-03-05']), ['Car registration', 'Boat registration']);
+        $paid = $this->typed($account, '2026-03-05', '-120.00', 'County clerk');
+
+        Saving::begin();
+        app(PlannedItems::class)->link($first, $paid);
+
+        $answer = $this->answerAfterCommitting(['do' => 'link_planned', 'planned' => $second->id, 'transaction' => $paid->id]);
+
+        $this->assertTheSecondWriterWasRefused('That transaction already pays another one-time item.', $answer);
+        $this->assertSame([$paid->id, null], [$first->refresh()->transaction_id, $second->refresh()->transaction_id]);
     }
 
     /** The second waits one second at most, and the first is finished only once it has given up. */

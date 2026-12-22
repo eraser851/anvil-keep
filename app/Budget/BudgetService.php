@@ -394,28 +394,33 @@ final class BudgetService
 
     public function setRollover(Category $category, bool $on): void
     {
-        $exists = BudgetRollover::query()->where('category_id', $category->id)->exists();
+        Saving::run(function () use ($category, $on): void {
+            $exists = BudgetRollover::query()->where('category_id', $category->id)->exists();
 
-        if ($exists === $on) {
-            return;
-        }
+            if ($exists === $on) {
+                return;
+            }
 
-        $on
-            ? BudgetRollover::query()->create(['category_id' => $category->id])
-            : BudgetRollover::query()->where('category_id', $category->id)->delete();
+            $category->refresh();
+            $on
+                ? BudgetRollover::query()->create(['category_id' => $category->id])
+                : BudgetRollover::query()->where('category_id', $category->id)->delete();
 
-        History::record(Action::BUDGET_ROLLOVER, 'category', $category->id, ['rollover' => $exists], ['rollover' => $on, 'category' => $category->label()]);
+            History::record(Action::BUDGET_ROLLOVER, 'category', $category->id, ['rollover' => $exists], ['rollover' => $on, 'category' => $category->label()]);
+        });
     }
 
     public function setMode(string $mode): void
     {
-        $before = $this->settings->budgetMode();
-        $this->settings->setBudgetMode($mode);
-        $after = $this->settings->budgetMode();
+        Saving::run(function () use ($mode): void {
+            $before = $this->settings->budgetMode();
+            $this->settings->setBudgetMode($mode);
+            $after = $this->settings->budgetMode();
 
-        if ($before !== $after) {
-            History::record(Action::BUDGET_MODE, 'budget', null, ['mode' => $before], ['mode' => $after]);
-        }
+            if ($before !== $after) {
+                History::record(Action::BUDGET_MODE, 'budget', null, ['mode' => $before], ['mode' => $after]);
+            }
+        });
     }
 
     /**

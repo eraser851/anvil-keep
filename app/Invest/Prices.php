@@ -57,9 +57,9 @@ final class Prices
     public function add(int $securityId, string $date, Price $price): int
     {
         $date = DateOnly::text($date);
-        $this->refuseTaken($securityId, $date, null);
 
-        return DB::transaction(function () use ($securityId, $date, $price): int {
+        return Saving::run(function () use ($securityId, $date, $price): int {
+            $this->refuseTaken($securityId, $date, null);
             $id = (int) DB::table('security_prices')->insertGetId([
                 'security_id' => $securityId,
                 'date' => $date,

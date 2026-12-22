@@ -24,6 +24,7 @@ use App\Settings\HouseholdSettings;
 use App\Support\DateOnly;
 use App\Support\KeepException;
 use App\Support\Month;
+use App\Support\Saving;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -477,19 +478,23 @@ final class CashFlow
             throw new KeepException('Enter a cushion of zero or more. Zero means the warning is about going below zero.');
         }
 
-        $before = ['in_cash_flow' => $account->in_cash_flow, 'cushion' => Money::ofMinor($account->cushion_minor ?? 0)->toPlainString(), 'low_balance_warning' => $account->low_balance_warning];
+        Saving::run(function () use ($account, $included, $cushion, $warn): void {
+            $account->refresh();
 
-        // A switch that says what the kind would anyway is stored as "by kind".
-        $byKind = in_array($account->kind, [AccountKind::Checking, AccountKind::Cash], true);
-        $account->in_cash_flow = $included === null || $included === $byKind ? null : $included;
-        $account->cushion_minor = $cushion->minor();
-        $warnsByKind = $account->kind !== AccountKind::Cash;
-        $account->low_balance_warning = $warn === null || $warn === $warnsByKind ? null : $warn;
-        $after = ['in_cash_flow' => $account->in_cash_flow, 'cushion' => $cushion->toPlainString(), 'low_balance_warning' => $account->low_balance_warning];
+            $before = ['in_cash_flow' => $account->in_cash_flow, 'cushion' => Money::ofMinor($account->cushion_minor ?? 0)->toPlainString(), 'low_balance_warning' => $account->low_balance_warning];
 
-        if ($after !== $before) {
-            $account->save();
-            History::record(Action::CASH_FLOW_ACCOUNT, 'account', $account->id, $before, $after);
-        }
+            // A switch that says what the kind would anyway is stored as "by kind".
+            $byKind = in_array($account->kind, [AccountKind::Checking, AccountKind::Cash], true);
+            $account->in_cash_flow = $included === null || $included === $byKind ? null : $included;
+            $account->cushion_minor = $cushion->minor();
+            $warnsByKind = $account->kind !== AccountKind::Cash;
+            $account->low_balance_warning = $warn === null || $warn === $warnsByKind ? null : $warn;
+            $after = ['in_cash_flow' => $account->in_cash_flow, 'cushion' => $cushion->toPlainString(), 'low_balance_warning' => $account->low_balance_warning];
+
+            if ($after !== $before) {
+                $account->save();
+                History::record(Action::CASH_FLOW_ACCOUNT, 'account', $account->id, $before, $after);
+            }
+        });
     }
 }

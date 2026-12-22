@@ -32,21 +32,19 @@ use App\Plan\Debt\Terms;
 use App\Plan\Goals\GoalService;
 use App\Reconcile\ReconciliationService;
 use App\Rules\RuleService;
-use App\Support\KeepException;
 use App\Taxes\TagPurpose;
 use App\Taxes\TagService;
 use App\Transactions\SplitLine;
 use App\Transactions\SplitService;
 use Carbon\CarbonImmutable;
 use Closure;
-use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\MakesSmallHouseholds;
+use Tests\Concerns\PlaysAnotherSave;
 use Tests\Concerns\RunsOnEngines;
 use Tests\TestCase;
 
@@ -55,13 +53,14 @@ use Tests\TestCase;
  * is its turn (App\Support\Saving), not only when its page was opened.
  *
  * Another save finishing while this one waits is played here in one process:
- * whileItWaits() makes the other's change at the moment the save begins,
- * after everything the save read before it and before anything it reads
- * inside. Two real connections are TwoWritersTest's, on a server.
+ * whileItWaits() makes the other's change at the moment the save begins.
+ * Two real connections are TwoWritersTest's, on a server. The budget, bills,
+ * goals, cash-flow and Taxes pages are in CheckedAfterTheWaitOnOtherPagesTest.
  */
 class CheckedAfterTheWaitTest extends TestCase
 {
     use MakesSmallHouseholds;
+    use PlaysAnotherSave;
     use RunsOnEngines;
 
     protected function setUp(): void
@@ -70,22 +69,7 @@ class CheckedAfterTheWaitTest extends TestCase
         CarbonImmutable::setTestNow(CarbonImmutable::parse('2026-10-24 12:00', 'UTC'));
     }
 
-    /** What another save does while the next one waits for its turn. */
-    private function whileItWaits(Closure $other): void
-    {
-        // The first page anyone opens adds these, in a transaction of its own; not this one.
-        app(CategoryService::class)->installStarterSet();
-
-        $done = false;
-        Event::listen(TransactionBeginning::class, static function (TransactionBeginning $event) use ($other, &$done): void {
-            if (! $done && $event->connection->transactionLevel() === 1) {
-                $done = true;
-                $other();
-            }
-        });
-    }
-
-    /** The same, for a page that makes its change once as a preview and undoes it before it saves. */
+    /** As whileItWaits(), for a page that makes its change once as a preview and undoes it before it saves. */
     private function afterThePreview(Closure $other): void
     {
         $done = false;
@@ -95,21 +79,6 @@ class CheckedAfterTheWaitTest extends TestCase
                 $other();
             }
         });
-    }
-
-    /** @param  Closure(): mixed  $save */
-    private function assertRefused(string $words, Closure $save): void
-    {
-        try {
-            $save();
-        } catch (KeepException $e) {
-            $this->assertStringContainsString($words, $e->getMessage());
-            $this->assertSame(0, DB::transactionLevel());
-
-            return;
-        }
-
-        $this->fail('It went through.');
     }
 
     private function brokerage(): Account
@@ -230,31 +199,10 @@ class CheckedAfterTheWaitTest extends TestCase
         return Attachment::query()->create(['transaction_id' => $transaction->id, 'original_name' => 'receipt.pdf', 'media_type' => 'application/pdf', 'size_bytes' => 10, 'sha256' => str_repeat('a', 64)]);
     }
 
-    /**
-     * The first thing such a save asks the database is for its turn. SQLite
-     * needs none, so there the connection is called a MySQL one for this
-     * test: Saving then sends the same statement (without the "for update"
-     * that SQLite has no words for), which is enough to see that it is first.
-     */
     #[DataProvider('savesThatTakeATurn')]
     public function test_a_small_save_takes_its_turn_before_it_reads_anything(Closure $prepare): void
     {
-        $save = $prepare($this);
-        $statements = [];
-        DB::listen(static function (QueryExecuted $query) use (&$statements): void {
-            $statements[] = str_replace('`', '"', strtolower($query->sql));
-        });
-
-        if ($this->engine() === 'sqlite') {
-            (function (): void {
-                $this->config['driver'] = 'mysql';
-            })->call(DB::connection());
-        }
-
-        $save();
-
-        $this->assertStringStartsWith('select "id" from "users" order by "id" asc limit 1', $statements[0]);
-        $this->assertGreaterThan(2, count($statements), 'and then it does what it is for');
+        $this->assertTakesItsTurnFirst($prepare($this));
     }
 
     // ---------------------------------------------------------------------

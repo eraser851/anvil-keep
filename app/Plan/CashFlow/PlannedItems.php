@@ -68,34 +68,44 @@ final class PlannedItems
     /** Link the transaction that paid it (done), or none (expected again). */
     public function link(PlannedItem $item, ?Transaction $transaction): PlannedItem
     {
-        if ($transaction !== null) {
-            if ((int) $transaction->account_id !== $item->account_id) {
-                throw new KeepException("Choose a transaction in {$item->account->name}.");
+        return Saving::run(function () use ($item, $transaction): PlannedItem {
+            $item->refresh();
+
+            if ($transaction !== null) {
+                $transaction->refresh();
+
+                if ((int) $transaction->account_id !== $item->account_id) {
+                    throw new KeepException("Choose a transaction in {$item->account->name}.");
+                }
+
+                if (($transaction->amount_minor < 0) !== ($item->amount_minor < 0)) {
+                    throw new KeepException($item->amount_minor < 0 ? 'Choose money out.' : 'Choose money in.');
+                }
+
+                if (PlannedItem::query()->where('transaction_id', $transaction->id)->whereKeyNot($item->id)->exists()) {
+                    throw new KeepException('That transaction already pays another one-time item.');
+                }
             }
 
-            if (($transaction->amount_minor < 0) !== ($item->amount_minor < 0)) {
-                throw new KeepException($item->amount_minor < 0 ? 'Choose money out.' : 'Choose money in.');
-            }
+            $before = $item->transaction_id;
+            $item->transaction_id = $transaction?->id;
+            $item->save();
+            History::record(Action::PLANNED_LINKED, 'planned_item', $item->id, ['transaction_id' => $before], ['transaction_id' => $item->transaction_id]);
 
-            if (PlannedItem::query()->where('transaction_id', $transaction->id)->whereKeyNot($item->id)->exists()) {
-                throw new KeepException('That transaction already pays another one-time item.');
-            }
-        }
-
-        $before = $item->transaction_id;
-        $item->transaction_id = $transaction?->id;
-        $item->save();
-        History::record(Action::PLANNED_LINKED, 'planned_item', $item->id, ['transaction_id' => $before], ['transaction_id' => $item->transaction_id]);
-
-        return $item;
+            return $item;
+        });
     }
 
     public function delete(PlannedItem $item): void
     {
-        $before = $item->snapshot();
-        $id = $item->id;
-        $item->delete();
-        History::record(Action::PLANNED_DELETED, 'planned_item', $id, $before, null);
+        Saving::run(function () use ($item): void {
+            $item->refresh();
+
+            $before = $item->snapshot();
+            $id = $item->id;
+            $item->delete();
+            History::record(Action::PLANNED_DELETED, 'planned_item', $id, $before, null);
+        });
     }
 
     /** @param  array<string, mixed>  $values */

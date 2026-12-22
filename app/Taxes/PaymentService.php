@@ -183,7 +183,9 @@ final class PaymentService
 
     public function removeTarget(TaxTarget $target): void
     {
-        DB::transaction(function () use ($target): void {
+        Saving::run(function () use ($target): void {
+            $target->refresh();
+
             $before = ['tax_year' => $target->tax_year, 'paid_to' => $target->paid_to, 'amount' => $target->amount_minor, 'note' => $target->note];
             $id = $target->id;
             $target->delete();

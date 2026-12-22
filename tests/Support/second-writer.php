@@ -39,10 +39,13 @@ use App\Invest\ActivityService;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\ImportRow;
+use App\Models\PlannedItem;
 use App\Models\Reconciliation;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Money\Money;
+use App\Plan\CashFlow\CashFlow;
+use App\Plan\CashFlow\PlannedItems;
 use App\Plan\Debt\Planner;
 use App\Plan\Debt\StatementBalance;
 use App\Reconcile\ReconciliationService;
@@ -89,6 +92,7 @@ $account = isset($order['account']) ? Account::query()->findOrFail($order['accou
 $row = isset($order['row']) ? ImportRow::query()->with(['import', 'account'])->findOrFail($order['row']) : null;
 $reconciliation = isset($order['reconciliation']) ? Reconciliation::query()->with('account')->findOrFail($order['reconciliation']) : null;
 $category = isset($order['category']) ? Category::query()->with('group')->findOrFail($order['category']) : null;
+$planned = isset($order['planned']) ? PlannedItem::query()->findOrFail($order['planned']) : null;
 $draft = isset($order['draft']) ? app(Planner::class)->draft($order['draft'], $order['today']) : null;
 
 fwrite(STDOUT, "READY\n");
@@ -115,6 +119,12 @@ try {
             return true;
         })()],
         'keep_debt_plan' => ['id' => app(Planner::class)->keep($draft)->id],
+        'cushion' => ['saved' => (static function () use ($account, $order): bool {
+            app(CashFlow::class)->saveAccount($account, null, Money::of($order['cushion']), null);
+
+            return true;
+        })()],
+        'link_planned' => ['paid_by' => app(PlannedItems::class)->link($planned, $transaction)->transaction_id],
         default => throw new InvalidArgumentException("second-writer.php does not know how to \"{$order['do']}\"."),
     };
 
