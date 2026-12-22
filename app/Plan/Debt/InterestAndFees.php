@@ -6,7 +6,7 @@ use App\Categories\CategoryKind;
 use App\Categories\CategoryService;
 use App\Models\Category;
 use App\Models\CategoryGroup;
-use Illuminate\Support\Facades\DB;
+use App\Support\Saving;
 
 /**
  * The "Interest and fees" category (Keep 0.4, plan decision X13): a starter
@@ -40,7 +40,7 @@ final class InterestAndFees
     /** The category, added (or brought back from retired) when it isn't there. */
     public function ensure(): Category
     {
-        return DB::transaction(function (): Category {
+        return Saving::run(function (): Category {
             $category = $this->find();
 
             if ($category !== null) {

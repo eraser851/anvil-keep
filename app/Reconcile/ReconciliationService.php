@@ -13,11 +13,11 @@ use App\Models\Transaction;
 use App\Money\Money;
 use App\Support\DateOnly;
 use App\Support\KeepException;
+use App\Support\Saving;
 use App\Support\Show;
 use App\Transactions\TransactionService;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Reconciling an account against a statement (Keep 0.3, plan decision W6;
@@ -116,7 +116,9 @@ final class ReconciliationService
     {
         $date = DateOnly::text($date);
 
-        return DB::transaction(function () use ($account, $date, $closing): Reconciliation {
+        return Saving::run(function () use ($account, $date, $closing): Reconciliation {
+            $account->refresh();
+
             $open = $this->open($account);
 
             if ($open !== null) {
@@ -147,7 +149,7 @@ final class ReconciliationService
     {
         $date = DateOnly::text($date);
 
-        return DB::transaction(function () use ($reconciliation, $date, $closing): Reconciliation {
+        return Saving::run(function () use ($reconciliation, $date, $closing): Reconciliation {
             $reconciliation->refresh();
             self::mustBeOpen($reconciliation);
             $this->checkDate($reconciliation->account, $date, $reconciliation);
@@ -224,7 +226,7 @@ final class ReconciliationService
      */
     public function saveTicks(Reconciliation $reconciliation, array $ids): array
     {
-        return DB::transaction(function () use ($reconciliation, $ids): array {
+        return Saving::run(function () use ($reconciliation, $ids): array {
             $reconciliation->refresh();
             self::mustBeOpen($reconciliation);
 
@@ -265,7 +267,7 @@ final class ReconciliationService
     {
         $date = DateOnly::text($date);
 
-        return DB::transaction(function () use ($reconciliation, $date, $amount, $payee, $categoryId, $memo): Transaction {
+        return Saving::run(function () use ($reconciliation, $date, $amount, $payee, $categoryId, $memo): Transaction {
             $reconciliation->refresh();
             self::mustBeOpen($reconciliation);
 
@@ -292,7 +294,7 @@ final class ReconciliationService
     /** Finish: only at a difference of exactly zero. The ticked transactions are reconciled with the statement's date. */
     public function finish(Reconciliation $reconciliation): Reconciliation
     {
-        return DB::transaction(function () use ($reconciliation): Reconciliation {
+        return Saving::run(function () use ($reconciliation): Reconciliation {
             $reconciliation->refresh();
             self::mustBeOpen($reconciliation);
             $figures = $this->figures($reconciliation);
@@ -323,7 +325,7 @@ final class ReconciliationService
     /** "Start again": the unfinished one is set aside and its ticks cleared; the history keeps it. */
     public function discard(Reconciliation $reconciliation): void
     {
-        DB::transaction(function () use ($reconciliation): void {
+        Saving::run(function () use ($reconciliation): void {
             $reconciliation->refresh();
             self::mustBeOpen($reconciliation);
 
@@ -345,7 +347,7 @@ final class ReconciliationService
     /** Open a finished statement to reconcile it again (after it changed since, say). Its ticks stay. */
     public function reopen(Reconciliation $reconciliation): Reconciliation
     {
-        return DB::transaction(function () use ($reconciliation): Reconciliation {
+        return Saving::run(function () use ($reconciliation): Reconciliation {
             $reconciliation->refresh();
 
             if (! $reconciliation->isFinished()) {

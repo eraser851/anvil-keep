@@ -12,6 +12,7 @@ use App\Models\Category;
 use App\Models\CategoryGroup;
 use App\Models\TransactionSplit;
 use App\Support\KeepException;
+use App\Support\Saving;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -218,6 +219,14 @@ final class CategoryService
      * rollover and moves with it).
      */
     public function delete(Category $category): void
+    {
+        Saving::run(function () use ($category): void {
+            $this->deleteNow($category->refresh());
+        });
+    }
+
+    /** delete(), once it is this save's turn: what uses the category is read as the last save left it. */
+    private function deleteNow(Category $category): void
     {
         $used = $this->usage($category);
 

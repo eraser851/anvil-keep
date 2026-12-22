@@ -14,10 +14,10 @@ use App\Models\Transaction;
 use App\Money\Money;
 use App\Payees\TidyNames;
 use App\Support\KeepException;
+use App\Support\Saving;
 use App\Taxes\TagService;
 use App\Transactions\TransactionService;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Rules that learn (Keep 0.2, plan decisions V6 and V7; mockup questions
@@ -58,7 +58,7 @@ final class RuleService
      */
     public function add(array $values): Rule
     {
-        return DB::transaction(function () use ($values): Rule {
+        return Saving::run(function () use ($values): Rule {
             $rule = new Rule;
             $this->fill($rule, $values);
             $rule->position = (int) Rule::query()->max('position') + 1;
@@ -73,7 +73,9 @@ final class RuleService
     /** @param  array<string, mixed>  $values  see fill() */
     public function update(Rule $rule, array $values): Rule
     {
-        return DB::transaction(function () use ($rule, $values): Rule {
+        return Saving::run(function () use ($rule, $values): Rule {
+            $rule->refresh();
+
             $before = $rule->snapshot();
             $this->fill($rule, $values);
             $rule->save();
@@ -91,7 +93,7 @@ final class RuleService
     /** Move a rule one place up (earlier) or down (later). */
     public function move(Rule $rule, string $direction): void
     {
-        DB::transaction(function () use ($rule, $direction): void {
+        Saving::run(function () use ($rule, $direction): void {
             $this->renumber();
             $rule->refresh();
             $neighbour = Rule::query()
@@ -126,7 +128,9 @@ final class RuleService
     /** Delete a rule. What it set stays as it is. */
     public function delete(Rule $rule): void
     {
-        DB::transaction(function () use ($rule): void {
+        Saving::run(function () use ($rule): void {
+            $rule->refresh();
+
             $before = $rule->snapshot();
             $id = $rule->id;
             $rule->delete();
@@ -286,7 +290,9 @@ final class RuleService
      */
     public function applyToPast(?Rule $only = null): array
     {
-        return DB::transaction(function () use ($only): array {
+        return Saving::run(function () use ($only): array {
+            $only?->refresh();
+
             $batch = History::batch();
             $names = 0;
             $categories = 0;

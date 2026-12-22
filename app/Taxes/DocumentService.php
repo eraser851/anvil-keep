@@ -16,6 +16,7 @@ use App\Models\TaxTag;
 use App\Models\TaxTagLink;
 use App\Models\Transaction;
 use App\Support\KeepException;
+use App\Support\Saving;
 use App\Vault\Vault;
 use App\Vault\VaultException;
 use Illuminate\Support\Collection;
@@ -120,7 +121,7 @@ final class DocumentService
      */
     public function link(TaxDocument $document, array $transactionIds, array $tagIds): void
     {
-        DB::transaction(function () use ($document, $transactionIds, $tagIds): void {
+        Saving::run(function () use ($document, $transactionIds, $tagIds): void {
             $before = $this->linkNames($document);
             $document->links()->delete();
             $now = Clock::utc();
@@ -152,7 +153,7 @@ final class DocumentService
      */
     public function copyLastYear(int $year): int
     {
-        return DB::transaction(function () use ($year): int {
+        return Saving::run(function () use ($year): int {
             $have = TaxDocument::query()->kept()->where('tax_year', $year)->pluck('title')->map(fn (string $t): string => mb_strtolower($t))->all();
             $made = 0;
 
@@ -206,7 +207,9 @@ final class DocumentService
      */
     public function delete(TaxDocument $document): void
     {
-        DB::transaction(function () use ($document): void {
+        Saving::run(function () use ($document): void {
+            $document->refresh();
+
             $file = $document->stored_file_id;
             $before = $document->snapshot();
             TaxPayment::query()->where('tax_document_id', $document->id)->update(['tax_document_id' => null]);
@@ -224,9 +227,19 @@ final class DocumentService
         $before = Clock::utc()->subDays(TaxDocument::KEEP_REMOVED_DAYS);
         $count = 0;
 
-        foreach (TaxDocument::query()->whereNotNull('removed_at')->where('removed_at', '<', $before)->get() as $document) {
-            $this->delete($document);
-            $count++;
+        foreach (TaxDocument::query()->whereNotNull('removed_at')->where('removed_at', '<', $before)->pluck('id') as $id) {
+            $count += Saving::run(function () use ($id, $before): int {
+                // Looked for again: another page may have deleted it, or brought it back, just before.
+                $document = TaxDocument::query()->whereNotNull('removed_at')->where('removed_at', '<', $before)->find($id);
+
+                if ($document === null) {
+                    return 0;
+                }
+
+                $this->delete($document);
+
+                return 1;
+            });
         }
 
         return $count;

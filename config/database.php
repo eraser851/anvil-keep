@@ -49,7 +49,8 @@ return [
             // write. Laravel applies it on PHP 8.4 and later only (SQLiteConnection); on PHP 8.3
             // PDO begins a deferred transaction, and the try-and-undo paths still take the lock
             // themselves (App\Invest\ActivityPreview::beginWriting()). MySQL and MariaDB never
-            // read this: it is the SQLite connection's alone.
+            // read this: it is the SQLite connection's alone. On those two a save takes its turn by
+            // locking one row first (App\Support\Saving, Keep 0.6).
             'transaction_mode' => 'IMMEDIATE',
         ],
 

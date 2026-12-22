@@ -23,6 +23,7 @@ use App\Money\Money;
 use App\Recurring\RecurringService;
 use App\Support\DateOnly;
 use App\Support\Month;
+use App\Support\Saving;
 use App\Taxes\TagPurpose;
 use App\Taxes\TagService;
 use App\Transactions\SplitLine;
@@ -30,7 +31,6 @@ use App\Transactions\TransactionService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -258,7 +258,7 @@ class TransactionController extends Controller
                 $changes['category_id'] = isset($data['category']) ? (int) $data['category'] : null;
             }
 
-            DB::transaction(function () use ($request, $transaction, $changes): void {
+            Saving::run(function () use ($request, $transaction, $changes): void {
                 $batch = History::batch();
                 $this->transactions->edit($transaction, $changes, $batch);
                 $this->saveTags($request, $transaction->refresh(), $batch);

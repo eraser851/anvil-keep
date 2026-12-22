@@ -13,10 +13,10 @@ use App\Models\Transaction;
 use App\Models\TransactionSplit;
 use App\Money\Money;
 use App\Support\KeepException;
+use App\Support\Saving;
 use App\Taxes\LineTags;
 use App\Taxes\PaymentService;
 use App\Taxes\TagService;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Split transactions (Keep 0.2, plan decision V4, mockup question VM11).
@@ -58,7 +58,7 @@ final class SplitService
      */
     public function split(Transaction $transaction, array $lines, ?string $batch = null, ?array $tagLines = null): Transaction
     {
-        return DB::transaction(function () use ($transaction, $lines, $batch, $tagLines): Transaction {
+        return Saving::run(function () use ($transaction, $lines, $batch, $tagLines): Transaction {
             $transaction->refresh();
             $this->check($transaction, $lines);
 
@@ -124,7 +124,7 @@ final class SplitService
      */
     public function unsplit(Transaction $transaction, ?int $categoryId = null, bool $useLargest = true, bool $keepSharedTags = true): Transaction
     {
-        return DB::transaction(function () use ($transaction, $categoryId, $useLargest, $keepSharedTags): Transaction {
+        return Saving::run(function () use ($transaction, $categoryId, $useLargest, $keepSharedTags): Transaction {
             $transaction->refresh();
             $lines = $transaction->splits()->get();
 

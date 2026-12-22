@@ -7,13 +7,13 @@ use App\History\History;
 use App\Models\Transaction;
 use App\Payees\TidyNames;
 use App\Settings\HouseholdSettings;
+use App\Support\Saving;
 use App\Support\Show;
 use App\Transactions\TransactionService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Settings: the way in to the shared platform's settings pages (General,
@@ -51,7 +51,7 @@ class SettingsController extends Controller
     /** Tidy the payees that still show the bank's text, as you asked. */
     public function tidyExisting(): RedirectResponse
     {
-        $count = DB::transaction(function (): int {
+        $count = Saving::run(function (): int {
             $batch = History::batch();
             $count = 0;
 

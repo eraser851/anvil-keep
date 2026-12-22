@@ -9,6 +9,7 @@ use App\Models\Transaction;
 use App\Money\Money;
 use App\Support\DateOnly;
 use App\Support\KeepException;
+use App\Support\Saving;
 use App\Taxes\TagService;
 use DateTimeInterface;
 use Illuminate\Support\Collection;
@@ -136,7 +137,7 @@ final class TransferService
     /** Link two existing transactions as the two sides of one transfer. */
     public function link(Transaction $first, Transaction $second): Transaction
     {
-        return DB::transaction(function () use ($first, $second): Transaction {
+        return Saving::run(function () use ($first, $second): Transaction {
             $first->refresh();
             $second->refresh();
 
@@ -174,8 +175,9 @@ final class TransferService
      */
     public function markWithNewSide(Transaction $transaction, Account $other, ?string $payee = null): Transaction
     {
-        return DB::transaction(function () use ($transaction, $other, $payee): Transaction {
+        return Saving::run(function () use ($transaction, $other, $payee): Transaction {
             $transaction->refresh();
+            $other->refresh();
 
             if ($transaction->isTransfer()) {
                 throw new KeepException('This is already a transfer. Unlink it first.');
@@ -202,7 +204,7 @@ final class TransferService
      */
     public function unlink(Transaction $transaction): void
     {
-        DB::transaction(function () use ($transaction): void {
+        Saving::run(function () use ($transaction): void {
             $transaction->refresh();
             $peer = $transaction->peer;
 

@@ -15,8 +15,8 @@ use App\Money\AmountParser;
 use App\Money\Money;
 use App\Support\DateOnly;
 use App\Support\KeepException;
+use App\Support\Saving;
 use App\Support\Show;
-use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
@@ -101,7 +101,7 @@ final class Planner
             throw new KeepException('Terms are for a loan or a credit card.');
         }
 
-        DB::transaction(function () use ($account, $terms): void {
+        Saving::run(function () use ($account, $terms): void {
             $row = DebtTerm::query()->firstOrNew(['account_id' => $account->id]);
             $before = $row->exists ? $row->terms()->columns() : null;
             $after = $terms->columns();
@@ -255,7 +255,7 @@ final class Planner
             throw new KeepException('This plan has something to fix first.');
         }
 
-        return DB::transaction(function () use ($draft, $schedule): DebtPlan {
+        return Saving::run(function () use ($draft, $schedule): DebtPlan {
             foreach (DebtPlan::query()->where('status', DebtPlan::ACTIVE)->get() as $old) {
                 $old->status = DebtPlan::ARCHIVED;
                 $old->save();

@@ -8,6 +8,7 @@ use App\Models\TaxDocument;
 use App\Models\TaxManualItem;
 use App\Models\TaxTag;
 use App\Money\Money;
+use App\Support\Saving;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -39,7 +40,10 @@ final class ManualItemService
      */
     public function update(TaxManualItem $item, array $values): TaxManualItem
     {
-        return DB::transaction(function () use ($item, $values): TaxManualItem {
+        return Saving::run(function () use ($item, $values): TaxManualItem {
+            $item->refresh();
+            $values['tag']->refresh();
+
             $before = $item->load('tag')->snapshot();
             $this->fill($item, $values, $values['tag']->id !== $item->tax_tag_id);
 
@@ -58,7 +62,9 @@ final class ManualItemService
 
     public function remove(TaxManualItem $item): void
     {
-        DB::transaction(function () use ($item): void {
+        Saving::run(function () use ($item): void {
+            $item->refresh();
+
             $before = $item->load('tag')->snapshot();
             $id = $item->id;
             $item->delete();

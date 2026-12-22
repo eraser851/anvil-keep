@@ -14,6 +14,7 @@ use App\Invest\Securities;
 use App\Models\Account;
 use App\Models\Import;
 use App\Support\KeepException;
+use App\Support\Saving;
 use App\Support\Show;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -131,7 +132,7 @@ final class ActivityImports
      */
     public function undo(Import $import, bool $reconciledOk = false): int
     {
-        return DB::transaction(function () use ($import, $reconciledOk): int {
+        return Saving::run(function () use ($import, $reconciledOk): int {
             $import->refresh();
 
             if (! $import->isActivityFile()) {

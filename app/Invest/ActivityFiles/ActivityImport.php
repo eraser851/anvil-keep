@@ -11,6 +11,7 @@ use App\Invest\ActivityPreview;
 use App\Invest\ActivityService;
 use App\Models\Import;
 use App\Support\KeepException;
+use App\Support\Saving;
 use App\Support\Show;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -55,7 +56,7 @@ final class ActivityImport
         }
 
         try {
-            return DB::transaction(function () use ($file, $entries, $source): array {
+            return Saving::run(function () use ($file, $entries, $source): array {
                 $counts = $file->counts();
 
                 try {

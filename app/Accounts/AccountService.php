@@ -18,6 +18,7 @@ use App\Models\Transaction;
 use App\Money\Money;
 use App\Support\DateOnly;
 use App\Support\KeepException;
+use App\Support\Saving;
 use DateTimeInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -123,7 +124,7 @@ final class AccountService
             }
         }
 
-        return DB::transaction(function () use ($account, $values): Account {
+        return Saving::run(function () use ($account, $values): Account {
             $before = $this->snapshot($account);
             $account->fill($values)->save();
             $after = $this->snapshot($account);
@@ -200,7 +201,7 @@ final class AccountService
             }
         }
 
-        return DB::transaction(function () use ($account, $closed): Account {
+        return Saving::run(function () use ($account, $closed): Account {
             $account->archived_at = Clock::utc();
             $account->closed_on = $closed;
             $account->save();
@@ -220,7 +221,7 @@ final class AccountService
             return $account;
         }
 
-        return DB::transaction(function () use ($account): Account {
+        return Saving::run(function () use ($account): Account {
             $before = ['archived_at' => $account->archived_at->toIso8601String(), 'closed_on' => $account->closed_on?->format('Y-m-d')];
             $account->archived_at = null;
             $account->closed_on = null;
@@ -292,7 +293,7 @@ final class AccountService
             ));
         }
 
-        DB::transaction(function () use ($account): void {
+        Saving::run(function () use ($account): void {
             $snapshot = $this->snapshot($account);
             $id = $account->id;
             // A reconciliation started on an account with nothing in it goes with it (Keep 0.3).
@@ -309,7 +310,7 @@ final class AccountService
      */
     public function rememberOfxIds(Account $account, OfxAccountRef $ref): AccountOfxId
     {
-        return DB::transaction(function () use ($account, $ref): AccountOfxId {
+        return Saving::run(function () use ($account, $ref): AccountOfxId {
             $existing = AccountOfxId::query()->where('account_key', $ref->key())->first();
             $before = $existing === null ? null : ['account_id' => $existing->account_id];
 
@@ -336,7 +337,7 @@ final class AccountService
     /** Forget every bank id remembered for an account. Returns how many sets were forgotten. */
     public function forgetOfxIds(Account $account): int
     {
-        return DB::transaction(function () use ($account): int {
+        return Saving::run(function () use ($account): int {
             $ids = $account->ofxIds()->get();
 
             foreach ($ids as $set) {

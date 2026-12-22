@@ -7,6 +7,7 @@ use App\History\Action;
 use App\History\History;
 use App\Models\Security;
 use App\Support\KeepException;
+use App\Support\Saving;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -61,6 +62,12 @@ final class Securities
      * @param  array{symbol?: string, name?: string, type?: SecurityType, scale?: int}  $changes
      */
     public function update(Security $security, array $changes): Security
+    {
+        return Saving::run(fn (): Security => $this->updateNow($security->refresh(), $changes));
+    }
+
+    /** update(), once it is this save's turn: what it checks and writes is as the last save left it. */
+    private function updateNow(Security $security, array $changes): Security
     {
         $values = [];
 

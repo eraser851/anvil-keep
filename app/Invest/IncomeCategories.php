@@ -6,7 +6,7 @@ use App\Categories\CategoryKind;
 use App\Categories\CategoryService;
 use App\Models\Category;
 use App\Models\CategoryGroup;
-use Illuminate\Support\Facades\DB;
+use App\Support\Saving;
 
 /**
  * The two money-in categories an investment's cash goes into (Keep 0.5,
@@ -55,7 +55,7 @@ final class IncomeCategories
 
     private function ensure(string $name): Category
     {
-        return DB::transaction(function () use ($name): Category {
+        return Saving::run(function () use ($name): Category {
             $category = $this->find($name);
 
             if ($category !== null) {

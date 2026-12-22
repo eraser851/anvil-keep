@@ -41,6 +41,7 @@ use App\Rules\RuleService;
 use App\Rules\RuleSubject;
 use App\Support\KeepException;
 use App\Support\Month;
+use App\Support\Saving;
 use App\Taxes\PaymentService;
 use App\Transactions\SplitLine;
 use App\Transactions\SplitService;
@@ -136,11 +137,11 @@ final class SampleHousehold
     /** Load the sample household, all or nothing. */
     public function load(): void
     {
-        if (! $this->canLoad()) {
-            throw new KeepException('Sample data goes only into an install with no accounts, so it never mixes with yours.');
-        }
+        Saving::run(function (): void {
+            if (! $this->canLoad()) {
+                throw new KeepException('Sample data goes only into an install with no accounts, so it never mixes with yours.');
+            }
 
-        DB::transaction(function (): void {
             $data = self::data();
             $year = $data['year'];
             $october = $data['october'];
@@ -213,7 +214,7 @@ final class SampleHousehold
     /** Remove the sample household: exactly what it added, and what was put in its accounts since. */
     public function remove(): void
     {
-        DB::transaction(function (): void {
+        Saving::run(function (): void {
             $accounts = $this->ids('accounts');
             $transactions = Transaction::query()->whereIn('account_id', $accounts)->pluck('id')->all();
 

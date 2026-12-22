@@ -8,6 +8,7 @@ use App\Models\Transaction;
 use App\Money\AmountEntry;
 use App\Money\AmountException;
 use App\Money\Money;
+use App\Support\Saving;
 use App\Transactions\SplitLine;
 use App\Transactions\SplitService;
 use App\Transactions\TransactionService;
@@ -87,16 +88,22 @@ class SplitController extends Controller
             if ($lines instanceof RedirectResponse) {
                 return $lines;
             }
-        } elseif (str_starts_with($how, 'line-')) {
-            $lines = $this->splits->rebalanced($transaction, $new, SplitService::TO_LINE, (int) substr($how, 5));
-        } elseif ($how === SplitService::TO_NEW_LINE) {
-            $lines = $this->splits->rebalanced($transaction, $new, SplitService::TO_NEW_LINE);
         } else {
-            $lines = $this->splits->rebalanced($transaction, $new, SplitService::TO_LARGEST);
+            $lines = null;
         }
 
-        return $this->orBack(function () use ($transactions, $transaction, $new, $lines): RedirectResponse {
-            $transactions->edit($transaction, ['amount' => $new, 'splits' => $lines]);
+        return $this->orBack(function () use ($transactions, $transaction, $new, $lines, $how): RedirectResponse {
+            Saving::run(function () use ($transactions, $transaction, $new, $lines, $how): void {
+                // Read once it is this save's turn, so the difference goes into the lines as they are now.
+                $transaction->refresh();
+                $lines ??= match (true) {
+                    str_starts_with($how, 'line-') => $this->splits->rebalanced($transaction, $new, SplitService::TO_LINE, (int) substr($how, 5)),
+                    $how === SplitService::TO_NEW_LINE => $this->splits->rebalanced($transaction, $new, SplitService::TO_NEW_LINE),
+                    default => $this->splits->rebalanced($transaction, $new, SplitService::TO_LARGEST),
+                };
+
+                $transactions->edit($transaction, ['amount' => $new, 'splits' => $lines]);
+            });
 
             return redirect()->route('transactions.edit', $transaction)->with('status', 'Saved the new amount, '.$new->abs()->formatUnsigned().', with the lines rebalanced.');
         });

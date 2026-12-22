@@ -8,9 +8,9 @@ use App\Models\Transaction;
 use App\Money\Money;
 use App\Support\DateOnly;
 use App\Support\KeepException;
+use App\Support\Saving;
 use App\Support\Show;
 use App\Transactions\TransactionService;
-use Illuminate\Support\Facades\DB;
 
 /**
  * "Update to the statement's balance" (Keep 0.4, plan decision X13): for a
@@ -49,7 +49,9 @@ final class StatementBalance
     /** Add the one transaction for the difference. */
     public function add(Account $account, Money $owed, string $date): Transaction
     {
-        return DB::transaction(function () use ($account, $owed, $date): Transaction {
+        return Saving::run(function () use ($account, $owed, $date): Transaction {
+            $account->refresh();
+
             $p = $this->preview($account, $owed, $date);
 
             if ($p['difference']->isZero()) {

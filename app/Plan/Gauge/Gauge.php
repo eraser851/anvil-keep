@@ -20,10 +20,10 @@ use App\Settings\HouseholdSettings;
 use App\Support\DateOnly;
 use App\Support\KeepException;
 use App\Support\Month;
+use App\Support\Saving;
 use Brick\Math\BigInteger;
 use Brick\Math\RoundingMode;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * The emergency-fund gauge (Keep 0.4, plan section B, decision X4): how many
@@ -313,7 +313,7 @@ final class Gauge
      */
     public function saveEssentials(array $ids): int
     {
-        return DB::transaction(function () use ($ids): int {
+        return Saving::run(function () use ($ids): int {
             $ids = array_values(array_unique(array_map('intval', $ids)));
             $valid = Category::query()->whereIn('id', $ids)->where('kind', CategoryKind::Out->value)->pluck('id')->all();
             $before = Category::query()->where('essential', true)->orderBy('id')->pluck('id')->all();
@@ -377,7 +377,7 @@ final class Gauge
             throw new KeepException('Enter a whole number of months, from 1 to 99.');
         }
 
-        DB::transaction(function () use ($source, $typed, $targetMonths): void {
+        Saving::run(function () use ($source, $typed, $targetMonths): void {
             $before = ['source' => $this->source(), 'typed' => $this->typed()?->toPlainString()];
             $this->settings->set(self::SOURCE, $source);
 

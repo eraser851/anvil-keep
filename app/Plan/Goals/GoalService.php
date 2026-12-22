@@ -12,6 +12,7 @@ use App\Models\Transaction;
 use App\Money\Money;
 use App\Support\DateOnly;
 use App\Support\KeepException;
+use App\Support\Saving;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -45,7 +46,9 @@ final class GoalService
     /** @param  array<string, mixed>  $values  as add() */
     public function update(Goal $goal, array $values): Goal
     {
-        return DB::transaction(function () use ($goal, $values): Goal {
+        return Saving::run(function () use ($goal, $values): Goal {
+            $goal->refresh();
+
             $before = $goal->snapshot();
             $this->fill($goal, $values);
             $goal->save();

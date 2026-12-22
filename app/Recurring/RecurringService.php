@@ -16,10 +16,10 @@ use App\Money\Money;
 use App\Support\DateOnly;
 use App\Support\KeepException;
 use App\Support\Month;
+use App\Support\Saving;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Recurring bills, subscriptions and income (Keep 0.2, plan decisions V8 to
@@ -141,7 +141,9 @@ final class RecurringService
     /** @param  array<string, mixed>  $values  as add() */
     public function update(RecurringItem $item, array $values): RecurringItem
     {
-        return DB::transaction(function () use ($item, $values): RecurringItem {
+        return Saving::run(function () use ($item, $values): RecurringItem {
+            $item->refresh();
+
             $before = $item->snapshot();
             $this->fill($item, $values + ['rhythm' => $item->rhythm, 'amount' => $item->amount(), 'account_id' => $item->account_id, 'name' => $item->name, 'kind' => $item->kind, 'next_date' => $item->next_date?->format('Y-m-d'), 'ends_on' => $item->ends_on?->format('Y-m-d')]);
             $item->save();
@@ -720,7 +722,7 @@ final class RecurringService
     /** @param  array<string, mixed>  $values */
     private function create(array $values, string $added): RecurringItem
     {
-        return DB::transaction(function () use ($values, $added): RecurringItem {
+        return Saving::run(function () use ($values, $added): RecurringItem {
             $item = new RecurringItem(['added' => $added, 'status' => RecurringItem::ACTIVE, 'review' => (bool) ($values['review'] ?? false)]);
             $this->fill($item, $values);
             $item->save();

@@ -7,9 +7,9 @@ use App\Invest\HoldingMethods;
 use App\Invest\LotMethod;
 use App\Models\Account;
 use App\Models\Security;
+use App\Support\Saving;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 /**
  * "How sales take lots" on an investment account's edit page (Keep 0.5, plan
@@ -31,7 +31,7 @@ class HoldingMethodController extends Controller
         return $this->orBack(function () use ($account, $chosen, $back): RedirectResponse {
             $changed = [];
 
-            DB::transaction(function () use ($account, $chosen, &$changed): void {
+            Saving::run(function () use ($account, $chosen, &$changed): void {
                 foreach ($chosen as $securityId => $value) {
                     $method = LotMethod::tryFrom((string) $value);
                     $security = Security::query()->find((int) $securityId);

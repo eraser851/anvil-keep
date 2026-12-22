@@ -11,6 +11,7 @@ use App\Money\Money;
 use App\Money\Price;
 use App\Money\Quantity;
 use App\Support\KeepException;
+use App\Support\Saving;
 use App\Support\Show;
 use Illuminate\Support\Facades\DB;
 
@@ -83,7 +84,7 @@ final class ActivityService
             throw new KeepException('A transfer between your own accounts is added with both its halves together.');
         }
 
-        return DB::transaction(function () use ($fields, $picks, $categoryId): int {
+        return Saving::run(function () use ($fields, $picks, $categoryId): int {
             $batch = History::batch();
             $symbolChange = self::kindOf($fields['kind'] ?? null) === ActivityKind::SymbolChange;
             $base = $symbolChange ? $this->symbolBase((int) ($fields['security_id'] ?? 0)) : null;
@@ -123,7 +124,7 @@ final class ActivityService
             throw new KeepException('A transfer goes between two different accounts.');
         }
 
-        return DB::transaction(function () use ($out, $in): array {
+        return Saving::run(function () use ($out, $in): array {
             $batch = History::batch();
             $outId = $this->insert(['kind' => ActivityKind::TransferOut->value] + $out + ['other_account_id' => $in['account_id'] ?? null]);
             $inId = $this->insert(['kind' => ActivityKind::TransferIn->value] + $in + ['other_account_id' => $out['account_id'] ?? null]);
@@ -168,7 +169,7 @@ final class ActivityService
      */
     public function addMany(array $entries, ?int $importId = null): array
     {
-        return DB::transaction(function () use ($entries, $importId): array {
+        return Saving::run(function () use ($entries, $importId): array {
             $batch = History::batch();
             $made = [];
             $keyOf = [];
@@ -250,7 +251,7 @@ final class ActivityService
      */
     public function change(int $id, array $fields, ?array $picks = null, ?int $categoryId = null): void
     {
-        DB::transaction(function () use ($id, $fields, $picks, $categoryId): void {
+        Saving::run(function () use ($id, $fields, $picks, $categoryId): void {
             $row = $this->find($id);
             $batch = History::batch();
             $before = $this->described($id);
@@ -331,7 +332,7 @@ final class ActivityService
      */
     public function changeTransfer(int $id, array $out, array $in): void
     {
-        DB::transaction(function () use ($id, $out, $in): void {
+        Saving::run(function () use ($id, $out, $in): void {
             $row = $this->find($id);
 
             if ($row->peer_activity_id === null) {
@@ -390,7 +391,7 @@ final class ActivityService
      */
     public function remove(int $id): void
     {
-        DB::transaction(function () use ($id): void {
+        Saving::run(function () use ($id): void {
             $row = $this->find($id);
             $ids = array_values(array_filter([$id, $row->peer_activity_id === null ? null : (int) $row->peer_activity_id]));
             $batch = History::batch();
@@ -453,7 +454,7 @@ final class ActivityService
      */
     public function removeMany(array $ids, ?string $batch = null, ?int $importId = null): array
     {
-        return DB::transaction(function () use ($ids, $batch, $importId): array {
+        return Saving::run(function () use ($ids, $batch, $importId): array {
             $batch ??= History::batch();
             $rows = DB::table('investment_activities')->whereIn('id', $ids)->orderBy('id')->get()->keyBy('id');
 
@@ -522,7 +523,7 @@ final class ActivityService
      */
     public function rescale(int $securityId, int $scale): void
     {
-        DB::transaction(function () use ($securityId, $scale): void {
+        Saving::run(function () use ($securityId, $scale): void {
             $at = static fn (?string $q): ?string => $q === null ? null : Quantity::of($q, $scale)->toPlainString();
 
             foreach (DB::table('investment_activities')->where('security_id', $securityId)->get(['id', 'quantity', 'fee_quantity']) as $row) {

@@ -12,6 +12,15 @@ Anvil Keep runs on three databases. SQLite is the default: it is a single file i
 - Every SQLite connection waits up to five seconds for another writer instead of failing at once. On the computer's own disk it uses write-ahead logging, which keeps two extra files beside the database while the app runs (`-wal` and `-shm`); a backup and an export read through the database, so they are complete either way. `ANVIL_SQLITE_WAL` decides it by hand (see [configuration](configuration.md#settings-in-the-environment)).
 - When it starts, the desktop launcher warns when the data folder is on a network drive or in a sync program's folder. Settings › About shows the owner where the data folder is.
 
+## Two people saving at the same moment
+
+One save waits for the other, then reads what it wrote, on all three databases:
+
+- **SQLite** has one write lock for the whole file, and a save takes it when it begins (on PHP 8.4 and later). The next one waits up to five seconds.
+- **MySQL and MariaDB** (from Keep 0.6): a save that reads before it writes begins by locking one row, the first person's in `users`, without changing it, and the next such save waits there, for as long as the server allows (`innodb_lock_wait_timeout`, normally 50 seconds). Opening a page to read it doesn't wait; the preview of an investment change does, because it makes the change and undoes it. MariaDB's `innodb_snapshot_isolation` can stay on, as it is by default from 11.6.2. The tests that show this with two processes have not yet run on a server.
+
+A few small saves that change one thing, such as renaming a category or turning a rule off, do not wait. On MariaDB another save that has just read that same row can still be refused; it is then not kept, and has to be done again.
+
 ## Keep's tables
 
 The same migrations (the scripts that build the database layout, in `database/migrations/`) build these tables on all three databases:

@@ -37,6 +37,7 @@ use App\Rules\RuleService;
 use App\Settings\HouseholdSettings;
 use App\Support\DateOnly;
 use App\Support\KeepException;
+use App\Support\Saving;
 use App\Support\Show;
 use App\Taxes\PaymentService;
 use App\Taxes\TagService;
@@ -133,7 +134,7 @@ final class ImportService
      */
     public function commit(ImportRequest $request): Import
     {
-        return DB::transaction(function () use ($request): Import {
+        return Saving::run(function () use ($request): Import {
             // Claimed first (Keep 0.3): a second submit of the same review finds it taken.
             $import = $this->claim($request);
             $preview = $this->preview($request);
@@ -236,7 +237,7 @@ final class ImportService
      */
     public function keepAfterAll(ImportRow $row): Transaction
     {
-        return DB::transaction(function () use ($row): Transaction {
+        return Saving::run(function () use ($row): Transaction {
             $row->refresh();
             $import = $row->import;
             self::statementOnly($import);
@@ -334,7 +335,7 @@ final class ImportService
      */
     public function undo(Import $import): UndoPreview
     {
-        return DB::transaction(function () use ($import): UndoPreview {
+        return Saving::run(function () use ($import): UndoPreview {
             $import->refresh();
             self::statementOnly($import);
 

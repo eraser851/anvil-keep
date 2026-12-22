@@ -10,6 +10,7 @@ use App\Models\TaxTarget;
 use App\Models\Transaction;
 use App\Models\TransactionSplit;
 use App\Money\Money;
+use App\Support\Saving;
 use App\Support\Show;
 use Illuminate\Support\Facades\DB;
 
@@ -57,8 +58,9 @@ final class PaymentService
      */
     public function update(TaxPayment $payment, array $values, Transaction|TransactionSplit|null $paidBy = null, bool $unlink = false): TaxPayment
     {
-        return DB::transaction(function () use ($payment, $values, $paidBy, $unlink): TaxPayment {
+        return Saving::run(function () use ($payment, $values, $paidBy, $unlink): TaxPayment {
             $payment->refresh();
+            $paidBy?->refresh();
             $before = $payment->snapshot();
             $current = $unlink ? null : ($paidBy ?? $payment->line ?? $payment->transaction);
             $this->fill($payment, $values, $current);
@@ -79,7 +81,9 @@ final class PaymentService
 
     public function remove(TaxPayment $payment): void
     {
-        DB::transaction(function () use ($payment): void {
+        Saving::run(function () use ($payment): void {
+            $payment->refresh();
+
             $before = $payment->snapshot();
             $id = $payment->id;
 
@@ -104,7 +108,7 @@ final class PaymentService
      */
     public function copyPeriods(int $year): int
     {
-        return DB::transaction(function () use ($year): int {
+        return Saving::run(function () use ($year): int {
             $made = 0;
 
             foreach ($this->periodsToCopy($year) as $row) {
@@ -160,7 +164,7 @@ final class PaymentService
             throw new FieldRefused('Enter your target, more than '.Money::zero()->format().'.', 'amount');
         }
 
-        return DB::transaction(function () use ($year, $paidTo, $amount, $note): TaxTarget {
+        return Saving::run(function () use ($year, $paidTo, $amount, $note): TaxTarget {
             $target = TaxTarget::query()->firstOrNew(['tax_year' => $year, 'paid_to' => $paidTo]);
             $before = $target->exists ? ['tax_year' => $year, 'paid_to' => $paidTo, 'amount' => $target->amount_minor, 'note' => $target->note] : null;
             $target->amount_minor = $amount->minor();

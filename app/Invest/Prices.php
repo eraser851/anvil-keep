@@ -8,6 +8,7 @@ use App\History\History;
 use App\Money\Price;
 use App\Support\DateOnly;
 use App\Support\KeepException;
+use App\Support\Saving;
 use App\Support\Show;
 use Illuminate\Support\Facades\DB;
 
@@ -116,7 +117,7 @@ final class Prices
             throw new KeepException('Prices come from a price file or a positions file.');
         }
 
-        return DB::transaction(function () use ($rows, $source, $fileName): array {
+        return Saving::run(function () use ($rows, $source, $fileName): array {
             $existing = $this->existing();
             $counts = ['added' => 0, 'replaced' => 0, 'same' => 0];
             $bySecurity = [];

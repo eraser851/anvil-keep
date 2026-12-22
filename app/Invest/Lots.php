@@ -4,6 +4,7 @@ namespace App\Invest;
 
 use App\Money\Quantity;
 use App\Support\KeepException;
+use App\Support\Saving;
 use Brick\Math\BigRational;
 use Illuminate\Support\Facades\DB;
 
@@ -22,7 +23,7 @@ final class Lots
     /** Work the lots and sale pieces out again from the activity, and store them. */
     public function rebuild(): ReplayResult
     {
-        return DB::transaction(function (): ReplayResult {
+        return Saving::run(function (): ReplayResult {
             $result = $this->replay();
 
             DB::table('sale_pieces')->delete();

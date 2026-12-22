@@ -8,6 +8,7 @@ use App\History\History;
 use App\Models\Account;
 use App\Models\Security;
 use App\Support\KeepException;
+use App\Support\Saving;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -50,6 +51,14 @@ final class HoldingMethods
 
     /** Set a holding's method, and work the lots out again. Refused once a sale has fixed it. */
     public function set(Account $account, Security $security, LotMethod $method): void
+    {
+        Saving::run(function () use ($account, $security, $method): void {
+            $this->setNow($account, $security->refresh(), $method);
+        });
+    }
+
+    /** set(), once it is this save's turn: the method and its sales are read as the last save left them. */
+    private function setNow(Account $account, Security $security, LotMethod $method): void
     {
         $was = self::of($account->id, $security->id);
 

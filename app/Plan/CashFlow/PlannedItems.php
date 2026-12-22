@@ -11,6 +11,7 @@ use App\Models\Transaction;
 use App\Money\Money;
 use App\Support\DateOnly;
 use App\Support\KeepException;
+use App\Support\Saving;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -48,7 +49,9 @@ final class PlannedItems
     /** @param  array<string, mixed>  $values  as add() */
     public function update(PlannedItem $item, array $values): PlannedItem
     {
-        return DB::transaction(function () use ($item, $values): PlannedItem {
+        return Saving::run(function () use ($item, $values): PlannedItem {
+            $item->refresh();
+
             $before = $item->snapshot();
             $this->fill($item, $values);
             $item->save();

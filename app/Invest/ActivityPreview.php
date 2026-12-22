@@ -8,6 +8,7 @@ use App\Models\Transaction;
 use App\Money\Money;
 use App\Money\Quantity;
 use App\Support\KeepException;
+use App\Support\Saving;
 use App\Support\Show;
 use Brick\Math\BigDecimal;
 use Closure;
@@ -44,11 +45,11 @@ final class ActivityPreview
     public function run(Closure $write, array $existing = []): array
     {
         $result = ['error' => null, 'cash' => [], 'made' => [], 'pieces' => [], 'left' => [], 'split' => [], 'reconciled' => []];
-        $rowsBefore = self::cashRows($existing);
 
         self::beginWriting();
 
         try {
+            $rowsBefore = self::cashRows($existing);
             $ids = (array) $write();
             $ids = array_values(array_unique(array_merge($ids, ...array_map(static fn (int $id): array => array_filter([(int) DB::table('investment_activities')->where('id', $id)->value('peer_activity_id')]), $ids))));
             $result['cash'] = array_map(self::cashLine(...), self::cashRows($ids)->all());
@@ -73,11 +74,12 @@ final class ActivityPreview
      * On SQLite a deferred transaction that reads first and writes later fails at once
      * ("database is locked") when another write is under way, as two previews opened at the
      * same moment would be; one that takes the lock first waits its turn (the busy timeout).
-     * An update of no row takes it. Other engines lock by row and need nothing here.
+     * An update of no row takes it. On MySQL and MariaDB it takes its turn as every save does
+     * (Saving), since it makes the change for real before undoing it.
      */
     public static function beginWriting(): void
     {
-        DB::beginTransaction();
+        Saving::begin();
 
         if (DB::connection()->getDriverName() === 'sqlite' && DB::transactionLevel() === 1) {
             DB::update('update investment_activities set id = id where 1 = 0');

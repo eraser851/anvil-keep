@@ -17,6 +17,7 @@ use App\Settings\HouseholdSettings;
 use App\Support\DateOnly;
 use App\Support\KeepException;
 use App\Support\Month;
+use App\Support\Saving;
 use DateTimeInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -348,7 +349,9 @@ final class BudgetService
     {
         Month::check($month);
 
-        return DB::transaction(function () use ($month, $amounts): int {
+        return Saving::run(function () use ($month, $amounts): int {
+            $this->categories = null;
+
             $before = [];
             $after = [];
             $categories = $this->categories();

@@ -16,6 +16,7 @@ use App\Money\Money;
 use App\Reconcile\ReconciledChanges;
 use App\Support\DateOnly;
 use App\Support\KeepException;
+use App\Support\Saving;
 use App\Taxes\PaymentService;
 use App\Taxes\TagService;
 use DateTimeInterface;
@@ -103,7 +104,7 @@ final class TransactionService
      */
     public function edit(Transaction $transaction, array $changes, ?string $batch = null): Transaction
     {
-        return DB::transaction(function () use ($transaction, $changes, $batch): Transaction {
+        return Saving::run(function () use ($transaction, $changes, $batch): Transaction {
             $transaction->refresh();
             $before = self::described($transaction);
             $peer = $transaction->transfer_peer_id === null ? null : Transaction::query()->find($transaction->transfer_peer_id);
@@ -237,10 +238,10 @@ final class TransactionService
      */
     public function categorize(array $ids, ?int $categoryId): array
     {
-        $category = $this->categories->forNewUse($categoryId);
         $batch = History::batch();
 
-        return DB::transaction(function () use ($ids, $category, $batch): array {
+        return Saving::run(function () use ($ids, $categoryId, $batch): array {
+            $category = $this->categories->forNewUse($categoryId);
             $changed = 0;
             $transfers = 0;
             $split = 0;
@@ -304,7 +305,7 @@ final class TransactionService
 
         $batch = History::batch();
 
-        DB::transaction(function () use ($ids, $changes, $batch): void {
+        Saving::run(function () use ($ids, $changes, $batch): void {
             foreach (Transaction::query()->whereKey($ids)->orderBy('id')->get() as $transaction) {
                 $this->edit($transaction, $changes, $batch);
             }
@@ -340,7 +341,7 @@ final class TransactionService
      */
     public function delete(Transaction $transaction): void
     {
-        DB::transaction(function () use ($transaction): void {
+        Saving::run(function () use ($transaction): void {
             $transaction->refresh();
 
             if ($transaction->isInvestmentCash()) {

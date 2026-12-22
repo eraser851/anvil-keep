@@ -19,8 +19,8 @@ use App\Rules\RuleService;
 use App\Rules\RuleSubject;
 use App\Support\DateOnly;
 use App\Support\KeepException;
+use App\Support\Saving;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Tax tags (Keep 0.6, KEEP_0.6_PLAN.md section A; decisions Z2 to Z6), kept
@@ -76,7 +76,7 @@ final class TagService
 
     public function add(string $name, TagPurpose $purpose, ?string $note = null): TaxTag
     {
-        return DB::transaction(function () use ($name, $purpose, $note): TaxTag {
+        return Saving::run(function () use ($name, $purpose, $note): TaxTag {
             $name = $this->checkedName($name, null);
             $tag = TaxTag::query()->create([
                 'name' => $name,
@@ -100,7 +100,7 @@ final class TagService
      */
     public function addStarters(array $names): int
     {
-        return DB::transaction(function () use ($names): int {
+        return Saving::run(function () use ($names): int {
             $added = 0;
 
             foreach (StarterTags::all() as $name => $purpose) {
@@ -118,7 +118,9 @@ final class TagService
 
     public function edit(TaxTag $tag, string $name, TagPurpose $purpose, ?string $note): TaxTag
     {
-        return DB::transaction(function () use ($tag, $name, $purpose, $note): TaxTag {
+        return Saving::run(function () use ($tag, $name, $purpose, $note): TaxTag {
+            $tag->refresh();
+
             $before = $tag->snapshot();
             $tag->name = $this->checkedName($name, $tag->id);
             $tag->purpose = $purpose;
@@ -138,7 +140,7 @@ final class TagService
     /** One place up or down in the list. */
     public function move(TaxTag $tag, string $direction): void
     {
-        DB::transaction(function () use ($tag, $direction): void {
+        Saving::run(function () use ($tag, $direction): void {
             foreach ($this->all() as $i => $each) {
                 if ($each->position !== $i + 1) {
                     $each->position = $i + 1;
@@ -192,7 +194,9 @@ final class TagService
     /** Delete a tag never used. A used one can only be retired. */
     public function delete(TaxTag $tag): void
     {
-        DB::transaction(function () use ($tag): void {
+        Saving::run(function () use ($tag): void {
+            $tag->refresh();
+
             if ($this->isUsed($tag)) {
                 throw new KeepException("{$tag->name} is on some items, so it can only be retired: it stays on them and in their totals.");
             }
@@ -347,7 +351,9 @@ final class TagService
      */
     public function choose(Transaction|TransactionSplit $item, array $tagIds, ?string $batch = null): array
     {
-        return DB::transaction(function () use ($item, $tagIds, $batch): array {
+        return Saving::run(function () use ($item, $tagIds, $batch): array {
+            $item->refresh();
+
             $batch ??= History::batch();
             $have = $this->linksOn($item);
             $added = 0;
@@ -392,7 +398,9 @@ final class TagService
      */
     public function bulk(array $ids, TaxTag $tag, bool $add): array
     {
-        return DB::transaction(function () use ($ids, $tag, $add): array {
+        return Saving::run(function () use ($ids, $tag, $add): array {
+            $tag->refresh();
+
             if ($add && $tag->isRetired()) {
                 throw new KeepException("{$tag->name} is retired: bring it back on Taxes › Tags to use it again.");
             }
@@ -594,7 +602,7 @@ final class TagService
     /** Tag the past items categoryPast() lists, "by category". */
     public function applyCategoryPast(Category $category, ?string $from = null): int
     {
-        return DB::transaction(function () use ($category, $from): int {
+        return Saving::run(function () use ($category, $from): int {
             $batch = History::batch();
             $done = 0;
 
@@ -735,7 +743,9 @@ final class TagService
      */
     public function moveYear(Transaction $transaction, int $year, ?string $reason): void
     {
-        DB::transaction(function () use ($transaction, $year, $reason): void {
+        Saving::run(function () use ($transaction, $year, $reason): void {
+            $transaction->refresh();
+
             $links = $this->linksOfTransaction($transaction);
 
             if ($links->isEmpty()) {
