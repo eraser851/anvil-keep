@@ -262,8 +262,10 @@ jobs:
     # at 60 with no test failing (545 and 761 tests done, none of the vault's or the Taxes pages'),
     # while MariaDB took 22 and 29. So MySQL's data folder is now kept in memory (the service's
     # --tmpfs below): the time went to MySQL 8.0 writing every table change to disk, and nothing
-    # in a throwaway test database needs to survive.
-    timeout-minutes: 60
+    # in a throwaway test database needs to survive. 90, not 60: on December 22, 2026, with the
+    # data in memory and 992 tests, the MySQL legs passed in 51 and 54 minutes (MariaDB 21 and 30),
+    # and 60 more tests were added the same day.
+    timeout-minutes: 90
 
     strategy:
       fail-fast: false
