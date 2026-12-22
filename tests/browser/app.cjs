@@ -134,10 +134,18 @@ function assertPortFree(port) {
   });
 }
 
-/** One PHP built-in server on the loopback address. */
+/**
+ * One PHP built-in server on the loopback address.
+ *
+ * variables_order is given with E: Laravel reads LARAVEL_STORAGE_PATH from $_ENV or $_SERVER
+ * only, and the built-in server fills neither from the environment under "GPCS", which
+ * php.ini-production sets (CI's PHP has it). Without it the app's log, sessions and compiled
+ * views went to the repository's own storage folder there, and the server logs' self-check
+ * found no log. The desktop app's php.ini sets the same.
+ */
 function startServer(env, port, logFile) {
   const out = fs.openSync(logFile, 'a');
-  const child = spawn(php(), ['-S', `127.0.0.1:${port}`, SERVER_PHP], { cwd: path.join(REPO, 'public'), env, stdio: ['ignore', out, out], windowsHide: true });
+  const child = spawn(php(), ['-d', 'variables_order=EGPCS', '-S', `127.0.0.1:${port}`, SERVER_PHP], { cwd: path.join(REPO, 'public'), env, stdio: ['ignore', out, out], windowsHide: true });
   return { child, base: `http://127.0.0.1:${port}`, port, logFile };
 }
 
