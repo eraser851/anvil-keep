@@ -3,7 +3,7 @@
 # lists: change the packages in Anvil Books, commit there, then sync again at that commit.
 # CI runs scripts/sync-shared.sh --check, which fails on a file that differs, is missing or is extra.
 source anvil-books
-commit 08ed69603446de091a83a4c247a840d6f985e893
+commit 81772bb6a63811f6085888b7a92cacd95b1bca80
 files 372
 5a79fd50f2bd7875258bcf47604051e02b6ab8073ac6bede19934fb5b127235e  packages/core/composer.json
 36a7f55caf673dee29bd080304128c9d313cb2f2dfc3340bdea7e6d5e9d26695  packages/core/src/AmountException.php
@@ -141,7 +141,7 @@ ad11a75a1b08c8b39822456e1858178203f376aa713b8b273abd16fdd42d97a5  packages/platf
 2025938d02db77c8ed4fcd060fff8b4ab870ebbd037f20317ef924ebc732c1b3  packages/platform/resources/views/partials/backup-reminder.blade.php
 d7f5d0855fc8ec3d5846a4bb94ff9ee544612f7ad283f6065380dc40e4eab290  packages/platform/resources/views/partials/timezone-options.blade.php
 a0c365091a279b96a4688443e2348674e785cedbd2ac814e6d28de3ff8572999  packages/platform/resources/views/settings/about.blade.php
-6d0e057641bc35bcd08db1173ed1b35f729c97ded085f8f78330dc9758f2a227  packages/platform/resources/views/settings/backups.blade.php
+245848e49d5a91ccf79ccbbc8a24698daccb6902deb8e598c3e9999ce5c1f403  packages/platform/resources/views/settings/backups.blade.php
 cef5e7e402001b9e1c0dbdef34aaad7fd831d70b80a34459b703b2838b50b87b  packages/platform/resources/views/settings/branding.blade.php
 ed4b0597e28a956f6c0cd4c4e10baac1e3d50660d80ba4ac4badb6eb9bb6699b  packages/platform/resources/views/settings/export.blade.php
 1c04260b77762a208faf956079729b7839ad379107d486a7f3af60f173117b86  packages/platform/resources/views/settings/general.blade.php
@@ -330,7 +330,7 @@ e46845c5a0209488602d869a2c655877ac0517d71a77d63cf798fdf441481b96  packages/platf
 66a4d63c1c60007b5d0339621c52e126741fb4de6917be6c842b1974b7bcd2e4  packages/platform/src/Wiring.php
 eea4cf59d359cafc7b2e1fce1af8e8d98144e9ce6372ab8cfabdee3b0a02a3cc  packages/ui/composer.json
 26f65e1b5377d1040825a30d4cd9df5e4b54c817d01e3bcd39d5b06edf7d50e9  packages/ui/config/anvil.php
-fc93d8d9ba6dee367efdc8247273c8c3b87d0c38b3df61611109a43925334ebc  packages/ui/resources/css/components.css
+022820dbb1ff8f471545a2d6ff5e6a20a626545cb56c26c415c44ba152428e14  packages/ui/resources/css/components.css
 fa86d5730f759950088b4347c2e43d75c3084a4a4f8ee9198fd6bee4a99f6021  packages/ui/resources/css/figures.css
 41ca9df2000cbf540826adbe78715b7a0ebb4e491fc9ccedd73cd31619998513  packages/ui/resources/css/fonts.css
 01c40471a73c91af27d0de2527b03198beab0a68f186011d3314d5a2a313dde3  packages/ui/resources/css/look.css
