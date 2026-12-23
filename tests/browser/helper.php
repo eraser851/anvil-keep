@@ -63,6 +63,11 @@
  *       before last and two plans kept from snapshots (never paid off; minimums above the
  *       monthly amount). Prints the ids as JSON.
  *
+ *   php tests/browser/helper.php passphrase <on|off>
+ *       Keep's own (0.7, step 5): the documents passphrase in ANVIL_BROWSER_PASSPHRASE turned on, with
+ *       a backup from before it in the backups folder, or off again. Turning it on prints the recovery
+ *       key as JSON.
+ *
  *   php tests/browser/helper.php attachments
  *       Keep's own (0.4, step 10): with the sample loaded, the fixture's three receipts
  *       attached to Costco on October 18 (made by the tests, not real documents), and ten
@@ -78,6 +83,10 @@
  *       the ids as JSON.
  */
 
+use Anvil\Platform\Backup\BackupFormat;
+use Anvil\Platform\Backup\BackupKeyFile;
+use Anvil\Platform\Backup\BackupStore;
+use Anvil\Platform\Backup\KeySource;
 use App\Accounts\AccountKind;
 use App\Accounts\AccountService;
 use App\Attachments\AttachmentService;
@@ -132,7 +141,12 @@ use App\Taxes\TagService;
 use App\Transactions\SplitLine;
 use App\Transactions\SplitService;
 use App\Transactions\TransactionService;
+use App\Vault\DerivationTurn;
+use App\Vault\Passphrase;
+use App\Vault\PassphraseCheck;
+use App\Vault\RecoveryKey;
 use App\Vault\Vault;
+use App\Vault\VaultKeys;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Cookie\CookieValuePrefix;
@@ -651,5 +665,28 @@ if ($command === 'tax-documents') {
     exit(0);
 }
 
-fwrite(STDERR, "Usage: php tests/browser/helper.php custom-cookie <json> | add-person <name> <email> | ids | budget-mode <classic|envelope> | reconcile | plan-goals | plan-essentials | plan-cash-flow | plan-home <on|off> | plan-debt <some|all|kept> | attachments | investments | taxes | tax-documents\n");
+if ($command === 'passphrase' && in_array($argv[2] ?? null, ['on', 'off'], true)) {
+    // Keep 0.7: the documents passphrase on, with a backup from before it (a name in the folder is all the
+    // page reads), or off again with that file gone. The passphrase is ANVIL_BROWSER_PASSPHRASE.
+    $owner = User::query()->orderBy('id')->firstOrFail();
+    $phrase = (string) getenv('ANVIL_BROWSER_PASSPHRASE');
+    $older = app(BackupStore::class)->path().DIRECTORY_SEPARATOR.BackupFormat::fileName(CarbonImmutable::parse('2026-01-15 02:30:00', 'UTC'));
+
+    if ($argv[2] === 'on') {
+        $recovery = RecoveryKey::make();
+        app(Passphrase::class)->turnOn($owner, app(DerivationTurn::class)->forNew($phrase), $recovery);
+        file_put_contents($older, 'Not a backup: a name for the page to list.');
+        if (! app(KeySource::class)->isSet()) {
+            BackupKeyFile::create(app(KeySource::class)->defaultKeyFilePath());
+        }
+        echo json_encode(['recovery' => $recovery->text()], JSON_THROW_ON_ERROR);
+    } else {
+        app(VaultKeys::class)->unlockWith(app(PassphraseCheck::class)->byPassphrase($owner, null, $phrase));
+        app(Passphrase::class)->turnOff($owner);
+        unlink($older);
+    }
+    exit(0);
+}
+
+fwrite(STDERR, "Usage: php tests/browser/helper.php custom-cookie <json> | add-person <name> <email> | ids | budget-mode <classic|envelope> | reconcile | plan-goals | plan-essentials | plan-cash-flow | plan-home <on|off> | plan-debt <some|all|kept> | attachments | investments | taxes | tax-documents | people | code-ran-out <id> | passphrase <on|off>\n");
 exit(2);

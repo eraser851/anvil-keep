@@ -108,7 +108,7 @@ class PermissionsMatrixFileTest extends TestCase
             'everyone' => 11,
             'first-sign-in' => 2,
             'not-found' => 1,
-            'owner-keep' => 13,
+            'owner-keep' => 29,
             'owner-platform' => 22,
             'package' => 1,
             'public' => 10,
@@ -117,8 +117,8 @@ class PermissionsMatrixFileTest extends TestCase
             'sign-in-page' => 2,
             'sign-out' => 1,
             'signed-url' => 2,
-            'vault' => 4,
+            'vault' => 8,
         ], $counts);
-        $this->assertSame(321, array_sum($counts));
+        $this->assertSame(341, array_sum($counts));
     }
 }

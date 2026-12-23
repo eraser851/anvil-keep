@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Taxes\PackageData;
 use App\Taxes\PackageFailed;
 use App\Taxes\PackageMaker;
+use App\Vault\VaultKeys;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +30,7 @@ final class TaxPackageController extends Controller
 
     public function __construct(private readonly PackageData $data, private readonly PackageMaker $maker) {}
 
-    public function index(Request $request): View
+    public function index(Request $request, VaultKeys $keys): View
     {
         [$year, $years] = $this->taxYear($request, array_map('intval', app(Gains::class)->years()));
         $data = $this->data->year($year);
@@ -45,6 +46,7 @@ final class TaxPackageController extends Controller
             'documents' => TaxDocument::query()->kept()->where('tax_year', $year)->whereNotNull('stored_file_id')->count(),
             'since' => $anything ? $this->maker->changesSince($year) : null,
             'failedDocument' => $failedDocument === null ? null : TaxDocument::query()->find($failedDocument),
+            'vaultLocked' => $keys->passphraseMark() !== null && ! $keys->areUnlocked(),
             'chosen' => old('sections', array_keys(PackageData::SECTIONS)),
         ]);
     }

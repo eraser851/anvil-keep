@@ -4297,3 +4297,82 @@ details.how > summary {
     padding-inline: 6px;
   }
 }
+
+/* The documents passphrase: what it covers and what it doesn't, two short lists side by side. */
+.covers {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 760px) {
+  .covers {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.covers h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.covers ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+
+.key-loss {
+  font-weight: 700;
+}
+
+.breaks {
+  overflow-wrap: anywhere;
+}
+
+/* A padlock beside its word: on a locked file, and on the button that locks the vault. */
+.locked-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-shell .lock-button {
+  gap: 8px;
+}
+
+/* The recovery key's sheet: a page for the printer, with a bar above it that is not printed. */
+.sheet-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  max-width: 816px;
+  margin: 0 auto;
+  padding: 16px 12px;
+}
+
+.pdf-doc {
+  max-width: 816px;
+  margin: 0 auto;
+  padding: 24px 12px 48px;
+  background: var(--paper);
+}
+
+.key-sheet .sheet-key {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.key-sheet .sheet-line {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media print {
+  .pdf-doc {
+    max-width: none;
+    padding: 0;
+  }
+}

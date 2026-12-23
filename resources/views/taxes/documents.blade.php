@@ -11,6 +11,12 @@
     this install's key: App\Vault\FileProblems), each marked and linked, and "Check the files".
       year, years, documents, supports, removed, withFiles, first, adding, lastYear, tooLarge,
       pending, locked, restoredWithoutKey, kinds, problems, marks, lastCheck
+    From Keep 0.7 (mockups documents-locked, documents-unlock-wrong), with a documents passphrase on and the
+    vault not unlocked in this session, whoever may open files gets the box to unlock it first and the
+    documents as a list with their files locked; everything else, adding one too, is as it was.
+      passphrase  "off", "locked" or "unlocked" ("locked" for a viewer too, who is asked for nothing)
+      after, why  App\Http\LockedPage: what was asked for, and the sentence about it
+      wait        seconds until another try is taken
 --}}
 
 @use('App\Support\Show')
@@ -22,6 +28,7 @@
     $fileError = $errors->first('file') ?: $tooLarge;
     $count = $documents->count();
     $expected = $documents->where('expected', true)->count();
+    $toUnlock = $passphrase === 'locked' && Gate::allows('open-vault-files');
 @endphp
 
 @section('content')
@@ -29,7 +36,12 @@
 
     <div class="stack-lg">
         @include('partials.status')
-        @if ($fileError !== null && count($errors->all()) <= 1)
+        @if ($toUnlock && $why !== null)
+            <p class="notice info" role="note" data-vault-why>{{ $why }}</p>
+        @endif
+        @if ($errors->has('passphrase'))
+            @include('passphrase.problems', ['labels' => ['passphrase' => 'Documents passphrase']])
+        @elseif ($fileError !== null && count($errors->all()) <= 1)
             <div class="notice danger" role="alert"><strong>There is a problem.</strong><ul><li><a href="#add-file">File: {{ $fileError }}</a></li></ul></div>
         @else
             @include('anvil-ui::partials.error-summary', ['title' => 'There is a problem.', 'fields' => ['form' => null, 'file' => 'add-file', 'title' => 'add-title-field', 'kind' => 'add-kind', 'from' => 'add-from', 'received_on' => 'add-received', 'year' => 'add-year']])
@@ -64,6 +76,10 @@
             </div>
         @endif
 
+        @if ($toUnlock)
+            @include('taxes.unlock')
+        @endif
+
         @if ($first)
             @include('taxes.encryption', ['first' => true])
         @endif
@@ -93,13 +109,15 @@
             @endif
         @endif
 
-        @if ($count > 0)
+        @if ($count > 0 && $toUnlock)
+            @include('taxes.locked-list')
+        @elseif ($count > 0)
             <section class="panel stack" aria-labelledby="vault">
                 <div class="panel-heading">
                     <div>
                         <p class="eyebrow">{{ Show::count($count, 'document') }}@if ($expected > 0), {{ $expected }} expected with no file yet @endif</p>
                         <h2 id="vault">The vault</h2>
-                        <p class="muted small">Encrypted in the data folder; {{ Gate::allows('open-vault-files') ? 'opened only for you, signed in' : 'a viewer sees what is here and can\'t open it' }}. <a href="#enc">What the encryption does, and doesn't</a>.</p>
+                        <p class="muted small">Encrypted in the data folder; {{ Gate::allows('open-vault-files') ? 'opened only for you, '.($passphrase === 'off' ? 'signed in' : 'while the vault is unlocked') : 'a viewer sees what is here and can\'t open it' }}. <a href="#enc">What the encryption does, and doesn't</a>.</p>
                         @can('open-vault-files')
                         <p class="muted small" id="check-help">“Check the files” reads every document and attachment in the data folder, as a backup would, and lists any that can't be opened. @if ($lastCheck !== null)Last checked {{ Show::moment($lastCheck->happened_at) }}.@else Not checked yet.@endif</p>
                         @endcan
@@ -116,6 +134,9 @@
                             <input type="hidden" name="year" value="{{ $year }}">
                             <button type="submit" class="button secondary" aria-describedby="check-help">Check the files</button>
                         </form>
+                        @if ($passphrase === 'unlocked')
+                            @include('passphrase.lock-button')
+                        @endif
                         @endcan
                     </div>
                 </div>
@@ -152,6 +173,13 @@
                         </li>
                     @endforeach
                 </ul>
+            </section>
+        @endif
+
+        @if ($passphrase === 'unlocked' && $count === 0)
+            <section class="panel stack" aria-labelledby="d-unlocked">
+                <div class="panel-heading"><div><h2 id="d-unlocked">The vault is unlocked</h2></div></div>
+                @include('passphrase.lock-button')
             </section>
         @endif
 
@@ -197,7 +225,7 @@
                     <div class="field">
                         <label for="add-file">File</label>
                         <input id="add-file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" aria-describedby="{{ $fileError !== null ? 'add-file-error ' : '' }}add-file-help" @if ($fileError !== null) aria-invalid="true" @endif>
-                        <p class="help" id="add-file-help">PDF, JPEG, PNG or WebP, up to 10 MB. The type is read from the file itself, not its name. Photos are re-encoded, which drops hidden data such as where a phone took them.</p>
+                        <p class="help" id="add-file-help">PDF, JPEG, PNG or WebP, up to 10 MB. The type is read from the file itself, not its name. Photos are re-encoded, which drops hidden data such as where a phone took them.@if ($toUnlock) It opens after the vault is unlocked.@endif</p>
                     </div>
                     <div class="form-actions"><button type="submit" class="button primary">Add the document</button></div>
                 </form>

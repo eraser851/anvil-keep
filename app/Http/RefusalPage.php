@@ -38,7 +38,7 @@ final class RefusalPage
         ['taxes.documents*', 'Taxes', 'a document', 'Documents', 'taxes.documents'],
         ['taxes.payments*', 'Taxes', 'a payment', 'Payments', 'taxes.payments'],
         ['taxes.*', 'Taxes', 'the tax records', 'Taxes', 'taxes'],
-        ['people.*|settings.*', 'Settings', 'the household\'s settings', 'Settings', 'settings'],
+        ['people.*|passphrase.*|settings.*', 'Settings', 'the household\'s settings', 'Settings', 'settings'],
     ];
 
     public static function for(RefusedByRole $refused, Request $request): Response

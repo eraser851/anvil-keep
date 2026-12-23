@@ -42,7 +42,7 @@ class Navigation
      */
     public function settings(): array
     {
-        return ['label' => 'Settings', 'icon' => 'settings', 'route' => 'settings', 'current' => ['settings', 'settings.*', 'people.*', 'general.*', 'security.*', 'appearance.*', 'branding.*', 'export.*', 'backups.*', 'updates.*', 'about.*']];
+        return ['label' => 'Settings', 'icon' => 'settings', 'route' => 'settings', 'current' => ['settings', 'settings.*', 'people.*', 'general.*', 'security.*', 'passphrase.*', 'appearance.*', 'branding.*', 'export.*', 'backups.*', 'updates.*', 'about.*']];
     }
 
     /**
@@ -59,6 +59,7 @@ class Navigation
             ['label' => 'Household', 'route' => 'branding.edit', 'current' => 'branding.*', 'gate' => 'manage-branding'],
             ['label' => 'People', 'route' => 'people.index', 'current' => 'people.*', 'gate' => 'manage-household'],
             ['label' => 'Security', 'route' => 'security.edit', 'current' => 'security.*', 'gate' => 'manage-security'],
+            ['label' => 'Documents passphrase', 'route' => 'passphrase.show', 'current' => 'passphrase.*', 'gate' => 'manage-household'],
             ['label' => 'Backups', 'route' => 'backups.show', 'current' => 'backups.*', 'gate' => 'manage-backups'],
             ['label' => 'Updates', 'route' => 'updates.show', 'current' => 'updates.*', 'gate' => 'manage-updates'],
             ['label' => 'Export', 'route' => 'export.show', 'current' => 'export.*', 'gate' => 'manage-export'],

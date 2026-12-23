@@ -51,7 +51,7 @@ return [
         ],
         'vault' => [
             'owner' => 'open', 'member' => 'open', 'viewer' => 'refused', 'turned_off' => 'sign-in', 'signed_out' => 'sign-in',
-            'plan' => 'Opens a vault file (H5): an attachment, a tax document, "download all", "check the files". Viewers never; owner and members, and with the passphrase on only while their vault is unlocked (order step 5, not in this matrix).',
+            'plan' => 'Opens a vault file (H5): an attachment, a tax document, "download all", "check the files". Viewers never; owner and members, and with the passphrase on only while their vault is unlocked (order step 5, not in this matrix). Unlocking it, setting a new passphrase with the recovery key and locking it are for the same people.',
         ],
         'package' => [
             'owner' => 'open', 'member' => 'open', 'viewer' => 'open', 'turned_off' => 'sign-in', 'signed_out' => 'sign-in',
@@ -377,6 +377,10 @@ return [
         'POST /taxes/documents' => 'change',
         // Added since the plan's count (5c1156b): "Check the files" opens every stored file.
         'POST /taxes/documents/check' => 'vault',
+        'POST /taxes/documents/unlock' => 'vault',
+        'GET /taxes/documents/recover' => 'vault',
+        'POST /taxes/documents/recover' => 'vault',
+        'POST /taxes/documents/lock' => 'vault',
         'POST /taxes/documents/copy' => 'change',
         'GET /taxes/documents/download' => 'vault',
         'GET /taxes/documents/{document}' => 'read',
@@ -475,6 +479,22 @@ return [
         'POST /settings/people/{person}/turn-on' => 'owner-keep',
         'POST /settings/people/{person}/turn-off' => 'owner-keep',
         'GET /settings/people/{person}/history' => 'owner-keep',
+        'GET /settings/documents-passphrase' => 'owner-keep',
+        'GET /settings/documents-passphrase/set' => 'owner-keep',
+        'POST /settings/documents-passphrase/set' => 'owner-keep',
+        'GET /settings/documents-passphrase/recovery-key' => 'owner-keep',
+        'POST /settings/documents-passphrase/recovery-key' => 'owner-keep',
+        'GET /settings/documents-passphrase/recovery-key/print' => 'owner-keep',
+        'POST /settings/documents-passphrase/recovery-key/print' => 'owner-keep',
+        'POST /settings/documents-passphrase/recovery-key/file' => 'owner-keep',
+        'GET /settings/documents-passphrase/change' => 'owner-keep',
+        'POST /settings/documents-passphrase/change' => 'owner-keep',
+        'GET /settings/documents-passphrase/new-recovery-key' => 'owner-keep',
+        'POST /settings/documents-passphrase/new-recovery-key' => 'owner-keep',
+        'GET /settings/documents-passphrase/off' => 'owner-keep',
+        'POST /settings/documents-passphrase/off' => 'owner-keep',
+        'GET /settings/documents-passphrase/older-backups' => 'owner-keep',
+        'DELETE /settings/documents-passphrase/older-backups' => 'owner-keep',
 
         // ---------- Keep: the first sign-in (FirstSignInController) ----------
         'GET /first-sign-in' => 'first-sign-in',

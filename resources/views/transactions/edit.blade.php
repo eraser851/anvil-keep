@@ -94,7 +94,7 @@
 
             {{-- Keep 0.4 (X15): the files kept with it. --}}
             @unless ($splitting)
-                @include('transactions.attachments', ['transaction' => $transaction, 'adders' => $adders, 'tooLarge' => $tooLarge, 'readOnly' => $readOnly])
+                @include('transactions.attachments', ['transaction' => $transaction, 'adders' => $adders, 'tooLarge' => $tooLarge, 'vaultLocked' => $vaultLocked, 'readOnly' => $readOnly])
             @endunless
 
             @if ($effect !== [])

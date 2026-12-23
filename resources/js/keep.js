@@ -232,7 +232,27 @@ function taxTick(box) {
     });
 }
 
+/*
+ * After a wrong passphrase (Keep 0.7): the line that says how long to wait says when it is over. The server
+ * keeps the time, whatever this says.
+ */
+function waits(line) {
+    const seconds = Number(line.dataset.wait);
+
+    if (seconds > 0) {
+        setTimeout(() => { line.textContent = 'You can try again now.'; }, seconds * 1000);
+    }
+}
+
+/* The recovery key's sheet: a button that prints it, where there is a script to do it. */
+function prints(button) {
+    button.hidden = false;
+    button.addEventListener('click', () => window.print());
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-wait]').forEach(waits);
+    document.querySelectorAll('[data-print]').forEach(prints);
     document.querySelectorAll('[data-bulk-table]').forEach(bulk);
     document.querySelectorAll('[data-split]').forEach(split);
     document.querySelectorAll('[data-pick-total]').forEach(picks);

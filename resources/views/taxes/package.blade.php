@@ -7,7 +7,8 @@
     the ZIP will hold, and, once a package was made, what changed since. A package that couldn't
     be made says why, and nothing was downloaded.
       year, years, anything, data (PackageData::year or null), documents (with a file), since
-      (PackageMaker::changesSince or null), failedDocument, chosen
+      (PackageMaker::changesSince or null), failedDocument, chosen,
+      vaultLocked (Keep 0.7: the documents can't be put in before the vault is unlocked)
 --}}
 
 @use('App\Support\Show')
@@ -70,6 +71,9 @@
                     <legend>Documents</legend>
                     <label class="choice"><input type="checkbox" name="documents" value="1" aria-describedby="pk-doc-help" @checked(old('documents') === '1') @disabled(! $anything || $documents === 0)><span>{{ $documents > 0 ? 'Include the '.Show::count($documents, 'document').' for the year, decrypted' : 'Include the documents for the year, decrypted' }}</span></label>
                     <p class="help" id="pk-doc-help">Off unless you tick it. The ZIP is not encrypted: anyone who gets it can read what is in it.</p>
+                    @if ($vaultLocked && $anything && $documents > 0)
+                        <p class="notice info" role="note" data-vault-is-locked>The vault is locked, so the documents can't be put in yet. <a href="{{ route('taxes.documents', ['year' => $year, 'after' => 'package']) }}">Unlock the vault</a></p>
+                    @endif
                 </fieldset>
                 @endcan
                 <div class="form-actions">

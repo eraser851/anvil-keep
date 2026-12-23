@@ -12,6 +12,7 @@ use App\Vault\AttachmentUpgrade;
 use App\Vault\Vault;
 use App\Vault\VaultCrypto;
 use App\Vault\VaultKeys;
+use App\Vault\VaultLocked;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -69,13 +70,20 @@ class Proof5AddingWhileLockedTest extends TestCase
         $this->assertNotNull($document->storedFile->sealed_while_locked);
         $this->assertNotNull($stored->sealed_while_locked);
 
-        // Locked: every reader answers 423, and the document's own page still shows its details.
-        foreach ([route('taxes.documents.open', $document), route('transactions.attachments.show', [$transaction, $attachment]), route('taxes.documents.download', ['year' => 2026])] as $uri) {
-            $this->get($uri)->assertStatus(423)->assertSee('The vault is locked.')->assertDontSee('SYNTHETIC');
-            $this->getJson($uri)->assertStatus(423)->assertJsonStructure(['message']);
+        // Locked: every reader leads a person to the page that unlocks it, and answers a script 423; the document's own page still shows its details.
+        foreach ([
+            [route('taxes.documents.open', $document), ['year' => 2026, 'after' => 'document-'.$document->id]],
+            [route('transactions.attachments.show', [$transaction, $attachment]), ['after' => 'transaction-'.$transaction->id]],
+            [route('taxes.documents.download', ['year' => 2026]), ['year' => 2026]],
+        ] as [$uri, $query]) {
+            $this->get($uri)->assertRedirect(route('taxes.documents', $query))->assertDontSee('SYNTHETIC');
+            $this->getJson($uri)->assertStatus(423)->assertJson(['message' => VaultLocked::SAYS]);
         }
-        $this->post(route('taxes.package.make'), ['year' => 2026, 'sections' => array_keys(PackageData::SECTIONS), 'documents' => '1'])->assertStatus(423);
-        $this->post(route('taxes.documents.check'))->assertStatus(423);
+        $package = ['year' => 2026, 'sections' => array_keys(PackageData::SECTIONS), 'documents' => '1'];
+        $this->post(route('taxes.package.make'), $package)->assertRedirect(route('taxes.documents', ['year' => 2026, 'after' => 'package']));
+        $this->postJson(route('taxes.package.make'), $package)->assertStatus(423);
+        $this->post(route('taxes.documents.check'))->assertRedirect(route('taxes.documents'));
+        $this->postJson(route('taxes.documents.check'))->assertStatus(423);
         $this->get(route('taxes.documents.show', $document))->assertOk()->assertSee('Synthetic statement')->assertDontSee("This document can't be opened.", false);
 
         $this->assertSame(2, $this->unlockHere($this->owner));

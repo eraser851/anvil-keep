@@ -28,6 +28,7 @@ use App\Taxes\TagPurpose;
 use App\Taxes\TagService;
 use App\Transactions\SplitLine;
 use App\Transactions\TransactionService;
+use App\Vault\VaultKeys;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -155,6 +156,8 @@ class TransactionController extends Controller
             // Keep 0.4 (X15): who added each file, and a file refused for its size before anything ran.
             'adders' => User::query()->whereKey($transaction->attachments->pluck('added_by')->filter()->unique())->pluck('name', 'id')->all(),
             'tooLarge' => $request->boolean('too_large'),
+            // Keep 0.7: with the documents passphrase on, a file opens only once the vault is unlocked.
+            'vaultLocked' => app(VaultKeys::class)->passphraseMark() !== null && ! app(VaultKeys::class)->areUnlocked(),
             'tagging' => $this->tagging($transaction, $splitting && ! $split, $rows),
             'values' => [
                 'account' => old('account', $transaction->account_id),

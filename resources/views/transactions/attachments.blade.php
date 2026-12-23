@@ -5,6 +5,7 @@
     form, tied to the field.
       transaction   with its attachments loaded
       adders        user id => name, for "added by"
+      vaultLocked   the documents passphrase is on and the vault not unlocked (Keep 0.7)
       readOnly      a viewer: the list alone, with nothing to open, remove or attach (Keep 0.7, H5)
       tooLarge      the request was refused for its size before anything ran (bootstrap/app.php)
 --}}
@@ -21,7 +22,7 @@
 @endphp
 
 <section class="panel" aria-labelledby="files">
-    <div class="panel-heading"><div><p class="eyebrow">Attachments</p><h2 id="files" tabindex="-1">{{ $count === 0 ? 'No files yet' : Show::count($count, 'file') }}</h2>@if ($count > 0)<p class="muted small">Stored once per file however often it is attached, encrypted with this install's key, and carried by backups and exports as stored.</p>@endif</div></div>
+    <div class="panel-heading"><div><p class="eyebrow">Attachments</p><h2 id="files" tabindex="-1">{{ $count === 0 ? 'No files yet' : Show::count($count, 'file') }}</h2>@if ($count > 0)<p class="muted small">Stored once per file however often it is attached, encrypted in the data folder, and carried by backups and exports as stored.</p>@endif</div></div>
 
     @if ($count === 0)
         <p class="muted">No files.</p>
@@ -34,6 +35,9 @@
                         <span class="file-name">{{ $file->original_name }}</span>
                         <span class="file-meta">{{ $file->typeLabel() }} · {{ $file->size() }} · added {{ Show::relativeDay($file->created_at) }}@if ($file->added_by !== null && isset($adders[$file->added_by])) by {{ $adders[$file->added_by] }}@endif</span>
                         <span class="file-meta">{{ $file->isImage() ? 'Drawn again when added, so hidden data such as where a phone took it is not kept.' : 'Kept as it is. A PDF is always downloaded, never shown in the page.' }}</span>
+                        @if ($vaultLocked && ! $readOnly)
+                            <span class="file-meta" data-opens-after>Opens after the vault is unlocked</span>
+                        @endif
                     </span>
                     @unless ($readOnly)
                     <span class="cluster">
@@ -46,6 +50,9 @@
         </ul>
     @endif
 
+    @if ($vaultLocked && ! $readOnly && $count > 0)
+        <p class="muted small"><a href="{{ route('taxes.documents', ['after' => 'transaction-'.$transaction->id]) }}">Unlock the vault</a> to open {{ $count === 1 ? 'it' : 'them' }}.</p>
+    @endif
     @if ($readOnly)
         @if ($count > 0)
             <p class="muted small">A viewer can see that a file is here, but not open it.</p>

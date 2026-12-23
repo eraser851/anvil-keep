@@ -278,6 +278,20 @@ final class Passphrase
         $this->oldWraps->erase();
     }
 
+    /**
+     * Whether this is the recovery key in use: for its printed sheet and its file, asked for from the page
+     * that shows a new one (nothing else has it). The owner's, and 160 random bits, so not counted as a try.
+     *
+     * @throws RefusedByRole anyone but the owner
+     */
+    public function isRecoveryKey(User $owner, RecoveryKey $recovery): bool
+    {
+        $this->requireOwner($owner);
+        $rows = $this->keys->behindThePassphrase();
+
+        return $rows->isNotEmpty() && $rows->every(static fn (VaultKey $row): bool => VaultCrypto::openVaultKeyByRecovery((string) $row->recovery_wrapped_key, $recovery->key()) !== null);
+    }
+
     /** @throws RefusedByRole */
     public function requireOwner(User $user): void
     {

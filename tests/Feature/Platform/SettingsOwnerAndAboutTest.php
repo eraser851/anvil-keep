@@ -48,7 +48,7 @@ class SettingsOwnerAndAboutTest extends TestCase
     {
         $this->actingAs($this->account('Dana Moreno', 'dana@example.test'));
 
-        $this->assertSame(['General', 'Appearance', 'Household', 'People', 'Security', 'Backups', 'Updates', 'Export', 'About'], $this->settingsLinks());
+        $this->assertSame(['General', 'Appearance', 'Household', 'People', 'Security', 'Documents passphrase', 'Backups', 'Updates', 'Export', 'About'], $this->settingsLinks());
 
         $this->get(route('general.edit'))->assertOk()->assertSee('<h1>General</h1>', false)->assertSee('Time zone');
         $this->get(route('branding.edit'))->assertOk();

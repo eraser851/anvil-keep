@@ -2,11 +2,13 @@
 
 use Anvil\Platform\Http\Middleware\LockWhenIdle;
 use Anvil\Platform\Wiring;
+use App\Http\LockedPage;
 use App\Http\Middleware\AdmitsHouseholdPeople;
 use App\Http\Middleware\LocksTheVault;
 use App\Http\Middleware\NamesDamagedStoredFiles;
 use App\Http\Middleware\RefusesByRole;
 use App\Http\RefusalPage;
+use App\Http\SecretFields;
 use App\People\RefusedByRole;
 use App\Support\TurnMissed;
 use App\Vault\VaultLocked;
@@ -28,6 +30,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // (see Anvil Books' docs/shared-platform.md).
         Wiring::middleware($middleware);
 
+        // Keep 0.7: a documents passphrase or a recovery key is used exactly as it was typed, and is never
+        // kept in the session when a form is sent back (below).
+        $middleware->trimStrings(except: SecretFields::NAMES);
+
         // Keep 0.6: on Settings › Backups and Export, what a damaged stored file belongs to, with a link
         // (the platform's message names only its checksum). Every other page passes through untouched.
         $middleware->appendToGroup('web', NamesDamagedStoredFiles::class);
@@ -47,6 +53,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         Wiring::exceptions($exceptions);
+        $exceptions->dontFlash(SecretFields::NAMES);
 
         // Keep 0.4 (X15): a file attached to a transaction that makes the request larger than
         // 10 MB (the platform's LimitRequestSize) or than PHP takes is refused before anything
@@ -76,11 +83,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // on a page with the way back. Still 403, and the platform's own gates keep the plain page.
         $exceptions->render(static fn (RefusedByRole $exception, Request $request) => $request->expectsJson() ? null : RefusalPage::for($exception, $request));
 
-        // Keep 0.7 (plan section C): a vault file asked for while the vault is locked. 423 in plain words,
-        // for every reader alike; the pages that unlock it come with the next part.
-        $exceptions->render(static fn (VaultLocked $exception, Request $request) => $request->expectsJson()
-            ? response()->json(['message' => $exception->getMessage()], 423)
-            : response($exception->getMessage()."\n", 423, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'private, no-store']));
+        // Keep 0.7 (plan section C; mockup documents-locked): a vault file asked for while the vault is locked.
+        // A person is led to the page that unlocks it, whichever page they came from; a script gets 423.
+        $exceptions->render(static fn (VaultLocked $exception, Request $request) => LockedPage::for($exception, $request));
 
         // Keep 0.6: on MySQL and MariaDB, a save stopped because of another one at the same
         // moment (App\Support\TurnMissed) says so, in place of the plain 500 page. 409, a

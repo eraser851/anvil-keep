@@ -8,6 +8,7 @@ use App\History\Action;
 use App\History\Describe;
 use App\History\History;
 use App\Http\Controllers\Concerns\PicksTaxYear;
+use App\Http\LockedPage;
 use App\Models\HistoryEntry;
 use App\Models\TaxDocument;
 use App\Models\TaxTag;
@@ -21,6 +22,7 @@ use App\Taxes\TagTotals;
 use App\Vault\AttachmentUpgrade;
 use App\Vault\FileProblems;
 use App\Vault\FileResponse;
+use App\Vault\PassphraseCheck;
 use App\Vault\Vault;
 use App\Vault\VaultException;
 use App\Vault\VaultKeys;
@@ -50,7 +52,7 @@ class TaxDocumentController extends Controller
         private readonly Vault $vault,
     ) {}
 
-    public function index(Request $request, DocumentsYear $year, AttachmentUpgrade $upgrade, VaultKeys $keys, FileProblems $files): View
+    public function index(Request $request, DocumentsYear $year, AttachmentUpgrade $upgrade, VaultKeys $keys, FileProblems $files, PassphraseCheck $check): View
     {
         // Documents removed more than 30 days ago go now, with their files. A viewer's visit deletes nothing (Keep 0.7).
         if (Gate::allows('change-household')) {
@@ -70,7 +72,19 @@ class TaxDocumentController extends Controller
             }
         }
 
+        // Keep 0.7: with a passphrase on and the vault locked, this page is where it is unlocked.
+        $passphrase = match (true) {
+            $keys->passphraseMark() === null => 'off',
+            $keys->areUnlocked() => 'unlocked',
+            default => 'locked',
+        };
+        $after = LockedPage::after($request);
+
         return view('taxes.documents', [
+            'passphrase' => $passphrase,
+            'after' => $after,
+            'why' => LockedPage::why($after),
+            'wait' => $passphrase === 'locked' && $request->user() instanceof User ? $check->wait($request->user(), $request->ip()) : 0,
             'year' => $taxYear,
             'years' => $years,
             'documents' => $list,
@@ -135,13 +149,19 @@ class TaxDocumentController extends Controller
     public function show(Request $request, TaxDocument $document, TagTotals $totals): View
     {
         $canOpen = null;
+        $stored = $document->storedFile;
+        $vaultLocked = $stored !== null && $this->vault->isLocked($stored);
 
-        // With the vault locked (Keep 0.7) it can't be said whether the file opens; its details still show.
-        if ($document->hasFile() && ($document->storedFile === null || ! $this->vault->isLocked($document->storedFile))) {
-            $canOpen = $document->storedFile !== null && $this->vault->opens($document->storedFile);
+        if ($document->hasFile()) {
             // A file there that no longer matches its name is the one that stops backups and exports.
-            $stopsBackups = $canOpen === false && $document->storedFile !== null && Vault::store()->has($document->storedFile->encrypted_sha256)
-                && ! Vault::store()->matches($document->storedFile->encrypted_sha256);
+            $damaged = $stored !== null && Vault::store()->has($stored->encrypted_sha256) && ! Vault::store()->matches($stored->encrypted_sha256);
+            $canOpen = match (true) {
+                $stored === null => false,
+                ! $vaultLocked => $this->vault->opens($stored),
+                // With the vault locked (Keep 0.7) it can't be said that it opens, but missing or damaged it won't, whoever unlocks it.
+                default => $damaged || ! Vault::store()->has($stored->encrypted_sha256) ? false : null,
+            };
+            $stopsBackups = $canOpen === false && $damaged;
         }
 
         $tooLarge = (int) $request->query('too_large', 0);
@@ -152,6 +172,7 @@ class TaxDocumentController extends Controller
             'document' => $document,
             'year' => $document->tax_year,
             'canOpen' => $canOpen,
+            'vaultLocked' => $vaultLocked,
             'stopsBackups' => $stopsBackups ?? false,
             'supports' => $this->documents->linkNames($document),
             'kinds' => TaxDocument::KINDS,

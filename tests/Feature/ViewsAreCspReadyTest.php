@@ -72,6 +72,8 @@ class ViewsAreCspReadyTest extends TestCase
             'how Keep works out gains' => ['plan.investments.gains.how'],
             'taxes' => ['taxes'],
             'settings' => ['settings'],
+            'documents passphrase' => ['passphrase.show'],
+            'choosing a passphrase' => ['passphrase.create'],
             'appearance' => ['appearance.edit'],
             'household' => ['branding.edit'],
             'export' => ['export.show'],

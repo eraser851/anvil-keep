@@ -47,6 +47,14 @@
                 </section>
             @endcan
 
+            @can('manage-household')
+                <section class="panel stack" aria-labelledby="passphrase-title">
+                    <div class="panel-heading"><div><p class="eyebrow">Documents passphrase</p><h2 id="passphrase-title">A passphrase for the documents</h2></div></div>
+                    <p>Tax documents and files attached to transactions open only after a passphrase, even for someone who has a copy of the data folder. Off unless you turn it on.</p>
+                    <div class="form-actions"><a class="button secondary" href="{{ route('passphrase.show') }}">Documents passphrase settings</a></div>
+                </section>
+            @endcan
+
             @can('manage-backups')
                 <section class="panel stack" aria-labelledby="backups-title">
                     <div class="panel-heading"><div><p class="eyebrow">Backups</p><h2 id="backups-title">Encrypted backups</h2></div></div>

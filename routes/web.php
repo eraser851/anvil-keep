@@ -10,6 +10,7 @@ use App\Http\Controllers\CashFlowController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CategoryTagController;
 use App\Http\Controllers\DebtController;
+use App\Http\Controllers\DocumentsPassphraseController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\FirstSignInController;
 use App\Http\Controllers\GainsController;
@@ -45,6 +46,7 @@ use App\Http\Controllers\TaxPackageController;
 use App\Http\Controllers\TaxPaymentController;
 use App\Http\Controllers\TransactionController;
 use App\Http\Controllers\TransferController;
+use App\Http\Controllers\VaultUnlockController;
 use App\Http\Middleware\AsksToRemoveSampleData;
 use App\Http\Middleware\EnsureStarterCategories;
 use Illuminate\Support\Facades\Route;
@@ -259,6 +261,27 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::get('/{person}/history', 'history')->whereNumber('person')->name('history');
     });
 
+    // Settings › Documents passphrase (Keep 0.7, plan section C, H15): the owner's alone. Turning it on is two
+    // pages; a recovery key is on the page that answers, on its printed sheet and in its file, and nowhere after.
+    Route::controller(DocumentsPassphraseController::class)->prefix('settings/documents-passphrase')->middleware('people:owner')->name('passphrase.')->group(function (): void {
+        Route::get('/', 'show')->name('show');
+        Route::get('/set', 'create')->name('create');
+        Route::post('/set', 'choose')->name('choose');
+        Route::get('/recovery-key', 'recoveryKey')->name('recovery-key');
+        Route::post('/recovery-key', 'confirm')->name('confirm');
+        Route::get('/recovery-key/print', 'printSheet')->name('recovery-key.sheet');
+        Route::post('/recovery-key/print', 'printSheet')->name('recovery-key.print');
+        Route::post('/recovery-key/file', 'file')->name('recovery-key.file');
+        Route::get('/change', 'edit')->name('edit');
+        Route::post('/change', 'update')->name('update');
+        Route::get('/new-recovery-key', 'confirmNewKey')->name('new-key');
+        Route::post('/new-recovery-key', 'makeNewKey')->name('new-key.make');
+        Route::get('/off', 'confirmOff')->name('off');
+        Route::post('/off', 'turnOff')->name('turn-off');
+        Route::get('/older-backups', 'olderBackups')->name('older-backups');
+        Route::delete('/older-backups', 'removeOlderBackups')->name('older-backups.remove');
+    });
+
     // Sample data (Keep 0.2, V11): offered on an install with no accounts, removed in one step.
     Route::controller(SampleDataController::class)->prefix('sample')->name('sample.')->group(function (): void {
         Route::post('/', 'store')->middleware('people:owner')->name('store');
@@ -459,6 +482,15 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::post('/{document}/restore', 'restore')->whereNumber('document')->name('.restore');
         Route::get('/{document}/delete', 'confirmDelete')->middleware('people:change')->whereNumber('document')->name('.delete');
         Route::delete('/{document}', 'destroy')->whereNumber('document')->name('.destroy');
+    });
+
+    // Keep 0.7, step 5 (plan section C; mockups documents-locked and documents-recover): unlocking the vault
+    // for this session, with the passphrase or the recovery key, and locking it. Whoever may open files.
+    Route::controller(VaultUnlockController::class)->prefix('taxes/documents')->middleware('people:files')->name('taxes.documents.')->group(function (): void {
+        Route::post('/unlock', 'unlock')->name('unlock');
+        Route::get('/recover', 'recovering')->name('recover');
+        Route::post('/recover', 'recover')->name('recover.store');
+        Route::post('/lock', 'lock')->name('lock');
     });
 
     // Keep 0.6, step 9: Taxes › Package, a ZIP for a tax year made on request and not kept (plan section F, Z14 to Z16).

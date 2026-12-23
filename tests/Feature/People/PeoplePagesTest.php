@@ -64,7 +64,7 @@ class PeoplePagesTest extends TestCase
         ], $rows);
 
         $roles = trim((string) preg_replace('/\s+/', ' ', $xpath->query('//table[contains(@class, "report-table")]/tbody')->item(0)->textContent));
-        $this->assertSame("Owner Everything Everything, and the household's settings: People, Backups, Updates, Export, Security, General and Household Member Everything Accounts, transactions, imports, budgets, rules, plans and taxes; not the household's settings Viewer Everything except the files in the vault Nothing, apart from their own password and appearance", preg_replace('/(?<=[a-z])(?=[A-Z])/', ' ', $roles));
+        $this->assertSame("Owner Everything Everything, and the household's settings: People, Backups, Updates, Export, Security, General, Household and the documents passphrase Member Everything Accounts, transactions, imports, budgets, rules, plans and taxes; not the household's settings Viewer Everything except the files in the vault Nothing, apart from their own password and appearance", preg_replace('/(?<=[a-z])(?=[A-Z])/', ' ', $roles));
     }
 
     public function test_only_the_owner_so_far(): void

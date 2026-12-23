@@ -50,7 +50,7 @@ class Proof6NothingDecryptedOnDiskTest extends TestCase
         $before = glob(sys_get_temp_dir().'/*') ?: [];
 
         $uri = route('taxes.documents.open', $document, false);
-        $this->browse('one', 'GET', $uri)->assertStatus(423);
+        $this->browse('one', 'GET', $uri)->assertRedirect(route('taxes.documents', ['year' => 2026, 'after' => 'document-'.$document->id]));
         $this->unlockOn('one')->assertOk();
         $response = $this->browse('one', 'GET', $uri)->assertOk();
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));

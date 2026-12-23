@@ -1,6 +1,6 @@
 # Security model
 
-Status: describes 0.1, a pre-release, with the shared platform's fixes that 0.3 brings, the app lock and attachments built for 0.4, the document vault built for 0.6 (in this repository, not released, and tested on SQLite, MySQL 8.0 and MariaDB 11.8), and the parts of 0.7 that decide who may do what and that put a passphrase on the documents (built in this repository on December 23, 2026, not released; the passphrase has no page yet, so nobody can turn it on). Most of it is the shared platform's (`packages/platform` and `packages/ui`), the same as Anvil Books'.
+Status: describes 0.1, a pre-release, with the shared platform's fixes that 0.3 brings, the app lock and attachments built for 0.4, the document vault built for 0.6 (in this repository, not released, and tested on SQLite, MySQL 8.0 and MariaDB 11.8), and the parts of 0.7 that decide who may do what and that put a passphrase on the documents (built in this repository on December 23, 2026, not released). Most of it is the shared platform's (`packages/platform` and `packages/ui`), the same as Anvil Books'.
 
 What Anvil Keep does to protect your records:
 
@@ -44,7 +44,7 @@ Who can read what:
 
 ## The documents passphrase
 
-Built for 0.7 (in this repository since December 23, 2026, not released), tested on SQLite. **It has no page yet, so it can't be turned on outside Keep's tests.** It will be off until the owner turns it on. Everything above is how the vault works without it.
+Built for 0.7 (in this repository since December 23, 2026, not released), tested on SQLite. It is off until the owner turns it on, in **Settings › Documents passphrase**. Everything above is how the vault works without it.
 
 **What it protects:** the vault's files, which are the tax documents and attachments, wherever they are: in the data folder, in a copy of it, in a synced or indexed folder, on a disk thrown away, and in every backup and export made after it is turned on. Someone who doesn't have the passphrase or the recovery key can't open them, even with the whole data folder, `app.key` and `backup.key`.
 
@@ -67,8 +67,9 @@ Built for 0.7 (in this repository since December 23, 2026, not released), tested
 
 - The server keeps the vault key only sealed, in the session, under a random key that goes to the browser and nowhere else: a cookie that no script can read, that is never sent from another site, that is sent only over HTTPS where Keep is used over HTTPS, and that has no expiry of its own. Neither half opens anything alone.
 - It locks after 15 minutes without use, when the app lock locks, at sign-out, on "Lock the vault now", when the person may no longer open files, and in every session when the passphrase is changed or turned off. A page reached from another site's link arrives without the cookie, so it finds the vault locked; the next page finds it unlocked again.
-- While it is locked, a request for a file is answered 423 (Locked), and nothing is sent. No decrypted byte is written to disk at any time.
+- While it is locked, whoever asks for a file is led to Taxes › Documents, where the vault is unlocked, and then back to the page the file is on; a script is answered 423 (Locked). Nothing of the file is sent either way. No decrypted byte is written to disk at any time.
 - After a wrong passphrase or recovery key, that person and that network address wait 4 seconds, then 8, then 16 each time, and 15 minutes after ten. The count is kept in Keep's cache; clearing the cache clears it. Someone who has a copy of the database guesses on their own computer, where only the passphrase's strength and Argon2id slow them down.
+- **What is typed or shown is kept nowhere.** No passphrase or recovery key is in an address, in the log or in the history, or put in the session when a form comes back with an error. A recovery key is on three answers only: the page that shows it, its printed sheet and its file. The browser is told to store none of them. While the passphrase is being turned on, the key can be shown again for 15 minutes, split between the session and the browser as an unlocked vault key is; a new one made later is on the page that answered, and never again.
 - Only one passphrase is worked on at a time on an install, because each takes 256 MiB. A second request waits up to 10 seconds, then is told to try again.
 - History records turning it on and off, changing it, a new recovery key, unlocking, locking and wrong tries, with the person, and never the passphrase or a key.
 

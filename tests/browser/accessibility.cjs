@@ -79,6 +79,8 @@ const CUSTOM = { accent: '#c2185b', sidebar: null, tone: 'neutral', heading: 'mo
 const OWNER = { name: 'Dana Moreno', email: 'owner@example.test', password: App.password() };
 const VIEWER = { name: 'Sam Moreno', email: 'sam', password: App.password() };
 const PERSON = { name: 'Alex Moreno', email: 'person@example.test', password: App.password() };
+/** The documents passphrase, while the pages about it are checked. */
+const PHRASE = App.password();
 
 // ---------- Options ----------
 
@@ -839,6 +841,68 @@ async function worker(w, sync, app) {
   }
   await sync();
   await each(w, 'settings: backups, with a key and a backup', cells, at('/settings/backups'));
+
+  // Keep 0.7: Settings › Documents passphrase, and Taxes › Documents and the pages around it while the vault is
+  // locked. Turned on for these pages only: every page after them is seen with it off, as in 0.6.
+  const settings = '/settings/documents-passphrase';
+  await each(w, 'passphrase, off', cells, at(settings));
+  if (!PAGES || PAGES.some((x) => 'passphrase'.startsWith(x) || x.startsWith('passphrase'))) {
+    const phrase = PHRASE;
+    const atKey = async (pg) => {
+      const status = await go(pg, `${settings}/recovery-key`);
+      if (new URL(pg.url()).pathname === `${settings}/recovery-key`) return status;
+      // None on screen in this session, or its 15 minutes are over: choose a passphrase again. One is worked on at a time.
+      for (let i = 0; i < 20; i++) {
+        await go(pg, `${settings}/set`);
+        const answer = await submit(pg, 'Next: the recovery key', { passphrase: phrase, passphrase_again: phrase, understood: 'I understand' });
+        if (new URL(pg.url()).pathname === `${settings}/recovery-key`) return answer;
+        await pg.waitForTimeout(500);
+      }
+      throw new Error('the recovery key was not shown');
+    };
+    await each(w, 'passphrase, set one', cells, at(`${settings}/set`));
+    await each(w, 'passphrase, set one, with errors', cells, async (pg) => { await go(pg, `${settings}/set`); return submit(pg, 'Next: the recovery key', { passphrase: 'eleven char', passphrase_again: 'eleven char', understood: 'i undrestand' }); });
+    await each(w, 'passphrase, the recovery key', cells, atKey);
+    await each(w, 'passphrase, the recovery key, a group wrong', cells, async (pg) => { await atKey(pg); return submit(pg, 'Turn on the passphrase', { recovery_key_group_3: 'ZZZU', recovery_key_group_7: 'ZZZU' }); });
+    await each(w, 'passphrase, the printed sheet', cells, async (pg) => { await atKey(pg); return go(pg, `${settings}/recovery-key/print`); });
+    await sync();
+    if (w.index === 0) fs.writeFileSync(path.join(app.data, 'browser-passphrase.json'), App.helper(app.env, ['passphrase', 'on'], { ANVIL_BROWSER_PASSPHRASE: phrase }));
+    await sync();
+
+    // Locked.
+    await each(w, 'passphrase, on, locked', cells, at(settings));
+    await each(w, 'passphrase, documents locked', cells, at('/taxes/documents?year=2026'));
+    await each(w, 'passphrase, documents locked, none for the year', cells, at('/taxes/documents?year=2020'));
+    await each(w, 'passphrase, documents locked, one asked for', cells, at(`/taxes/documents/${vault.receipt}/open`));
+    await each(w, 'passphrase, documents locked, a wrong one', cells, async (pg) => { await go(pg, '/taxes/documents?year=2026'); return submit(pg, 'Unlock', { passphrase: 'not the right passphrase' }); });
+    await each(w, 'passphrase, documents, with the recovery key', cells, at('/taxes/documents/recover?year=2026'));
+    await each(w, 'passphrase, documents, with the recovery key, with errors', cells, async (pg) => { await go(pg, '/taxes/documents/recover?year=2026'); return submit(pg, 'Unlock and save the new passphrase', { recovery_key: 'not one', new_passphrase: 'eleven char', new_passphrase_again: 'eleven char' }); });
+    await each(w, 'passphrase, a document, locked', cells, at(`/taxes/documents/${vault.receipt}`));
+    await each(w, 'passphrase, a transaction with files, locked', cells, at(`/transactions/${files.costco}`));
+    await each(w, 'passphrase, package, locked', cells, at('/taxes/package?year=2026'));
+    await each(w, 'passphrase, change', cells, at(`${settings}/change`));
+    await each(w, 'passphrase, change, with errors', cells, async (pg) => { await go(pg, `${settings}/change`); return submit(pg, 'Change the passphrase', { new_passphrase: 'eleven char' }); });
+    await each(w, 'passphrase, change, with the recovery key', cells, at(`${settings}/change?with=recovery-key`));
+    await each(w, 'passphrase, turn off', cells, at(`${settings}/off`));
+    await each(w, 'passphrase, turn off, with errors', cells, async (pg) => { await go(pg, `${settings}/off`); return submit(pg, 'Turn off the passphrase'); });
+    await each(w, 'passphrase, older backups', cells, at(`${settings}/older-backups`));
+
+    // Unlocked, each worker in its own session.
+    for (let i = 0; i < 20; i++) {
+      await go(page, '/taxes/documents?year=2026&after=settings');
+      await submit(page, 'Unlock', { passphrase: phrase });
+      if (new URL(page.url()).pathname === settings) break;
+      await page.waitForTimeout(500);
+    }
+    await expectPath(page, settings, 'unlocking the vault');
+    await each(w, 'passphrase, on, unlocked', cells, at(settings));
+    await each(w, 'passphrase, documents unlocked', cells, at('/taxes/documents?year=2026'));
+    await each(w, 'passphrase, make a new recovery key', cells, at(`${settings}/new-recovery-key`));
+    await each(w, 'passphrase, the new recovery key', cells, async (pg) => { await go(pg, `${settings}/new-recovery-key`); return submit(pg, 'Make a new recovery key'); });
+    await sync();
+    if (w.index === 0) App.helper(app.env, ['passphrase', 'off'], { ANVIL_BROWSER_PASSPHRASE: phrase });
+    await sync();
+  }
 
   // Keep 0.7: Settings › People, the Whose choice, what a viewer sees, and a first sign-in. The people
   // sign in with plain sign-in names ("sam", "noor"), which the shared sign-in page takes.
