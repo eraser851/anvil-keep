@@ -8,10 +8,10 @@
 @section('heading', 'Spending')
 
 @section('actions')
-    <a class="button primary" href="{{ route('imports.create') }}">Import a statement</a>
-    <a class="button secondary" href="{{ route('transactions.create', array_filter(['account' => $account?->id])) }}">Add a transaction</a>
+    <x-change-link class="button primary" href="{{ route('imports.create') }}">Import a statement</x-change-link>
+    <x-change-link class="button secondary" href="{{ route('transactions.create', array_filter(['account' => $account?->id])) }}">Add a transaction</x-change-link>
     {{-- Keep 0.3 (W7): the export starts from the list's filters. --}}
-    <a class="button secondary" href="{{ route('spending.export', array_filter(['account' => $account?->id, 'category' => $category, 'month' => $month ?? 'all', 'q' => $search !== '' ? $search : null])) }}">Export</a>
+    <a class="button secondary" href="{{ route('spending.export', array_filter(['account' => $account?->id, 'category' => $category, 'month' => $month ?? 'all', 'q' => $search !== '' ? $search : null]) + $whoseQuery) }}">Export</a>
 @endsection
 
 @section('content')
@@ -29,6 +29,17 @@
 
         <section class="panel" aria-label="Filters">
             <form class="filters" method="get" action="{{ route('spending') }}" novalidate>
+                @if ($whoseChoices !== [])
+                    {{-- Keep 0.7 (H6): whose accounts are counted; the accounts offered beside it are theirs. --}}
+                    <div class="field">
+                        <label for="whose">Whose accounts</label>
+                        <select id="whose" name="whose">
+                            @foreach ($whoseChoices as $choice)
+                                <option value="{{ $choice->key }}" @selected($choice->key === $whose->key)>{{ $choice->label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endif
                 <div class="field">
                     <label for="f-account">Account</label>
                     <select id="f-account" name="account">
@@ -83,9 +94,12 @@
                 <div class="filter-actions">
                     <label class="choice"><input type="checkbox" name="uncategorized" value="1" @checked($uncategorized)><span>Only uncategorized ({{ $needs }})</span></label>
                     <button type="submit" class="button secondary">Show</button>
-                    <a href="{{ route('spending') }}">Clear filters</a>
+                    <a href="{{ route('spending', $whoseQuery) }}">Clear filters</a>
                 </div>
             </form>
+            @if (! $whose->isEveryone())
+                <p class="muted">Only {{ $whose->accountsOf() }} are counted. {{ $whose->elsewhere() }}</p>
+            @endif
         </section>
 
         @if ($spending !== null)
@@ -93,21 +107,21 @@
                 <div><p>Money in</p><strong class="amount">{{ $spending->totalIn->format() }}</strong><small class="stat-note">{{ Str::before($monthLabel, ' ') }}, transfers left out</small></div>
                 <div><p>Money out</p><strong class="amount">{{ $spending->totalOut->format() }}</strong><small class="stat-note">{{ Str::before($monthLabel, ' ') }}, transfers left out</small></div>
                 <div><p>Left over</p><strong class="amount">{{ $spending->leftOver()->format() }}</strong><small class="stat-note">Money in less money out</small></div>
-                <div><p>Need a category</p><strong>{{ number_format($needCategory) }}</strong><small class="stat-note">@if ($needCategory > 0)<a href="{{ route('spending', ['category' => 'none', 'month' => 'all']) }}">Show only these</a>@else All sorted @endif</small></div>
+                <div><p>Need a category</p><strong>{{ number_format($needCategory) }}</strong><small class="stat-note">@if ($needCategory > 0)<a href="{{ route('spending', ['category' => 'none', 'month' => 'all'] + $whoseQuery) }}">Show only these</a>@else All sorted @endif</small></div>
             </section>
         @endif
 
         @if ($rule !== null)
-            <p class="notice info" role="status"><strong>What the rule {{ $rule->name }} set.</strong> <a href="{{ route('spending', ['month' => $month ?? 'all']) }}">Show every transaction</a></p>
+            <p class="notice info" role="status"><strong>What the rule {{ $rule->name }} set.</strong> <a href="{{ route('spending', ['month' => $month ?? 'all'] + $whoseQuery) }}">Show every transaction</a></p>
         @endif
 
         @if ($rows->isEmpty())
-            @if ($accounts->isEmpty())
-                <x-empty-state illustration="accounts" title="No accounts yet">
+            @if ($accounts->isEmpty() && $whose->isEveryone())
+                <x-empty-state illustration="accounts" title="No accounts yet" viewer="Transactions show here once an account is added.">
                     Add an account first, then import a statement or add transactions by hand.
                     <x-slot:actions>
-                        <a class="button primary" href="{{ route('accounts.create') }}">Add an account</a>
-                        <a href="{{ route('imports.create') }}">Import a statement instead</a>
+                        <x-change-link class="button primary" href="{{ route('accounts.create') }}">Add an account</x-change-link>
+                        <x-change-link href="{{ route('imports.create') }}">Import a statement instead</x-change-link>
                     </x-slot:actions>
                 </x-empty-state>
             @elseif ($filtered || $uncategorized || $rule !== null)
@@ -116,30 +130,30 @@
                     @if ($elsewhere > 0) {{ App\Support\Show::count($elsewhere, 'transaction matches', 'transactions match') }} in other months: try All months.@endif
                     <x-slot:actions>
                         @if ($month !== null && $search !== '')
-                            <a class="button primary" href="{{ route('spending', array_filter(['q' => $search, 'month' => 'all', 'account' => $account?->id, 'category' => $category])) }}">Search all months</a>
+                            <a class="button primary" href="{{ route('spending', array_filter(['q' => $search, 'month' => 'all', 'account' => $account?->id, 'category' => $category]) + $whoseQuery) }}">Search all months</a>
                         @endif
-                        <a href="{{ route('spending') }}">Clear the filters</a>
+                        <a href="{{ route('spending', $whoseQuery) }}">Clear the filters</a>
                     </x-slot:actions>
                 </x-empty-state>
             @else
-                <x-empty-state illustration="no-results" title="Nothing in {{ $monthLabel }}">
+                <x-empty-state illustration="no-results" title="Nothing in {{ $monthLabel }}" viewer="No transaction is dated in this month.">
                     Import a statement, or add a transaction by hand.
                     <x-slot:actions>
-                        <a class="button primary" href="{{ route('imports.create') }}">Import a statement</a>
-                        <a href="{{ route('spending', ['month' => 'all']) }}">All months</a>
+                        <x-change-link class="button primary" href="{{ route('imports.create') }}">Import a statement</x-change-link>
+                        <a href="{{ route('spending', ['month' => 'all'] + $whoseQuery) }}">All months</a>
                     </x-slot:actions>
                 </x-empty-state>
             @endif
         @else
         <section class="panel" aria-labelledby="txns-title">
-            <div class="panel-heading"><div><p class="eyebrow">{{ $account?->name ?? 'All accounts' }}</p><h2 id="txns-title">{{ $monthLabel }}</h2></div></div>
+            <div class="panel-heading"><div><p class="eyebrow">{{ $account?->name ?? Str::ucfirst($whose->accountsOf()) }}</p><h2 id="txns-title">{{ $monthLabel }}</h2></div></div>
 
                 @include('partials.bulk-bar', ['id' => 'bulk-spending', 'categories' => $categories, 'back' => $back])
 
                 <div class="table-wrap">
                     <table class="txn-table" data-bulk-table="bulk-spending">
-                        <caption class="visually-hidden">Transactions in {{ $account?->name ?? 'every account' }}, {{ $monthLabel }}, newest first</caption>
-                        <thead><tr><th scope="col" class="col-select"><input type="checkbox" aria-label="Select every transaction on this page" hidden></th><th scope="col" class="col-date">Date</th><th scope="col">Payee</th><th scope="col" class="col-category">Category</th><th scope="col" class="col-account">Account</th><th scope="col" class="col-amount">Amount</th></tr></thead>
+                        <caption class="visually-hidden">Transactions in {{ $account?->name ?? ($whose->isEveryone() ? 'every account' : $whose->accountsOf()) }}, {{ $monthLabel }}, newest first</caption>
+                        <thead><tr>@can('change-household')<th scope="col" class="col-select"><input type="checkbox" aria-label="Select every transaction on this page" hidden></th>@endcan<th scope="col" class="col-date">Date</th><th scope="col">Payee</th><th scope="col" class="col-category">Category</th><th scope="col" class="col-account">Account</th><th scope="col" class="col-amount">Amount</th></tr></thead>
                         <tbody>
                             @foreach ($rows as $transaction)
                                 @include('partials.transaction-row', ['transaction' => $transaction, 'bulk' => 'bulk-spending', 'balance' => null, 'single' => $single])

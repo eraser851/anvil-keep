@@ -16,9 +16,9 @@
 
 @section('actions')
     @if ($rules->isNotEmpty())
-        <a class="button secondary" href="{{ route('rules.apply') }}">Apply to past</a>
+        <x-change-link class="button secondary" href="{{ route('rules.apply') }}">Apply to past</x-change-link>
     @endif
-    <a class="button primary" href="{{ route('rules.create') }}">Add a rule</a>
+    <x-change-link class="button primary" href="{{ route('rules.create') }}">Add a rule</x-change-link>
 @endsection
 
 @section('content')
@@ -31,7 +31,7 @@
             <x-empty-state illustration="rules" title="No rules yet">
                 When you rename a payee or choose a category by hand, Keep offers to do the same for the rest. Nothing becomes a rule until you say so.
                 <x-slot:actions>
-                    <a class="button primary" href="{{ route('rules.create') }}">Add a rule</a>
+                    <x-change-link class="button primary" href="{{ route('rules.create') }}">Add a rule</x-change-link>
                 </x-slot:actions>
             </x-empty-state>
         @else
@@ -50,13 +50,19 @@
                             </div>
                             <div class="row-actions">
                                 @unless ($loop->first)
+                                    @can('change-household')
                                     <form method="post" action="{{ route('rules.move', $rule) }}">@csrf<input type="hidden" name="direction" value="up"><button type="submit" class="button secondary small">Up<span class="visually-hidden">: move {{ $rule->name }} up</span></button></form>
+                                    @endcan
                                 @endunless
                                 @unless ($loop->last)
+                                    @can('change-household')
                                     <form method="post" action="{{ route('rules.move', $rule) }}">@csrf<input type="hidden" name="direction" value="down"><button type="submit" class="button secondary small">Down<span class="visually-hidden">: move {{ $rule->name }} down</span></button></form>
+                                    @endcan
                                 @endunless
-                                <a class="button secondary small" href="{{ route('rules.edit', $rule) }}">Edit<span class="visually-hidden"> {{ $rule->name }}</span></a>
+                                <x-change-link class="button secondary small" href="{{ route('rules.edit', $rule) }}">Edit<span class="visually-hidden"> {{ $rule->name }}</span></x-change-link>
+                                @can('change-household')
                                 <form method="post" action="{{ route('rules.toggle', $rule) }}">@csrf<button type="submit" class="button secondary small">{{ $rule->enabled ? 'Turn off' : 'Turn on' }}<span class="visually-hidden"> {{ $rule->name }}</span></button></form>
+                                @endcan
                             </div>
                         </li>
                     @endforeach

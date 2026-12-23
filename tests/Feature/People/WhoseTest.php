@@ -19,8 +19,8 @@ use App\Reports\Reports;
 use Tests\Concerns\PlaysAnotherSave;
 use Tests\Concerns\RunsOnEngines;
 use Tests\Support\BuildsTheInvestments;
+use Tests\Support\GivesTheAccounts;
 use Tests\Support\HouseholdRoles;
-use Tests\Support\PermissionsMatrix;
 use Tests\TestCase;
 
 /**
@@ -33,11 +33,9 @@ use Tests\TestCase;
 class WhoseTest extends TestCase
 {
     use BuildsTheInvestments;
+    use GivesTheAccounts;
     use PlaysAnotherSave;
     use RunsOnEngines;
-
-    /** @var array<string, User> */
-    private array $users = [];
 
     public function test_every_choices_figures_are_the_fixtures_to_the_cent(): void
     {
@@ -183,38 +181,6 @@ class WhoseTest extends TestCase
         User::query()->create(['name' => 'Dana Moreno', 'email' => 'dana@example.test', 'password' => 'a long test password']);
 
         $this->assertFalse(app(WhoseList::class)->offered());
-    }
-
-    /** @param array<string, Account> $accounts by the fixture's keys */
-    private function giveTheAccounts(array $accounts): void
-    {
-        $this->assertSame(0, User::query()->count(), 'The builders make no person of their own.');
-        $this->users = HouseholdRoles::make();
-        $whose = PermissionsMatrix::people()['whose'];
-
-        foreach ([...$whose['accounts'], ...$whose['investment_accounts']] as $key => $person) {
-            if ($person !== null && isset($accounts[$key])) {
-                app(AccountService::class)->update($accounts[$key], ['owner_user_id' => $this->users[$person]->id]);
-            }
-        }
-    }
-
-    /** @return array<string, Whose> the six of expected.json, Elena's too, who is in no list */
-    private function choices(): array
-    {
-        $choices = ['everyone' => Whose::everyone(), 'shared' => Whose::shared()];
-
-        foreach ($this->users as $key => $user) {
-            $choices[$key] = Whose::person($user->id, $user->name);
-        }
-
-        return $choices;
-    }
-
-    /** @return array<string, mixed> */
-    private function expected(): array
-    {
-        return json_decode((string) file_get_contents(base_path('tests/Support/HouseholdPeople/expected.json')), true, 512, JSON_THROW_ON_ERROR);
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\People\People;
+use App\People\RefusedByRole;
 use Closure;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
@@ -11,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * What each role may ask for (Keep 0.7, plan section B): 403 for the rest,
  * before any row is looked up, so the answer says nothing about which rows
- * exist. It is used in two ways:
+ * exist; a page says it in words (App\Http\RefusalPage). It is used in two ways:
  *
  *  - on the whole "web" group, with no mark: a viewer's request that is not a
  *    GET is refused, on Keep's pages and the shared packages', but for the few
@@ -56,12 +57,16 @@ final class RefusesByRole
 
         $role = $this->people->role($user);
 
-        abort_unless($role !== null && match ($mark) {
+        $may = $role !== null && match ($mark) {
             null, 'change' => $role->mayChange(),
             'files' => $role->mayOpenFiles(),
             'owner' => $role->mayManageHousehold(),
             default => throw new InvalidArgumentException("Unknown mark: people:{$mark}."),
-        }, 403);
+        };
+
+        if (! $may) {
+            throw new RefusedByRole($role, $mark);
+        }
 
         return $next($request);
     }

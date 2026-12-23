@@ -31,14 +31,14 @@
         @include('taxes.year-pick', ['route' => 'taxes.payments', 'id' => 'p-year'])
 
         @if ($empty)
-            <x-empty-state illustration="bills" title="No payments recorded for {{ $year }}">
+            <x-empty-state illustration="bills" title="No payments recorded for {{ $year }}" viewer="Estimated payments and payments with an extension show here once they are recorded, by the tax year each is for.">
                 @if ($copy !== [])
                     Record a payment as you make it, or start from {{ $year - 1 }}'s periods.
                 @else
                     Record estimated payments and payments with an extension as you make them, with the tax year each is for.
                 @endif
                 <x-slot:actions>
-                    <a class="button primary" href="{{ route('taxes.payments.create', ['year' => $year]) }}">Record a payment</a>
+                    <x-change-link class="button primary" href="{{ route('taxes.payments.create', ['year' => $year]) }}">Record a payment</x-change-link>
                 </x-slot:actions>
             </x-empty-state>
         @else
@@ -52,7 +52,7 @@
                 <section class="panel stack" aria-labelledby="target-{{ $slug }}" data-payee="{{ $p['paid_to'] }}">
                     <div class="panel-heading">
                         <div><p class="eyebrow">{{ $p['paid_to'] }}{{ $p['all_estimated'] ? ', estimated' : '' }}, tax year {{ $year }}</p><h2 id="target-{{ $slug }}">Paid and your target</h2></div>
-                        <a class="button secondary" href="{{ route('taxes.payments.target', ['year' => $year, 'paid_to' => $p['paid_to']]) }}">{{ $p['target'] === null ? 'Type a target' : 'Change the target' }}<span class="visually-hidden">, {{ $who }}</span></a>
+                        <x-change-link class="button secondary" href="{{ route('taxes.payments.target', ['year' => $year, 'paid_to' => $p['paid_to']]) }}">{{ $p['target'] === null ? 'Type a target' : 'Change the target' }}<span class="visually-hidden">, {{ $who }}</span></x-change-link>
                     </div>
                     <div class="stat-strip">
                         <div><p>Paid for {{ $year }}</p><strong class="amount" data-paid>{{ $p['total']->format() }}</strong></div>
@@ -81,7 +81,7 @@
                                     @foreach ($p['rows'] as $payment)
                                         @php $now = PaymentsYear::nowShows($payment); @endphp
                                         <tr @if (! $payment->isWaiting()) data-amount-minor="{{ $payment->amount_minor }}" @endif>
-                                            <th scope="row" data-label="Period"><a href="{{ route('taxes.payments.edit', $payment) }}">{{ $payment->period ?? 'No period given' }}<span class="visually-hidden">: {{ $payment->isWaiting() ? 'record this payment' : 'change this payment' }}</span></a><span class="label-note">{{ $payment->label() }}</span></th>
+                                            <th scope="row" data-label="Period"><x-change-link :text="true" :hint="': '.($payment->isWaiting() ? 'record this payment' : 'change this payment')" href="{{ route('taxes.payments.edit', $payment) }}">{{ $payment->period ?? 'No period given' }}</x-change-link><span class="label-note">{{ $payment->label() }}</span></th>
                                             <td data-label="Paid on">
                                                 @if ($payment->paid_on === null)
                                                     <span class="muted">Not recorded yet</span>
@@ -107,7 +107,7 @@
                                             </td>
                                             <td class="numeric" data-label="Amount">
                                                 @if ($payment->isWaiting())
-                                                    <a href="{{ route('taxes.payments.edit', $payment) }}">Record the payment<span class="visually-hidden">: {{ $payment->period }}</span></a>
+                                                    <x-change-link href="{{ route('taxes.payments.edit', $payment) }}">Record the payment<span class="visually-hidden">: {{ $payment->period }}</span></x-change-link>
                                                 @else
                                                     <span class="amount">{{ $payment->amount()->format() }}</span>
                                                 @endif
@@ -129,15 +129,15 @@
             @endforeach
 
             <div class="cluster">
-                <a class="button primary" href="{{ route('taxes.payments.create', ['year' => $year]) }}">Record a payment</a>
+                <x-change-link class="button primary" href="{{ route('taxes.payments.create', ['year' => $year]) }}">Record a payment</x-change-link>
             </div>
 
             @if ($notRecorded->isNotEmpty())
                 <section class="panel stack" aria-labelledby="p-tagged">
-                    <div class="panel-heading"><div><p class="eyebrow">Tagged as an estimated payment</p><h2 id="p-tagged">Not recorded as a payment yet</h2><p class="muted small">Money out with an Estimated payment tag in {{ $year }} that no payment names. Recording one fills in its date and amount.</p></div></div>
+                    <div class="panel-heading"><div><p class="eyebrow">Tagged as an estimated payment</p><h2 id="p-tagged">Not recorded as a payment yet</h2><p class="muted small">Money out with an Estimated payment tag in {{ $year }} that no payment names.@can('change-household') Recording one fills in its date and amount.@endcan</p></div></div>
                     <ul class="stack-sm">
                         @foreach ($notRecorded as $item)
-                            <li><a href="{{ route('transactions.edit', $item->transaction_id) }}">{{ $item->payee }}</a>, <time datetime="{{ $item->date }}">{{ Show::shortDay($item->date) }}</time>, {{ Money::ofMinor(-$item->amount_minor)->format() }} ({{ $tagNames[$item->tax_tag_id] ?? '' }})@if ($item->moved_from !== null), moved from {{ $item->moved_from }}@endif. <a href="{{ route('taxes.payments.create', $item->line_id !== null ? ['year' => $year, 'line' => $item->line_id] : ['year' => $year, 'transaction' => $item->transaction_id]) }}">Record as a payment<span class="visually-hidden">: {{ $item->payee }}, {{ Show::shortDay($item->date) }}</span></a></li>
+                            <li><a href="{{ route('transactions.edit', $item->transaction_id) }}">{{ $item->payee }}</a>, <time datetime="{{ $item->date }}">{{ Show::shortDay($item->date) }}</time>, {{ Money::ofMinor(-$item->amount_minor)->format() }} ({{ $tagNames[$item->tax_tag_id] ?? '' }})@if ($item->moved_from !== null), moved from {{ $item->moved_from }}@endif. <x-change-link href="{{ route('taxes.payments.create', $item->line_id !== null ? ['year' => $year, 'line' => $item->line_id] : ['year' => $year, 'transaction' => $item->transaction_id]) }}">Record as a payment<span class="visually-hidden">: {{ $item->payee }}, {{ Show::shortDay($item->date) }}</span></x-change-link></li>
                         @endforeach
                     </ul>
                 </section>
@@ -147,7 +147,7 @@
                 <section class="panel stack" aria-labelledby="p-wh">
                     <div class="panel-heading"><div><p class="eyebrow">From {{ Show::count(count($withholding['paychecks']), 'paycheck') }}' tagged lines</p><h2 id="p-wh">Withholding</h2></div></div>
                     @if ($withholding['items']->isEmpty())
-                        <p>No line with a Withholding tag counts in {{ $year }}. Split a paycheck on its page and tag its withholding lines.</p>
+                        <p>No line with a Withholding tag counts in {{ $year }}.{{ Gate::allows('change-household') ? ' Split a paycheck on its page and tag its withholding lines.' : '' }}</p>
                     @else
                         <dl class="facts facts-figures">
                             @foreach ($withholding['by_tag'] as $w)
@@ -159,7 +159,9 @@
                         </dl>
                         <p class="muted small">Only lines that carry a Withholding tag count. Other lines on the same paychecks, such as Social Security, Medicare or a premium, carry no Withholding tag, so they are in no total here. Your wage statement is the record{{ $statementsInVault->isEmpty() ? '' : ': ' }}@foreach ($statementsInVault as $document)<a href="{{ route('taxes.documents.show', $document) }}">{{ $document->title }}</a>{{ $loop->last ? '' : ', ' }}@endforeach.</p>
                     @endif
-                    <p class="muted small"><a href="{{ route('taxes.payments.create', ['year' => $year, 'statement' => 1]) }}">Type withholding from a statement</a> by hand.</p>
+                    @can('change-household')
+                        <p class="muted small"><a href="{{ route('taxes.payments.create', ['year' => $year, 'statement' => 1]) }}">Type withholding from a statement</a> by hand.</p>
+                    @endcan
                     @if ($statements['rows']->isNotEmpty())
                         <h3 id="p-statement">Typed from a statement</h3>
                         <p class="muted small">Listed apart, in no total with the tagged lines, so nothing counts twice.</p>
@@ -169,7 +171,7 @@
                                 <thead><tr><th scope="col">Paid to</th><th scope="col">Note</th><th scope="col" class="numeric">Amount</th></tr></thead>
                                 <tbody>
                                     @foreach ($statements['rows'] as $s)
-                                        <tr data-amount-minor="{{ $s->amount_minor }}"><th scope="row" data-label="Paid to"><a href="{{ route('taxes.payments.edit', $s) }}">{{ $s->paid_to }}<span class="visually-hidden">: change it</span></a></th><td data-label="Note">{{ $s->note }}</td><td class="numeric" data-label="Amount"><span class="amount">{{ $s->amount()->format() }}</span></td></tr>
+                                        <tr data-amount-minor="{{ $s->amount_minor }}"><th scope="row" data-label="Paid to"><x-change-link :text="true" hint=": change it" href="{{ route('taxes.payments.edit', $s) }}">{{ $s->paid_to }}</x-change-link></th><td data-label="Note">{{ $s->note }}</td><td class="numeric" data-label="Amount"><span class="amount">{{ $s->amount()->format() }}</span></td></tr>
                                     @endforeach
                                 </tbody>
                                 <tfoot><tr class="total-row"><th scope="row">Typed from a statement</th><td></td><td class="numeric" data-label="Total"><span class="amount" data-list-total>{{ $statements['total']->format() }}</span></td></tr></tfoot>
@@ -235,6 +237,7 @@
         @endif
 
         @if ($copy !== [])
+            @can('change-household')
             <section class="panel stack" aria-labelledby="copy">
                 <div class="panel-heading"><div><p class="eyebrow">From {{ $year - 1 }}</p><h2 id="copy">Copy last year's periods</h2></div></div>
                 <p>Makes the same period labels for {{ $year }}, with any due date you typed moved one year later, for you to check. Keep holds no calendar of tax due dates: dates vary, and move when they fall on a weekend.</p>
@@ -260,6 +263,7 @@
                 </form>
                 <p class="muted small">Copied periods have no amount and no date paid until you record the payment.</p>
             </section>
+            @endcan
         @endif
     </div>
 @endsection

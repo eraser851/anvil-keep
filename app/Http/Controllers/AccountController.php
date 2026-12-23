@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use Anvil\Core\Clock;
 use App\Accounts\AccountKind;
 use App\Accounts\AccountService;
+use App\Balances\BalanceGroup;
 use App\Balances\Balances;
 use App\Categories\CategoryService;
 use App\History\Describe;
+use App\Http\Controllers\Concerns\ChoosesWhose;
 use App\Http\Controllers\Concerns\RefusesPlainly;
 use App\Imports\Csv\CsvColumns;
 use App\Imports\ImportHistory;
@@ -20,6 +22,9 @@ use App\Models\Transaction;
 use App\Money\AmountEntry;
 use App\Money\AmountException;
 use App\Money\AmountParser;
+use App\Money\Money;
+use App\People\Whose;
+use App\People\WhoseList;
 use App\Reconcile\ReconciliationService;
 use App\Support\DateOnly;
 use Carbon\CarbonImmutable;
@@ -45,6 +50,7 @@ use InvalidArgumentException;
  */
 class AccountController extends Controller
 {
+    use ChoosesWhose;
     use RefusesPlainly;
 
     /** Transactions per page on an account's page, as the mockups show them. */
@@ -56,19 +62,23 @@ class AccountController extends Controller
         private readonly ImportHistory $imports,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        $choice = $this->whose($request);
+        $whose = $choice['whose'];
         $today = DateOnly::today();
-        $archived = Account::query()->whereNotNull('archived_at')->orderBy('archived_at')->orderBy('id')->get();
+        $archived = $whose->accounts(Account::query())->whereNotNull('archived_at')->orderBy('archived_at')->orderBy('id')->get();
 
         return view('accounts.index', [
             'today' => $today,
-            'groups' => $this->balances->byKind($today),
+            'groups' => $groups = $this->balances->byKind($today, $whose),
+            // Keep 0.7 (mockup accounts-whose): with a choice to make, each choice's total, and whose each account is.
+            'totals' => $choice['whoseChoices'] !== [] && $whose->isEveryone() ? self::totals($groups, $choice['whoseChoices']) : [],
             'archived' => $archived,
             'archivedBalances' => $archived->mapWithKeys(fn (Account $a): array => [$a->id => $this->balances->current($a)]),
             'counts' => self::transactionCounts(),
             'lastImports' => $this->imports->lastByAccount(),
-        ]);
+        ] + $choice);
     }
 
     public function create(): View
@@ -76,7 +86,9 @@ class AccountController extends Controller
         return view('accounts.form', [
             'account' => null,
             'kinds' => AccountKind::cases(),
+            'owners' => self::owners(null),
             'values' => [
+                'whose' => old('whose', Whose::SHARED),
                 'name' => old('name', ''),
                 'kind' => old('kind', AccountKind::Checking->value),
                 'tax_advantaged' => (bool) old('tax_advantaged', false),
@@ -103,6 +115,7 @@ class AccountController extends Controller
                 $data['institution'] ?? null,
                 $data['last4'] ?? null,
                 (bool) ($data['tax_advantaged'] ?? false),
+                self::ownerId($data['whose'] ?? null),
             );
 
             // An install's first account is a good moment for the starter categories, if they are not there yet.
@@ -218,7 +231,9 @@ class AccountController extends Controller
         return view('accounts.form', [
             'account' => $account,
             'kinds' => AccountKind::cases(),
+            'owners' => self::owners($account),
             'values' => [
+                'whose' => old('whose', $account->owner_user_id === null ? Whose::SHARED : (string) $account->owner_user_id),
                 'name' => old('name', $account->name),
                 'kind' => old('kind', $account->kind->value),
                 'tax_advantaged' => (bool) old('tax_advantaged', $account->tax_advantaged),
@@ -252,7 +267,7 @@ class AccountController extends Controller
                 'institution' => $data['institution'] ?? null,
                 'last_four' => $data['last4'] ?? null,
                 'tax_advantaged' => (bool) ($data['tax_advantaged'] ?? false),
-            ]);
+            ] + (isset($data['whose']) ? ['owner_user_id' => self::ownerId($data['whose'])] : []));
 
             return redirect()->route('accounts.show', $account)->with('status', "Saved {$account->name}.");
         });
@@ -308,7 +323,9 @@ class AccountController extends Controller
             'institution' => ['nullable', 'string', 'max:100'],
             'last4' => ['nullable', 'regex:/^\d{4}$/'],
             'tax_advantaged' => ['nullable', 'boolean'],
+            'whose' => ['nullable', 'string', 'regex:/^(shared|[1-9]\d{0,9})$/D'],
         ], [
+            'whose.*' => 'Choose whose account it is.',
             'name.required' => 'Give the account a name.',
             'name.max' => 'Keep the name to 100 characters.',
             'opened_on.required' => 'Choose the day of the opening balance.',
@@ -316,6 +333,48 @@ class AccountController extends Controller
             'last4.regex' => 'Enter only the last four digits. Keep never asks for a full account number.',
             'institution.max' => 'Keep the bank or card company to 100 characters.',
         ]);
+    }
+
+    /**
+     * What each Whose choice's accounts come to, for those with an account
+     * and Shared; the last is Everyone, and the others add up to it.
+     *
+     * @param  list<BalanceGroup>  $groups  everyone's
+     * @param  list<Whose>  $choices
+     * @return list<array{whose: Whose, total: Money}>
+     */
+    private static function totals(array $groups, array $choices): array
+    {
+        $rows = array_merge(...array_map(static fn (BalanceGroup $g): array => $g->accounts, $groups));
+        $totals = [];
+
+        foreach ($choices as $whose) {
+            $theirs = array_filter($rows, static fn (array $row): bool => $whose->holds($row['account']));
+
+            if ($theirs !== [] || $whose->key === Whose::SHARED) {
+                $totals[] = ['whose' => $whose, 'total' => Money::sum(array_column($theirs, 'balance'))];
+            }
+        }
+
+        // Everyone is the first choice, and the last figure.
+        return [...array_slice($totals, 1), ...array_slice($totals, 0, 1)];
+    }
+
+    /**
+     * "Whose account is it?": the choices, or none in a household of one.
+     *
+     * @return list<Whose>
+     */
+    private static function owners(?Account $account): array
+    {
+        $list = app(WhoseList::class);
+
+        return $list->offered() ? $list->forAccount($account) : [];
+    }
+
+    private static function ownerId(?string $whose): ?int
+    {
+        return $whose === null || $whose === Whose::SHARED ? null : (int) $whose;
     }
 
     /**

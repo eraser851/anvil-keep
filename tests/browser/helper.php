@@ -96,6 +96,7 @@ use App\Models\Category;
 use App\Models\DebtPlan;
 use App\Models\DebtPlanDebt;
 use App\Models\Goal;
+use App\Models\HouseholdPerson;
 use App\Models\RecurringItem;
 use App\Models\Rule;
 use App\Models\StoredFile;
@@ -108,6 +109,8 @@ use App\Models\User;
 use App\Money\Currency;
 use App\Money\Money;
 use App\Money\Price;
+use App\People\People;
+use App\People\Role;
 use App\Plan\CashFlow\CashFlow;
 use App\Plan\CashFlow\PlannedItems;
 use App\Plan\Debt\InterestMethod;
@@ -128,10 +131,12 @@ use App\Taxes\PaymentService;
 use App\Taxes\TagService;
 use App\Transactions\SplitLine;
 use App\Transactions\SplitService;
+use App\Transactions\TransactionService;
 use App\Vault\Vault;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Cookie\CookieValuePrefix;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\Support\InvestFixture;
@@ -167,6 +172,44 @@ if ($command === 'add-person' && isset($argv[2], $argv[3])) {
     ]);
     // Someone who may use Keep has a role (0.7): a member here.
     DB::table('household_people')->insert(['user_id' => $id, 'role' => 'member', 'active' => true, 'created_at' => now(), 'updated_at' => now()]);
+    exit(0);
+}
+
+if ($command === 'people') {
+    // Keep 0.7: the household's people for Settings › People, the Whose choice and what a viewer sees.
+    $password = (string) getenv('ANVIL_BROWSER_PASSWORD');
+    $people = app(People::class);
+    $owner = User::query()->orderBy('id')->firstOrFail();
+    Auth::setUser($owner);
+    $make = static function (string $name, string $signIn, Role $role) use ($people, $password): HouseholdPerson {
+        [$person] = $people->add($name, $signIn, $role);
+        $person->user->forceFill(['password' => Hash::make($password)])->save();
+        $person->forceFill(['must_choose_password' => false, 'code_expires_at' => null])->save();
+
+        return $person;
+    };
+    $luis = $make('Luis Moreno', 'luis', Role::Member);
+    $sam = $make('Sam Moreno', 'sam@example.test', Role::Viewer);
+    $elena = $make('Elena Moreno', 'elena', Role::Viewer);
+    $people->turnOff($elena);
+    [$noor, $code] = $people->add('Noor Haddad', 'noor@example.test', Role::Member);
+    [$again] = $people->add('Priya Sandoval-Whitcombe', 'priya', Role::Viewer);
+
+    // Whose: one account each for Dana and Luis; and a day of Luis's own work, one entry by a rule.
+    $accounts = app(AccountService::class);
+    $accounts->update(Account::query()->where('name', 'Everyday Cash Mastercard')->firstOrFail(), ['owner_user_id' => $owner->id]);
+    Auth::setUser($luis->user);
+    $wallet = Account::query()->where('name', 'Wallet cash')->firstOrFail();
+    $accounts->update($wallet, ['owner_user_id' => $luis->user_id]);
+    $first = Transaction::query()->where('account_id', $wallet->id)->orderByDesc('date')->firstOrFail();
+    app(TransactionService::class)->edit($first, ['memo' => 'For the school lunch']);
+
+    echo json_encode(['luis' => $luis->id, 'luisUser' => $luis->user_id, 'samUser' => $sam->user_id, 'elena' => $elena->id, 'noor' => $noor->id, 'priya' => $again->id, 'wallet' => $wallet->id, 'code' => $code->plain()], JSON_THROW_ON_ERROR);
+    exit(0);
+}
+
+if ($command === 'code-ran-out' && isset($argv[2])) {
+    HouseholdPerson::query()->whereKey((int) $argv[2])->update(['code_expires_at' => CarbonImmutable::now('UTC')->subHours(3)]);
     exit(0);
 }
 

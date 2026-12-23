@@ -10,7 +10,6 @@ use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -30,8 +29,11 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class AdmitsHouseholdPeople
 {
-    /** The page where a person who signed in with a code chooses a password. Not built yet: it waits for its mockup. */
+    /** The page where a person who signed in with a code chooses a password. */
     public const CHOOSE_PASSWORD = 'first-sign-in.show';
+
+    /** Flashed for the page "This code has run out": when it ended, in UTC. */
+    public const CODE_ENDED = 'people.code_ended';
 
     private const OPEN_WITH_A_CODE = ['first-sign-in.*', 'lock.*', 'logout'];
 
@@ -60,11 +62,11 @@ final class AdmitsHouseholdPeople
         }
 
         if ($person->codeRanOut(CarbonImmutable::instance(Clock::utc()))) {
-            return $this->signOut($request, $next, 'This code has run out. One-time codes work for '.People::CODE_HOURS.' hours. Ask for a new one.');
+            return $this->signOut($request, $next, null, $person->code_expires_at?->utc()->toDateTimeString());
         }
 
         if ($person->must_choose_password && ! $request->routeIs(...self::OPEN_WITH_A_CODE)) {
-            abort_unless(Route::has(self::CHOOSE_PASSWORD) && ! $request->expectsJson(), 403);
+            abort_if($request->expectsJson(), 403);
 
             return redirect()->route(self::CHOOSE_PASSWORD);
         }
@@ -72,7 +74,11 @@ final class AdmitsHouseholdPeople
         return $next($request);
     }
 
-    private function signOut(Request $request, Closure $next, string $why): Response
+    /**
+     * @param  string|null  $why  for the sign-in page; null for a code that ran out, which has a page of its own
+     * @param  string|null  $codeEnded  when it did
+     */
+    private function signOut(Request $request, Closure $next, ?string $why, ?string $codeEnded = null): Response
     {
         $session = $request->session();
         $cameFrom = $session->previousUrl();
@@ -90,8 +96,10 @@ final class AdmitsHouseholdPeople
             return $next($request);
         }
 
-        return $request->expectsJson()
-            ? response()->json(['message' => 'Unauthenticated.'], 401)
-            : redirect()->route('login')->withErrors(['email' => $why]);
+        return match (true) {
+            $request->expectsJson() => response()->json(['message' => 'Unauthenticated.'], 401),
+            $why === null => redirect()->route('first-sign-in.expired')->with(self::CODE_ENDED, $codeEnded),
+            default => redirect()->route('login')->withErrors(['email' => $why]),
+        };
     }
 }

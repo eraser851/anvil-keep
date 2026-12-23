@@ -19,6 +19,7 @@ use App\Reconcile\ReconciliationService;
 use App\Recurring\RecurringService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -126,7 +127,8 @@ final class WhatNeedsDoing
             if ($next->format('Y-m-d') < $todayText) {
                 $items[] = [
                     'what' => $account->name.': the '.$next->format('F').' statement isn\'t reconciled',
-                    'href' => route('reconcile.create', ['account' => $account->id]),
+                    // A viewer looks at the account; only someone who can change it starts a reconciliation (Keep 0.7).
+                    'href' => Gate::allows('change-household') ? route('reconcile.create', ['account' => $account->id]) : route('accounts.show', $account),
                     'detail' => 'Last reconciled to '.Show::monthDay($last->statement_date),
                 ];
             }

@@ -48,6 +48,26 @@ final class Whose
         return $this->key === self::EVERYONE;
     }
 
+    /** In a sentence: "the shared accounts", "Luis Moreno's own accounts". */
+    public function accountsOf(): string
+    {
+        return match ($this->key) {
+            self::EVERYONE => 'all accounts',
+            self::SHARED => 'the shared accounts',
+            default => $this->label.'\'s own accounts',
+        };
+    }
+
+    /** Where the rest is, for a page that shows one choice. */
+    public function elsewhere(): string
+    {
+        return match ($this->key) {
+            self::EVERYONE => '',
+            self::SHARED => 'Each person\'s own accounts are under their name, and everything together under “Everyone”.',
+            default => 'Shared accounts are under “Shared”, and everything together under “Everyone”.',
+        };
+    }
+
     /** Whether the account is counted. */
     public function holds(Account $account): bool
     {

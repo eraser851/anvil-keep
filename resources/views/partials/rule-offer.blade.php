@@ -7,6 +7,6 @@
     $offerTransaction = is_array($flash) ? App\Models\Transaction::query()->find($flash['transaction'] ?? 0) : null;
     $ruleOffer = $offerTransaction === null ? null : app(App\Rules\RuleService::class)->offer($offerTransaction, (bool) ($flash['payee'] ?? false), (bool) ($flash['category'] ?? false));
 @endphp
-@if ($ruleOffer !== null)
+@if ($ruleOffer !== null && Gate::allows('change-household'))
     @include('transactions.rule-offer', ['offer' => $ruleOffer, 'transaction' => $offerTransaction, 'back' => request()->fullUrl()])
 @endif

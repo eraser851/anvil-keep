@@ -14,6 +14,7 @@ use App\Vault\VaultKeys;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Database\Events\MigrationsEnded;
@@ -23,6 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 use PDO;
@@ -61,9 +63,18 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::define('change-household', static fn (Authenticatable $user): bool => app(People::class)->role($user)?->mayChange() === true);
         Gate::define('open-vault-files', static fn (Authenticatable $user): bool => app(People::class)->role($user)?->mayOpenFiles() === true);
+        Gate::define('manage-household', static fn (Authenticatable $user): bool => app(People::class)->role($user)?->mayManageHousehold() === true);
 
         Auth::provider('household', static fn (Application $app): HouseholdUserProvider => new HouseholdUserProvider($app->make('hash'), $app->make(People::class)));
         Event::subscribe(RecordsSignIns::class);
+
+        // The word under the signed-in person's name. The shared platform knows only "Owner"; its own
+        // composer is registered after this provider has started, so this one waits to come after it.
+        $this->app->booted(static function (): void {
+            View::composer('anvil-ui::layouts.app', static function (ViewContract $view): void {
+                $view->with('signedInRole', app(People::class)->role(auth()->user())?->label());
+            });
+        });
     }
 
     /**

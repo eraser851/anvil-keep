@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\Transaction;
 use App\Money\AmountException;
 use App\Money\AmountParser;
+use App\People\Whose;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -24,7 +25,7 @@ use Illuminate\Support\Collection;
  * finds the transactions with no category that are not transfers, and split
  * ones with a line that has none; a category finds split transactions by
  * their lines too. Keep 0.6 adds a tax tag filter: a tag, on the transaction
- * or one of its lines, or "No tag".
+ * or one of its lines, or "No tag". Keep 0.7 adds whose accounts are counted.
  */
 final class TransactionList
 {
@@ -49,8 +50,9 @@ final class TransactionList
         int $offset = 0,
         ?int $ruleId = null,
         int|string|null $tag = null,
+        ?Whose $whose = null,
     ): array {
-        $query = $this->query($year, $month, $accountId, $category, $search, $ruleId, tag: $tag);
+        $query = $this->query($year, $month, $accountId, $category, $search, $ruleId, tag: $tag, whose: $whose);
         $total = (clone $query)->count();
         $rows = $query->orderByDesc('date')->orderByDesc('id')->offset($offset)->limit($limit)->get();
 
@@ -74,6 +76,7 @@ final class TransactionList
         ?int $ruleId = null,
         bool $bothSides = false,
         int|string|null $tag = null,
+        ?Whose $whose = null,
     ): Builder {
         $query = Transaction::query()->with(['account', 'category.group', 'peer.account', 'splits.category.group', 'tagLinks.tag', 'splits.tagLinks.tag']);
 
@@ -90,10 +93,20 @@ final class TransactionList
             $query->whereBetween('date', Balances::month($year, $month));
         }
 
+        $whose ??= Whose::everyone();
+        $whose->rows($query);
+
         if ($accountId !== null) {
             $query->where('account_id', $accountId);
         } elseif (! $bothSides) {
-            $query->where(fn (Builder $q) => $q->whereNull('transfer_peer_id')->orWhere('amount_minor', '<', 0));
+            $query->where(function (Builder $q) use ($whose): void {
+                $q->whereNull('transfer_peer_id')->orWhere('amount_minor', '<', 0);
+
+                // Keep 0.7: money in from an account that isn't in the choice shows here, as its other half does there.
+                if (! $whose->isEveryone()) {
+                    $q->orWhereNotIn('transfer_peer_id', $whose->rows(Transaction::query())->select('id'));
+                }
+            });
         }
 
         if ($category === self::NEEDS_CATEGORY) {

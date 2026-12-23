@@ -27,7 +27,7 @@
         @if ($import->isUndone())
             <div class="notice warning" role="status"><strong>This import was undone on {{ Show::moment($import->undone_at) }}@if ($undoneBy !== null) by {{ $undoneBy }}@endif.</strong>{{ Show::count($import->removed_count, 'transaction') }} it had added {{ $import->removed_count === 1 ? 'was' : 'were' }} removed. The record of what the file held stays here.</div>
         @else
-            <div class="notice success" role="status"><strong>Imported {{ Show::count($import->added_count, 'transaction') }} into {{ $names }}{{ $import->skipped_count > 0 ? '; '.Show::count($import->skipped_count, 'possible duplicate').' skipped' : '' }}.</strong>{{ $import->unreadable_count > 0 ? Show::count($import->unreadable_count, 'row').' couldn\'t be read and '.($import->unreadable_count === 1 ? 'was' : 'were').' not imported. ' : '' }}{{ $import->skipped_count + $import->unreadable_count + $import->already_count + $import->before_opening_count > 0 ? 'Everything is listed below.' : '' }}@if ($undo !== null) <a href="{{ route('imports.undo', $import) }}">Undo this import</a>@endif</div>
+            <div class="notice success" role="status"><strong>Imported {{ Show::count($import->added_count, 'transaction') }} into {{ $names }}{{ $import->skipped_count > 0 ? '; '.Show::count($import->skipped_count, 'possible duplicate').' skipped' : '' }}.</strong>{{ $import->unreadable_count > 0 ? Show::count($import->unreadable_count, 'row').' couldn\'t be read and '.($import->unreadable_count === 1 ? 'was' : 'were').' not imported. ' : '' }}{{ $import->skipped_count + $import->unreadable_count + $import->already_count + $import->before_opening_count > 0 ? 'Everything is listed below.' : '' }}@if ($undo !== null) <x-change-link href="{{ route('imports.undo', $import) }}">Undo this import</x-change-link>@endif</div>
         @endif
 
         <section class="stat-strip" aria-label="What the import did">
@@ -43,11 +43,13 @@
 
         @if (! $import->isUndone() && $stillThere > 0)
             <section class="panel" aria-labelledby="next-title">
-                <div class="panel-heading"><div><p class="eyebrow">Next</p><h2 id="next-title">Give them categories</h2></div></div>
+                <div class="panel-heading"><div><p class="eyebrow">{{ Gate::allows('change-household') ? 'Next' : 'Now' }}</p><h2 id="next-title">{{ Gate::allows('change-household') ? 'Give them categories' : 'They have no category yet' }}</h2></div></div>
                 <div class="stack">
-                    <p>The new transactions have no category yet. Tick several at once in Spending to give them one category together.</p>
+                    @can('change-household')
+                        <p>The new transactions have no category yet. Tick several at once in Spending to give them one category together.</p>
+                    @endcan
                     <div class="form-actions">
-                        <a class="button primary" href="{{ route('spending', array_filter(['category' => 'none', 'month' => 'all', 'account' => $one?->id])) }}">Give them categories</a>
+                        <a class="button primary" href="{{ route('spending', array_filter(['category' => 'none', 'month' => 'all', 'account' => $one?->id])) }}">{{ Gate::allows('change-household') ? 'Give them categories' : 'See them in Spending' }}</a>
                         @foreach ($accounts as $account)
                             <a class="button secondary" href="{{ route('accounts.show', $account) }}">See {{ $account->name }}</a>
                         @endforeach
@@ -75,10 +77,12 @@
                                                 @if ($row->status === App\Imports\RowStatus::DUPLICATE_KEPT)
                                                     <span class="status success chip ok">Kept</span>
                                                 @elseif (! $import->isUndone())
+                                                    @can('change-household')
                                                     <form method="post" action="{{ route('imports.rows.keep', [$import, $row]) }}">
                                                         @csrf
                                                         <button type="submit" class="button secondary small">Import anyway<span class="visually-hidden">: {{ $row->bank_text }}, row {{ $row->line }}</span></button>
                                                     </form>
+                                                    @endcan
                                                 @endif
                                             </div>
                                         </td>
@@ -98,7 +102,7 @@
                             <li><strong>Row {{ $row->line }}:</strong> {{ $row->reason }} <span class="meta">{{ StatementWords::row($row) }}</span></li>
                         @endforeach
                     </ul>
-                    <div class="form-actions"><a class="button secondary small" href="{{ route('transactions.create', array_filter(['account' => $one?->id])) }}">Add one by hand</a></div>
+                    <div class="form-actions"><x-change-link class="button secondary small" href="{{ route('transactions.create', array_filter(['account' => $one?->id])) }}">Add one by hand</x-change-link></div>
                 </section>
             @endif
 
@@ -128,10 +132,12 @@
                                                     <td class="numeric" data-label="Amount"><span class="amount">{{ $row->amount()?->formatSigned() }}</span></td>
                                                     <td class="actions-cell">
                                                         <div class="row-actions">
+                                                            @can('change-household')
                                                             <form method="post" action="{{ route('imports.rows.keep', [$import, $row]) }}">
                                                                 @csrf
                                                                 <button type="submit" class="button secondary small">Import anyway<span class="visually-hidden">: {{ $row->bank_text }}, row {{ $row->line }}</span></button>
                                                             </form>
+                                                            @endcan
                                                         </div>
                                                     </td>
                                                 </tr>
@@ -159,13 +165,15 @@
         @endif
 
         @if ($undo !== null)
+            @can('change-household')
             <section class="panel danger-zone" aria-labelledby="undo-title">
                 <div class="panel-heading"><div><p class="eyebrow">Undo</p><h2 id="undo-title">Undo this import</h2></div></div>
                 <div class="stack">
                     <p>Removes the {{ Show::count($undo->transactionCount, 'transaction') }} this import added, all together{{ collect($undo->balances)->map(fn ($b, $i) => ($i === 0 ? ', and puts ' : ($i === count($undo->balances) - 1 ? ' and ' : ', ')).$b['account']->name.'\'s balance back to '.$b['after']->format())->implode('') }}. You can also do it later, from Imports.</p>
-                    <div class="form-actions"><a class="button danger" href="{{ route('imports.undo', $import) }}">Undo this import</a></div>
+                    <div class="form-actions"><x-change-link class="button danger" href="{{ route('imports.undo', $import) }}">Undo this import</x-change-link></div>
                 </div>
             </section>
+            @endcan
         @endif
     </div>
 @endsection

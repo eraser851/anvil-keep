@@ -22,7 +22,7 @@
             <x-empty-state illustration="no-results" title="Nothing received">
                 Coins from staking, rewards or an airdrop are listed here, each with the value you entered when it came in.
                 <x-slot:actions>
-                    <a class="button secondary" href="{{ route('plan.investments.activity.form', 'received') }}">Record coins received</a>
+                    <x-change-link class="button secondary" href="{{ route('plan.investments.activity.form', 'received') }}">Record coins received</x-change-link>
                 </x-slot:actions>
             </x-empty-state>
         @else

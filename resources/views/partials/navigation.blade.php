@@ -16,6 +16,6 @@
                     <li><a href="{{ route($navigation->settings()['route']) }}" @if (request()->routeIs(...$navigation->settings()['current'])) aria-current="page" @endif><span class="nav-glyph">{{ Icon::svg($navigation->settings()['icon']) }}</span><span>{{ $navigation->settings()['label'] }}</span></a></li>
                 </ul>
                 @if (app(App\Sample\SampleHousehold::class)->shows())
-                    <p class="sample-mark"><span class="status">Sample data</span> <a href="{{ route('sample.remove') }}">Remove it</a></p>
+                    <p class="sample-mark"><span class="status">Sample data</span>@can('manage-household') <a href="{{ route('sample.remove') }}">Remove it</a>@endcan</p>
                 @endif
             </nav>

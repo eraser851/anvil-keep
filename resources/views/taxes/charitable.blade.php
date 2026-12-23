@@ -65,7 +65,7 @@
                                 <tr data-amount-minor="{{ $gift->amount_minor }}">
                                     <td data-label="Reference" class="ref">{{ $row['ref'] ?? '' }}</td>
                                     <td data-label="Date"><time datetime="{{ $gift->date->format('Y-m-d') }}">{{ Show::shortDay($gift->date) }}</time></td>
-                                    <th scope="row" data-label="Recipient"><a href="{{ route('taxes.gifts.edit', $gift) }}">{{ $gift->recipient }}<span class="visually-hidden">: change this gift</span></a>@if ($gift->tag->purpose !== TagPurpose::Charitable)<span class="memo">Under the tag {{ $gift->tag->name }} ({{ $gift->tag->purpose->label() }})</span>@endif</th>
+                                    <th scope="row" data-label="Recipient"><x-change-link :text="true" hint=": change this gift" href="{{ route('taxes.gifts.edit', $gift) }}">{{ $gift->recipient }}</x-change-link>@if ($gift->tag->purpose !== TagPurpose::Charitable)<span class="memo">Under the tag {{ $gift->tag->name }} ({{ $gift->tag->purpose->label() }})</span>@endif</th>
                                     <td data-label="What">{{ $gift->description }}</td>
                                     @include('taxes.document-cell', ['row' => $row])
                                     <td class="numeric" data-label="Value you stated"><span class="amount">{{ $gift->amount()->format() }}</span></td>
@@ -76,8 +76,10 @@
                     </table>
                 </div>
             @endif
-            @if ($canAdd)
-                <p><a class="button secondary" href="{{ route('taxes.gifts.create', ['year' => $year]) }}">Add a gift not in money</a></p>
+            @if (Gate::denies('change-household'))
+                {{-- Nothing to add for a viewer. --}}
+            @elseif ($canAdd)
+                <p><x-change-link class="button secondary" href="{{ route('taxes.gifts.create', ['year' => $year]) }}">Add a gift not in money</x-change-link></p>
             @else
                 <p class="muted small">To type a gift not in money, first <a href="{{ route('taxes.tags') }}">make a tag</a> for charitable giving.</p>
             @endif

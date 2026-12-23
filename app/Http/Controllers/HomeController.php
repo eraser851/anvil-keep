@@ -7,8 +7,10 @@ use Anvil\Platform\DataDirectory;
 use Anvil\Platform\SettingsStore;
 use App\Balances\Balances;
 use App\Budget\BudgetService;
+use App\Http\Controllers\Concerns\ChoosesWhose;
 use App\Imports\ImportHistory;
 use App\Models\Account;
+use App\Money\Money;
 use App\Recurring\RecurringService;
 use App\Reports\Chart;
 use App\Reports\Reports;
@@ -18,6 +20,7 @@ use App\Support\Month;
 use App\Support\MonthRange;
 use App\Support\WhatNeedsDoing;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -39,14 +42,22 @@ use Illuminate\Support\Facades\Gate;
  * finished. The figures are Cash, Credit cards and Net worth; then six
  * months of money in and out as a chart drawn on the server (W8, W9).
  *
+ * Keep 0.7 (plan section B, H6): the figures, the six months and the accounts
+ * can be one Whose choice's. What needs doing, the budget and the bills stay
+ * the household's.
+ *
  * The owner (and no one else) is reminded here about backups until they are
  * set up, as in Anvil Books (see Anvil\Platform\Backup\KeyCopy).
  */
 class HomeController extends Controller
 {
-    public function __invoke(SettingsStore $settings, KeyCopy $copy, Balances $balances, ImportHistory $imports, BudgetService $budget, RecurringService $recurring, SampleHousehold $sample): View
+    use ChoosesWhose;
+
+    public function __invoke(Request $request, SettingsStore $settings, KeyCopy $copy, Balances $balances, ImportHistory $imports, BudgetService $budget, RecurringService $recurring, SampleHousehold $sample): View
     {
         $today = DateOnly::today();
+        $choice = $this->whose($request);
+        $whose = $choice['whose'];
         $started = Account::query()->active()->exists();
         $month = Month::of($today);
         $week = [];
@@ -62,7 +73,7 @@ class HomeController extends Controller
             $budgetMonth = $budget->month($month);
             // Six months of money in and out, or fewer when the history is shorter (Keep 0.3, W8).
             $first = MonthRange::bounds()[0];
-            $inOut = app(Reports::class)->inOut(max($first, Month::add($month, -5)), $month);
+            $inOut = app(Reports::class)->inOut(max($first, Month::add($month, -5)), $month, $whose);
             $six = $inOut->isEmpty() ? null : ['report' => $inOut, 'chart' => Chart::inOut($inOut->rows, $inOut->partial, $today->format('Y-m-d'))];
         }
 
@@ -71,17 +82,19 @@ class HomeController extends Controller
             'backupReminder' => Gate::allows('manage-backups') ? $copy->reminder() : null,
             'dataDir' => DataDirectory::path(),
             'today' => $today,
-            'home' => $started ? $balances->home($today) : null,
+            'home' => $started ? $balances->home($today, $whose) : null,
             'lastImports' => $started ? $imports->lastByAccount() : [],
             'latest' => $started ? $imports->latest() : null,
             'imports' => $imports,
             'month' => $month,
             'budget' => $budgetMonth,
+            // Keep 0.7 (H6): the budget stays the household's; what of it one choice's accounts spent.
+            'budgetSpentBy' => $budgetMonth === null || $whose->isEveryone() ? null : Money::sum($budget->spentBy($month, $whose)),
             'week' => $week,
             'income' => $income,
-            'canSample' => ! $started && $sample->canLoad(),
+            'canSample' => ! $started && Gate::allows('manage-household') && $sample->canLoad(),
             'todo' => $started ? app(WhatNeedsDoing::class)->items($today, $budgetMonth) : [],
             'six' => $six,
-        ]);
+        ] + $choice);
     }
 }

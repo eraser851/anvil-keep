@@ -8,31 +8,6 @@
     <div class="stack-lg">
         @include('partials.status')
 
-        <nav class="on-this-page" aria-label="Settings">
-            <ul>
-                @can('manage-general')
-                    <li><a href="{{ route('general.edit') }}">General</a></li>
-                @endcan
-                @can('manage-security')
-                    <li><a href="{{ route('security.edit') }}">Security</a></li>
-                @endcan
-                <li><a href="{{ route('appearance.edit') }}">Appearance</a></li>
-                @can('manage-branding')
-                    <li><a href="{{ route('branding.edit') }}">Household</a></li>
-                @endcan
-                @can('manage-backups')
-                    <li><a href="{{ route('backups.show') }}">Backups</a></li>
-                @endcan
-                @can('manage-updates')
-                    <li><a href="{{ route('updates.show') }}">Updates</a></li>
-                @endcan
-                @can('manage-export')
-                    <li><a href="{{ route('export.show') }}">Export</a></li>
-                @endcan
-                <li><a href="{{ route('about.show') }}">About</a></li>
-            </ul>
-        </nav>
-
         <div class="grid-2">
             @can('manage-general')
                 <section class="panel stack" aria-labelledby="general-title">
@@ -64,6 +39,14 @@
                 </section>
             @endcan
 
+            @can('manage-household')
+                <section class="panel stack" aria-labelledby="people-title">
+                    <div class="panel-heading"><div><p class="eyebrow">People</p><h2 id="people-title">Who can sign in</h2></div></div>
+                    <p>The people who share this household's money: each with their own password, what each may see and change, and what each did.</p>
+                    <div class="form-actions"><a class="button secondary" href="{{ route('people.index') }}">People settings</a></div>
+                </section>
+            @endcan
+
             @can('manage-backups')
                 <section class="panel stack" aria-labelledby="backups-title">
                     <div class="panel-heading"><div><p class="eyebrow">Backups</p><h2 id="backups-title">Encrypted backups</h2></div></div>
@@ -83,6 +66,7 @@
             <section class="panel stack" aria-labelledby="payees-title">
                 <div class="panel-heading"><div><p class="eyebrow">Imports</p><h2 id="payees-title">Tidy payee names</h2></div></div>
                 <p>On import, Keep cleans the bank's text into a payee: <q>COSTCO WHSE #0123 SAN LEANDRO CA</q> becomes <q>Costco Whse</q>. The bank's text is always kept beside it.</p>
+                @can('change-household')
                 <form class="stack-sm" method="post" action="{{ route('settings.payees') }}">
                     @csrf
                     <input type="hidden" name="tidy" value="0">
@@ -96,6 +80,9 @@
                         <div class="form-actions"><button type="submit" class="button secondary">Tidy {{ $untidy === 1 ? 'it' : 'those '.number_format($untidy) }}</button></div>
                     </form>
                 @endif
+                @else
+                    <p>Each new payee is {{ $tidy ? 'tidied' : 'left as the bank wrote it' }}.</p>
+                @endcan
             </section>
 
             @can('manage-export')

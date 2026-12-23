@@ -24,22 +24,24 @@
             <div class="notice warning" role="status">
                 <strong>{{ $goal->account->name }} holds {{ $earmarks['short']->format() }} less than its earmarks.</strong>
                 It holds {{ $earmarks['balance']->format() }}; its earmarks add up to {{ $earmarks['earmarks']->format() }}: {{ Show::list(array_map(fn ($p) => $p['goal']->name.' '.$p['amount']->format(), $earmarks['per'])) }}. Keep doesn't move or cut any earmark.
-                <a href="#entries">Take some back</a> · <a href="{{ route('accounts.show', $goal->account) }}">See {{ $goal->account->name }}</a>
+                @can('change-household')<a href="#entries">Take some back</a> · @endcan<a href="{{ route('accounts.show', $goal->account) }}">See {{ $goal->account->name }}</a>
             </div>
         @endif
 
         @if ($goal->account?->isArchived())
-            <div class="notice warning" role="status"><strong>{{ $goal->account->name }} is archived.</strong> The goal still shows what it holds; nothing new comes into an archived account. <a href="{{ route('goals.edit', $goal) }}">Change where its money is</a></div>
+            <div class="notice warning" role="status"><strong>{{ $goal->account->name }} is archived.</strong> The goal still shows what it holds; nothing new comes into an archived account. <x-change-link href="{{ route('goals.edit', $goal) }}">Change where its money is</x-change-link></div>
         @endif
 
         @if ($figures->reachedOffered && $goal->status === Goal::ACTIVE)
             <div class="notice success" role="status">
                 <strong>{{ $figures->saved->format() }} of {{ $figures->target->format() }}: the target is reached.</strong>
-                Mark the goal as reached when you're ready; Keep never marks it for you.@if ($goal->isEarmark()) The earmark stays in {{ $goal->account->name }} until you take it back.@endif
+                {{ Gate::allows('change-household') ? 'Mark the goal as reached when you\'re ready; ' : '' }}Keep never marks it for you.@if ($goal->isEarmark()) The earmark stays in {{ $goal->account->name }} until you take it back.@endif
+                @can('change-household')
                 <form class="skip-form" method="post" action="{{ route('goals.status', $goal) }}">@csrf<input type="hidden" name="status" value="reached"><button type="submit" class="button primary">Mark as reached</button></form>
+                @endcan
             </div>
         @elseif ($figures->datePassed && $figures->left !== null && $figures->left->isPositive())
-            <div class="notice info" role="status"><strong>The date has passed.</strong> {{ $figures->left->format() }} is still to save. The target date was {{ Show::day($goal->target_date) }}. <a href="{{ route('goals.edit', $goal) }}">Change the date</a></div>
+            <div class="notice info" role="status"><strong>The date has passed.</strong> {{ $figures->left->format() }} is still to save. The target date was {{ Show::day($goal->target_date) }}. <x-change-link href="{{ route('goals.edit', $goal) }}">Change the date</x-change-link></div>
         @endif
 
         @if ($goal->status !== Goal::ACTIVE)
@@ -121,7 +123,7 @@
                                     <td data-label="Memo">{{ $entry->memo ?? '' }}</td>
                                     <td data-label="Where it came from">@if ($entry->transaction !== null)<a href="{{ route('transactions.edit', $entry->transaction) }}">Transfer {{ $entry->transaction->amount_minor > 0 ? 'from' : 'to' }} {{ $entry->transaction->peer?->account?->name ?? 'another account' }}, {{ Show::monthDay($entry->transaction->date) }}</a>@else<span class="muted">Typed by you</span>@endif</td>
                                     <td class="numeric" data-label="Amount"><span class="amount">{{ $entry->amount()->formatSigned() }}</span></td>
-                                    <td><form class="skip-form" method="post" action="{{ route('goals.entries.destroy', [$goal, $entry]) }}">@csrf @method('DELETE')<button type="submit" class="button secondary">Remove<span class="visually-hidden"> the entry of {{ $entry->amount()->formatSigned() }} on {{ Show::shortDay($entry->date) }}</span></button></form></td>
+                                    <td>@can('change-household')<form class="skip-form" method="post" action="{{ route('goals.entries.destroy', [$goal, $entry]) }}">@csrf @method('DELETE')<button type="submit" class="button secondary">Remove<span class="visually-hidden"> the entry of {{ $entry->amount()->formatSigned() }} on {{ Show::shortDay($entry->date) }}</span></button></form>@endcan</td>
                                 </tr>
                             @empty
                                 <tr><td colspan="5" class="muted">No entries yet.</td></tr>
@@ -130,6 +132,7 @@
                     </table>
                 </div>
 
+                @can('change-household')
                 <form class="stack" method="post" action="{{ route('goals.entries.store', $goal) }}" novalidate>
                     @csrf
                     <h3>Add an entry</h3>
@@ -160,22 +163,29 @@
                     @endif
                     <div class="form-actions"><button type="submit" class="button primary">Add the entry</button></div>
                 </form>
+                @endcan
             </section>
         @endunless
 
+        @can('change-household')
         <section class="panel stack" aria-labelledby="more-title">
             <h2 id="more-title">Other changes</h2>
             <div class="form-actions">
-                <a class="button secondary" href="{{ route('goals.edit', $goal) }}">Change the goal</a>
+                <x-change-link class="button secondary" href="{{ route('goals.edit', $goal) }}">Change the goal</x-change-link>
                 @if ($goal->status !== Goal::ACTIVE)
+                    @can('change-household')
                     <form method="post" action="{{ route('goals.status', $goal) }}">@csrf<input type="hidden" name="status" value="active"><button type="submit" class="button secondary">Make it active again</button></form>
+                    @endcan
                 @endif
                 @if ($goal->status !== Goal::ARCHIVED)
+                    @can('change-household')
                     <form method="post" action="{{ route('goals.status', $goal) }}">@csrf<input type="hidden" name="status" value="archived"><button type="submit" class="button secondary">Archive it</button></form>
+                    @endcan
                 @endif
                 <form method="post" action="{{ route('goals.destroy', $goal) }}">@csrf @method('DELETE')<button type="submit" class="button danger">Delete it</button></form>
             </div>
             <p class="muted small">Archived, it leaves the list and keeps its entries. Deleted, it goes with its entries; no transaction changes.</p>
         </section>
+        @endcan
     </div>
 @endsection

@@ -21,10 +21,12 @@
         @include('partials.status')
 
         @if ($tags->isEmpty())
-            <x-empty-state illustration="rules" title="No tags yet">
+            <x-empty-state illustration="rules" title="No tags yet" viewer="A tag is a label beside the category for what someone may want at tax time.">
                 A tag is a label beside the category for what you may want at tax time. Choose some from the list below, or make your own.
             </x-empty-state>
-            @include('taxes.starters', ['names' => $starters, 'offered' => $offerStarters])
+            @can('change-household')
+                @include('taxes.starters', ['names' => $starters, 'offered' => $offerStarters])
+            @endcan
         @else
             <p class="lead">Your tags, in the order they are listed everywhere. A tag that has been used can be retired, never deleted, as a category.</p>
             <p class="muted" data-sign-rule>Amounts are what was spent, given, withheld or paid. A refund shows with a minus and lowers its total.</p>
@@ -54,18 +56,28 @@
                                     <td class="actions-cell">
                                         <div class="row-actions">
                                             @unless ($loop->first)
+                                                @can('change-household')
                                                 <form method="post" action="{{ route('taxes.tags.move', $tag) }}">@csrf<input type="hidden" name="direction" value="up"><button type="submit" class="button secondary small">Up<span class="visually-hidden">: move {{ $tag->name }} up</span></button></form>
+                                                @endcan
                                             @endunless
                                             @unless ($loop->last)
+                                                @can('change-household')
                                                 <form method="post" action="{{ route('taxes.tags.move', $tag) }}">@csrf<input type="hidden" name="direction" value="down"><button type="submit" class="button secondary small">Down<span class="visually-hidden">: move {{ $tag->name }} down</span></button></form>
+                                                @endcan
                                             @endunless
-                                            <a class="button secondary small" href="{{ route('taxes.tags.edit', $tag) }}">Edit<span class="visually-hidden"> {{ $tag->name }}</span></a>
+                                            <x-change-link class="button secondary small" href="{{ route('taxes.tags.edit', $tag) }}">Edit<span class="visually-hidden"> {{ $tag->name }}</span></x-change-link>
                                             @if ($tag->isRetired())
+                                                @can('change-household')
                                                 <form method="post" action="{{ route('taxes.tags.restore', $tag) }}">@csrf<button type="submit" class="button secondary small">Bring back<span class="visually-hidden"> {{ $tag->name }}</span></button></form>
+                                                @endcan
                                             @elseif ($used[$tag->id])
+                                                @can('change-household')
                                                 <form method="post" action="{{ route('taxes.tags.retire', $tag) }}">@csrf<button type="submit" class="button secondary small">Retire<span class="visually-hidden"> {{ $tag->name }}</span></button></form>
+                                                @endcan
                                             @else
+                                                @can('change-household')
                                                 <form method="post" action="{{ route('taxes.tags.destroy', $tag) }}">@csrf @method('DELETE')<button type="submit" class="button danger small">Delete<span class="visually-hidden"> {{ $tag->name }}</span></button></form>
+                                                @endcan
                                             @endif
                                         </div>
                                     </td>
@@ -81,7 +93,7 @@
                 <h3>Categories that suggest a tag</h3>
                 @forelse ($suggesting as $category)
                     @if ($loop->first)<ul class="stack-sm">@endif
-                    <li><a href="{{ route('categories.tag', $category) }}">{{ $category->label() }}</a> suggests {{ $category->suggestedTag->name }}</li>
+                    <li><x-change-link :text="true" href="{{ route('categories.tag', $category) }}">{{ $category->label() }}</x-change-link> suggests {{ $category->suggestedTag->name }}</li>
                     @if ($loop->last)</ul>@endif
                 @empty
                     <p class="muted">None yet. A category suggests a tag from <q>Suggested tax tag</q> under its Rename, on <a href="{{ route('categories.index') }}">Spending › Categories</a>.</p>
@@ -89,7 +101,7 @@
                 <h3>Rules that add a tag</h3>
                 @forelse ($rules as $rule)
                     @if ($loop->first)<ul class="stack-sm">@endif
-                    <li><a href="{{ route('rules.edit', $rule) }}">Rule {{ $rule->position }}, “{{ $rule->name }}”</a> adds {{ $rule->tag?->name }} ({{ Show::count($ruleCounts[$rule->id] ?? 0, 'item') }} in {{ $year }}){{ $rule->enabled ? '' : ', but it is off' }}</li>
+                    <li><x-change-link :text="true" href="{{ route('rules.edit', $rule) }}">Rule {{ $rule->position }}, “{{ $rule->name }}”</x-change-link> adds {{ $rule->tag?->name }} ({{ Show::count($ruleCounts[$rule->id] ?? 0, 'item') }} in {{ $year }}){{ $rule->enabled ? '' : ', but it is off' }}</li>
                     @if ($loop->last)</ul>@endif
                 @empty
                     <p class="muted">None yet. A rule's <q>Add a tag</q> is on <a href="{{ route('rules.index') }}">Spending › Rules</a>.</p>
@@ -98,13 +110,16 @@
             </section>
 
             @if ($starters !== [])
+                @can('change-household')
                 <details class="disclosure">
                     <summary>More from the starter list ({{ count($starters) }})</summary>
                     @include('taxes.starters', ['names' => $starters, 'offered' => false])
                 </details>
+                @endcan
             @endif
         @endif
 
+        @can('change-household')
         <section class="panel stack" aria-labelledby="make-title">
             <h2 id="make-title">Make your own</h2>
             <form class="stack" method="post" action="{{ route('taxes.tags.store') }}" novalidate>
@@ -113,5 +128,6 @@
                 <div class="form-actions"><button type="submit" class="button primary">Add the tag</button></div>
             </form>
         </section>
+        @endcan
     </div>
 @endsection

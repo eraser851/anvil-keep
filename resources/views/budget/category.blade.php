@@ -28,17 +28,22 @@
                 <div><p>Left</p><strong class="amount">{{ $line->left->format() }}</strong><small class="stat-note">{{ $line->rollover ? 'Carries into '.Month::name(Month::next($month)) : 'Starts fresh next month' }}</small></div>
             </section>
         @else
-            <p class="notice info"><strong>No amount in {{ Month::label($month) }}.</strong> Give it one on <a href="{{ route('budget.setup', ['month' => $month]) }}">the month's setup</a>.</p>
+            <p class="notice info"><strong>No amount in {{ Month::label($month) }}.</strong>@can('change-household') Give it one on <a href="{{ route('budget.setup', ['month' => $month]) }}">the month's setup</a>.@endcan</p>
         @endif
 
         <section class="panel stack" aria-labelledby="roll-title">
             <h2 id="roll-title">Rollover</h2>
+            @cannot('change-household')
+                <p>{{ $rollover ? 'On: what is left, or overspent, is carried into next month.' : 'Off: the category starts each month fresh.' }}</p>
+            @endcannot
+            @can('change-household')
             <form class="stack" method="post" action="{{ route('budget.rollover', $category) }}" novalidate>
                 @csrf
                 <input type="hidden" name="month" value="{{ $month }}">
                 <label class="choice"><input type="checkbox" name="rollover" value="1" @checked($rollover)><span>Carry what is left, or overspent, into next month <span class="help">Off: the category starts each month fresh.@if ($rolloverNames !== []) On for {{ Show::list($rolloverNames) }}.@endif</span></span></label>
                 <div class="form-actions"><button type="submit" class="button primary">Save</button></div>
             </form>
+            @endcan
         </section>
 
         @if ($history !== [])

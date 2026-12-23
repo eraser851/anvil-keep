@@ -15,7 +15,7 @@
 @use('App\Support\Show')
 
 @section('title', 'Net worth')
-@section('eyebrow')<a href="{{ route('reports.spending', $range->query()) }}">Reports</a>@endsection
+@section('eyebrow')<a href="{{ route('reports.spending', $query) }}">Reports</a>@endsection
 @section('heading', 'Net worth')
 
 @section('content')

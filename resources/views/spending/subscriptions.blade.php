@@ -17,7 +17,7 @@
 
 @section('actions')
     <a class="button secondary" href="{{ route('recurring.index') }}">What repeats</a>
-    <a class="button primary" href="{{ route('bills.create', ['kind' => 'subscription']) }}">Add one by hand</a>
+    <x-change-link class="button primary" href="{{ route('bills.create', ['kind' => 'subscription']) }}">Add one by hand</x-change-link>
 @endsection
 
 @section('content')
@@ -32,10 +32,10 @@
         @include('partials.status')
 
         @if ($active === [] && $subscriptions['cancelled'] === [])
-            <x-empty-state illustration="subscriptions" title="No subscriptions yet">
+            <x-empty-state illustration="subscriptions" title="No subscriptions yet" viewer="Streaming, memberships, cloud storage: what repeats shows here with what it costs a year, once someone who can change the household confirms it.">
                 Streaming, memberships, cloud storage: once Keep has seen one repeat, it offers it here with what it costs a year. You can add one by hand too.
                 <x-slot:actions>
-                    <a class="button primary" href="{{ route('bills.create', ['kind' => 'subscription']) }}">Add one by hand</a>
+                    <x-change-link class="button primary" href="{{ route('bills.create', ['kind' => 'subscription']) }}">Add one by hand</x-change-link>
                     <a href="{{ route('recurring.index') }}">What repeats{{ $proposals > 0 ? ' ('.$proposals.')' : '' }}</a>
                 </x-slot:actions>
             </x-empty-state>
@@ -61,7 +61,7 @@
                                     @php $item = $s['item']; @endphp
                                     <tr>
                                         <th scope="row" class="row-name" data-label="Name">
-                                            <a class="sub-name" href="{{ route('bills.edit', $item) }}">{{ $item->name }}</a>
+                                            <x-change-link :text="true" class="sub-name" href="{{ route('bills.edit', $item) }}">{{ $item->name }}</x-change-link>
                                             @if ($item->payee !== null && $item->payee !== $item->name)<span class="sub-payee">{{ $item->payee }}</span>@endif
                                         </th>
                                         <td data-label="How often">{{ $item->rhythm->label() }}</td>
@@ -91,7 +91,7 @@
                     <summary>Cancelled ({{ count($subscriptions['cancelled']) }})</summary>
                     @foreach ($subscriptions['cancelled'] as $item)
                         @php $last = App\Models\Transaction::query()->where('account_id', $item->account_id)->where('payee', $item->payee)->max('date'); @endphp
-                        <p><a href="{{ route('bills.edit', $item) }}">{{ $item->name }}</a>: {{ $item->amount()->abs()->formatUnsigned() }} {{ $item->rhythm->label() }}@if ($last !== null), last paid {{ Show::shortDay($last) }}@endif, marked cancelled {{ Show::shortDay($item->cancelled_on) }}. Not counted in the totals.</p>
+                        <p><x-change-link :text="true" href="{{ route('bills.edit', $item) }}">{{ $item->name }}</x-change-link>: {{ $item->amount()->abs()->formatUnsigned() }} {{ $item->rhythm->label() }}@if ($last !== null), last paid {{ Show::shortDay($last) }}@endif, marked cancelled {{ Show::shortDay($item->cancelled_on) }}. Not counted in the totals.</p>
                     @endforeach
                 </details>
             @endif

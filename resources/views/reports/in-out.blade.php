@@ -9,7 +9,7 @@
 @use('App\Support\Month')
 
 @section('title', 'Money in and out')
-@section('eyebrow')<a href="{{ route('reports.spending', $range->query()) }}">Reports</a>@endsection
+@section('eyebrow')<a href="{{ route('reports.spending', $query) }}">Reports</a>@endsection
 @section('heading', 'Money in and out')
 
 @section('content')

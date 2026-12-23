@@ -11,6 +11,7 @@
 @php
     $bulkTags = App\Models\TaxTag::query()->whereNull('retired_at')->orderBy('position')->orderBy('id')->get();
 @endphp
+@can('change-household')
 <form class="bulk-bar" id="{{ $id }}" method="post" action="{{ route('spending.categorize') }}" novalidate>
     @csrf
     <input type="hidden" name="back" value="{{ $back }}">
@@ -56,3 +57,4 @@
         <p class="error" id="{{ $id }}-picked-error">{{ $message }}</p>
     @enderror
 </form>
+@endcan

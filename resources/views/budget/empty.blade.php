@@ -23,10 +23,10 @@
             <a href="{{ route('budget', ['month' => Month::next($month)]) }}">{{ Month::name(Month::next($month)) }} ›</a>
         </nav>
 
-        <x-empty-state illustration="budget" title="No budget yet">
+        <x-empty-state illustration="budget" title="No budget yet" viewer="Until someone who can change the household sets one up, this page shows what was spent.">
             Set an amount for each kind of spending, and Keep shows what is left as the month goes. Until you do, this page shows what you spent.
             <x-slot:actions>
-                <a class="button primary" href="{{ route('budget.setup', ['month' => $month]) }}">Set up a budget</a>
+                <x-change-link class="button primary" href="{{ route('budget.setup', ['month' => $month]) }}">Set up a budget</x-change-link>
             </x-slot:actions>
         </x-empty-state>
 

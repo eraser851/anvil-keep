@@ -79,8 +79,9 @@ class PermissionsMatrixFileTest extends TestCase
             if (str_starts_with($route->uri(), 'install') !== ($rule === 'setup')) {
                 $problems[] = "{$key}: setup addresses, and only they, have the rule setup";
             }
-            // Keep's changes refuse a viewer (section B), but for Taxes › Package's own row, "Yes, without documents".
-            if ($source === 'keep' && $method !== 'GET' && $rule !== 'setup' && $outcomes['viewer'] !== 'refused' && $key !== 'POST /taxes/package') {
+            // Keep's changes refuse a viewer (section B), but for Taxes › Package's own row, "Yes, without documents",
+            // and for the first sign-in, where a viewer chooses a password of their own.
+            if ($source === 'keep' && $method !== 'GET' && $rule !== 'setup' && $outcomes['viewer'] !== 'refused' && ! in_array($key, ['POST /taxes/package', 'POST /first-sign-in'], true)) {
                 $problems[] = "{$key} changes something but the rule {$rule} lets a viewer";
             }
             // Owner and member: only owner-only rows tell them apart.
@@ -105,11 +106,12 @@ class PermissionsMatrixFileTest extends TestCase
         $this->assertSame([
             'change' => 182,
             'everyone' => 11,
+            'first-sign-in' => 2,
             'not-found' => 1,
-            'owner-keep' => 3,
+            'owner-keep' => 13,
             'owner-platform' => 22,
             'package' => 1,
-            'public' => 9,
+            'public' => 10,
             'read' => 53,
             'setup' => 17,
             'sign-in-page' => 2,
@@ -117,6 +119,6 @@ class PermissionsMatrixFileTest extends TestCase
             'signed-url' => 2,
             'vault' => 4,
         ], $counts);
-        $this->assertSame(308, array_sum($counts));
+        $this->assertSame(321, array_sum($counts));
     }
 }

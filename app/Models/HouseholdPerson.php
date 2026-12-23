@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Str;
 
 /**
  * A person of the household beside its owner (Keep 0.7): their role and
@@ -31,6 +32,12 @@ class HouseholdPerson extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** The first word of their name, as "Sam's one-time code" says it. */
+    public function firstName(): string
+    {
+        return Str::before($this->user->name, ' ');
     }
 
     public function maySignIn(): bool

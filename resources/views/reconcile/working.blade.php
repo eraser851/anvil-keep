@@ -55,7 +55,9 @@
                         @php $typed = $typedBy($first) ? $first : ($typedBy($second) ? $second : null); @endphp
                         <li><strong>Two ticked rows look like one purchase.</strong> {{ $first->payee }}, <span class="amount">{{ $first->amount()->format() }}</span>: <time datetime="{{ Show::iso($first->date) }}">{{ Show::monthDay($first->date) }}</time>{{ $typedBy($first) ? ' (typed by you)' : ($first->import !== null ? ' (from '.$first->import->file_name.')' : '') }} and <time datetime="{{ Show::iso($second->date) }}">{{ Show::monthDay($second->date) }}</time>{{ $typedBy($second) ? ' (typed by you)' : ($second->import !== null ? ' (from '.$second->import->file_name.')' : '') }}. If they are the same, untick {{ $typed !== null ? 'the one you typed' : 'one of them' }} and delete it.
                             @if ($typed !== null)
+                                @can('change-household')
                                 <a href="{{ route('transactions.delete', [$typed, 'back' => $here]) }}">Delete the one I typed</a>
+                                @endcan
                             @endif
                         </li>
                     @endforeach
@@ -83,6 +85,7 @@
                     @endif
                 </ol>
 
+                @can('change-household')
                 <form class="stack help-form" method="post" action="{{ route('reconciliations.missing', $reconciliation) }}" novalidate>
                     @csrf
                     <h3>Add what the statement has</h3>
@@ -105,16 +108,23 @@
                     </div>
                     <div class="form-actions"><button type="submit" class="button primary">Add it and tick it</button></div>
                 </form>
+                @endcan
             </section>
         @elseif (! $figures->matches() && $figures->tickedCount > 0)
             <p><a href="{{ route('reconciliations.show', [$reconciliation, 'help' => 1]) }}">Show what may be missing</a></p>
         @endif
 
+        @php $mayChange = Gate::allows('change-household'); @endphp
+        @if ($mayChange)
         <form class="stack" method="post" action="{{ route('reconciliations.ticks', $reconciliation) }}" novalidate>
             @csrf
+        @else
+        {{-- Keep 0.7: a viewer reads the ticks. --}}
+        <div class="stack">
+        @endif
             <div class="filter-line">
                 <p class="work-count">{{ $figures->tickedCount }} of {{ $rows->count() }} ticked</p>
-                <p class="kbd-help">Keys: <kbd>Tab</kbd> to the next row, <kbd>Space</kbd> to tick it. Your ticks are kept when you save them.</p>
+                @if ($mayChange)<p class="kbd-help">Keys: <kbd>Tab</kbd> to the next row, <kbd>Space</kbd> to tick it. Your ticks are kept when you save them.</p>@endif
             </div>
 
             @if ($rows->isEmpty())
@@ -122,13 +132,13 @@
             @else
                 <div class="table-wrap">
                     <table class="txn-table tick-table stack-table">
-                        <caption class="visually-hidden">{{ $account->name }}: every transaction not yet reconciled, to {{ Show::day($end) }}. Tick what the statement lists.</caption>
+                        <caption class="visually-hidden">{{ $account->name }}: every transaction not yet reconciled, to {{ Show::day($end) }}.{{ $mayChange ? ' Tick what the statement lists.' : '' }}</caption>
                         <thead><tr><th scope="col" class="col-tick">On the statement</th><th scope="col">Date</th><th scope="col">Payee</th><th scope="col" class="numeric">Amount</th></tr></thead>
                         <tbody>
                             @foreach ($rows as $t)
                                 @php $ticked = $t->reconciliation_id === $reconciliation->id; @endphp
                                 <tr @class(['is-ticked' => $ticked])>
-                                    <td class="col-tick"><input type="checkbox" id="tick-{{ $t->id }}" name="ticked[]" value="{{ $t->id }}" @checked($ticked) aria-label="On the statement: {{ $t->payee }}, {{ Show::monthDay($t->date) }}, {{ $t->amount()->format() }}"></td>
+                                    <td class="col-tick" @unless ($mayChange) data-label="On the statement" @endunless>@if ($mayChange)<input type="checkbox" id="tick-{{ $t->id }}" name="ticked[]" value="{{ $t->id }}" @checked($ticked) aria-label="On the statement: {{ $t->payee }}, {{ Show::monthDay($t->date) }}, {{ $t->amount()->format() }}">@else{{ $ticked ? 'Ticked' : 'Not ticked' }}@endif</td>
                                     <td data-label="Date"><time datetime="{{ Show::iso($t->date) }}">{{ Show::monthDay($t->date) }}</time></td>
                                     <td data-label="Payee"><span class="payee">{{ $t->payee }}</span>@if ($typedBy($t)) <span class="status chip accent">Typed by you</span>@endif</td>
                                     <td class="numeric" data-label="Amount"><span class="amount">{{ $t->amount()->format() }}</span></td>
@@ -140,16 +150,23 @@
             @endif
 
             <div class="form-actions">
+                @if ($mayChange)
                 <button type="submit" class="button {{ $figures->matches() ? 'secondary' : 'primary' }}">Save my ticks</button>
                 @if ($figures->matches())
                     <button type="submit" class="button primary" name="then" value="finish">Finish: it matches</button>
                 @endif
-                <a href="{{ route('accounts.show', $account) }}">Leave it for later</a>
+                @endif
+                <a href="{{ route('accounts.show', $account) }}">{{ $mayChange ? 'Leave it for later' : 'Back to '.$account->name }}</a>
             </div>
+        @if ($mayChange)
         </form>
+        @else
+        </div>
+        @endif
 
         <p class="muted small">Starts from {{ $previous === null ? 'the opening balance, '.$figures->start->format().' on '.Show::day($account->opening_date) : 'the '.$previous->statement_date->format('F').' statement\'s balance, '.$figures->start->format() }}. Finishing needs a difference of exactly {{ App\Money\Money::zero()->format() }}.</p>
 
+        @can('change-household')
         <details class="disclosure" id="start-again" @if ($errors->has('balance') || request()->query('restart')) open @endif>
             <summary>Change the statement's date or balance, or start again</summary>
             <div class="stack">
@@ -175,5 +192,6 @@
                 </form>
             </div>
         </details>
+        @endcan
     </div>
 @endsection

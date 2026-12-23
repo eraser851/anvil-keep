@@ -11,19 +11,19 @@
 
 @section('actions')
     @unless ($account->isArchived())
-        <a class="button primary" href="{{ route('imports.create', ['account' => $account->id]) }}">Import a statement</a>
-        <a class="button secondary" href="{{ route('transactions.create', ['account' => $account->id]) }}">Add a transaction</a>
+        <x-change-link class="button primary" href="{{ route('imports.create', ['account' => $account->id]) }}">Import a statement</x-change-link>
+        <x-change-link class="button secondary" href="{{ route('transactions.create', ['account' => $account->id]) }}">Add a transaction</x-change-link>
         @if ($openReconciliation !== null)
-            <a class="button secondary" href="{{ route('reconciliations.show', $openReconciliation) }}">Resume reconciling</a>
+            <a class="button secondary" href="{{ route('reconciliations.show', $openReconciliation) }}">{{ Gate::allows('change-household') ? 'Resume reconciling' : 'The unfinished reconciliation' }}</a>
         @else
-            <a class="button secondary" href="{{ route('reconcile.create', ['account' => $account->id]) }}">{{ $statements === [] ? 'Reconcile' : 'Reconcile the next statement' }}</a>
+            <x-change-link class="button secondary" href="{{ route('reconcile.create', ['account' => $account->id]) }}">{{ $statements === [] ? 'Reconcile' : 'Reconcile the next statement' }}</x-change-link>
         @endif
     @endunless
     @if ($account->kind->isInvestment() && ! $account->isArchived())
-        <a class="button secondary" href="{{ route('plan.investments.activity.create', ['account' => $account->id]) }}">Add investment activity</a>
+        <x-change-link class="button secondary" href="{{ route('plan.investments.activity.create', ['account' => $account->id]) }}">Add investment activity</x-change-link>
         <a class="button secondary" href="{{ route('plan.investments.activity', ['account' => $account->id]) }}">Its activity</a>
     @endif
-    <a class="button secondary" href="{{ route('accounts.edit', $account) }}">Edit account</a>
+    <x-change-link class="button secondary" href="{{ route('accounts.edit', $account) }}">Edit account</x-change-link>
 @endsection
 
 @section('content')
@@ -38,7 +38,7 @@
         @if ($account->isArchived())
             <div class="notice warning" role="status">
                 <strong>Archived on {{ Show::day($account->archived_at) }}</strong>
-                It is left out of your lists and totals. Restore it from <a href="{{ route('accounts.edit', $account) }}">Edit account</a> to add to it again.
+                It is left out of your lists and totals. @can('change-household')Restore it from <x-change-link href="{{ route('accounts.edit', $account) }}">Edit account</x-change-link> to add to it again.@endcan
             </div>
         @endif
 
@@ -46,8 +46,7 @@
             <div class="notice warning" role="status">
                 <strong>A reconciliation isn't finished.</strong>
                 The statement of {{ Show::day($openReconciliation->statement_date) }}, {{ $openReconciliation->closingBalance()->format() }}: {{ $openFigures->tickedCount }} of {{ $openFigures->listed }} ticked, a difference of {{ $openFigures->difference()->format() }}, last worked on {{ Show::moment($openWorked) }}.
-                <a href="{{ route('reconciliations.show', $openReconciliation) }}">Resume</a> ·
-                <a href="{{ route('reconciliations.show', [$openReconciliation, 'restart' => 1]) }}#start-again">Start again</a>
+                <a href="{{ route('reconciliations.show', $openReconciliation) }}">{{ Gate::allows('change-household') ? 'Resume' : 'See it' }}</a> @can('change-household')· <a href="{{ route('reconciliations.show', [$openReconciliation, 'restart' => 1]) }}#start-again">Start again</a>@endcan
             </div>
         @endif
 
@@ -60,7 +59,9 @@
                     <a href="{{ route('transactions.edit', $r->changed_transaction_id) }}">See the change</a> ·
                 @endif
                 @if ($openReconciliation === null)
+                    @can('change-household')
                     <form class="inline" method="post" action="{{ route('reconciliations.reopen', $r) }}">@csrf<button type="submit" class="link-button">Reconcile it again</button></form>
+                    @endcan
                 @endif
             </div>
         @endforeach
@@ -68,7 +69,7 @@
         <p class="muted">{{ implode(' · ', array_filter([$account->kind->label(), $account->institution, $account->last_four === null ? null : 'ending '.$account->last_four, 'opening balance '.$account->openingBalance()->format().' on '.Show::day($account->opening_date)])) }}</p>
         @unless ($account->isArchived())
             {{-- Keep 0.4 (X5, X8): its cash-flow switch and cushion. --}}
-            <p class="muted small">Cash flow: {{ App\Plan\CashFlow\CashFlow::includes($account) ? 'counted, with a cushion of '.App\Money\Money::ofMinor($account->cushion_minor ?? 0)->format().(App\Plan\CashFlow\CashFlow::warns($account) ? ' and its warning on' : ' and its warning off') : 'not counted' }}. <a href="{{ App\Plan\CashFlow\CashFlow::includes($account) ? route('cash-flow', ['account' => $account->id]) : route('cash-flow.choose') }}">{{ App\Plan\CashFlow\CashFlow::includes($account) ? 'See its cash flow' : 'Choose the accounts counted' }}</a></p>
+            <p class="muted small">Cash flow: {{ App\Plan\CashFlow\CashFlow::includes($account) ? 'counted, with a cushion of '.App\Money\Money::ofMinor($account->cushion_minor ?? 0)->format().(App\Plan\CashFlow\CashFlow::warns($account) ? ' and its warning on' : ' and its warning off') : 'not counted' }}. @if (App\Plan\CashFlow\CashFlow::includes($account))<a href="{{ route('cash-flow', ['account' => $account->id]) }}">See its cash flow</a>@else<x-change-link href="{{ route('cash-flow.choose') }}">Choose the accounts counted</x-change-link>@endif</p>
         @endunless
 
         <section class="stat-strip" aria-label="{{ $account->name }} at a glance">
@@ -205,14 +206,14 @@
             </form>
 
             @if ($rows === [])
-                <x-empty-state illustration="no-results" title="No transactions to show" :plain="true">{{ $total === 0 && $month === null && $search === '' && ! $uncategorized ? 'Import a statement, or add a transaction by hand.' : 'Nothing matches these filters.' }}</x-empty-state>
+                <x-empty-state illustration="no-results" title="No transactions to show" :plain="true">{{ $total === 0 && $month === null && $search === '' && ! $uncategorized ? (Gate::allows('change-household') ? 'Import a statement, or add a transaction by hand.' : 'This account has none yet.') : 'Nothing matches these filters.' }}</x-empty-state>
             @else
                 @include('partials.bulk-bar', ['id' => 'bulk-account', 'categories' => $categories, 'back' => $back])
 
                 <div class="table-wrap">
                     <table class="txn-table" data-bulk-table="bulk-account">
                         <caption class="visually-hidden">{{ $account->name }}, {{ $month === null ? 'all months' : ($months[$month] ?? $month) }}, newest first, with the balance after each</caption>
-                        <thead><tr><th scope="col" class="col-select"><input type="checkbox" aria-label="Select every transaction on this page" hidden></th><th scope="col" class="col-date">Date</th><th scope="col">Payee</th><th scope="col" class="col-category">Category</th><th scope="col" class="col-amount">Amount</th><th scope="col" class="col-balance">Balance</th></tr></thead>
+                        <thead><tr>@can('change-household')<th scope="col" class="col-select"><input type="checkbox" aria-label="Select every transaction on this page" hidden></th>@endcan<th scope="col" class="col-date">Date</th><th scope="col">Payee</th><th scope="col" class="col-category">Category</th><th scope="col" class="col-amount">Amount</th><th scope="col" class="col-balance">Balance</th></tr></thead>
                         <tbody>
                             @foreach ($rows as $row)
                                 @include('partials.transaction-row', ['transaction' => $row['transaction'], 'bulk' => 'bulk-account', 'balance' => $row['balance'], 'single' => true])

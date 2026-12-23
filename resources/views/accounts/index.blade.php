@@ -7,7 +7,7 @@
 @section('heading', 'Accounts')
 
 @section('actions')
-    <a class="button primary" href="{{ route('accounts.create') }}">Add an account</a>
+    <x-change-link class="button primary" href="{{ route('accounts.create') }}">Add an account</x-change-link>
 @endsection
 
 {{-- Keep 0.5 (step 12, mockup accounts): an investment account's balance is its cash plus its holdings, both shown; the "not advice" line at the foot once there is one. --}}
@@ -19,12 +19,14 @@
     <div class="stack-lg">
         @include('partials.status')
 
-        @if ($groups === [])
+        @if ($whoseChoices !== [] && ($groups !== [] || ! $whose->isEveryone()))
+            @include('accounts.by-whose')
+        @elseif ($groups === [])
             <x-empty-state illustration="accounts" title="No accounts yet">
                 Add each account you want to follow: checking, savings, a card, cash, a loan. Its balance starts from the day you choose.
                 <x-slot:actions>
-                    <a class="button primary" href="{{ route('accounts.create') }}">Add an account</a>
-                    <a href="{{ route('imports.create') }}">Import a statement instead</a>
+                    <x-change-link class="button primary" href="{{ route('accounts.create') }}">Add an account</x-change-link>
+                    <x-change-link href="{{ route('imports.create') }}">Import a statement instead</x-change-link>
                 </x-slot:actions>
             </x-empty-state>
         @else
@@ -74,10 +76,12 @@
                                         <td class="numeric amount" data-label="Balance">{{ $archivedBalances[$account->id]->format() }}</td>
                                         <td class="actions-cell">
                                             <div class="row-actions">
+                                                @can('change-household')
                                                 <form method="post" action="{{ route('accounts.restore', $account) }}">
                                                     @csrf
                                                     <button type="submit" class="button secondary small">Restore</button>
                                                 </form>
+                                                @endcan
                                             </div>
                                         </td>
                                     </tr>

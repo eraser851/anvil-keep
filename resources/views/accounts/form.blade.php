@@ -80,6 +80,22 @@
                         help="Only the last four. Keep never asks for a full account number; it uses these to tell your accounts apart and to match a bank file." />
                 </div>
 
+                @if ($owners !== [])
+                    {{-- Keep 0.7 (H6, mockup account-edit-whose): where the account is counted; not shown in a household of one. --}}
+                    <div class="stack-sm">
+                        <fieldset class="choice-list" aria-describedby="field-whose-help{{ $errors->has('whose') ? ' field-whose-error' : '' }}">
+                            <legend>Whose account is it?</legend>
+                            @foreach ($owners as $owner)
+                                <label><input type="radio" name="whose" value="{{ $owner->key }}" @checked($values['whose'] === $owner->key)> <span>{{ $owner->label }}</span><span class="muted">Counted under {{ $owner->label }} and Everyone.</span></label>
+                            @endforeach
+                        </fieldset>
+                        <p class="help" id="field-whose-help">Everyone in the household can still see it, whichever you choose. It changes only where its balance and its transactions are counted when someone chooses a person.</p>
+                        @error('whose')
+                            <p class="error" id="field-whose-error">{{ $message }}</p>
+                        @enderror
+                    </div>
+                @endif
+
                 <div class="form-actions">
                     <button type="submit" class="button primary">{{ $editing ? 'Save changes' : 'Add account' }}</button>
                     <a class="button secondary" href="{{ $editing ? route('accounts.show', $account) : route('accounts.index') }}">Cancel</a>

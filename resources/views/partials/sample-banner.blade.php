@@ -10,6 +10,8 @@
 @if ($showSample)
     <div class="notice info sample-banner" role="status">
         <p><strong>Sample data.</strong> You are looking around the Moreno household, made up to show what Keep does. Nothing here is yours.</p>
-        <a class="button secondary" href="{{ route('sample.remove') }}">Remove sample data</a>
+        @can('manage-household')
+            <a class="button secondary" href="{{ route('sample.remove') }}">Remove sample data</a>
+        @endcan
     </div>
 @endif

@@ -2,6 +2,8 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\Gate;
+
 /**
  * The sidebar: the destinations, then Settings apart (mockup question KM3:
  * Accounts, Imports and Categories are tabs under Spending). Taxes is out of
@@ -40,7 +42,33 @@ class Navigation
      */
     public function settings(): array
     {
-        return ['label' => 'Settings', 'icon' => 'settings', 'route' => 'settings', 'current' => ['settings', 'settings.*', 'general.*', 'security.*', 'appearance.*', 'branding.*', 'export.*', 'backups.*', 'updates.*', 'about.*']];
+        return ['label' => 'Settings', 'icon' => 'settings', 'route' => 'settings', 'current' => ['settings', 'settings.*', 'people.*', 'general.*', 'security.*', 'appearance.*', 'branding.*', 'export.*', 'backups.*', 'updates.*', 'about.*']];
+    }
+
+    /**
+     * The Settings pages this person may open, in the order of the list above
+     * each of them (Keep 0.7, mockup people). The gates are those of the pages.
+     *
+     * @return list<array{label: string, route: string, current: string}>
+     */
+    public function settingsPages(): array
+    {
+        $pages = [
+            ['label' => 'General', 'route' => 'general.edit', 'current' => 'general.*', 'gate' => 'manage-general'],
+            ['label' => 'Appearance', 'route' => 'appearance.edit', 'current' => 'appearance.*', 'gate' => null],
+            ['label' => 'Household', 'route' => 'branding.edit', 'current' => 'branding.*', 'gate' => 'manage-branding'],
+            ['label' => 'People', 'route' => 'people.index', 'current' => 'people.*', 'gate' => 'manage-household'],
+            ['label' => 'Security', 'route' => 'security.edit', 'current' => 'security.*', 'gate' => 'manage-security'],
+            ['label' => 'Backups', 'route' => 'backups.show', 'current' => 'backups.*', 'gate' => 'manage-backups'],
+            ['label' => 'Updates', 'route' => 'updates.show', 'current' => 'updates.*', 'gate' => 'manage-updates'],
+            ['label' => 'Export', 'route' => 'export.show', 'current' => 'export.*', 'gate' => 'manage-export'],
+            ['label' => 'About', 'route' => 'about.show', 'current' => 'about.*', 'gate' => null],
+        ];
+
+        return array_values(array_map(
+            static fn (array $page): array => array_diff_key($page, ['gate' => null]),
+            array_filter($pages, static fn (array $page): bool => $page['gate'] === null || Gate::allows($page['gate'])),
+        ));
     }
 
     /**

@@ -18,7 +18,7 @@
 @endsection
 
 @section('actions')
-    <a class="button secondary" href="{{ route('bills.create') }}">Add one by hand</a>
+    <x-change-link class="button secondary" href="{{ route('bills.create') }}">Add one by hand</x-change-link>
 @endsection
 
 @section('content')
@@ -31,11 +31,11 @@
         @include('partials.status')
 
         @if ($proposals === [] && $confirmed->isEmpty())
-            <x-empty-state illustration="proposals" title="Nothing repeats yet">
+            <x-empty-state illustration="proposals" title="Nothing repeats yet" viewer="Keep proposes a bill, a subscription or a paycheck once it has seen it three times (twice for a yearly one).">
                 Keep proposes a bill, a subscription or a paycheck once it has seen it three times (twice for a yearly one). Import more months, or add one by hand.
                 <x-slot:actions>
-                    <a class="button primary" href="{{ route('imports.create') }}">Import a statement</a>
-                    <a href="{{ route('bills.create') }}">Add one by hand</a>
+                    <x-change-link class="button primary" href="{{ route('imports.create') }}">Import a statement</x-change-link>
+                    <x-change-link href="{{ route('bills.create') }}">Add one by hand</x-change-link>
                 </x-slot:actions>
             </x-empty-state>
         @else
@@ -64,12 +64,15 @@
                                     @endif
                                 </div>
                                 <div class="row-actions">
+                                    @can('change-household')
                                     <form method="post" action="{{ route('recurring.confirm') }}">
                                         @csrf
                                         <input type="hidden" name="payee" value="{{ $p->payee }}">
                                         <input type="hidden" name="direction" value="{{ $p->direction }}">
                                         <button type="submit" class="button secondary small">Confirm<span class="visually-hidden"> {{ $p->payee }}</span></button>
                                     </form>
+                                    @endcan
+                                    @can('change-household')
                                     <form method="post" action="{{ route('recurring.dismiss') }}">
                                         @csrf
                                         <input type="hidden" name="payee" value="{{ $p->payee }}">
@@ -77,6 +80,7 @@
                                         <input type="hidden" name="rhythm" value="{{ $p->rhythm->value }}">
                                         <button type="submit" class="button secondary small">Dismiss<span class="visually-hidden"> {{ $p->payee }}</span></button>
                                     </form>
+                                    @endcan
                                 </div>
                             </li>
                         @endforeach

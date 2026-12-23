@@ -44,7 +44,7 @@
         @elseif ($plan !== null)
             <p class="lead">{{ $plan->name }}, the plan you track. <a href="{{ route('plan.debt') }}">Planned against actual</a></p>
         @else
-            <p class="lead">Worked out, not kept yet. <a href="{{ route('plan.debt.new', $draft->query()) }}">Back to the three orders</a></p>
+            <p class="lead">Worked out, not kept yet. <x-change-link href="{{ route('plan.debt.new', $draft->query()) }}">Back to the three orders</x-change-link></p>
         @endif
 
         <dl class="figure-row">
@@ -125,6 +125,7 @@
         </section>
 
         @if ($draft !== null && $draft->canKeep())
+            @can('change-household')
             <form method="post" action="{{ route('plan.debt.store') }}" class="panel stack-sm">
                 @csrf
                 @foreach ($draft->query() as $k => $v)
@@ -135,6 +136,7 @@
                 <p>Keep this plan ({{ $label }}, from {{ Show::shortDay($draft->startsOn) }}, {{ $schedule->budget->format() }} a month) and track it against your payments from {{ Month::label(Month::next(Month::of($draft->startsOn))) }}.</p>
                 <div class="form-actions"><button type="submit" class="button primary">Keep this plan</button></div>
             </form>
+            @endcan
         @endif
 
         @include('plan.debt-how')

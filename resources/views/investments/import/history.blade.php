@@ -19,7 +19,7 @@
 @endsection
 
 @section('actions')
-    <a class="button primary" href="{{ route('plan.investments.activity.import', array_filter(['account' => $account])) }}">Import activity</a>
+    <x-change-link class="button primary" href="{{ route('plan.investments.activity.import', array_filter(['account' => $account])) }}">Import activity</x-change-link>
 @endsection
 
 @section('content')
@@ -46,7 +46,7 @@
             <x-empty-state illustration="imports" title="No activity files imported{{ $account === null ? '' : ' into this account' }}">
                 A broker's or an exchange's activity file you import is listed here, and can be undone as a whole: undoing it removes only the activity it added.
                 <x-slot:actions>
-                    <a class="button primary" href="{{ route('plan.investments.activity.import', array_filter(['account' => $account])) }}">Import activity</a>
+                    <x-change-link class="button primary" href="{{ route('plan.investments.activity.import', array_filter(['account' => $account])) }}">Import activity</x-change-link>
                 </x-slot:actions>
             </x-empty-state>
         @else
@@ -81,7 +81,7 @@
                                     <td data-label="File"><span class="file-line">{{ $file->file_name }}</span><span class="meta">{{ Show::count($file->row_count, 'row') }}</span></td>
                                     <td data-label="Into">{{ $into[$file->id] }}</td>
                                     <td data-label="Result">{{ implode(' · ', $parts) }}@if ($file->isUndone()) <span class="status neutral chip">Undone {{ Show::moment($file->undone_at) }}</span>@endif</td>
-                                    <td class="actions-cell">@unless ($file->isUndone())<div class="row-actions"><a class="button secondary small" href="{{ route('plan.investments.activity.imports.undo', $file->id) }}" aria-label="Undo the import of {{ $file->file_name }}">Undo</a></div>@endunless</td>
+                                    <td class="actions-cell">@unless ($file->isUndone())<div class="row-actions"><x-change-link class="button secondary small" href="{{ route('plan.investments.activity.imports.undo', $file->id) }}" aria-label="Undo the import of {{ $file->file_name }}">Undo</x-change-link></div>@endunless</td>
                                 </tr>
                             @endforeach
                         </tbody>

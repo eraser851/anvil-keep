@@ -24,20 +24,22 @@
         @include('partials.status')
 
         @if ($empty)
-            <x-empty-state illustration="accounts" title="Keep track of what you own">
+            <x-empty-state illustration="accounts" title="Keep track of what you own" viewer="What the household holds shows here, with its lots, value and gains, once someone who can change the household enters it.">
                 Add an investment account (a brokerage, a retirement account, a crypto exchange or a wallet), then type what you hold or import your broker's activity file. Keep works out lots, value and gains from what you enter.
                 <x-slot:actions>
                     @if ($accounts === [])
-                        <a class="button primary" href="{{ route('accounts.create') }}">Add an investment account</a>
-                        <a class="button secondary" href="{{ route('plan.investments.activity.import') }}">Import activity</a>
+                        <x-change-link class="button primary" href="{{ route('accounts.create') }}">Add an investment account</x-change-link>
+                        <x-change-link class="button secondary" href="{{ route('plan.investments.activity.import') }}">Import activity</x-change-link>
                     @else
-                        <a class="button primary" href="{{ route('plan.investments.activity.create') }}">Add activity</a>
-                        <a class="button secondary" href="{{ route('plan.investments.activity.import') }}">Import activity</a>
-                        <a class="button secondary" href="{{ route('accounts.create') }}">Add an investment account</a>
+                        <x-change-link class="button primary" href="{{ route('plan.investments.activity.create') }}">Add activity</x-change-link>
+                        <x-change-link class="button secondary" href="{{ route('plan.investments.activity.import') }}">Import activity</x-change-link>
+                        <x-change-link class="button secondary" href="{{ route('accounts.create') }}">Add an investment account</x-change-link>
                     @endif
                 </x-slot:actions>
             </x-empty-state>
-            <p class="muted small">You can also change an account you already have, such as an HSA, into an investment account; its transactions stay.</p>
+            @can('change-household')
+                <p class="muted small">You can also change an account you already have, such as an HSA, into an investment account; its transactions stay.</p>
+            @endcan
         @else
             @include('investments.holdings.filters', ['action' => route('plan.investments'), 'date' => $date, 'account' => $account, 'accounts' => $accounts])
 
@@ -56,9 +58,9 @@
                         @endif
                         From the positions file of {{ Show::shortDay($check['date']) }} ({{ $check['file_name'] }}@if ($d['lines'] !== []), {{ count($d['lines']) === 1 ? 'line' : 'lines' }} {{ Show::list(array_map('strval', $d['lines'])) }}@endif).
                         Keep never changes a lot to match a file: look for an activity that is missing or typed differently, such as a reinvestment.
-                        <a href="{{ route('plan.investments.activity', ['security' => $d['security_id']]) }}">See {{ $d['symbol'] }}'s activity</a> ·
+                        <a href="{{ route('plan.investments.activity', ['security' => $d['security_id']]) }}">See {{ $d['symbol'] }}'s activity</a>@can('change-household') ·
                         <a href="{{ route('plan.investments.activity.create') }}">Add an activity</a> ·
-                        <a href="{{ route('plan.investments.prices.import', ['kind' => 'positions']) }}">Check another positions file</a>
+                        <a href="{{ route('plan.investments.prices.import', ['kind' => 'positions']) }}">Check another positions file</a>@endcan
                     </p></div>
                 @endforeach
             @endforeach
@@ -73,7 +75,7 @@
                         @else
                             Its {{ $q }} in {{ $n['account']->name }} are valued at their cost, {{ $v->value->format() }}, and labelled "at cost": gain $0.00, no percent.
                         @endif
-                        <a href="{{ route('plan.investments.prices', ['security' => $n['security_id']]) }}">Add a price</a>
+                        @can('change-household')<a href="{{ route('plan.investments.prices', ['security' => $n['security_id']]) }}">Add a price</a>@endcan
                     </div>
                 @elseif ($n['kind'] === 'basis_missing')
                     <div class="notice info" role="note">
@@ -83,7 +85,7 @@
                 @else
                     <div class="notice info" role="note">
                         {{ $n['symbol'] }}'s latest price is from {{ Show::shortDay($v->priceDate) }}. Valued at {{ $v->price->format() }} each, {{ $v->value->format() }}.
-                        <a href="{{ route('plan.investments.prices', ['security' => $n['security_id']]) }}">Add a price for {{ Show::shortDay($date) }}</a>
+                        @can('change-household')<a href="{{ route('plan.investments.prices', ['security' => $n['security_id']]) }}">Add a price for {{ Show::shortDay($date) }}</a>@endcan
                     </div>
                 @endif
             @endforeach

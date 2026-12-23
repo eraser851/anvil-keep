@@ -15,7 +15,7 @@
 @section('heading', 'Budget')
 
 @section('actions')
-    <a class="button primary" href="{{ route('budget.setup', ['month' => Month::next($month)]) }}">Set up {{ Month::name(Month::next($month)) }}</a>
+    <x-change-link class="button primary" href="{{ route('budget.setup', ['month' => Month::next($month)]) }}">Set up {{ Month::name(Month::next($month)) }}</x-change-link>
 @endsection
 
 @section('content')
@@ -24,7 +24,7 @@
     <div class="stack-lg">
         @include('partials.status')
 
-        <div class="notice info" role="status"><strong>Envelope mode is on for the household.</strong><p>Every category rolls over. Spend only what a category holds; move money between categories when you need to.</p></div>
+        <div class="notice info" role="status"><strong>Envelope mode is on for the household.</strong><p>Every category rolls over. Spend only what a category holds{{ Gate::allows('change-household') ? '; move money between categories when you need to' : '' }}.</p></div>
 
         <nav class="month-nav" aria-label="Months">
             <a href="{{ route('budget', ['month' => Month::previous($month)]) }}">‹ {{ Month::name(Month::previous($month)) }}</a>
@@ -44,7 +44,11 @@
             @if ($over !== null)
                 <div class="notice danger" role="status"><strong>{{ $over['category']->label() }} is overspent by {{ $over['available']->abs()->formatUnsigned() }}.</strong><p>It stays red until money is moved to cover it.</p></div>
             @endif
-            <h2 id="move-title">Move money between categories</h2>
+            <h2 id="move-title">{{ Gate::allows('change-household') ? 'Move money between categories' : 'Moving money' }}</h2>
+            @cannot('change-household')
+                <p>Money can be moved between categories by someone who can change the household. The “Moved” column says how much was.</p>
+            @endcannot
+            @can('change-household')
             <form class="move-form" method="post" action="{{ route('budget.moves.store') }}" novalidate>
                 @csrf
                 <input type="hidden" name="month" value="{{ $month }}">
@@ -79,10 +83,11 @@
                 </div>
                 <div class="form-actions"><button type="submit" class="button primary">{{ $over === null ? 'Move the money' : 'Move '.$over['available']->abs()->formatUnsigned() }}</button></div>
             </form>
+            @endcan
         </section>
 
         <section class="panel" aria-labelledby="env-title">
-            <div class="panel-heading"><div><p class="eyebrow">{{ Month::label($month) }}</p><h2 id="env-title">Categories</h2></div><a href="{{ route('budget.setup', ['month' => $month]) }}">Edit amounts</a></div>
+            <div class="panel-heading"><div><p class="eyebrow">{{ Month::label($month) }}</p><h2 id="env-title">Categories</h2></div><x-change-link href="{{ route('budget.setup', ['month' => $month]) }}">Edit amounts</x-change-link></div>
             <div class="table-wrap">
                 <table class="budget-table stack-table">
                     <caption class="visually-hidden">{{ Month::label($month) }} in envelope mode: carried in, assigned, moved, spent and available</caption>

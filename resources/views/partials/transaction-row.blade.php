@@ -1,7 +1,7 @@
 {{--
     One row of a transaction list (Spending, an account's page).
       transaction  the transaction
-      bulk         the bulk bar's form id, for the box that ticks it
+      bulk         the bulk bar's form id, for the box that ticks it (no box for a viewer, Keep 0.7)
       balance      the balance after it (an account's page), or null for the Account column
       single       true when the list is one account's: a transfer is then its own side,
                    with its sign and "To" or "From" the other account (mockup question KM1)
@@ -15,11 +15,13 @@
     $transfer = $t->isTransfer();
 @endphp
 <tr @class(['is-transfer' => $transfer])>
+    @can('change-household')
     <td class="col-select">
         @unless ($transfer)
             <input type="checkbox" name="picked[]" value="{{ $t->id }}" form="{{ $bulk }}" aria-label="Select {{ $t->payee }}, {{ Show::monthDay($t->date) }}" @checked(in_array((string) $t->id, (array) old('picked', []), true))>
         @endunless
     </td>
+    @endcan
     <td class="col-date"><time datetime="{{ Show::iso($t->date) }}">{{ Show::monthDay($t->date) }}</time></td>
     <td class="col-payee">
         <span class="payee"><a href="{{ route('transactions.edit', $t) }}">{{ $t->payee }}</a></span>

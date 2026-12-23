@@ -7,7 +7,7 @@
 @section('heading', 'Imports')
 
 @section('actions')
-    <a class="button primary" href="{{ route('imports.create') }}">Import a statement</a>
+    <x-change-link class="button primary" href="{{ route('imports.create') }}">Import a statement</x-change-link>
 @endsection
 
 @section('content')
@@ -22,10 +22,10 @@
         @endif
 
         @if ($imports->isEmpty())
-            <x-empty-state illustration="imports" title="No imports yet">
+            <x-empty-state illustration="imports" title="No imports yet" viewer="A statement someone imports from the bank is listed here, with every row that came in.">
                 Import a statement you downloaded from your bank: OFX, QFX or CSV. You see every row before anything is added, and an import can be undone.
                 <x-slot:actions>
-                    <a class="button primary" href="{{ route('imports.create') }}">Import a statement</a>
+                    <x-change-link class="button primary" href="{{ route('imports.create') }}">Import a statement</x-change-link>
                 </x-slot:actions>
             </x-empty-state>
         @else
@@ -61,7 +61,7 @@
                                     <td data-label="File"><a class="file-line" href="{{ route('imports.show', $import) }}">{{ $import->file_name }}</a><span class="meta">{{ strtoupper($import->format) }}</span></td>
                                     <td data-label="Into">{{ $history->accountNames($import) }}</td>
                                     <td data-label="Result">{{ implode(' · ', $parts) }}@if ($import->isUndone()) <span class="status neutral chip">Undone {{ Show::moment($import->undone_at) }}</span>@endif</td>
-                                    <td class="actions-cell">@unless ($import->isUndone())<div class="row-actions"><a class="button secondary small" href="{{ route('imports.undo', $import) }}">Undo</a></div>@endunless</td>
+                                    <td class="actions-cell">@unless ($import->isUndone())<div class="row-actions"><x-change-link class="button secondary small" href="{{ route('imports.undo', $import) }}">Undo</x-change-link></div>@endunless</td>
                                 </tr>
                             @endforeach
                         </tbody>

@@ -226,12 +226,14 @@ return [
     |--------------------------------------------------------------------------
     |
     | "navigation": the sidebar navigation of the shared layout: the five
-    | destinations, then Settings.
+    | destinations, then Settings. "settings_navigation": the Settings pages
+    | this person may open, above each of them (Keep 0.7).
     |
     */
 
     'views' => [
         'navigation' => 'partials.navigation',
+        'settings_navigation' => 'partials.settings-navigation',
     ],
 
     /*

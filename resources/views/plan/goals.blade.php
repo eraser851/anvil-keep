@@ -16,7 +16,7 @@
 @section('heading', 'Plan')
 @section('eyebrow', 'Plan')
 @section('actions')
-    <a class="button primary" href="{{ route('goals.create') }}">Add a goal</a>
+    <x-change-link class="button primary" href="{{ route('goals.create') }}">Add a goal</x-change-link>
 @endsection
 
 @section('content')
@@ -38,7 +38,7 @@
             <x-empty-state illustration="budget" title="Save toward something">
                 A goal is a target amount, and a date if you like. Its money can be a whole account, money set aside inside an account, or what you record by hand.
                 <x-slot:actions>
-                    <a class="button primary" href="{{ route('goals.create') }}">Add a goal</a>
+                    <x-change-link class="button primary" href="{{ route('goals.create') }}">Add a goal</x-change-link>
                 </x-slot:actions>
             </x-empty-state>
             <p class="muted small">The emergency-fund gauge shows here once one goal is marked as the emergency fund.</p>
@@ -47,9 +47,9 @@
                 <p class="muted small">The emergency-fund gauge shows here once one goal is marked as the emergency fund.</p>
             @elseif ($gauge->state === GaugeFigures::FIRST_USE)
                 <section class="panel stack" aria-labelledby="gauge-title">
-                    <div class="panel-heading"><div><p class="eyebrow">Emergency fund</p><h2 id="gauge-title">Mark your essential categories</h2></div></div>
-                    <p>The gauge counts money out in the categories you mark as essential, plus your recurring payments into loans. A suggested set is offered; nothing is marked until you save it.</p>
-                    <div class="cluster"><a class="button primary" href="{{ route('gauge.essential') }}">Mark your essential categories</a></div>
+                    <div class="panel-heading"><div><p class="eyebrow">Emergency fund</p><h2 id="gauge-title">{{ Gate::allows('change-household') ? 'Mark your essential categories' : 'No essential categories yet' }}</h2></div></div>
+                    <p>The gauge counts money out in the categories you mark as essential, plus your recurring payments into loans.@can('change-household') A suggested set is offered; nothing is marked until you save it.@endcan</p>
+                    <div class="cluster"><x-change-link class="button primary" href="{{ route('gauge.essential') }}">Mark your essential categories</x-change-link></div>
                 </section>
             @else
                 <section class="panel stack" aria-labelledby="gauge-title">
@@ -62,7 +62,7 @@
             @endif
 
             <section class="panel" aria-labelledby="goals-title">
-                <div class="panel-heading"><div><p class="eyebrow">Goals</p><h2 id="goals-title">Your goals</h2></div><a class="button secondary" href="{{ route('goals.create') }}">Add a goal</a></div>
+                <div class="panel-heading"><div><p class="eyebrow">Goals</p><h2 id="goals-title">Your goals</h2></div><x-change-link class="button secondary" href="{{ route('goals.create') }}">Add a goal</x-change-link></div>
                 @php $listed = array_values(array_filter($items, fn ($i) => ! $i['goal']->is_emergency || $gauge->state === GaugeFigures::NO_GOAL)); @endphp
                 @if ($listed === [])
                     <p class="muted">@if ($items === []) No goal in use. @else Only the emergency fund so far. <a href="{{ route('goals.show', $items[0]['goal']) }}">See it</a>.@endif</p>

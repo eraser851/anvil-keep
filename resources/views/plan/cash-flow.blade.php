@@ -76,7 +76,7 @@
                 so {{ count($cards) === 1 ? 'its' : 'their' }} {{ Show::list(array_map(fn ($c) => $c['balance']->abs()->format(), $cards)) }} {{ count($cards) === 1 ? 'isn\'t' : 'aren\'t' }} in this projection.
                 <div class="cluster">
                     @foreach ($cards as $c)
-                        <a class="button secondary" href="{{ route('bills.create', ['kind' => 'transfer', 'transfer' => $c['account']->id, 'name' => $c['account']->name.' payment']) }}">Add its payment @if (count($cards) > 1)({{ $c['account']->name }})@else<span class="visually-hidden">: {{ $c['account']->name }}</span>@endif</a>
+                        <x-change-link class="button secondary" href="{{ route('bills.create', ['kind' => 'transfer', 'transfer' => $c['account']->id, 'name' => $c['account']->name.' payment']) }}">Add its payment @if (count($cards) > 1)({{ $c['account']->name }})@else<span class="visually-hidden">: {{ $c['account']->name }}</span>@endif</x-change-link>
                     @endforeach
                 </div>
             </div>
@@ -88,17 +88,17 @@
                 <strong>{{ $e->item->name }}: {{ strtolower(substr($e->note(), 0, 1)).substr($e->note(), 1) }}.</strong>
                 {{ $e->amount->formatSigned() }} on {{ Show::monthDay($e->date) }}.
                 <div class="cluster">
-                    <a class="button secondary" href="{{ route('cash-flow.overdue', ['item' => $e->item->id, 'date' => $e->since]) }}">It was paid<span class="visually-hidden">: {{ $e->item->name }}</span></a>
-                    <a class="button secondary" href="{{ route('cash-flow.overdue', ['item' => $e->item->id, 'date' => $e->since]) }}">Skip this one<span class="visually-hidden">: {{ $e->item->name }}</span></a>
+                    <x-change-link class="button secondary" href="{{ route('cash-flow.overdue', ['item' => $e->item->id, 'date' => $e->since]) }}">It was paid<span class="visually-hidden">: {{ $e->item->name }}</span></x-change-link>
+                    <x-change-link class="button secondary" href="{{ route('cash-flow.overdue', ['item' => $e->item->id, 'date' => $e->since]) }}">Skip this one<span class="visually-hidden">: {{ $e->item->name }}</span></x-change-link>
                 </div>
             </div>
         @elseif ($overdue->count() > 1)
             <div class="notice info" role="status">
                 <strong>{{ $overdue->count() }} expected dates haven't been seen, so each is assumed tomorrow, {{ Show::monthDay($overdue[0]->date) }}.</strong>
-                For each: it was paid, or skip this one.
+                @can('change-household')For each: it was paid, or skip this one.@endcan
                 <ul class="due-list">
                     @foreach ($overdue as $e)
-                        <li><span>{{ $e->item->name }} <span class="meta">{{ $e->since === $today ? 'due today' : 'since '.Show::monthDay($e->since) }} · {{ $e->amount->formatSigned() }}</span></span><a class="button secondary" href="{{ route('cash-flow.overdue', ['item' => $e->item->id, 'date' => $e->since]) }}">What happened<span class="visually-hidden"> to {{ $e->item->name }}, {{ Show::monthDay($e->since) }}</span></a></li>
+                        <li><span>{{ $e->item->name }} <span class="meta">{{ $e->since === $today ? 'due today' : 'since '.Show::monthDay($e->since) }} · {{ $e->amount->formatSigned() }}</span></span><x-change-link class="button secondary" href="{{ route('cash-flow.overdue', ['item' => $e->item->id, 'date' => $e->since]) }}">What happened<span class="visually-hidden"> to {{ $e->item->name }}, {{ Show::monthDay($e->since) }}</span></x-change-link></li>
                     @endforeach
                 </ul>
             </div>
@@ -211,6 +211,10 @@
 
             <section class="panel" aria-labelledby="cf-line">
                 <div class="panel-heading"><div><p class="eyebrow">{{ $one->account->name }}</p><h2 id="cf-line">The line</h2></div></div>
+                @cannot('change-household')
+                    <p>The cushion is <strong class="amount">{{ $one->cushion->format() }}</strong>. The warning about this account is {{ $one->warns ? 'on' : 'off' }}.</p>
+                @endcannot
+                @can('change-household')
                 <form class="controls" method="post" action="{{ route('cash-flow.line', $one->account) }}" novalidate>
                     @csrf
                     @foreach ($query as $k => $v)
@@ -225,6 +229,7 @@
                     <label class="choice"><input type="checkbox" name="warn" value="1" @checked($one->warns)><span>Warn me about this account<span class="help">{{ $one->account->kind === AccountKind::Cash ? 'A cash account is left out of the warning unless this is on: its ATM top-ups are transfers and aren\'t projected.' : 'On for every account that isn\'t cash.' }}</span></span></label>
                     <button type="submit" class="button secondary">Save</button>
                 </form>
+                @endcan
             </section>
         @else
             <section class="panel" aria-labelledby="cf-table">
@@ -264,6 +269,6 @@
             <p>Not counted: proposals Keep hasn't had confirmed, budgets, pending card charges, interest on savings, and transfers with no item behind them{{ '' }}@if ($left['count'] > 0) ({{ Show::count($left['count'], 'transfer') }} out of the included accounts in the last {{ App\Plan\CashFlow\CashFlow::EVERYDAY_DAYS }} days, {{ $left['total']->abs()->format() }}, such as a card paid by hand or the ATM)@endif. A cash account's ATM top-ups are transfers and aren't projected.</p>
         </details>
 
-        <p class="muted small"><a href="{{ route('cash-flow.choose') }}">Choose the accounts cash flow counts</a></p>
+        <p class="muted small"><x-change-link href="{{ route('cash-flow.choose') }}">Choose the accounts cash flow counts</x-change-link></p>
     </div>
 @endsection

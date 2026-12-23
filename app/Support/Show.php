@@ -52,6 +52,12 @@ final class Show
         return $moment === null ? '' : self::local($moment)->format('F j, Y \a\t g:i A');
     }
 
+    /** "December 16 at 9:30 PM", for a moment of the last days. */
+    public static function endedAt(DateTimeInterface $moment): string
+    {
+        return self::local($moment)->format('F j \a\t g:i A');
+    }
+
     /** "Today, 9:41 AM", "Yesterday, 7:05 PM" or "Oct 3, 2026, 8:15 PM". */
     public static function relativeMoment(?DateTimeInterface $moment): string
     {

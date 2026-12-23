@@ -54,12 +54,12 @@
         @if ($v->oldPrice)
             <div class="notice info" role="note">
                 {{ $sym }}'s latest price is from {{ Show::shortDay($v->priceDate) }}. Valued at {{ $v->price->format() }} each.
-                <a href="{{ route('plan.investments.prices', ['security' => $security->id]) }}">Add a price for {{ Show::shortDay($date) }}</a>
+                @can('change-household')<a href="{{ route('plan.investments.prices', ['security' => $security->id]) }}">Add a price for {{ Show::shortDay($date) }}</a>@endcan
             </div>
         @elseif ($v->price === null && $lotCount > 0)
             <div class="notice info" role="note">
                 {{ $holding['name'] }} ({{ $sym }}) has never been priced, so it is valued at {{ $v->basisOpen === null ? 'the basis that is known' : 'its cost' }}.
-                <a href="{{ route('plan.investments.prices', ['security' => $security->id]) }}">Add a price</a>
+                @can('change-household')<a href="{{ route('plan.investments.prices', ['security' => $security->id]) }}">Add a price</a>@endcan
             </div>
         @endif
 
@@ -80,7 +80,7 @@
                 <p class="muted small">This is Keep's own rule, to keep the record simple; it is not a tax rule. Tax rules let you name lots sale by sale, which "Choose lots" does, and a later version of Keep may allow a change of method.</p>
             @endif
             @if ($holding['fixed_on'] === null)
-                <p class="muted small">No sale yet, so the method can still change: <a href="{{ route('accounts.edit', $account) }}">How sales take lots, on {{ $account->name }}'s page</a>.</p>
+                <p class="muted small">No sale yet, so the method can still change{{ '' }}@can('change-household'): <a href="{{ route('accounts.edit', $account) }}">How sales take lots, on {{ $account->name }}'s page</a>@endcan.</p>
             @endif
         </section>
 
@@ -186,7 +186,7 @@
                                 <td class="numeric" data-label="Quantity">{{ Show::quantity($row['quantity']) }}</td>
                                 <td class="numeric lead-cell" data-label="Cash">@forelse ($row['cash'] as $amount)<span class="amount">{{ $amount->formatSigned() }}</span>@if (! $loop->last)<br>@endif @empty<span class="muted">No cash</span>@endforelse</td>
                                 <td class="wide-cell" data-label="Lots">{{ $row['lots'] }}</td>
-                                <td data-label=""><a href="{{ route('plan.investments.activity.edit', $row['edit_id']) }}">Change<span class="visually-hidden"> the {{ mb_strtolower($row['label']) }} of {{ Show::shortDay($row['date']) }}</span></a></td>
+                                <td data-label=""><x-change-link href="{{ route('plan.investments.activity.edit', $row['edit_id']) }}">Change<span class="visually-hidden"> the {{ mb_strtolower($row['label']) }} of {{ Show::shortDay($row['date']) }}</span></x-change-link></td>
                             </tr>
                         @endforeach
                     </tbody>

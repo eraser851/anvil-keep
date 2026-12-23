@@ -17,7 +17,7 @@
             <section class="panel" aria-labelledby="cats-title">
                 <div class="panel-heading"><div><p class="eyebrow">Starter set</p><h2 id="cats-title">Your categories</h2><p class="muted small">In groups, each money in or money out. Transfers between your accounts don't take a category.</p></div></div>
                 @if ($groups->isEmpty())
-                    <p class="empty-state"><strong>No categories yet</strong>Add one with the form beside this list.</p>
+                    <p class="empty-state"><strong>No categories yet</strong>{{ Gate::allows('change-household') ? 'Add one with the form beside this list.' : 'The categories show here once there are some.' }}</p>
                 @endif
                 <div class="group-list">
                     @foreach ($groups as $group)
@@ -41,6 +41,7 @@
                                                 <td><strong>{{ $category->name }}</strong>@if ($groupKind === null)<span class="meta">{{ $category->kind->label() }}</span>@endif @if ($category->suggestedTag !== null)<span class="meta">Suggests the tax tag {{ $category->suggestedTag->name }}</span>@endif</td>
                                                 <td class="numeric" data-label="Used on">{{ $used === 0 ? 'Not used yet' : Show::count($used, 'transaction') }}</td>
                                                 <td class="actions-cell">
+                                                    @can('change-household')
                                                     <div class="row-actions">
                                                         <details class="inline-edit">
                                                             <summary class="button secondary small">Rename</summary>
@@ -55,7 +56,7 @@
                                                             </form>
                                                             @if ($hasTaxTags)
                                                                 {{-- Keep 0.6 (mockup category-tag): the tag it suggests, on its own page with the preview of the past. --}}
-                                                                <p><a href="{{ route('categories.tag', $category) }}">Suggested tax tag: {{ $category->suggestedTag?->name ?? 'None' }}<span class="visually-hidden">, for {{ $category->name }}</span></a></p>
+                                                                <p><x-change-link :text="true" href="{{ route('categories.tag', $category) }}">Suggested tax tag: {{ $category->suggestedTag?->name ?? 'None' }}<span class="visually-hidden">, for {{ $category->name }}</span></x-change-link></p>
                                                             @endif
                                                         </details>
                                                         @if ($used === 0 && ! isset($budgeted[$category->id]))
@@ -81,6 +82,7 @@
                                                             </details>
                                                         @endif
                                                     </div>
+                                                    @endcan
                                                 </td>
                                             </tr>
                                         @endforeach
@@ -106,12 +108,14 @@
                                         <td data-label="Retired on">{{ Show::day($category->retired_at) }}</td>
                                         <td class="numeric" data-label="Still on">{{ Show::count($usage[$category->id] ?? 0, 'transaction') }}</td>
                                         <td class="actions-cell">
+                                            @can('change-household')
                                             <div class="row-actions">
                                                 <form method="post" action="{{ route('categories.restore', $category) }}">
                                                     @csrf
                                                     <button type="submit" class="button secondary small">Bring it back</button>
                                                 </form>
                                             </div>
+                                            @endcan
                                         </td>
                                     </tr>
                                 @endforeach
@@ -123,6 +127,7 @@
         </div>
 
         <div class="stack-lg">
+            @can('change-household')
             <section class="panel" aria-labelledby="add-title">
                 <div class="panel-heading"><div><p class="eyebrow">New</p><h2 id="add-title">Add a category</h2></div></div>
                 <form class="stack" method="post" action="{{ route('categories.store') }}" novalidate>
@@ -148,7 +153,9 @@
                     <div class="form-actions"><button type="submit" class="button primary">Add category</button></div>
                 </form>
             </section>
+            @endcan
 
+            @can('change-household')
             <section class="panel" aria-labelledby="about-title">
                 <div class="panel-heading"><div><p class="eyebrow">How they work</p><h2 id="about-title">Retire, rename, delete</h2></div></div>
                 <ul class="stack-sm">
@@ -157,6 +164,7 @@
                     <li><strong>Delete</strong> is offered only for a category that has never been used.</li>
                 </ul>
             </section>
+            @endcan
         </div>
     </div>
 @endsection

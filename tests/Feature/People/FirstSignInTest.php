@@ -3,14 +3,12 @@
 namespace Tests\Feature\People;
 
 use Anvil\Platform\SettingsStore;
-use App\Http\Middleware\AdmitsHouseholdPeople;
 use App\Models\User;
 use App\People\People;
 use App\People\Role;
 use App\Support\KeepException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\RunsOnEngines;
@@ -47,23 +45,32 @@ class FirstSignInTest extends TestCase
         $this->signIn('Noor', $typed)->assertRedirect(route('home'));
         $this->assertSame($person->user_id, Auth::id());
 
-        // Until the page for it is built, everything is refused; with it, everything leads there.
-        $this->ask('GET', '/')->assertForbidden();
-        $this->ask('GET', '/settings/about')->assertForbidden();
-        $this->ask('POST', '/accounts')->assertForbidden();
-        $this->withTheChooseAPasswordPage();
-        $this->ask('GET', '/')->assertRedirect('/choose-for-the-test');
-        $this->ask('POST', '/transactions')->assertRedirect('/choose-for-the-test');
-        $this->ask('GET', '/choose-for-the-test')->assertOk();
+        // Every page leads to the one where a password is chosen, and so does a change.
+        foreach ([['GET', '/'], ['GET', '/settings/about'], ['GET', '/taxes'], ['POST', '/accounts'], ['POST', '/transactions']] as [$method, $uri]) {
+            $this->ask($method, $uri)->assertRedirect(route('first-sign-in.show'));
+        }
+        $this->ask('GET', '/lock/status', json: true)->assertOk();
+        $this->ask('GET', '/spending', json: true)->assertForbidden();
+        $this->ask('GET', '/first-sign-in')->assertOk()
+            ->assertSee('Choose your password, Noor')->assertSee('the one-time code Dana Moreno gave you')
+            ->assertDontSee('Main')->assertDontSee($code->plain());
 
-        $this->assertRefused('12 characters', fn () => $this->people()->choosePassword($person->user, 'too short', session()->driver()));
-        $this->assertRefused('too long', fn () => $this->people()->choosePassword($person->user, str_repeat('é', 37), session()->driver()));
-        $this->assertRefused('That is the one-time code', fn () => $this->people()->choosePassword($person->user, $typed, session()->driver()));
+        foreach (['too short' => 'Use a password of 12 characters or more.', str_repeat('é', 37) => 'That password is too long.', $typed => 'That is the one-time code. Choose a password of your own.', '' => 'Choose a password.'] as $password => $why) {
+            $this->choose($password)->assertRedirect(route('first-sign-in.show'));
+            $this->ask('GET', '/first-sign-in')->assertOk()->assertSee($why);
+        }
+        $this->choose('a password of my own', 'a password of my one')->assertSessionHasErrors(['password' => 'The two passwords are not the same. Type the same password in both boxes.']);
+        $this->ask('GET', '/first-sign-in')->assertDontSee('a password of my');
 
         $before = session()->getId();
-        $this->people()->choosePassword($person->user, 'a password of my own', session()->driver());
+        $this->choose('a password of my own')->assertRedirect(route('home'));
         $this->assertNotSame($before, session()->getId(), 'A new session identity.');
-        $this->ask('GET', '/')->assertOk();
+        $this->ask('GET', '/')->assertOk()->assertSee('Your password is set.');
+
+        // Nothing waits any more: the page and its form lead to Home and to nothing changed.
+        $this->ask('GET', '/first-sign-in')->assertRedirect(route('home'));
+        $this->choose('some other password')->assertSessionHasErrors('password');
+        $this->assertTrue(Hash::check('a password of my own', $person->user->refresh()->password));
 
         // The code is used up, on the page and for the service.
         $this->ask('POST', '/logout');
@@ -77,17 +84,22 @@ class FirstSignInTest extends TestCase
     public function test_a_code_works_until_its_48_hours_are_up(): void
     {
         [, $code] = $this->people()->add('Noor Haddad', 'noor', Role::Member);
-        $this->withTheChooseAPasswordPage();
 
         $this->travelTo('2026-10-26 14:59:59');
         $this->signIn('noor', $code->plain());
-        $this->ask('GET', '/')->assertRedirect('/choose-for-the-test');
+        $this->ask('GET', '/')->assertRedirect('/first-sign-in');
 
         // Signed in in time, and still not chosen when it runs out: signed out.
         $this->travelTo('2026-10-26 15:00:00');
-        $this->ask('GET', '/choose-for-the-test')->assertRedirect(route('login'));
+        $this->ask('GET', '/first-sign-in')->assertRedirect(route('first-sign-in.expired'));
         $this->assertGuest();
-        $this->get('/login')->assertSee('This code has run out.');
+        $this->get('/first-sign-in/code-ran-out')->assertOk()->assertSee('This code has run out')
+            ->assertSee('One-time codes work for 48 hours, and this one ended on October 26 at 3:00 PM.')
+            ->assertSee('Ask Dana Moreno, who looks after this household\'s Keep, for a new code.', false);
+
+        // Said once, to them: the address alone says nothing of the household.
+        $this->get('/first-sign-in/code-ran-out')->assertOk()->assertSee('One-time codes work for 48 hours.')->assertDontSee('Dana')->assertDontSee('ended on');
+        $this->actingAs($this->users['dana'])->get('/first-sign-in/code-ran-out')->assertRedirect(route('home'));
     }
 
     public function test_a_code_after_48_hours_opens_nothing(): void
@@ -96,7 +108,7 @@ class FirstSignInTest extends TestCase
         $this->travelTo('2026-10-26 15:00:00');
 
         $this->signIn('noor', $code->plain());
-        $this->ask('GET', '/')->assertRedirect(route('login'));
+        $this->ask('GET', '/')->assertRedirect(route('first-sign-in.expired'));
         $this->assertGuest();
         $this->assertRefused('run out', fn () => $this->people()->choosePassword($person->user, 'a password of my own', session()->driver()));
         $this->assertTrue($person->refresh()->must_choose_password);
@@ -138,13 +150,12 @@ class FirstSignInTest extends TestCase
         $this->ask('GET', '/')->assertOk();
 
         $code = $this->people()->newCode(HouseholdRoles::person($this->users['sam']));
-        $this->withTheChooseAPasswordPage();
-        $this->ask('GET', '/choose-for-the-test')->assertRedirect(route('login'));
+        $this->ask('GET', '/first-sign-in')->assertRedirect(route('login'));
         $this->assertGuest();
 
         $this->signIn('sam@example.test', HouseholdRoles::PASSWORD)->assertSessionHasErrors('email');
         $this->signIn('sam@example.test', $code->plain());
-        $this->ask('GET', '/')->assertRedirect('/choose-for-the-test');
+        $this->ask('GET', '/')->assertRedirect('/first-sign-in');
     }
 
     /** A session with no mark (made before 0.7) goes on; never while a code waits. */
@@ -181,18 +192,18 @@ class FirstSignInTest extends TestCase
     }
 
     /** One request, with the person read from the database again. */
-    private function ask(string $method, string $uri): TestResponse
+    private function ask(string $method, string $uri, bool $json = false): TestResponse
     {
         Auth::forgetGuards();
 
-        return $this->call($method, $uri);
+        return $json ? $this->json($method, $uri) : $this->call($method, $uri);
     }
 
-    /** The page order step 3's screens will add, as a route of this test's own. */
-    private function withTheChooseAPasswordPage(): void
+    private function choose(string $password, ?string $again = null): TestResponse
     {
-        Route::middleware(['web', 'auth'])->get('/choose-for-the-test', static fn () => 'Choose your password')->name(AdmitsHouseholdPeople::CHOOSE_PASSWORD);
-        Route::getRoutes()->refreshNameLookups();
+        Auth::forgetGuards();
+
+        return $this->from('/first-sign-in')->post('/first-sign-in', ['password' => $password, 'password_confirmation' => $again ?? $password]);
     }
 
     private function assertRefused(string $words, callable $do): void

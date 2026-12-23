@@ -30,14 +30,18 @@
 
         @if ($firstUse)
             <p class="lead">Keep gathers what you tag, the payments you record and the documents you add, by tax year, and makes a package for your preparer.</p>
-            @include('taxes.starters', ['names' => $starters, 'offered' => true])
+            @can('change-household')
+                @include('taxes.starters', ['names' => $starters, 'offered' => true])
+            @endcan
         @elseif ($nothing)
             <x-empty-state illustration="proposals" title="Nothing for {{ $year }} yet">
                 When a transaction carries a tag, a payment is recorded or a document is added for {{ $year }}, its totals gather here.
                 <x-slot:actions>
-                    <a class="button primary" href="{{ route('taxes.tags') }}">Choose tags</a>
+                    <a class="button primary" href="{{ route('taxes.tags') }}">{{ Gate::allows('change-household') ? 'Choose tags' : 'The tags' }}</a>
+                    @can('change-household')
                     <a class="button secondary" href="{{ route('taxes.documents', ['year' => $year, 'add' => 1]) }}#add">Add a document</a>
-                    <a class="button secondary" href="{{ route('taxes.payments.create', ['year' => $year]) }}">Record a payment</a>
+                    @endcan
+                    <x-change-link class="button secondary" href="{{ route('taxes.payments.create', ['year' => $year]) }}">Record a payment</x-change-link>
                 </x-slot:actions>
             </x-empty-state>
         @else
@@ -167,7 +171,7 @@
                     <div class="panel-heading"><div><p class="eyebrow">In the vault</p><h2 id="y-docs">Documents</h2></div></div>
                     @if ($documents->isEmpty())
                         <p class="muted">No documents for {{ $year }}.</p>
-                        <p><a href="{{ route('taxes.documents', ['year' => $year, 'add' => 1]) }}#add">Add a document</a></p>
+                        <p>@can('change-household')<a href="{{ route('taxes.documents', ['year' => $year, 'add' => 1]) }}#add">Add a document</a>@endcan</p>
                     @else
                         @php $latest = $documents->whereNotNull('received_on')->max('received_on'); @endphp
                         <p>{{ Show::count($documents->count(), 'document') }} for {{ $year }}@if ($latest !== null), the latest received {{ Show::shortDay($latest) }}@endif.</p>

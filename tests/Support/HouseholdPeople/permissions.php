@@ -69,6 +69,10 @@ return [
             'owner' => 'open', 'member' => 'open', 'viewer' => 'open', 'turned_off' => 'sign-in', 'signed_out' => 'sign-in',
             'plan' => 'The platform\'s and the UI package\'s pages for anyone signed in: the app lock, About, Appearance for oneself (a viewer "changes nothing but their own password and appearance").',
         ],
+        'first-sign-in' => [
+            'owner' => 'open', 'member' => 'open', 'viewer' => 'open', 'turned_off' => 'sign-in', 'signed_out' => 'sign-in',
+            'plan' => 'Order step 3: choosing a first password in place of a one-time code, one\'s own ("their own password", which a viewer may change too). Someone with no code waiting is sent to Home; its form then changes nothing.',
+        ],
         'sign-out' => [
             'owner' => 'sign-in', 'member' => 'sign-in', 'viewer' => 'sign-in', 'turned_off' => 'sign-in', 'signed_out' => 'sign-in',
             'plan' => 'Signing out (the platform\'s): anyone signed in may, and it ends on the sign-in page; the turned off and the signed out are sent there first.',
@@ -459,6 +463,24 @@ return [
         'POST /install/business' => 'setup',
         'GET /install/done' => 'setup',
         'POST /install/done' => 'setup',
+
+        // ---------- Keep: Settings › People and What they did (PeopleController): owner only ----------
+        'GET /settings/people' => 'owner-keep',
+        'POST /settings/people' => 'owner-keep',
+        'GET /settings/people/new' => 'owner-keep',
+        'GET /settings/people/{person}' => 'owner-keep',
+        'PUT /settings/people/{person}' => 'owner-keep',
+        'DELETE /settings/people/{person}' => 'owner-keep',
+        'POST /settings/people/{person}/code' => 'owner-keep',
+        'POST /settings/people/{person}/turn-on' => 'owner-keep',
+        'POST /settings/people/{person}/turn-off' => 'owner-keep',
+        'GET /settings/people/{person}/history' => 'owner-keep',
+
+        // ---------- Keep: the first sign-in (FirstSignInController) ----------
+        'GET /first-sign-in' => 'first-sign-in',
+        'POST /first-sign-in' => 'first-sign-in',
+        // "This code has run out": signed out by then, and it names no one but to the person just signed out.
+        'GET /first-sign-in/code-ran-out' => 'public',
 
         // ---------- Platform and UI package: no sign-in ----------
         'GET /up' => 'public',

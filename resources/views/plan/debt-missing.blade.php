@@ -19,9 +19,9 @@
                         <td class="numeric" data-label="Owed today"><span class="amount">{{ $c['owed']->format() }}</span></td>
                         <td data-label="Terms">
                             @if ($c['terms'] === null)
-                                <a href="{{ route('plan.debt.terms', $c['account']) }}">Add its terms<span class="visually-hidden">: {{ $c['account']->name }}</span></a>
+                                <x-change-link href="{{ route('plan.debt.terms', $c['account']) }}">Add its terms<span class="visually-hidden">: {{ $c['account']->name }}</span></x-change-link>
                             @else
-                                <span class="muted">{{ TermsText::summary($c['terms']) }}</span> <a href="{{ route('plan.debt.terms', $c['account']) }}">Change<span class="visually-hidden"> {{ $c['account']->name }}'s terms</span></a>
+                                <span class="muted">{{ TermsText::summary($c['terms']) }}</span> <x-change-link href="{{ route('plan.debt.terms', $c['account']) }}">Change<span class="visually-hidden"> {{ $c['account']->name }}'s terms</span></x-change-link>
                             @endif
                         </td>
                     </tr>

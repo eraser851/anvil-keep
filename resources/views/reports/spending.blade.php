@@ -11,7 +11,7 @@
 @use('App\Support\Month')
 
 @section('title', 'Spending by category')
-@section('eyebrow')<a href="{{ route('reports.spending', $range->query()) }}">Reports</a>@endsection
+@section('eyebrow')<a href="{{ route('reports.spending', $query) }}">Reports</a>@endsection
 @section('heading', 'Spending by category')
 
 @section('content')
@@ -94,7 +94,7 @@
                             @if (! $report->needsTotal->isZero())
                                 <tbody>
                                     <tr>
-                                        <th scope="row"><a href="{{ route('spending', ['category' => 'none', 'month' => 'all']) }}">Needs a category</a></th>
+                                        <th scope="row"><a href="{{ route('spending', ['category' => 'none', 'month' => 'all'] + $whoseQuery) }}">Needs a category</a></th>
                                         @foreach ($chunk as $month)
                                             @php $amount = $report->needs[$month]; @endphp
                                             <td class="numeric" data-label="{{ $label($month) }}">@if ($amount->isZero())<span class="muted">—</span>@else<span class="amount">{{ $amount->format() }}</span>@endif</td>

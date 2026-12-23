@@ -22,7 +22,7 @@
 <section class="panel" aria-labelledby="debt-title">
     <div class="panel-heading">
         <div><p class="eyebrow">Debt</p><h2 id="debt-title">{{ $terms === null ? 'No terms yet' : 'Its terms, as you typed them' }}</h2></div>
-        @unless ($account->isArchived())<a href="{{ route('plan.debt.terms', [$account, 'back' => 'account']) }}">{{ $terms === null ? 'Add its terms' : 'Change' }}<span class="visually-hidden"> {{ $account->name }}'s terms</span></a>@endunless
+        @unless ($account->isArchived())<x-change-link href="{{ route('plan.debt.terms', [$account, 'back' => 'account']) }}">{{ $terms === null ? 'Add its terms' : 'Change' }}<span class="visually-hidden"> {{ $account->name }}'s terms</span></x-change-link>@endunless
     </div>
     @if ($terms === null)
         <p>Its rate, how interest is worked, its minimum payment and its due day, from the statement or the loan papers. The debt planner needs them to put it in a plan.</p>
@@ -44,6 +44,6 @@
         </dl>
     @endif
     @unless ($account->isArchived())
-        <p class="muted small">When the bank's files carry the payments but not the interest, its balance falls by the whole payment. <a href="{{ route('accounts.statement', $account) }}">Update to the statement's balance</a></p>
+        <p class="muted small">When the bank's files carry the payments but not the interest, its balance falls by the whole payment. <x-change-link href="{{ route('accounts.statement', $account) }}">Update to the statement's balance</x-change-link></p>
     @endunless
 </section>

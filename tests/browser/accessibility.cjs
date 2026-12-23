@@ -77,6 +77,7 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22
 const CUSTOM = { accent: '#c2185b', sidebar: null, tone: 'neutral', heading: 'montserrat', corners: 'soft' };
 
 const OWNER = { name: 'Dana Moreno', email: 'owner@example.test', password: App.password() };
+const VIEWER = { name: 'Sam Moreno', email: 'sam@example.test', password: App.password() };
 const PERSON = { name: 'Alex Moreno', email: 'person@example.test', password: App.password() };
 
 // ---------- Options ----------
@@ -307,6 +308,19 @@ async function signIn(page, who) {
   await go(page, '/login');
   await submit(page, 'Sign in', { email: who.email, password: who.password });
   await expectPath(page, '/', `signing in as ${who.name}`);
+}
+
+/** Sign whoever is signed in out, from Home (or from the page where a new person chooses a password). */
+async function signOut(page) {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await go(page, '/');
+  const here = new URL(page.url()).pathname;
+  if (here === '/login') return;
+  // Sign out is one of the top line's buttons (while the app lock is on, "Lock now" is another,
+  // so the form is named).
+  const button = here === '/first-sign-in' ? page.locator('main button[type="submit"]', { hasText: 'Sign out instead' }) : page.locator('.utilities form.sign-out button[type="submit"]');
+  await button.click();
+  await page.waitForURL('**/login');
 }
 
 // ---------- The run ----------
@@ -826,17 +840,70 @@ async function worker(w, sync, app) {
   await sync();
   await each(w, 'settings: backups, with a key and a backup', cells, at('/settings/backups'));
 
+  // Keep 0.7: Settings › People, the Whose choice, what a viewer sees, and a first sign-in. The people
+  // sign in here with names written as an email address: the shared sign-in page takes nothing else yet.
+  const household = ['people', 'whose', 'viewer', 'first sign-in'].some((p) => !PAGES || PAGES.some((x) => p.startsWith(x) || x.startsWith(p)));
+  await each(w, 'people, only the owner', cells, at('/settings/people'));
+  await sync();
+  if (w.index === 0 && household) fs.writeFileSync(path.join(app.data, 'browser-people.json'), App.helper(app.env, ['people'], { ANVIL_BROWSER_PASSWORD: VIEWER.password }));
+  await sync();
+  if (household) {
+    const h = JSON.parse(fs.readFileSync(path.join(app.data, 'browser-people.json'), 'utf8'));
+    await each(w, 'people', cells, at('/settings/people'));
+    await each(w, 'people, add a person', cells, at('/settings/people/new'));
+    await each(w, 'people, add a person, with errors', cells, async (pg) => { await go(pg, '/settings/people/new'); return submit(pg, 'Add and make a one-time code', { name: 'Luis Moreno', sign_in_name: 'luis', role: 'viewer' }); });
+    await each(w, 'people, a one-time code', cells, async (pg) => { await go(pg, `/settings/people/${h.priya}`); return submit(pg, 'Make a new code'); });
+    await each(w, 'people, change', cells, at(`/settings/people/${h.luis}`));
+    await each(w, 'people, change, turned off', cells, at(`/settings/people/${h.elena}`));
+    await each(w, 'people, change, waiting for a password', cells, at(`/settings/people/${h.noor}`));
+    await each(w, 'people, what they did', cells, at(`/settings/people/${h.luis}/history`));
+    await each(w, 'whose, accounts', cells, at('/accounts'));
+    await each(w, 'whose, accounts, Luis', cells, at(`/accounts?whose=${h.luisUser}`));
+    await each(w, 'whose, accounts, Sam, who has none', cells, at(`/accounts?whose=${h.samUser}`));
+    await each(w, 'whose, home, Luis', cells, at(`/?whose=${h.luisUser}`));
+    await each(w, 'whose, home, everyone', cells, at('/'));
+    await each(w, 'whose, spending, shared', cells, at('/spending?whose=shared&month=2026-10'));
+    await each(w, 'whose, spending, Sam, who has none', cells, at(`/spending?whose=${h.samUser}`));
+    await each(w, 'whose, report of spending, shared', cells, at('/spending/reports?whose=shared'));
+    await each(w, 'whose, report of money in and out, Luis', cells, at(`/spending/reports/in-and-out?whose=${h.luisUser}`));
+    await each(w, 'whose, report of net worth, shared', cells, at('/spending/reports/net-worth?whose=shared'));
+    await each(w, 'whose, an account\'s form', cells, at(`/accounts/${h.wallet}/edit`));
+    await sync();
+
+    // Sam, a viewer: every page to look at, and no control that changes anything.
+    await signOut(page);
+    await signIn(page, VIEWER);
+    for (const [name, url] of [
+      ['home', '/'], ['accounts', '/accounts'], ['an account', `/accounts/${ids.checking}`], ['spending', '/spending?month=2026-10'], ['categories', '/categories'],
+      ['imports', '/imports'], ['an import', `/imports/${ids.import}`], ['rules', '/spending/rules'], ['reconcile, working', `/reconciliations/${r.open}`],
+      ['budget', '/budget?month=2026-10'], ['bills', '/budget/bills'], ['what repeats', '/budget/bills/repeats'], ['goals', '/plan'], ['emergency fund', '/plan/emergency-fund'],
+      ['cash flow', '/plan/cash-flow'], ['debt', '/plan/debt'], ['holdings', '/plan/investments'], ['prices', '/plan/investments/prices'],
+      ['taxes', '/taxes'], ['tax tags', '/taxes/tags'], ['tax payments', '/taxes/payments'], ['documents', '/taxes/documents?year=2026'], ['settings', '/settings'],
+      ['refused, a page', `/accounts/${h.wallet}/edit`], ['refused, a file', '/taxes/documents/1/open'], ['refused, the owner\'s', '/settings/people'],
+    ]) await each(w, `viewer, ${name}`, cells, at(url));
+
+    // Noor, with a one-time code: the page to choose a password, and the code once it ran out.
+    const noor = { name: 'Noor Haddad', email: 'noor@example.test', password: h.code };
+    const withCode = async (pg) => { await go(pg, '/login'); return submit(pg, 'Sign in', { email: noor.email, password: noor.password }); };
+    await signOut(page);
+    await withCode(page);
+    await expectPath(page, '/first-sign-in', 'signing in with a one-time code');
+    await each(w, 'first sign-in', cells, at('/first-sign-in'));
+    await each(w, 'first sign-in, with errors', cells, async (pg) => { await go(pg, '/first-sign-in'); return submit(pg, 'Save and go on', { password: 'too short', password_confirmation: 'too short' }); });
+    await signOut(page);
+    await sync();
+    if (w.index === 0) App.helper(app.env, ['code-ran-out', String(h.noor)]);
+    await sync();
+    await each(w, 'first sign-in, the code ran out', cells, withCode);
+    await each(w, 'first sign-in, the code ran out, opened by anyone', cells, at('/first-sign-in/code-ran-out'));
+  }
+
   // Someone who is not the owner.
   const notOwner = wanted('error 403') || wanted('settings, not the owner') || wanted('settings: about, not the owner') || wanted('settings: appearance, not the owner');
   if (w.index === 0 && notOwner) App.helper(app.env, ['add-person', PERSON.name, PERSON.email], { ANVIL_BROWSER_PASSWORD: PERSON.password });
   await sync();
   if (notOwner) {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await go(page, '/');
-    // Sign out is one of the top line's buttons (while the app lock is on, "Lock now" is another,
-    // so the form is named).
-    await page.locator('.utilities form.sign-out button[type="submit"]').click();
-    await page.waitForURL('**/login');
+    await signOut(page);
     await signIn(page, PERSON);
   }
   await each(w, 'error 403 (backups, not the owner)', cells, at('/settings/backups'));

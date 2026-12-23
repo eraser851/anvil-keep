@@ -23,13 +23,13 @@
 
         @if ($gauge->state === GaugeFigures::NO_GOAL)
             <section class="panel stack">
-                <p><strong>No goal is the emergency fund yet.</strong> Mark one as the emergency fund, or add one: its money can be a whole account, earmarks or recorded by hand.</p>
-                <div class="cluster"><a class="button primary" href="{{ route('goals.create') }}">Add a goal</a> <a href="{{ route('plan') }}">See your goals</a></div>
+                <p><strong>No goal is the emergency fund yet.</strong> {{ Gate::allows('change-household') ? 'Mark one as the emergency fund, or add one: its' : 'Its' }} money can be a whole account, earmarks or recorded by hand.</p>
+                <div class="cluster"><x-change-link class="button primary" href="{{ route('goals.create') }}">Add a goal</x-change-link> <a href="{{ route('plan') }}">See your goals</a></div>
             </section>
         @elseif ($gauge->state === GaugeFigures::FIRST_USE)
             <section class="panel stack">
-                <p><strong>Mark your essential categories first.</strong> The gauge counts money out in them, plus your recurring payments into loans.</p>
-                <div class="cluster"><a class="button primary" href="{{ route('gauge.essential') }}">Mark your essential categories</a></div>
+                <p><strong>{{ Gate::allows('change-household') ? 'Mark your essential categories first.' : 'No category is marked as essential yet.' }}</strong> The gauge counts money out in them, plus your recurring payments into loans.</p>
+                <div class="cluster"><x-change-link class="button primary" href="{{ route('gauge.essential') }}">Mark your essential categories</x-change-link></div>
             </section>
         @else
             <section class="panel stack" aria-labelledby="g-title">
@@ -90,6 +90,7 @@
                 </section>
             @endif
 
+            @can('change-household')
             <section class="panel" aria-labelledby="g-set">
                 <div class="panel-heading"><div><p class="eyebrow">Emergency fund</p><h2 id="g-set">Target and source</h2></div></div>
                 @php
@@ -122,9 +123,10 @@
                             @error('typed')<p class="error" id="t-typed-error">{{ $message }}</p>@enderror
                         </div>
                     </div>
-                    <div class="form-actions"><button type="submit" class="button secondary">Save</button><a href="{{ route('gauge.essential') }}">Change the essential categories</a></div>
+                    <div class="form-actions"><button type="submit" class="button secondary">Save</button><x-change-link href="{{ route('gauge.essential') }}">Change the essential categories</x-change-link></div>
                 </form>
             </section>
+            @endcan
         @endif
     </div>
 @endsection

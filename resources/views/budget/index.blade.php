@@ -18,7 +18,7 @@
 @section('heading', 'Budget')
 
 @section('actions')
-    <a class="button primary" href="{{ route('budget.setup', ['month' => Month::next($month)]) }}">Set up {{ Month::name(Month::next($month)) }}</a>
+    <x-change-link class="button primary" href="{{ route('budget.setup', ['month' => Month::next($month)]) }}">Set up {{ Month::name(Month::next($month)) }}</x-change-link>
 @endsection
 
 @section('content')
@@ -56,7 +56,7 @@
                     <h2 id="month-title">Budget and spending by category</h2>
                     <p class="muted small">Spent counts as Spending does: transfers left out, a refund lowering its category, a split line in its own category. Each group folds to its line when you choose its name.@if ($pace !== null) The mark across each bar is today: {{ $today->format('j') }} of {{ Month::name($month) }}'s {{ $today->format('t') }} days have gone.@endif</p>
                 </div>
-                <a href="{{ route('budget.setup', ['month' => $month]) }}">Edit amounts</a>
+                <x-change-link href="{{ route('budget.setup', ['month' => $month]) }}">Edit amounts</x-change-link>
             </div>
             <p class="pace-key">@if ($pace !== null)<span><span class="key-today"></span>Today, {{ Show::monthDay($today) }} ({{ intdiv((int) str_replace('.', '', $pace) + 5, 10) }}% of the month)</span>@endif<span><span class="key-near"></span>Near the limit: 90% or more spent</span><span><span class="key-over"></span>Over</span></p>
             <div class="budget-head" aria-hidden="true"><span>Group and category</span><span>Available</span><span>Spent</span><span>Left</span></div>
@@ -126,7 +126,7 @@
                     <p class="muted">Nothing has come in yet this month.</p>
                 @endif
                 @if ($view->income === [])
-                    <p class="muted small">Add what you expect to come in on <a href="{{ route('budget.setup', ['month' => $month]) }}">the month's setup</a>.</p>
+                    @can('change-household')<p class="muted small">Add what you expect to come in on <x-change-link href="{{ route('budget.setup', ['month' => $month]) }}">the month's setup</x-change-link>.</p>@endcan
                 @endif
             </section>
         </div>

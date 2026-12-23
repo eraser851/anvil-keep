@@ -11,6 +11,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CategoryTagController;
 use App\Http\Controllers\DebtController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\FirstSignInController;
 use App\Http\Controllers\GainsController;
 use App\Http\Controllers\GaugeController;
 use App\Http\Controllers\GoalController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\Install\CurrencyController;
 use App\Http\Controllers\InvestmentActivityController;
+use App\Http\Controllers\PeopleController;
 use App\Http\Controllers\PlannedItemController;
 use App\Http\Controllers\PriceController;
 use App\Http\Controllers\PriceImportController;
@@ -57,6 +59,14 @@ Route::prefix('install')->name('install.')->middleware(['throttle:install', 'ins
 // Keep's own pages need a signed-in person. Setup, signing in, the health check (/up)
 // and the Settings pages for appearance, branding, export, backups and updates are the
 // shared platform's (packages/platform/routes/web.php and packages/ui/routes/web.php).
+// The first sign-in with a one-time code (Keep 0.7): choosing a password, the only page open until it is
+// done (App\Http\Middleware\AdmitsHouseholdPeople); and the page a code past its 48 hours leads to.
+Route::controller(FirstSignInController::class)->prefix('first-sign-in')->name('first-sign-in.')->group(function (): void {
+    Route::get('/', 'show')->middleware('auth')->name('show');
+    Route::post('/', 'store')->middleware('auth')->name('store');
+    Route::get('/code-ran-out', 'expired')->name('expired');
+});
+
 // The first of Keep's pages a signed-in person opens adds the starter categories.
 Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): void {
     Route::get('/', HomeController::class)->name('home');
@@ -232,6 +242,21 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::get('/', 'index')->name('index');
         Route::post('/confirm', 'confirm')->name('confirm');
         Route::post('/dismiss', 'dismiss')->name('dismiss');
+    });
+
+    // Settings › People (Keep 0.7, plan section B): the owner's alone, "What they did" included. The
+    // answer to a form that makes a one-time code is the page that shows it, once.
+    Route::controller(PeopleController::class)->prefix('settings/people')->middleware('people:owner')->name('people.')->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::get('/new', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('/{person}', 'edit')->whereNumber('person')->name('edit');
+        Route::put('/{person}', 'update')->whereNumber('person')->name('update');
+        Route::post('/{person}/code', 'code')->whereNumber('person')->name('code');
+        Route::post('/{person}/turn-on', 'turnOn')->whereNumber('person')->name('turn-on');
+        Route::post('/{person}/turn-off', 'turnOff')->whereNumber('person')->name('turn-off');
+        Route::delete('/{person}', 'destroy')->whereNumber('person')->name('destroy');
+        Route::get('/{person}/history', 'history')->whereNumber('person')->name('history');
     });
 
     // Sample data (Keep 0.2, V11): offered on an install with no accounts, removed in one step.

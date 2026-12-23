@@ -69,7 +69,7 @@
                 @else
                     <ul class="stack-sm" data-gains-left-out>
                         @foreach ($summary['basis_missing'] as $r)
-                            <li>{{ $refs[App\Taxes\PackageData::gainKey($r['piece'])] ?? '' }} <strong>{{ $r['symbol'] }}</strong>, sold {{ Show::shortDay($r['piece']->soldOn) }}, net proceeds {{ $r['piece']->proceeds->format() }}. Basis missing: <a href="{{ route('plan.investments.activity.edit', $r['piece']->saleActivityId) }}">enter its basis in Plan › Investments</a> to include it.</li>
+                            <li>{{ $refs[App\Taxes\PackageData::gainKey($r['piece'])] ?? '' }} <strong>{{ $r['symbol'] }}</strong>, sold {{ Show::shortDay($r['piece']->soldOn) }}, net proceeds {{ $r['piece']->proceeds->format() }}. Basis missing{{ '' }}@can('change-household'): <a href="{{ route('plan.investments.activity.edit', $r['piece']->saleActivityId) }}">enter its basis in Plan › Investments</a> to include it{{ '' }}@endcan.</li>
                         @endforeach
                         @foreach ($summary['tax_advantaged'] as $r)
                             <li>{{ $refs[App\Taxes\PackageData::gainKey($r['piece'])] ?? '' }} <strong>{{ $r['symbol'] }}</strong>, sold {{ Show::shortDay($r['piece']->soldOn) }}, net proceeds {{ $r['piece']->proceeds->format() }}. Tax-advantaged account: in {{ $r['account']->name }}, a tax-advantaged account.</li>

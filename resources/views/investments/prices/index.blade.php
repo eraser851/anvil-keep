@@ -19,8 +19,8 @@
 
 @if ($anyPrice)
     @section('actions')
-        <a class="button secondary" href="{{ route('plan.investments.prices.import') }}">Import a price file</a>
-        <a class="button secondary" href="{{ route('plan.investments.prices.import', ['kind' => 'positions']) }}">Import a positions file</a>
+        <x-change-link class="button secondary" href="{{ route('plan.investments.prices.import') }}">Import a price file</x-change-link>
+        <x-change-link class="button secondary" href="{{ route('plan.investments.prices.import', ['kind' => 'positions']) }}">Import a positions file</x-change-link>
     @endsection
 @endif
 
@@ -30,11 +30,11 @@
         @include('partials.status')
 
         @if (! $anyPrice)
-            <x-empty-state illustration="imports" title="No prices yet">
+            <x-empty-state illustration="imports" title="No prices yet" viewer="Until a security has a price, it is valued at what it cost, labelled “at cost”.">
                 Until a security has a price, it is valued at what it cost, labelled "at cost". Keep never looks prices up on the internet: type one, or import a price file or your broker's positions file.
                 <x-slot:actions>
-                    <a class="button primary" href="{{ route('plan.investments.prices.import') }}">Import a price file</a>
-                    <a class="button secondary" href="{{ route('plan.investments.prices.import', ['kind' => 'positions']) }}">Import a positions file</a>
+                    <x-change-link class="button primary" href="{{ route('plan.investments.prices.import') }}">Import a price file</x-change-link>
+                    <x-change-link class="button secondary" href="{{ route('plan.investments.prices.import', ['kind' => 'positions']) }}">Import a positions file</x-change-link>
                 </x-slot:actions>
             </x-empty-state>
         @else
@@ -115,7 +115,7 @@
                                                 <th scope="row"><time datetime="{{ $h['date'] }}">{{ Show::shortDay($h['date']) }}</time></th>
                                                 <td class="numeric lead-cell" data-label="Price"><span class="price">{{ $h['price']->format() }}</span></td>
                                                 <td data-label="From">{{ Prices::sourceLabel($h['source']) }}</td>
-                                                <td data-label=""><a href="{{ route('plan.investments.prices.edit', $h['id']) }}">Change<span class="visually-hidden"> the price of {{ Show::shortDay($h['date']) }}</span></a></td>
+                                                <td data-label=""><x-change-link href="{{ route('plan.investments.prices.edit', $h['id']) }}">Change<span class="visually-hidden"> the price of {{ Show::shortDay($h['date']) }}</span></x-change-link></td>
                                             </tr>
                                         @endif
                                     @endforeach
@@ -127,10 +127,11 @@
             @endif
         @endif
 
+        @can('change-household')
         <section class="panel" aria-labelledby="pa-title">
             <div class="panel-heading"><div><p class="eyebrow">By hand</p><h2 id="pa-title">Add a price</h2></div></div>
             @if ($securities->isEmpty())
-                <p class="muted">Add a security first: <a href="{{ route('plan.investments.securities.create') }}">add a security</a>. Symbols are yours; Keep doesn't look them up.</p>
+                <p class="muted">Add a security first: <x-change-link href="{{ route('plan.investments.securities.create') }}">add a security</x-change-link>. Symbols are yours; Keep doesn't look them up.</p>
             @else
                 <form method="post" action="{{ route('plan.investments.prices.store') }}" class="controls price-form" novalidate>
                     @csrf
@@ -141,6 +142,7 @@
                 </form>
             @endif
         </section>
+        @endcan
     </div>
     @include('partials.advice-foot')
 @endsection

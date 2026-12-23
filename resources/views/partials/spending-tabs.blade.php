@@ -2,16 +2,26 @@
     The tabs under Spending (mockup question KM3; Keep 0.2 adds Rules and Subscriptions,
     Keep 0.3 Reports, WM8):
     so the sidebar stays the five destinations plus Settings.
+      tab    the current tab's route, where the page isn't the tab's own (Keep 0.7: a page refused to a viewer)
+      whose  App\People\Whose: the choice goes along to the tabs that have one (Keep 0.7)
 --}}
 @include('partials.sample-banner')
+@php
+    $chosen = isset($whose) && ! $whose->isEveryone() ? ['whose' => $whose->key] : [];
+    $tabs = [
+        ['Transactions', 'spending', 'spending', $chosen],
+        ['Accounts', 'accounts.index', 'accounts.index', $chosen],
+        ['Imports', 'imports.index', 'imports.index', []],
+        ['Categories', 'categories.index', 'categories.index', []],
+        ['Rules', 'rules.index', 'rules.index', []],
+        ['Subscriptions', 'subscriptions', 'subscriptions', []],
+        ['Reports', 'reports.spending', 'reports.*', $chosen],
+    ];
+@endphp
 <nav class="subnav" aria-label="Spending">
     <ul class="tabs">
-        <li><a href="{{ route('spending') }}" @if (request()->routeIs('spending')) aria-current="page" @endif>Transactions</a></li>
-        <li><a href="{{ route('accounts.index') }}" @if (request()->routeIs('accounts.index')) aria-current="page" @endif>Accounts</a></li>
-        <li><a href="{{ route('imports.index') }}" @if (request()->routeIs('imports.index')) aria-current="page" @endif>Imports</a></li>
-        <li><a href="{{ route('categories.index') }}" @if (request()->routeIs('categories.index')) aria-current="page" @endif>Categories</a></li>
-        <li><a href="{{ route('rules.index') }}" @if (request()->routeIs('rules.index')) aria-current="page" @endif>Rules</a></li>
-        <li><a href="{{ route('subscriptions') }}" @if (request()->routeIs('subscriptions')) aria-current="page" @endif>Subscriptions</a></li>
-        <li><a href="{{ route('reports.spending') }}" @if (request()->routeIs('reports.*')) aria-current="page" @endif>Reports</a></li>
+        @foreach ($tabs as [$label, $to, $current, $query])
+            <li><a href="{{ route($to, $query) }}" @if (isset($tab) ? $tab === $to : request()->routeIs($current)) aria-current="page" @endif>{{ $label }}</a></li>
+        @endforeach
     </ul>
 </nav>

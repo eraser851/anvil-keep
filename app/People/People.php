@@ -73,6 +73,27 @@ final class People
         return Schema::hasTable('users') && DB::table('users')->exists() ? null : Role::Owner;
     }
 
+    /** The account made at setup, or null before there is one. */
+    public function owner(): ?User
+    {
+        return User::query()->orderBy('id')->first();
+    }
+
+    /**
+     * Who a person can ask for a change they may not make: the owner, then
+     * the members who have a password of their own (the owner alone for what only the owner may do).
+     *
+     * @return list<string>
+     */
+    public function whoToAsk(bool $onlyOwner = false): array
+    {
+        $members = $onlyOwner ? [] : HouseholdPerson::query()->with('user')->orderBy('id')->get()
+            ->filter(static fn (HouseholdPerson $p): bool => $p->maySignIn() && ! $p->must_choose_password && $p->role->mayChange())
+            ->map(static fn (HouseholdPerson $p): string => $p->user->name)->all();
+
+        return array_values(array_filter([$this->owner()?->name, ...$members]));
+    }
+
     /** The person's row, or null for the owner and for an account that is none of the household's. */
     public function person(Authenticatable $user): ?HouseholdPerson
     {

@@ -21,7 +21,7 @@
                     <h2 id="sec-title">Securities</h2>
                     <p class="muted small">Each stock, fund, bond or coin once, whichever accounts hold it. A symbol is kept in capitals; the decimal places are how exact its quantities are.</p>
                 </div>
-                <a class="button primary" href="{{ route('plan.investments.securities.create') }}">Add a security</a>
+                <x-change-link class="button primary" href="{{ route('plan.investments.securities.create') }}">Add a security</x-change-link>
             </div>
 
             @if ($securities->isEmpty())
@@ -38,7 +38,7 @@
                                     <td data-label="Type">{{ $s->type->label() }}</td>
                                     <td class="numeric" data-label="Decimal places">{{ $s->scale }}</td>
                                     <td class="numeric lead-cell show-label" data-label="Activities">{{ number_format((int) ($counts[$s->id] ?? 0)) }}</td>
-                                    <td data-label=""><a href="{{ route('plan.investments.securities.edit', $s) }}">Edit<span class="visually-hidden"> {{ $s->symbol }}</span></a></td>
+                                    <td data-label=""><x-change-link href="{{ route('plan.investments.securities.edit', $s) }}">Edit<span class="visually-hidden"> {{ $s->symbol }}</span></x-change-link></td>
                                 </tr>
                             @endforeach
                         </tbody>

@@ -5,6 +5,8 @@ use Anvil\Platform\Wiring;
 use App\Http\Middleware\AdmitsHouseholdPeople;
 use App\Http\Middleware\NamesDamagedStoredFiles;
 use App\Http\Middleware\RefusesByRole;
+use App\Http\RefusalPage;
+use App\People\RefusedByRole;
 use App\Support\TurnMissed;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -66,6 +68,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return null;
         });
+
+        // Keep 0.7 (mockup viewer-refused): what a person's role doesn't let them do is said in words,
+        // on a page with the way back. Still 403, and the platform's own gates keep the plain page.
+        $exceptions->render(static fn (RefusedByRole $exception, Request $request) => $request->expectsJson() ? null : RefusalPage::for($exception, $request));
 
         // Keep 0.6: on MySQL and MariaDB, a save stopped because of another one at the same
         // moment (App\Support\TurnMissed) says so, in place of the plain 500 page. 409, a

@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Export\BudgetCsv;
 use App\Export\CategoryCsv;
 use App\Export\TransactionCsv;
+use App\Http\Controllers\Concerns\ChoosesWhose;
 use App\Models\Account;
 use App\Models\Category;
 use App\Models\Transaction;
+use App\People\WhoseList;
 use App\Support\Show;
 use App\Transactions\TransactionList;
 use Carbon\CarbonImmutable;
@@ -26,6 +28,8 @@ use Illuminate\Support\Str;
  */
 class ExportController extends Controller
 {
+    use ChoosesWhose;
+
     public function __construct(private readonly TransactionList $list) {}
 
     public function create(Request $request): View
@@ -68,7 +72,7 @@ class ExportController extends Controller
      * The list's filters from the address: an account, a category (or "none"),
      * a month (or all of them), and a search.
      *
-     * @return array{account?: int, category?: int|string, month?: string, q?: string}
+     * @return array{account?: int, category?: int|string, month?: string, q?: string, whose?: string}
      */
     private function filters(Request $request): array
     {
@@ -96,22 +100,22 @@ class ExportController extends Controller
             $filters['q'] = $search;
         }
 
-        return $filters;
+        return $filters + $this->whose($request)['whoseQuery'];
     }
 
-    /** @param array{account?: int, category?: int|string, month?: string, q?: string} $filters */
+    /** @param array{account?: int, category?: int|string, month?: string, q?: string, whose?: string} $filters */
     private function query(array $filters): Builder
     {
         [$year, $month] = isset($filters['month']) ? array_map('intval', explode('-', $filters['month'])) : [null, null];
 
-        return $this->list->query($year, $month, $filters['account'] ?? null, $filters['category'] ?? null, $filters['q'] ?? null, null, bothSides: true);
+        return $this->list->query($year, $month, $filters['account'] ?? null, $filters['category'] ?? null, $filters['q'] ?? null, null, bothSides: true, whose: app(WhoseList::class)->find($filters['whose'] ?? null));
     }
 
     /** "Everyday Checking, October 2026, Food › Groceries, “coffee”", or "all accounts, all months". */
     private function describe(array $filters): string
     {
         $parts = [
-            isset($filters['account']) ? (string) Account::query()->whereKey($filters['account'])->value('name') : 'All accounts',
+            isset($filters['account']) ? (string) Account::query()->whereKey($filters['account'])->value('name') : (isset($filters['whose']) ? Str::ucfirst(app(WhoseList::class)->find($filters['whose'])->accountsOf()) : 'All accounts'),
             isset($filters['month']) ? CarbonImmutable::createFromFormat('!Y-m', $filters['month'], 'UTC')->format('F Y') : 'all months',
         ];
 
@@ -135,6 +139,8 @@ class ExportController extends Controller
 
         if (isset($filters['account'])) {
             $parts[] = Str::slug((string) Account::query()->whereKey($filters['account'])->value('name')) ?: 'account';
+        } elseif (isset($filters['whose'])) {
+            $parts[] = Str::slug(app(WhoseList::class)->find($filters['whose'])->label) ?: 'person-'.$filters['whose'];
         }
 
         return implode('-', $parts).'.csv';

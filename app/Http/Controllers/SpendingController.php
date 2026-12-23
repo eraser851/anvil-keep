@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Balances\Balances;
 use App\Categories\CategoryService;
+use App\Http\Controllers\Concerns\ChoosesWhose;
 use App\Http\Controllers\Concerns\RefusesPlainly;
 use App\Models\Account;
 use App\Models\Category;
@@ -30,6 +31,7 @@ use Illuminate\Support\Str;
  */
 class SpendingController extends Controller
 {
+    use ChoosesWhose;
     use RefusesPlainly;
 
     /** Transactions per page, as the mockups show them. */
@@ -44,7 +46,10 @@ class SpendingController extends Controller
     public function index(Request $request): View
     {
         $today = DateOnly::today();
-        $accounts = Account::query()->orderBy('name')->get();
+        // Keep 0.7 (H6): whose accounts are counted; the account filter offers those, and no other.
+        $choice = $this->whose($request);
+        $whose = $choice['whose'];
+        $accounts = $whose->accounts(Account::query())->orderBy('name')->get();
         $accountId = self::id($request->query('account'));
         $account = $accountId === null ? null : $accounts->firstWhere('id', $accountId);
         $accountId = $account?->id;
@@ -62,13 +67,13 @@ class SpendingController extends Controller
         $rule = self::id($request->query('rule')) === null ? null : Rule::query()->find(self::id($request->query('rule')));
         // Keep 0.6: the tax tag filter (a tag, "none" for no tag, or any).
         $tag = $request->query('tag') === TransactionList::NO_TAG ? TransactionList::NO_TAG : self::id($request->query('tag'));
-        $found = $this->list->find($year, $monthNumber, $accountId, $category, $search === '' ? null : $search, self::PER_PAGE, ($page - 1) * self::PER_PAGE, $rule?->id, $tag);
+        $found = $this->list->find($year, $monthNumber, $accountId, $category, $search === '' ? null : $search, self::PER_PAGE, ($page - 1) * self::PER_PAGE, $rule?->id, $tag, $whose);
 
         // A search that finds nothing this month: how many it finds in the other months.
         $elsewhere = $found['total'] === 0 && $search !== '' && $month !== null
-            ? $this->list->find(null, null, $accountId, $category, $search, 1)['total']
+            ? $this->list->find(null, null, $accountId, $category, $search, 1, whose: $whose)['total']
             : 0;
-        $needs = $this->list->find($year, $monthNumber, $accountId, TransactionList::NEEDS_CATEGORY, $search === '' ? null : $search, 1)['total'];
+        $needs = $this->list->find($year, $monthNumber, $accountId, TransactionList::NEEDS_CATEGORY, $search === '' ? null : $search, 1, whose: $whose)['total'];
 
         return view('spending.index', [
             'today' => $today,
@@ -91,9 +96,9 @@ class SpendingController extends Controller
             'page' => $page,
             'perPage' => self::PER_PAGE,
             'needs' => $needs,
-            'needCategory' => $this->balances->needCategory(),
-            'spending' => $month === null ? null : $this->balances->spendingMonth($year, $monthNumber, $account),
-        ]);
+            'needCategory' => $this->balances->needCategory($whose),
+            'spending' => $month === null ? null : $this->balances->spendingMonth($year, $monthNumber, $account, $whose),
+        ] + $choice);
     }
 
     /** Give the ticked transactions one category (plan item 8), and a payee or a memo (Keep 0.3, WM24). */

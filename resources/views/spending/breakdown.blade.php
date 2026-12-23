@@ -24,7 +24,7 @@
             <tr>
                 <td>
                     @if ($total->category === null)
-                        <a href="{{ route('spending', array_filter(['category' => 'none', 'month' => $month, 'account' => $account?->id])) }}">{{ $total->label() }}</a>
+                        <a href="{{ route('spending', array_filter(['category' => 'none', 'month' => $month, 'account' => $account?->id]) + $whoseQuery) }}">{{ $total->label() }}</a>
                     @else
                         {{ $total->label() }}
                     @endif

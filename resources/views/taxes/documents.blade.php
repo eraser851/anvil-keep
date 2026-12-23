@@ -74,17 +74,21 @@
             <x-empty-state illustration="imports" title="No documents for {{ $year }}">
                 Keep papers for a tax year here: wage statements, brokerage statements, receipts, letters.
                 <x-slot:actions>
+                    @can('change-household')
                     <a class="button primary" href="{{ route('taxes.documents', ['year' => $year, 'add' => 1]) }}#add">Add a document</a>
+                    @endcan
                     @if ($lastYear > 0)
+                        @can('change-household')
                         <form method="post" action="{{ route('taxes.documents.copy') }}">
                             @csrf
                             <input type="hidden" name="year" value="{{ $year }}">
                             <button type="submit" class="button secondary">Copy last year's list</button>
                         </form>
+                        @endcan
                     @endif
                 </x-slot:actions>
             </x-empty-state>
-            @if ($lastYear > 0)
+            @if ($lastYear > 0 && Gate::allows('change-household'))
                 <p class="muted small">“Copy last year's list” makes {{ $year - 1 }}'s {{ Show::count($lastYear, 'document') }} into rows expected for {{ $year }} (title, kind and from, no file), ticked off when a file arrives. Keep never says which documents you should have.</p>
             @endif
         @endif
@@ -95,18 +99,24 @@
                     <div>
                         <p class="eyebrow">{{ Show::count($count, 'document') }}@if ($expected > 0), {{ $expected }} expected with no file yet @endif</p>
                         <h2 id="vault">The vault</h2>
-                        <p class="muted small">Encrypted in the data folder; opened only for you, signed in. <a href="#enc">What the encryption does, and doesn't</a>.</p>
+                        <p class="muted small">Encrypted in the data folder; {{ Gate::allows('open-vault-files') ? 'opened only for you, signed in' : 'a viewer sees what is here and can\'t open it' }}. <a href="#enc">What the encryption does, and doesn't</a>.</p>
+                        @can('open-vault-files')
                         <p class="muted small" id="check-help">“Check the files” reads every document and attachment in the data folder, as a backup would, and lists any that can't be opened. @if ($lastCheck !== null)Last checked {{ Show::moment($lastCheck->happened_at) }}.@else Not checked yet.@endif</p>
+                        @endcan
                     </div>
                     <div class="cluster">
                         @if ($withFiles > 0)
+                            @can('open-vault-files')
                             <a class="button secondary" href="{{ route('taxes.documents.download', ['year' => $year]) }}">Download all documents for {{ $year }}</a>
+                            @endcan
                         @endif
+                        @can('open-vault-files')
                         <form method="post" action="{{ route('taxes.documents.check') }}">
                             @csrf
                             <input type="hidden" name="year" value="{{ $year }}">
                             <button type="submit" class="button secondary" aria-describedby="check-help">Check the files</button>
                         </form>
+                        @endcan
                     </div>
                 </div>
                 <ul class="attach-list doc-list" data-documents>
@@ -129,9 +139,13 @@
                             </span>
                             <span class="cluster">
                                 @if ($document->hasFile())
+                                    @can('open-vault-files')
                                     <a class="button secondary" href="{{ route('taxes.documents.open', $document) }}">Open<span class="visually-hidden"> {{ $document->title }}</span></a>
+                                    @endcan
                                 @else
+                                    @can('change-household')
                                     <a class="button secondary" href="{{ route('taxes.documents.show', $document) }}#file">Add the file<span class="visually-hidden"> of {{ $document->title }}</span></a>
+                                    @endcan
                                 @endif
                                 <a class="button secondary" href="{{ route('taxes.documents.show', $document) }}">Details<span class="visually-hidden"> of {{ $document->title }}</span></a>
                             </span>
@@ -142,6 +156,7 @@
         @endif
 
         @if ($adding || $count > 0)
+            @can('change-household')
             <section class="panel stack" aria-labelledby="add" id="add-panel">
                 <div class="panel-heading"><div><p class="eyebrow">Tax year {{ $year }}</p><h2 id="add" tabindex="-1">Add a document</h2></div></div>
                 <form method="post" action="{{ route('taxes.documents.store') }}" enctype="multipart/form-data" class="stack attach-form" novalidate>
@@ -187,11 +202,12 @@
                     <div class="form-actions"><button type="submit" class="button primary">Add the document</button></div>
                 </form>
             </section>
+            @endcan
         @endif
 
         @if ($removed->isNotEmpty())
             <section class="panel stack" aria-labelledby="removed">
-                <div class="panel-heading"><div><p class="eyebrow">{{ Show::count($removed->count(), 'document') }}</p><h2 id="removed">Removed</h2><p class="muted small">Each goes with its file 30 days after it was removed. Until then you can bring it back.</p></div></div>
+                <div class="panel-heading"><div><p class="eyebrow">{{ Show::count($removed->count(), 'document') }}</p><h2 id="removed">Removed</h2><p class="muted small">Each goes with its file 30 days after it was removed. Until then {{ Gate::allows('change-household') ? 'you can bring it back' : 'it can be brought back' }}.</p></div></div>
                 <ul class="attach-list doc-list">
                     @foreach ($removed as $document)
                         <li>
@@ -201,11 +217,13 @@
                                 <span class="file-meta">{{ $document->kindLabel() }} · removed {{ Show::moment($document->removed_at) }}; goes for good after {{ Show::shortDay($document->removed_at->addDays(App\Models\TaxDocument::KEEP_REMOVED_DAYS)) }}</span>
                             </span>
                             <span class="cluster">
+                                @can('change-household')
                                 <form method="post" action="{{ route('taxes.documents.restore', $document) }}">
                                     @csrf
                                     <button type="submit" class="button secondary">Bring back<span class="visually-hidden"> {{ $document->title }}</span></button>
                                 </form>
-                                <a class="attach-remove" href="{{ route('taxes.documents.delete', $document) }}">Remove now<span class="visually-hidden"> {{ $document->title }}</span></a>
+                                @endcan
+                                <x-change-link class="attach-remove" href="{{ route('taxes.documents.delete', $document) }}">Remove now<span class="visually-hidden"> {{ $document->title }}</span></x-change-link>
                             </span>
                         </li>
                     @endforeach

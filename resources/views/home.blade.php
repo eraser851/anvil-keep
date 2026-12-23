@@ -9,8 +9,8 @@
 
 @if ($home !== null)
     @section('actions')
-        <a class="button primary" href="{{ route('imports.create') }}">Import a statement</a>
-        <a class="button secondary" href="{{ route('accounts.create') }}">Add an account</a>
+        <x-change-link class="button primary" href="{{ route('imports.create') }}">Import a statement</x-change-link>
+        <x-change-link class="button secondary" href="{{ route('accounts.create') }}">Add an account</x-change-link>
     @endsection
 @endif
 
@@ -22,11 +22,11 @@
         @include('anvil-platform::partials.backup-reminder', ['reminder' => $backupReminder])
 
         @if ($home === null)
-            <x-empty-state illustration="first-run" title="Welcome to Anvil Keep">
+            <x-empty-state illustration="first-run" title="Welcome to Anvil Keep" viewer="There is no account yet. Balances, budgets and bills show here once someone who can change the household adds one.">
                 Start with the account you use most: add it, then import a statement you downloaded from your bank.@if ($canSample) Or look around first with a made-up household.@endif
                 <x-slot:actions>
-                    <a class="button primary" href="{{ route('accounts.create') }}">Add your first account</a>
-                    <a class="button secondary" href="{{ route('imports.create') }}">Import a statement</a>
+                    <x-change-link class="button primary" href="{{ route('accounts.create') }}">Add your first account</x-change-link>
+                    <x-change-link class="button secondary" href="{{ route('imports.create') }}">Import a statement</x-change-link>
                 </x-slot:actions>
             </x-empty-state>
 
@@ -59,6 +59,12 @@
                 @endif
             </section>
 
+            @if ($whoseChoices !== [])
+                <div class="stack-sm">
+                    @include('partials.whose', ['route' => 'home', 'more' => 'What needs doing, the budget and the bills are the household\'s.'])
+                </div>
+            @endif
+
             <section class="stat-strip" aria-label="Where you stand today">
                 <div><p>Cash</p><strong class="amount">{{ $home->cash->format() }}</strong><small class="stat-note">Checking, savings and cash</small></div>
                 <div><p>Credit cards</p><strong class="amount">{{ $home->credit->format() }}</strong><small class="stat-note">{{ $home->cardsOwed === 0 ? 'Nothing owed on cards' : 'Owed on '.Show::count($home->cardsOwed, 'card') }}</small></div>
@@ -72,8 +78,8 @@
             @if ($six !== null)
                 @php $sixMonths = array_keys($six['report']->rows); @endphp
                 <section class="panel" aria-labelledby="six-title">
-                    <div class="panel-heading"><div><p class="eyebrow">{{ Month::name($sixMonths[0]) }} to {{ Month::name(end($sixMonths)) }}</p><h2 id="six-title">Money in and out</h2></div><a href="{{ route('reports.in-out') }}">Open the report</a></div>
-                    @include('reports.chart-in-out', ['chart' => $six['chart'], 'id' => 'home-chart', 'partial' => $six['report']->partial, 'caption' => new Illuminate\Support\HtmlString('Transfers between your accounts are left out. The table is in <a href="'.e(route('reports.in-out')).'">Reports</a>.')])
+                    <div class="panel-heading"><div><p class="eyebrow">{{ Month::name($sixMonths[0]) }} to {{ Month::name(end($sixMonths)) }}</p><h2 id="six-title">Money in and out</h2></div><a href="{{ route('reports.in-out', $whoseQuery) }}">Open the report</a></div>
+                    @include('reports.chart-in-out', ['chart' => $six['chart'], 'id' => 'home-chart', 'partial' => $six['report']->partial, 'caption' => new Illuminate\Support\HtmlString('Transfers between your accounts are left out. The table is in <a href="'.e(route('reports.in-out', $whoseQuery)).'">Reports</a>.')])
                 </section>
             @endif
 
@@ -84,6 +90,9 @@
                         @php $over = $budget->over(); @endphp
                         <p><strong class="amount">{{ $budget->totalSpent->format() }}</strong> spent of <strong class="amount">{{ $budget->totalBudgeted->format() }}</strong> budgeted<x-meter :spent="$budget->totalSpent" :available="$budget->totalBudgeted" /></p>
                         <p class="muted small">{{ $budget->totalLeft->format() }} left, with what rolled over from {{ Month::name(Month::previous($month)) }}. Spending in categories with no amount, and what needs a category, isn't in these figures.</p>
+                        @if ($budgetSpentBy !== null)
+                            <p><strong class="amount">{{ $budgetSpentBy->format() }}</strong> of the spending is from {{ $whose->accountsOf() }}.</p>
+                        @endif
                         @if ($over !== [])
                             <p>Over: @foreach ($over as $line)<a href="{{ route('budget.category', [$line->category, 'month' => $month]) }}">{{ $line->category->label() }}</a>, by {{ $line->left->abs()->format() }}{{ $loop->last ? '.' : '; ' }}@endforeach</p>
                         @else
@@ -91,7 +100,7 @@
                         @endif
                     @else
                         <p class="muted">No budget for {{ Month::label($month) }} yet.</p>
-                        <p><a href="{{ route('budget.setup', ['month' => $month]) }}">Set up a budget</a></p>
+                        <p><x-change-link href="{{ route('budget.setup', ['month' => $month]) }}">Set up a budget</x-change-link></p>
                     @endif
                 </section>
 
@@ -113,7 +122,10 @@
             </div>
 
             <section class="panel" aria-labelledby="accounts-title">
-                <div class="panel-heading"><div><p class="eyebrow">Accounts</p><h2 id="accounts-title">Your accounts</h2></div><a href="{{ route('accounts.index') }}">All accounts</a></div>
+                <div class="panel-heading"><div><p class="eyebrow">Accounts</p><h2 id="accounts-title">{{ $whose->isEveryone() ? 'Your accounts' : Str::ucfirst($whose->accountsOf()) }}</h2></div><a href="{{ route('accounts.index', $whoseQuery) }}">All accounts</a></div>
+                @if ($home->groups === [])
+                    <p>{{ $whose->label }} has no accounts of their own.</p>
+                @else
                 <div class="table-wrap">
                     <table class="balances quiet-head">
                         <caption class="visually-hidden">Each account's balance today, by kind</caption>
@@ -135,6 +147,7 @@
                         @endforeach
                     </table>
                 </div>
+                @endif
                 @if ($home->investmentAccounts > 0)
                     <p class="muted small">An investment account's balance is its cash plus its holdings at the latest prices on or before the day; one never priced counts at cost. Tax-advantaged accounts count fully: Keep doesn't estimate tax.</p>
                 @endif

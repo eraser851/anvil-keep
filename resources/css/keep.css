@@ -4169,3 +4169,131 @@ details.how > summary {
     font-size: smaller;
   }
 }
+
+/* ===== Keep 0.7: the household's people and whose accounts are counted (mockups/keep-0.7) ===== */
+
+/* A person's role and an account's "whose": a dot and the word, never the color alone. */
+.who-mark,
+.role-mark {
+  --tone: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 3px 9px;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tone) 11%, var(--paper));
+  color: color-mix(in srgb, var(--tone) 72%, var(--ink));
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.who-mark::before,
+.role-mark::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.who-mark.shared {
+  --tone: var(--muted);
+}
+
+.role-mark.off {
+  --tone: var(--warning);
+}
+
+/* A one-time code: groups of four, each its own item for a screen reader. */
+.key-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.key-groups li {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.key-groups .group-number {
+  display: block;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* "Whose accounts", above what it counts. */
+.whose-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.whose-form .field {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* What they did: one day's lines. */
+.day-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day-list > li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.day-list > li:first-child {
+  padding-top: 0;
+}
+
+.day-list > li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+/* A strip inside a panel has less room on a phone: two amounts side by side still fit their cards. */
+@media (max-width: 480px) {
+  .app-shell .panel .stat-strip strong.amount {
+    font-size: 1.1rem;
+  }
+}
+
+/* Settings: the list of pages above each one, and tables whose cells are sentences. */
+.app-shell .settings-nav {
+  margin-bottom: 20px;
+}
+
+.app-shell .wrap-table :is(th, td) {
+  min-width: 7em;
+  white-space: normal;
+}
+
+/* On a phone such a table fits its panel instead of scrolling inside it. */
+@media (max-width: 480px) {
+  .app-shell .wrap-table :is(th, td) {
+    min-width: 0;
+    padding-inline: 6px;
+  }
+}

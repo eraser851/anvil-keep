@@ -58,7 +58,7 @@
         @include('partials.status')
 
         @if ($missing !== [])
-            <div class="notice info" role="status"><strong>{{ Show::list(array_map(fn ($c) => $c['account']->name, $missing)) }} {{ count($missing) === 1 ? 'has' : 'have' }} no terms yet,</strong> so {{ count($missing) === 1 ? 'it isn\'t' : 'they aren\'t' }} in a plan. @foreach ($missing as $c)<a href="{{ route('plan.debt.terms', $c['account']) }}">Add {{ $c['account']->name }}'s terms</a>@if (! $loop->last) · @endif @endforeach</div>
+            <div class="notice info" role="status"><strong>{{ Show::list(array_map(fn ($c) => $c['account']->name, $missing)) }} {{ count($missing) === 1 ? 'has' : 'have' }} no terms yet,</strong> so {{ count($missing) === 1 ? 'it isn\'t' : 'they aren\'t' }} in a plan. @foreach ($missing as $c)<x-change-link href="{{ route('plan.debt.terms', $c['account']) }}">Add {{ $c['account']->name }}'s terms</x-change-link>@if (! $loop->last) · @endif @endforeach</div>
         @endif
 
         <p class="lead">The plan started {{ Show::day($plan->starts_on) }}: {{ strtolower($label) }}, {{ Show::list($names) }}, {{ $plan->budget()->format() }} a month. As of {{ Show::day($today) }}.</p>
@@ -88,7 +88,7 @@
                 @if ($row->interestNotRecorded() && $row->aheadBy()->isPositive())
                     <div class="notice info" role="status">
                         <strong>{{ $row->account->name }}: ahead by {{ $row->aheadBy()->format() }}, but no interest is recorded on it.</strong>
-                        Its balance falls by the whole payment, so it looks ahead of the plan by about a month's interest. <a href="{{ route('accounts.statement', $row->account) }}">Update to the statement's balance</a>
+                        Its balance falls by the whole payment, so it looks ahead of the plan by about a month's interest. <x-change-link href="{{ route('accounts.statement', $row->account) }}">Update to the statement's balance</x-change-link>
                     </div>
                 @endif
             @endforeach
@@ -125,11 +125,13 @@
             </section>
         @endif
 
+        @can('change-household')
         <form method="get" action="{{ route('plan.debt.new') }}" class="panel stack">
             <input type="hidden" name="from" value="{{ $plan->id }}">
             <p>Start again from today: a new plan from today's balances. This one is kept, read-only, and listed.</p>
             <div class="form-actions"><button type="submit" class="button secondary">Start again from today</button></div>
         </form>
+        @endcan
 
         <details class="how panel">
             <summary>How Keep tracks the plan</summary>

@@ -172,10 +172,11 @@ Built in 0.1, from the shared platform that Anvil Books also uses, and brought u
 - **Setup:** a setup wizard (with a setup code) that asks where the data is kept, makes the owner's account, asks the household's name, its time zone and the install's one currency.
 - **On a phone:** the sidebar gives way to a menu at the start of that top line, with the same links and who is signed in; Theme, Mode and Sign out stay beside it, and a backup that failed or is overdue stays in sight under the line.
 
-Built for 0.7 so far, without their pages (see [Households](households.md)):
+Built for 0.7 so far (see [Households](households.md)):
 
-- **People and roles:** the owner, members and viewers, held on every page: a viewer sees everything but the files kept in Keep, and changes nothing. A viewer's transaction page is text, not a form. There is no page to add people yet, so an install still has only its owner.
-- **Whose an account is:** Shared, or one person's, and the totals of Accounts, Home, Spending and Reports for either. There is no choice on the pages yet; they show everyone's accounts, as before.
+- **People and roles:** the owner, members and viewers, held on every page: a viewer sees everything but the files kept in Keep, and changes nothing. A viewer isn't shown the buttons and forms that change something, and one who asks for such a page is told whom to ask.
+- **Settings › People,** for the owner: add a person with a one-time code to hand to them, change their role, make a new code, turn them off or on, or remove them, and read what each person did, by day. A new person chooses their own password the first time they sign in.
+- **Whose an account is:** Shared, or one person's, chosen on the account's form. **Whose accounts** on Accounts, Home, Spending and Reports shows the figures for Everyone, for Shared or for one person's own accounts. A household of one is shown no choice.
 
 ## Across the whole app
 

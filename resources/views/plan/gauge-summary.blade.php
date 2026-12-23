@@ -50,7 +50,7 @@
         </div>
     </div>
 @elseif ($gauge->state === GaugeFigures::NO_ESSENTIAL)
-    <p><strong>No essential spending in the last {{ $gauge->source === 'history' ? $gauge->historyMonths.' months' : 'month' }}.</strong> With a monthly figure of {{ $gauge->monthly->format() }}, there is no number of months to show. <a href="{{ route('gauge.essential') }}">Check the essential categories</a></p>
+    <p><strong>No essential spending in the last {{ $gauge->source === 'history' ? $gauge->historyMonths.' months' : 'month' }}.</strong> With a monthly figure of {{ $gauge->monthly->format() }}, there is no number of months to show. <x-change-link href="{{ route('gauge.essential') }}">Check the essential categories</x-change-link></p>
 @elseif ($gauge->state === GaugeFigures::SHORT_HISTORY)
     <p><strong>Keep needs 3 complete months of history.</strong> It has {{ $gauge->monthsAvailable }}. You can <a href="{{ route('gauge') }}">type a monthly figure</a> instead.</p>
 @endif

@@ -58,27 +58,36 @@
             </dl>
             <div class="cluster">
                 @if ($canOpen === true)
+                    @can('open-vault-files')
                     <a class="button primary" href="{{ route('taxes.documents.open', $document) }}">Open<span class="visually-hidden"> {{ $document->title }}</span></a>
+                    @endcan
                 @elseif ($canOpen === false)
+                    @can('manage-backups')
                     <a class="button secondary" href="{{ route('backups.show') }}">Restore a backup</a>
+                    @endcan
                 @endif
                 @if ($document->removed_at === null)
+                    @can('change-household')
                     <form method="post" action="{{ route('taxes.documents.remove', $document) }}">
                         @csrf
                         <button type="submit" class="button secondary">Remove the document</button>
                     </form>
+                    @endcan
                 @else
+                    @can('change-household')
                     <form method="post" action="{{ route('taxes.documents.restore', $document) }}">
                         @csrf
                         <button type="submit" class="button secondary">Bring it back</button>
                     </form>
+                    @endcan
                 @endif
                 <a href="{{ route('taxes.documents', ['year' => $document->tax_year]) }}">Back to the documents</a>
             </div>
-            <p class="muted small">Removing moves it to “Removed” for 30 days; a backup's copy is not touched.</p>
+            @can('change-household')<p class="muted small">Removing moves it to “Removed” for 30 days; a backup's copy is not touched.</p>@endcan
         </section>
 
         @if ($document->storedFile === null || $canOpen === false)
+            @can('change-household')
             <section class="panel stack" aria-labelledby="file">
                 <div class="panel-heading"><div><p class="eyebrow">{{ $document->storedFile === null ? 'Expected' : 'Can\'t be opened' }}</p><h2 id="file" tabindex="-1">{{ $document->storedFile === null ? 'Add its file' : 'Add its file again' }}</h2></div></div>
                 <form method="post" action="{{ route('taxes.documents.file', $document) }}" enctype="multipart/form-data" class="stack attach-form" novalidate>
@@ -94,8 +103,10 @@
                     <div class="form-actions"><button type="submit" class="button primary">Add the file</button></div>
                 </form>
             </section>
+            @endcan
         @endif
 
+        @can('change-household')
         <section class="panel stack" aria-labelledby="edit">
             <div class="panel-heading"><div><h2 id="edit">Change its details</h2></div></div>
             <form class="stack-lg" method="post" action="{{ route('taxes.documents.update', $document) }}" novalidate>
@@ -126,7 +137,9 @@
                 <div class="form-actions"><button type="submit" class="button primary">Save changes</button></div>
             </form>
         </section>
+        @endcan
 
+        @can('change-household')
         <section class="panel stack" aria-labelledby="supports">
             <div class="panel-heading"><div><h2 id="supports" tabindex="-1">What it supports</h2><p class="muted small">A payment or a gift not in money names its document on its own form.</p></div></div>
             <form class="stack" method="post" action="{{ route('taxes.documents.links', $document) }}" novalidate>
@@ -156,6 +169,7 @@
                 <div class="form-actions"><button type="submit" class="button secondary">Save what it supports</button></div>
             </form>
         </section>
+        @endcan
 
         @include('investments.history', ['history' => $history, 'what' => 'this document'])
     </div>

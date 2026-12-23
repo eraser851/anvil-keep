@@ -13,8 +13,8 @@
 @section('eyebrow', 'Plan')
 
 @section('actions')
-    <a class="button primary" href="{{ route('plan.investments.activity.create', array_filter(['account' => $filters['account']])) }}">Add activity</a>
-    <a class="button secondary" href="{{ route('plan.investments.activity.import', array_filter(['account' => $filters['account']])) }}">Import activity</a>
+    <x-change-link class="button primary" href="{{ route('plan.investments.activity.create', array_filter(['account' => $filters['account']])) }}">Add activity</x-change-link>
+    <x-change-link class="button secondary" href="{{ route('plan.investments.activity.import', array_filter(['account' => $filters['account']])) }}">Import activity</x-change-link>
     <a class="button secondary" href="{{ route('plan.investments.activity.imports', array_filter(['account' => $filters['account']])) }}">Past imports</a>
 @endsection
 
@@ -24,10 +24,10 @@
         @include('partials.status')
 
         @if ($accounts->isEmpty())
-            <x-empty-state illustration="accounts" title="No investment accounts yet">
+            <x-empty-state illustration="accounts" title="No investment accounts yet" viewer="Investment activity goes in a brokerage, retirement, crypto exchange or crypto wallet account. There is none yet.">
                 Investment activity goes in a brokerage, retirement, crypto exchange or crypto wallet account. Add one, or change an account's kind on its edit page (an HSA, for one, is a retirement account).
                 <x-slot:actions>
-                    <a class="button primary" href="{{ route('accounts.create') }}">Add an account</a>
+                    <x-change-link class="button primary" href="{{ route('accounts.create') }}">Add an account</x-change-link>
                 </x-slot:actions>
             </x-empty-state>
         @else
@@ -102,9 +102,9 @@
                                         <td class="numeric lead-cell" data-label="Cash">@forelse ($row['cash'] as $amount)<span class="amount">{{ $amount->formatSigned() }}</span>@if (! $loop->last)<br>@endif @empty<span class="muted">No cash</span>@endforelse</td>
                                         <td class="wide-cell" data-label="Lots">{{ $row['lots'] }}</td>
                                         <td data-label="">
-                                            <a href="{{ route('plan.investments.activity.edit', $row['edit_id']) }}">Change<span class="visually-hidden"> the {{ mb_strtolower($row['label']) }} of {{ Show::shortDay($row['date']) }}</span></a>
+                                            <x-change-link href="{{ route('plan.investments.activity.edit', $row['edit_id']) }}">Change<span class="visually-hidden"> the {{ mb_strtolower($row['label']) }} of {{ Show::shortDay($row['date']) }}</span></x-change-link>
                                             @if ($row['sell'])
-                                                · <a href="{{ route('plan.investments.activity.lots', $row['id']) }}">Lots<span class="visually-hidden"> of the sale of {{ Show::shortDay($row['date']) }}</span></a>
+                                                · <x-change-link href="{{ route('plan.investments.activity.lots', $row['id']) }}">Lots<span class="visually-hidden"> of the sale of {{ Show::shortDay($row['date']) }}</span></x-change-link>
                                             @endif
                                         </td>
                                     </tr>
