@@ -149,7 +149,7 @@
                     @if ($withholding['items']->isEmpty())
                         <p>No line with a Withholding tag counts in {{ $year }}. Split a paycheck on its page and tag its withholding lines.</p>
                     @else
-                        <dl class="facts">
+                        <dl class="facts facts-figures">
                             @foreach ($withholding['by_tag'] as $w)
                                 <dt>Tagged {{ $w['tag']->name }} ({{ number_format($w['count']) }})</dt>
                                 <dd><a class="amount" href="{{ route('taxes.tags.show', [$w['tag'], 'year' => $year]) }}">{{ $w['total']->format() }}<span class="visually-hidden">: the lines tagged {{ $w['tag']->name }}</span></a></dd>
@@ -157,7 +157,7 @@
                             <dt>Gross pay on the same paychecks</dt>
                             <dd><a class="amount" href="{{ route('taxes.payments.paychecks', ['year' => $year]) }}" data-total="gross">{{ $withholding['gross']->format() }}<span class="visually-hidden">: the paychecks</span></a></dd>
                         </dl>
-                        <p class="muted small">Only lines that carry a Withholding tag count. Other lines on the same paychecks, such as Social Security, Medicare or a premium, carry no Withholding tag, so they are in no total here. Your wage statement is the record@if ($statementsInVault->isNotEmpty()): @foreach ($statementsInVault as $document)<a href="{{ route('taxes.documents.show', $document) }}">{{ $document->title }}</a>{{ $loop->last ? '' : ', ' }}@endforeach@endif.</p>
+                        <p class="muted small">Only lines that carry a Withholding tag count. Other lines on the same paychecks, such as Social Security, Medicare or a premium, carry no Withholding tag, so they are in no total here. Your wage statement is the record{{ $statementsInVault->isEmpty() ? '' : ': ' }}@foreach ($statementsInVault as $document)<a href="{{ route('taxes.documents.show', $document) }}">{{ $document->title }}</a>{{ $loop->last ? '' : ', ' }}@endforeach.</p>
                     @endif
                     <p class="muted small"><a href="{{ route('taxes.payments.create', ['year' => $year, 'statement' => 1]) }}">Type withholding from a statement</a> by hand.</p>
                     @if ($statements['rows']->isNotEmpty())

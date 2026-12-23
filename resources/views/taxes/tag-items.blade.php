@@ -33,7 +33,7 @@
     @include('taxes.tabs')
 
     <div class="stack-lg">
-        <form class="filters" method="get" action="{{ route('taxes.tags.show', $tag) }}" novalidate>
+        <form class="filters year-pick" method="get" action="{{ route('taxes.tags.show', $tag) }}" novalidate>
             <div class="field">
                 <label for="ti-year">Tax year</label>
                 <select id="ti-year" name="year">

@@ -65,7 +65,7 @@ const App = require('./app.cjs');
 const { ServerLogs } = require('./server-logs.cjs');
 const { layout, focusState, gaps, forcedMarks } = require('./page-checks.cjs');
 
-const ALL_THEMES = ['harbor', 'fern', 'clay', 'glacier', 'orchid', 'volt', 'saffron', 'lagoon', 'contrast', 'terminal', 'hearth', 'custom'];
+const ALL_THEMES = ['harbor', 'fern', 'clay', 'glacier', 'orchid', 'volt', 'saffron', 'lagoon', 'claret', 'pewter', 'lichen', 'linen', 'contrast', 'terminal', 'hearth', 'custom'];
 /** The presets with one mode only: the matrix draws them in dark only. */
 const DARK_ONLY = ['terminal', 'hearth'];
 const SAMPLE_THEMES = ['harbor', 'glacier', 'contrast', 'custom'];
@@ -382,7 +382,7 @@ async function worker(w, sync, app) {
   await each(w, 'home, first run', cells, at('/'));
   await each(w, 'home, the phone menu open', cells, async (pg) => {
     const status = await go(pg, '/');
-    // The menu "Theme and account" is shown up to 1050 px; above that the sidebar has its footer.
+    // The menu at the start of the top line is shown up to 760 px; above that the rail is.
     const menu = pg.locator('.phone-menu > summary');
     if (await menu.isVisible()) await menu.click();
     return status;
@@ -446,8 +446,8 @@ async function worker(w, sync, app) {
 
   // The app lock (the shared platform's, Books 290fc8c): on (60 minutes, so nothing locks by
   // itself) for these states only, each worker's own session locked with "Lock now", which
-  // while the lock is on is a second submit button in the sidebar footer and in the phone
-  // menu (so the form is submitted directly here). Wrong passwords are not counted here: the
+  // while the lock is on is one of the top line's buttons (the form is submitted directly
+  // here). Wrong passwords are not counted here: the
   // test's cache forgets them after each request; the PHP tests count them.
   const lockOn = wanted('lock: ');
   if (w.index === 0 && lockOn) {
@@ -833,9 +833,9 @@ async function worker(w, sync, app) {
   if (notOwner) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await go(page, '/');
-    // The sidebar's own Sign out (the phone menu holds a second one, shown up to 1050 px; while the
-    // app lock is on, "Lock now" is another submit button in both, so the logout form is named).
-    await page.locator('.sidebar-footer form[action$="/logout"] button[type="submit"]').click();
+    // Sign out is one of the top line's buttons (while the app lock is on, "Lock now" is another,
+    // so the form is named).
+    await page.locator('.utilities form.sign-out button[type="submit"]').click();
     await page.waitForURL('**/login');
     await signIn(page, PERSON);
   }

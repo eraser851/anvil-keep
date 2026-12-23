@@ -90,10 +90,10 @@
 
         @if ($spending !== null)
             <section class="stat-strip" aria-label="{{ $monthLabel }}">
-                <div><p>Money in</p><strong class="amount">{{ $spending->totalIn->format() }}</strong><small>{{ Str::before($monthLabel, ' ') }}, transfers left out</small></div>
-                <div><p>Money out</p><strong class="amount">{{ $spending->totalOut->format() }}</strong><small>{{ Str::before($monthLabel, ' ') }}, transfers left out</small></div>
-                <div><p>Left over</p><strong class="amount">{{ $spending->leftOver()->format() }}</strong><small>Money in less money out</small></div>
-                <div><p>Need a category</p><strong>{{ number_format($needCategory) }}</strong><small>@if ($needCategory > 0)<a href="{{ route('spending', ['category' => 'none', 'month' => 'all']) }}">Show only these</a>@else All sorted @endif</small></div>
+                <div><p>Money in</p><strong class="amount">{{ $spending->totalIn->format() }}</strong><small class="stat-note">{{ Str::before($monthLabel, ' ') }}, transfers left out</small></div>
+                <div><p>Money out</p><strong class="amount">{{ $spending->totalOut->format() }}</strong><small class="stat-note">{{ Str::before($monthLabel, ' ') }}, transfers left out</small></div>
+                <div><p>Left over</p><strong class="amount">{{ $spending->leftOver()->format() }}</strong><small class="stat-note">Money in less money out</small></div>
+                <div><p>Need a category</p><strong>{{ number_format($needCategory) }}</strong><small class="stat-note">@if ($needCategory > 0)<a href="{{ route('spending', ['category' => 'none', 'month' => 'all']) }}">Show only these</a>@else All sorted @endif</small></div>
             </section>
         @endif
 

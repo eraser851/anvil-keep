@@ -230,7 +230,7 @@ class PriceFilesFixtureTest extends TestCase
             $this->assertStringContainsString('<span class="sym">'.$symbol.'</span>', $doc);
             $this->assertStringContainsString('<span class="qty">'.$whole.'<span class="qf">.'.$fraction.'</span></span>', $doc, $symbol);
         }
-        $this->assertSame(1, substr_count($doc, '<span class="flag-mark">Differs</span>'));
+        $this->assertSame(1, substr_count($doc, '<span class="flag-mark chip warn">Differs</span>'));
 
         $this->post(route('plan.investments.prices.import.commit', $token))->assertRedirect(route('plan.investments.prices'));
         $this->get(route('plan.investments.prices'))->assertOk()->assertSee('Read brokerage-positions.csv: no price changed.')->assertSee('One quantity differs from Keep\'s, as the check listed.');

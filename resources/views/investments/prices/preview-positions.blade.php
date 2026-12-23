@@ -67,7 +67,7 @@
                                     <th scope="row"><span class="sym">{{ $p['symbol'] }}</span><span class="sec-name">{{ count($p['lines']) === 1 ? 'Line '.$p['lines'][0] : 'Lines '.Show::list(array_map('strval', $p['lines'])) }}</span></th>
                                     <td class="numeric" data-label="In the file"><span class="qty">{{ $p['file_quantity'] }}</span></td>
                                     <td class="numeric" data-label="In Keep">{{ Show::quantity($p['keep_quantity']) }}</td>
-                                    <td data-label="Quantity">@if ($p['check'] === PositionsFile::DIFFERS)<span class="flag-mark">Differs</span>@else Same @endif</td>
+                                    <td data-label="Quantity">@if ($p['check'] === PositionsFile::DIFFERS)<span class="flag-mark chip warn">Differs</span>@else Same @endif</td>
                                     <td class="numeric lead-cell" data-label="Price it sets">
                                         @if ($p['price'] === null)
                                             <span class="muted">{{ $p['price_note'] }}</span>
@@ -84,7 +84,7 @@
                                     <th scope="row"><span class="sym">{{ $m['symbol'] }}</span><span class="sec-name">No row in the file</span></th>
                                     <td class="numeric" data-label="In the file"><span class="muted">—</span></td>
                                     <td class="numeric" data-label="In Keep">{{ Show::quantity($m['quantity']) }}</td>
-                                    <td data-label="Quantity"><span class="flag-mark">Differs</span></td>
+                                    <td data-label="Quantity"><span class="flag-mark chip warn">Differs</span></td>
                                     <td class="numeric lead-cell" data-label="Price it sets"><span class="muted">None</span></td>
                                 </tr>
                             @endforeach
@@ -106,7 +106,7 @@
                                 <tr class="is-flagged">
                                     <th scope="row">{{ $s['line'] }}</th>
                                     <td data-label="Symbol"><span class="sym">{{ $s['symbol'] === '' ? '—' : $s['symbol'] }}</span></td>
-                                    <td class="reason lead-cell" data-label=""><span class="flag-mark">{{ $s['state'] === PositionsFile::UNKNOWN ? 'Unknown symbol' : 'Can\'t be read' }}</span><span class="label-note">{{ $s['reason'] }}</span></td>
+                                    <td class="reason lead-cell" data-label=""><span class="flag-mark chip warn">{{ $s['state'] === PositionsFile::UNKNOWN ? 'Unknown symbol' : 'Can\'t be read' }}</span><span class="label-note">{{ $s['reason'] }}</span></td>
                                 </tr>
                             @endforeach
                         </tbody>

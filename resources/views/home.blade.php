@@ -60,13 +60,13 @@
             </section>
 
             <section class="stat-strip" aria-label="Where you stand today">
-                <div><p>Cash</p><strong class="amount">{{ $home->cash->format() }}</strong><small>Checking, savings and cash</small></div>
-                <div><p>Credit cards</p><strong class="amount">{{ $home->credit->format() }}</strong><small>{{ $home->cardsOwed === 0 ? 'Nothing owed on cards' : 'Owed on '.Show::count($home->cardsOwed, 'card') }}</small></div>
+                <div><p>Cash</p><strong class="amount">{{ $home->cash->format() }}</strong><small class="stat-note">Checking, savings and cash</small></div>
+                <div><p>Credit cards</p><strong class="amount">{{ $home->credit->format() }}</strong><small class="stat-note">{{ $home->cardsOwed === 0 ? 'Nothing owed on cards' : 'Owed on '.Show::count($home->cardsOwed, 'card') }}</small></div>
                 @if ($home->investmentAccounts > 0)
                     {{-- Keep 0.5 (step 12, mockup home): the investment accounts, each its cash plus its holdings. No "not advice" line on Home. --}}
-                    <div><p>Investments</p><strong class="amount">{{ $home->investments->format() }}</strong><small>{{ Show::count($home->investmentAccounts, 'account') }}, cash and holdings</small></div>
+                    <div><p>Investments</p><strong class="amount">{{ $home->investments->format() }}</strong><small class="stat-note">{{ Show::count($home->investmentAccounts, 'account') }}, cash and holdings</small></div>
                 @endif
-                <div><p>Net worth</p><strong class="amount">{{ $home->net->format() }}</strong><small>You own {{ $home->own->format() }} and owe {{ $home->owe->format() }}</small></div>
+                <div><p>Net worth</p><strong class="amount">{{ $home->net->format() }}</strong><small class="stat-note">You own {{ $home->own->format() }} and owe {{ $home->owe->format() }}</small></div>
             </section>
 
             @if ($six !== null)

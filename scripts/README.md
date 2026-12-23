@@ -446,9 +446,9 @@ It serves a throwaway install from this working tree (PHP's built-in server, SQL
 
 It needs the front-end build (`npm run build`), PHP with `pdo_sqlite` (set `ANVIL_PHP` to its path if `php` is not on the PATH), the development packages (`npm install`: `playwright` 1.64.0, `playwright-core` 1.64.0 and `@axe-core/playwright` 4.13.0) and the installed Chrome. Nothing is downloaded.
 
-- `npm run test:browser` runs the whole matrix: twelve themes (the eight, High contrast, Terminal and Hearth in dark only, and Custom), light and dark, at 320, 390, 768 and 1280 px.
+- `npm run test:browser` runs the whole matrix: sixteen themes (the twelve, High contrast, Terminal and Hearth in dark only, and Custom), light and dark, at 320, 390, 768 and 1280 px.
 - `npm run test:browser -- --sample` runs Harbor, Glacier, High contrast and Custom, light and dark, at 320 and 1280 px.
-- `npm run test:browser -- --shard=2/4` runs one part of the whole matrix: the 88 cells in order, cut into 4 runs of 22. The four parts together are the whole, each cell once, and only the first part has the forced-colors check's cell (the first theme, light, 1280 px). `node tests/browser/shards.cjs <folder> --of=4` reads the parts' reports under `<folder>` and passes only when all four are there, no cell was run twice, together they are every cell, and none has findings; CI runs the parts as four jobs this way.
+- `npm run test:browser -- --shard=2/4` runs one part of the whole matrix: the 120 cells in order, cut into 4 runs of 30. The four parts together are the whole, each cell once, and only the first part has the forced-colors check's cell (the first theme, light, 1280 px). `node tests/browser/shards.cjs <folder> --of=4` reads the parts' reports under `<folder>` and passes only when all four are there, no cell was run twice, together they are every cell, and none has findings; CI runs the parts as four jobs this way.
 - `--pages=budget,bills`, `--themes=`, `--modes=`, `--widths=`, `--workers=4`, `--port=48190` (the first server's port; it refuses a port something else holds), `--out=<folder>`, `--logs=<folder>` (where the server's logs go when something fails; below), `--report-only` and `--keep` narrow or keep a run; see the top of the file.
 
 ### What you see

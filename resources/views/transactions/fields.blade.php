@@ -52,7 +52,7 @@
     @elseif ($transfer)
         <div class="field">
             <p class="field-label">Category</p>
-            <p><span class="status neutral">Transfer</span></p>
+            <p><span class="status neutral chip">Transfer</span></p>
             <p class="help">A transfer between your accounts takes no category. Unlink it to give it one.</p>
         </div>
     @else

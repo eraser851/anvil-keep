@@ -58,8 +58,8 @@
                                     <p class="muted small">{{ RecurringItem::kindName($p->kind) }} · {{ $p->category?->label() ?? 'No category' }} · {{ $accounts[$p->accountId] ?? '' }} · seen {{ $p->seen }} times since {{ Show::shortDay($p->first) }}</p>
                                     @if ($p->notSeenYet || $flag !== null)
                                         <div class="flags">
-                                            @if ($p->notSeenYet)<span class="status danger">Not seen yet: due {{ Show::monthDay($p->next) }}</span>@endif
-                                            @if ($flag !== null)<span class="status warning">{{ $flag }}: {{ $p->priceChange['from']->abs()->formatUnsigned() }} to {{ $p->priceChange['to']->abs()->formatUnsigned() }} on {{ Show::monthDay($p->priceChange['date']) }}</span>@endif
+                                            @if ($p->notSeenYet)<span class="status danger chip off">Not seen yet: due {{ Show::monthDay($p->next) }}</span>@endif
+                                            @if ($flag !== null)<span class="status warning chip warn">{{ $flag }}: {{ $p->priceChange['from']->abs()->formatUnsigned() }} to {{ $p->priceChange['to']->abs()->formatUnsigned() }} on {{ Show::monthDay($p->priceChange['date']) }}</span>@endif
                                         </div>
                                     @endif
                                 </div>

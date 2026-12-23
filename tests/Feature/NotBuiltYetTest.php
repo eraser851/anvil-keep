@@ -25,7 +25,7 @@ class NotBuiltYetTest extends TestCase
     {
         $this->assertSame(['Home', 'Spending', 'Budget', 'Plan', 'Taxes'], array_column((new Navigation)->destinations(), 'label'));
 
-        $links = $this->xpath($this->htmlDocument($this->get(route('home'))->assertOk()->getContent()))->query('//nav[@aria-label="Main"]//a');
+        $links = $this->xpath($this->htmlDocument($this->get(route('home'))->assertOk()->getContent()))->query('//aside//nav[@aria-label="Main"]//a');
         $this->assertSame(['Home', 'Spending', 'Budget', 'Plan', 'Taxes', 'Settings'], array_map(static fn (DOMElement $a): string => trim($a->textContent), iterator_to_array($links)));
     }
 
@@ -39,7 +39,7 @@ class NotBuiltYetTest extends TestCase
             ->assertSee("Keep organizes your records for tax time. It isn't tax advice, and it doesn't file anything.", false)
             ->assertDontSee('1040');
         $x = $this->xpath($this->htmlDocument($response->getContent()));
-        $this->assertSame(['Taxes'], array_map(static fn (DOMElement $a): string => trim($a->textContent), iterator_to_array($x->query('//nav[@aria-label="Main"]//a[@aria-current="page"]'))));
+        $this->assertSame(['Taxes'], array_map(static fn (DOMElement $a): string => trim($a->textContent), iterator_to_array($x->query('//aside//nav[@aria-label="Main"]//a[@aria-current="page"]'))));
         $this->assertSame(['Year'], array_map(static fn (DOMElement $a): string => trim($a->textContent), iterator_to_array($x->query('//nav[@aria-label="Taxes"]//a[@aria-current="page"]'))));
         $this->assertFileDoesNotExist(resource_path('views/pages/taxes.blade.php'));
     }

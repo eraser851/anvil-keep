@@ -52,19 +52,19 @@ class AppLockTest extends TestCase
         $this->assertSame(1, $settings->query('//a[@href="'.route('security.edit').'" and contains(@class, "button")]')->length);
 
         $page = $this->xpath($this->htmlDocument($this->get(route('security.edit'))->assertOk()->assertSee('<h1>Security</h1>', false)->getContent()));
-        $current = array_map(static fn (DOMElement $a): string => trim($a->textContent), iterator_to_array($page->query('//nav[@aria-label="Main"]//a[@aria-current="page"]')));
+        $current = array_map(static fn (DOMElement $a): string => trim($a->textContent), iterator_to_array($page->query('//aside//nav[@aria-label="Main"]//a[@aria-current="page"]')));
         $this->assertSame(['Settings'], $current);
     }
 
-    public function test_lock_now_is_in_both_account_menus_only_while_the_lock_is_on(): void
+    public function test_lock_now_is_in_the_top_line_only_while_the_lock_is_on(): void
     {
         $this->assertSame(0, $this->lockNowForms());
 
         $this->post(route('security.update'), ['lock' => '15'])->assertRedirect();
         $this->assertSame(15, app(SettingsStore::class)->lockMinutes());
 
-        // The sidebar footer's and the phone menu's (shown up to 1050 px).
-        $this->assertSame(2, $this->lockNowForms());
+        // One button, in the shared layout's top line, at every width.
+        $this->assertSame(1, $this->lockNowForms());
     }
 
     public function test_keeps_own_pages_are_locked_after_the_limit_and_unlocking_returns_to_the_page_asked_for(): void

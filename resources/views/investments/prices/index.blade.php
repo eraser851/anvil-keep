@@ -56,7 +56,7 @@
                                 @if ($l === null)
                                     <tr class="is-flagged">
                                         <th scope="row"><span class="sym">{{ $s->symbol }}</span><span class="sec-name">{{ $s->name }}</span></th>
-                                        <td class="numeric lead-cell" data-label="Latest price"><span class="flag-mark">No price</span></td>
+                                        <td class="numeric lead-cell" data-label="Latest price"><span class="flag-mark chip warn">No price</span></td>
                                         <td data-label="On"><span class="muted">Never priced: valued at cost</span></td>
                                         <td data-label="From">—</td>
                                     </tr>
@@ -106,7 +106,7 @@
                                         @if ($h['price'] === null)
                                             <tr class="is-flagged">
                                                 <th scope="row"><time datetime="{{ $h['date'] }}">{{ Show::shortDay($h['date']) }}</time></th>
-                                                <td class="numeric lead-cell" data-label="Price"><span class="flag-mark">None</span></td>
+                                                <td class="numeric lead-cell" data-label="Price"><span class="flag-mark chip warn">None</span></td>
                                                 <td data-label="From">Values on this day use {{ substr($h['uses'], 0, 4) === substr($h['date'], 0, 4) ? Show::monthDay($h['uses']) : Show::shortDay($h['uses']) }}'s</td>
                                                 <td data-label=""></td>
                                             </tr>

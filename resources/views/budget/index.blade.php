@@ -39,10 +39,10 @@
         </nav>
 
         <section class="stat-strip" aria-label="{{ Month::label($month) }}">
-            <div><p>Budgeted</p><strong class="amount">{{ $view->totalBudgeted->format() }}</strong><small>{{ Show::count(count($view->lines), 'category', 'categories') }}</small></div>
-            <div><p>Spent</p><strong class="amount">{{ $view->totalSpent->format() }}</strong><small>In budgeted categories{{ $isCurrent ? ', to '.Show::monthDay($today) : '' }}</small></div>
-            <div><p>Left</p><strong class="amount">{{ $view->totalLeft->format() }}</strong><small>@if ($carried->isZero()) Nothing carried in @else With {{ $carried->format() }} carried in @endif</small></div>
-            <div><p>Over</p><strong>{{ count($over) }}</strong><small>@if ($over === []) None over @else {{ Show::list(array_map(fn ($l) => $l->category->label(), $over)) }} @endif</small></div>
+            <div><p>Budgeted</p><strong class="amount">{{ $view->totalBudgeted->format() }}</strong><small class="stat-note">{{ Show::count(count($view->lines), 'category', 'categories') }}</small></div>
+            <div><p>Spent</p><strong class="amount">{{ $view->totalSpent->format() }}</strong><small class="stat-note">In budgeted categories{{ $isCurrent ? ', to '.Show::monthDay($today) : '' }}</small></div>
+            <div><p>Left</p><strong class="amount">{{ $view->totalLeft->format() }}</strong><small class="stat-note">@if ($carried->isZero()) Nothing carried in @else With {{ $carried->format() }} carried in @endif</small></div>
+            <div><p>Over</p><strong>{{ count($over) }}</strong><small class="stat-note">@if ($over === []) None over @else {{ Show::list(array_map(fn ($l) => $l->category->label(), $over)) }} @endif</small></div>
         </section>
 
         @php
@@ -77,7 +77,7 @@
                                         @endphp
                                         <tr>
                                             <td class="c-cat">
-                                                <span class="cat-name"><a href="{{ route('budget.category', [$line->category, 'month' => $month]) }}">{{ $line->category->name }}</a>@if ($line->rollover) <span class="status">Rolls over</span>@endif</span>
+                                                <span class="cat-name"><a href="{{ route('budget.category', [$line->category, 'month' => $month]) }}">{{ $line->category->name }}</a>@if ($line->rollover) <span class="status chip accent">Rolls over</span>@endif</span>
                                                 <span class="cat-bar">
                                                     <svg @class(['pace', 'near' => $isNear, 'over' => $isOver]) viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="meter-track" y="4" width="100" height="6"></rect><rect class="meter-fill" y="4" width="{{ App\Support\Meter::width($line->spent, $line->available) }}" height="6"></rect>@if ($pace !== null)<line class="today" x1="{{ $pace }}" x2="{{ $pace }}" y1="0" y2="14" vector-effect="non-scaling-stroke"></line>@endif</svg>
                                                     <span class="cat-line">{{ $line->spent->format() }} of {{ $line->available->format() }}@if ($line->rollover && ! $line->carriedIn->isZero()), {{ $line->carriedIn->format() }} carried in @endif</span>

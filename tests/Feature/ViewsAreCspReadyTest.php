@@ -185,6 +185,16 @@ class ViewsAreCspReadyTest extends TestCase
         }
     }
 
+    /** Blade reads an @ that follows a letter or a digit as text (an email address), so "word@if" prints itself. */
+    public function test_no_blade_directive_is_glued_to_the_word_before_it(): void
+    {
+        foreach ($this->viewFiles() as $name => $source) {
+            $source = (string) preg_replace('/\{\{--.*?--\}\}/s', '', $source);
+
+            $this->assertDoesNotMatchRegularExpression('/\w@(?:[a-z]+\s*\(|end[a-z]+|else|empty|csrf|php)/i', $source, "A Blade directive in {$name} follows a word with nothing between them.");
+        }
+    }
+
     /**
      * @return array<string, string> path relative to resources/views => source
      */

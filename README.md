@@ -12,7 +12,7 @@ Anvil Keep is not affiliated with any other product or company named Anvil.
 
 ## A look at it
 
-These pictures are of the made-up Moreno household that Keep offers as sample data on its first run, in the Glacier theme, taken on December 15, 2026 (the Taxes picture on December 18, 2026). The sample has no investments, no debt terms and no tax records: the investment accounts, their activity and prices, the debts' rates and minimums, and the tax tags, payments and gift not in money are the made-up ones of the project's tests, added on top. The reconciliation is one statement in, with a $2.00 bank fee not typed yet.
+These pictures are of the made-up Moreno household that Keep offers as sample data on its first run, in the Glacier theme, taken on December 23, 2026 with the clock held at December 15, 2026 (the Taxes picture at December 18, 2026). The sample has no investments, no debt terms and no tax records: the investment accounts, their activity and prices, the debts' rates and minimums, and the tax tags, payments and gift not in money are the made-up ones of the project's tests, added on top. The reconciliation is one statement in, with a $2.00 bank fee not typed yet.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/keep-home-dark-desktop.png">
@@ -59,6 +59,8 @@ These pictures are of the made-up Moreno household that Keep offers as sample da
   <img src="docs/images/keep-taxes-year-light-desktop.png" width="820" alt="Taxes, Year, partway down, for tax year 2026: Tags by purpose lists Medical and dental, 34 items, $1,194.37; Charitable giving, 3 items, $102.99; Estimated payment: federal, 2 items, $184.00; and Childcare, 11 items, $3,805.00. Below it, Medical: $1,194.37 in 34 items, $225.50 paid from Everyday Cash Mastercard, $688.87 from Everyday Checking and $280.00 from Health savings (HSA); and Charitable giving: $102.99 given in 3 gifts, $85.00 not in money at the value stated, $187.99 together, and 4 gifts with no document in the vault.">
 </picture>
 
+That is one theme of twelve: [branding and themes](docs/branding-theming.md#four-of-the-themes) shows Home in four others.
+
 ## Who it is for
 
 A person or household who wants a private replacement for a budgeting app, and for the organizing half of tax software: tracking spending, bills, debts, savings and investments, and keeping the documents and figures needed at tax time in one place. You run it on your own computer, or on a small server you control. You never pay a subscription.
@@ -74,7 +76,7 @@ These are settled. They guide every decision, and the project's review rules enf
 - **All math is done in code.** Amounts and tax figures come from exact calculations in the program, never from an AI.
 - **AI is optional, and it only drafts.** It stays hidden until you turn it on. It suggests; a person confirms every step.
 - **A strict Content Security Policy.** This is a browser rule that lets the app load code and styles only from itself. There are no inline scripts or styles, and nothing comes from a CDN or any other outside website.
-- **A calm interface.** Eight themes plus Custom, each with a light and a dark mode. Anvil Keep opens in the Glacier theme.
+- **A calm interface.** Twelve themes plus Custom, each with a light and a dark mode. Anvil Keep opens in the Glacier theme.
 
 ## Where things are
 
@@ -87,7 +89,7 @@ Anvil Keep has five places to go, plus Settings. Taxes was left out of the navig
 | **Budget** | Monthly budgets, recurring bills and subscriptions. | Built for 0.2, not released: monthly budgets with rollover and envelope mode, a bill calendar, and what repeats. |
 | **Plan** | Goals, cash flow, getting out of debt, and investments. | Built for 0.4, not released: Goals with the emergency-fund gauge, Cash flow, and Debt, the payoff planner. Built for 0.5, not released: Investments (holdings, activity, securities, gains and prices). Net worth over time is in Spending › Reports (built for 0.3, not released; investments counted from 0.5). |
 | **Taxes** | Gathering your records by tax year, and a package for your tax preparer. | Built for 0.6, not released: Year, Tags, Documents (an encrypted vault), Payments, Gains and Package (a ZIP for your tax preparer). |
-| **Settings** | Households, themes, backups, privacy and AI. | Appearance (eight themes, two dark-only presets and Custom, and a look for everyone), your household's name and logo, encrypted backups, export and updates. Built for 0.4, not released: Security, the app lock. |
+| **Settings** | Households, themes, backups, privacy and AI. | Appearance (twelve themes, two dark-only presets and Custom, and a look for everyone), your household's name and logo, encrypted backups, export and updates. Built for 0.4, not released: Security, the app lock. |
 
 ## What 0.1 does
 

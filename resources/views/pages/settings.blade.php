@@ -52,7 +52,7 @@
 
             <section class="panel stack" aria-labelledby="appearance-title">
                 <div class="panel-heading"><div><p class="eyebrow">Appearance</p><h2 id="appearance-title">Light or dark, theme and fonts</h2></div></div>
-                <p>The eight themes and Custom, each with a light and a dark mode, and the fonts. Your choice is kept in this browser.</p>
+                <p>The twelve themes and Custom, each with a light and a dark mode, and the fonts. Your choice is kept in this browser.</p>
                 <div class="form-actions"><a class="button secondary" href="{{ route('appearance.edit') }}">Appearance settings</a></div>
             </section>
 

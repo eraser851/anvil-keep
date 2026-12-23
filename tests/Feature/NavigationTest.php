@@ -16,7 +16,8 @@ use Tests\TestCase;
 
 /**
  * The sidebar: the destinations, then Settings apart (mockup question KM3),
- * in the shared layout's shell. Plan and Taxes left it in Keep 0.3 (W12;
+ * in the shared layout's shell, which draws them twice: in the sidebar, and in
+ * the phone's menu, where the sidebar is not shown. Plan and Taxes left it in Keep 0.3 (W12;
  * see NotBuiltYetTest); Plan returns in Keep 0.4 (X18, mockup XM1), with
  * Goals, Cash flow and Debt as its tabs; Taxes returns in Keep 0.6, with
  * Year and Tags as its first tabs.
@@ -42,7 +43,7 @@ class NavigationTest extends TestCase
     public function test_the_sidebar_links_are_real_anchors_to_named_routes_in_order(): void
     {
         $xpath = $this->xpath($this->htmlDocument($this->get(route('home'))->assertOk()->getContent()));
-        $links = $xpath->query('//nav[@aria-label="Main"]//a');
+        $links = $xpath->query('//aside//nav[@aria-label="Main"]//a');
 
         $this->assertSame(6, $links->length);
 
@@ -63,15 +64,28 @@ class NavigationTest extends TestCase
     {
         $xpath = $this->xpath($this->htmlDocument($this->get(route('home'))->getContent()));
 
-        $this->assertSame(5, $xpath->query('//nav[@aria-label="Main"]/ul[1]//a')->length);
-        $this->assertSame(1, $xpath->query('//nav[@aria-label="Main"]/ul[2]//a')->length);
-        $this->assertSame('Settings', trim($xpath->query('//nav[@aria-label="Main"]/ul[2]//a')->item(0)->textContent));
+        $this->assertSame(5, $xpath->query('//aside//nav[@aria-label="Main"]/ul[1]//a')->length);
+        $this->assertSame(1, $xpath->query('//aside//nav[@aria-label="Main"]/ul[2]//a')->length);
+        $this->assertSame('Settings', trim($xpath->query('//aside//nav[@aria-label="Main"]/ul[2]//a')->item(0)->textContent));
+    }
+
+    public function test_the_phones_menu_holds_the_same_links_as_the_sidebar(): void
+    {
+        $xpath = $this->xpath($this->htmlDocument($this->get(route('budget'))->assertOk()->getContent()));
+        $links = static fn (string $in): array => array_map(
+            static fn (DOMElement $a): array => [trim($a->textContent), $a->getAttribute('href'), $a->getAttribute('aria-current')],
+            iterator_to_array($xpath->query($in.'//nav[@aria-label="Main"]//a')),
+        );
+
+        $this->assertCount(6, $links('//aside'));
+        $this->assertSame($links('//aside'), $links('//details[@class="phone-menu"]'));
+        $this->assertSame(2, $xpath->query('//nav[@aria-label="Main"]')->length);
     }
 
     public function test_every_page_carries_the_same_navigation(): void
     {
         foreach ([...self::ROUTES, 'accounts.index', 'imports.index', 'categories.index', 'appearance.edit'] as $name) {
-            $links = $this->xpath($this->htmlDocument($this->get(route($name))->assertOk()->getContent()))->query('//nav[@aria-label="Main"]//a');
+            $links = $this->xpath($this->htmlDocument($this->get(route($name))->assertOk()->getContent()))->query('//aside//nav[@aria-label="Main"]//a');
 
             $labels = [];
             foreach ($links as $link) {
@@ -86,7 +100,7 @@ class NavigationTest extends TestCase
     {
         $current = fn (string $url): array => array_map(
             static fn (DOMElement $a): string => trim($a->textContent),
-            iterator_to_array($this->xpath($this->htmlDocument($this->get($url)->getContent()))->query('//nav[@aria-label="Main"]//a[@aria-current="page"]')),
+            iterator_to_array($this->xpath($this->htmlDocument($this->get($url)->getContent()))->query('//aside//nav[@aria-label="Main"]//a[@aria-current="page"]')),
         );
 
         $this->assertSame(['Budget'], $current(route('budget')));
@@ -100,7 +114,7 @@ class NavigationTest extends TestCase
     {
         $current = fn (string $url): array => array_map(
             static fn (DOMElement $a): string => trim($a->textContent),
-            iterator_to_array($this->xpath($this->htmlDocument($this->get($url)->assertOk()->getContent()))->query('//nav[@aria-label="Main"]//a[@aria-current="page"]')),
+            iterator_to_array($this->xpath($this->htmlDocument($this->get($url)->assertOk()->getContent()))->query('//aside//nav[@aria-label="Main"]//a[@aria-current="page"]')),
         );
 
         foreach (['plan', 'goals.create', 'gauge', 'gauge.essential', 'cash-flow', 'cash-flow.choose', 'plan.debt', 'plan.debt.new', 'plan.investments.activity', 'plan.investments.activity.create', 'plan.investments.securities', 'plan.investments.securities.create', 'plan.investments.prices', 'plan.investments.prices.import', 'plan.investments.activity.import', 'plan.investments.activity.imports', 'plan.investments', 'plan.investments.gains', 'plan.investments.gains.unrealized', 'plan.investments.gains.summary', 'plan.investments.gains.received', 'plan.investments.gains.how'] as $name) {
@@ -130,6 +144,6 @@ class NavigationTest extends TestCase
         $this->assertSame(1, $brand->length);
         $this->assertSame('Anvil Keep', trim($brand->item(0)->textContent));
         $this->assertSame(route('home'), $brand->item(0)->getAttribute('href'));
-        $this->assertSame(0, $xpath->query('//nav[@aria-label="Main"]//a[@class="brand"]')->length);
+        $this->assertSame(0, $xpath->query('//aside//nav[@aria-label="Main"]//a[@class="brand"]')->length);
     }
 }

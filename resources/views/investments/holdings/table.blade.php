@@ -40,17 +40,17 @@
                 @forelse ($row['holdings'] as $h)
                     @php $v = $h['value']; $flag = $v->label !== null || $v->basisOpen === null || $v->oldPrice || isset($differs[$h['security_id']]); @endphp
                     <tr @class(['is-flagged' => $flag])>
-                        <th scope="row"><a class="sym" href="{{ route('plan.investments.holding', [$a, $h['security_id'], 'date' => $on['date']]) }}">{{ $h['symbol'] }}<span class="visually-hidden"> in {{ $a->name }}: its lots, value over time and activity</span></a><span class="sec-name">{{ $h['name'] }}@if ($h['retired']) · retired @endif</span>@if (isset($differs[$h['security_id']]))<span class="label-note"><span class="flag-mark">The positions file says {{ $differs[$h['security_id']]['file'] ?? 'none' }}</span></span>@endif</th>
+                        <th scope="row"><a class="sym" href="{{ route('plan.investments.holding', [$a, $h['security_id'], 'date' => $on['date']]) }}">{{ $h['symbol'] }}<span class="visually-hidden"> in {{ $a->name }}: its lots, value over time and activity</span></a><span class="sec-name">{{ $h['name'] }}@if ($h['retired']) · retired @endif</span>@if (isset($differs[$h['security_id']]))<span class="label-note"><span class="flag-mark chip warn">The positions file says {{ $differs[$h['security_id']]['file'] ?? 'none' }}</span></span>@endif</th>
                         <td class="numeric" data-label="Quantity">{{ Show::quantity($v->quantity) }}</td>
                         @if ($v->price === null)
                             <td class="numeric" data-label="Price"><span class="muted">No price</span><span class="label-note">At cost: never priced</span></td>
                             <td class="numeric lead-cell" data-label="Value"><span class="amount">{{ $v->value->format() }}</span><span class="label-note">At cost</span></td>
                         @else
-                            <td class="numeric" data-label="Price"><span class="price">{{ $v->price->format() }}</span><span class="label-note">@if ($v->oldPrice)<span class="flag-mark">Price from {{ $day($v->priceDate) }}</span>@else{{ 'On '.$day($v->priceDate) }}@endif</span></td>
+                            <td class="numeric" data-label="Price"><span class="price">{{ $v->price->format() }}</span><span class="label-note">@if ($v->oldPrice)<span class="flag-mark chip warn">Price from {{ $day($v->priceDate) }}</span>@else{{ 'On '.$day($v->priceDate) }}@endif</span></td>
                             <td class="numeric lead-cell" data-label="Value"><span class="amount">{{ $v->value->format() }}</span></td>
                         @endif
                         @if ($v->basisOpen === null)
-                            <td class="numeric" data-label="Basis"><span class="flag-mark">Basis missing</span></td>
+                            <td class="numeric" data-label="Basis"><span class="flag-mark chip warn">Basis missing</span></td>
                             <td class="numeric" data-label="Gain or loss"><span class="muted">Not worked out</span></td>
                             <td class="numeric" data-label="Percent"><span class="muted">—</span></td>
                         @else

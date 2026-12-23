@@ -46,6 +46,18 @@ class SettingsOwnerAndAboutTest extends TestCase
         $this->get(route('export.show'))->assertOk();
     }
 
+    public function test_the_look_for_everyone_offers_every_theme_and_marks_glacier_as_the_default(): void
+    {
+        $this->actingAs($this->account('Dana Moreno', 'dana@example.test'));
+
+        $page = $this->get(route('appearance.edit'))->assertOk()
+            ->assertSee('<option value="glacier" selected>Glacier (the default)</option>', false);
+
+        foreach (['harbor' => 'Harbor', 'claret' => 'Claret', 'pewter' => 'Pewter', 'lichen' => 'Lichen', 'linen' => 'Linen'] as $key => $name) {
+            $page->assertSee('<option value="'.$key.'">'.$name.'</option>', false);
+        }
+    }
+
     public function test_a_second_account_sees_only_what_it_may_use(): void
     {
         $this->account('Dana Moreno', 'dana@example.test');
@@ -81,7 +93,7 @@ class SettingsOwnerAndAboutTest extends TestCase
         $xpath = $this->xpath($this->htmlDocument($html));
 
         $this->assertSame(1, $xpath->query('//main//a[@href="'.$product['source']['url'].'"]')->length, 'About has no link to the source');
-        $this->assertSame(['Settings'], array_map(static fn (DOMElement $a): string => trim($a->textContent), iterator_to_array($xpath->query('//nav[@aria-label="Main"]//a[@aria-current="page"]'))));
+        $this->assertSame(['Settings'], array_map(static fn (DOMElement $a): string => trim($a->textContent), iterator_to_array($xpath->query('//aside//nav[@aria-label="Main"]//a[@aria-current="page"]'))));
     }
 
     public function test_general_marks_settings_as_the_current_page(): void
@@ -90,7 +102,7 @@ class SettingsOwnerAndAboutTest extends TestCase
 
         $xpath = $this->xpath($this->htmlDocument($this->get(route('general.edit'))->assertOk()->getContent()));
 
-        $this->assertSame(['Settings'], array_map(static fn (DOMElement $a): string => trim($a->textContent), iterator_to_array($xpath->query('//nav[@aria-label="Main"]//a[@aria-current="page"]'))));
+        $this->assertSame(['Settings'], array_map(static fn (DOMElement $a): string => trim($a->textContent), iterator_to_array($xpath->query('//aside//nav[@aria-label="Main"]//a[@aria-current="page"]'))));
     }
 
     public function test_product_json_names_the_source_and_holds_the_contact_placeholder(): void

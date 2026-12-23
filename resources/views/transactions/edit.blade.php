@@ -80,7 +80,7 @@
                             <dt>Transfer made by</dt><dd>The rule <q>{{ $transaction->transferRule?->name }}</q></dd>
                         @endif
                         @if ($transaction->isReconciled())
-                            <dt>Reconciled</dt><dd>On the statement of {{ Show::day($transaction->reconciled_on) }}@if ($transaction->reconciliation?->isChangedSince()), <span class="status">Changed since</span>@endif</dd>
+                            <dt>Reconciled</dt><dd>On the statement of {{ Show::day($transaction->reconciled_on) }}@if ($transaction->reconciliation?->isChangedSince()), <span class="status chip accent">Changed since</span>@endif</dd>
                         @endif
                         @if ($transaction->isImported() && $transaction->import !== null)
                             <dt>Imported</dt><dd>{{ Show::longMoment($transaction->import->imported_at) }}, from <a href="{{ route('imports.show', $transaction->import) }}">{{ $transaction->import->file_name }}</a>@if ($transaction->import_line !== null), row {{ $transaction->import_line }}@endif</dd>

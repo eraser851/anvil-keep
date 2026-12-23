@@ -2,7 +2,7 @@
 
 {{--
     The bill calendar (Keep 0.2, plan decision V10; mockup questions VM5 and VM10):
-    the month as a grid and as a list (below 900 px the list replaces the grid),
+    the month as a grid and as a list (up to 1050 px the list replaces the grid),
     each item on its day, paid ones linked to what paid them, the next 30 days.
 --}}
 
@@ -50,10 +50,10 @@
             </nav>
 
             <section class="stat-strip" aria-label="The next 30 days">
-                <div><p>Next 30 days</p><strong class="amount">{{ $coming['out']->format() }}</strong><small>{{ Show::count($billCount, 'bill or subscription', 'bills and subscriptions') }}</small></div>
-                <div><p>Transfers</p><strong class="amount">{{ $coming['transfers']->format() }}</strong><small>{{ $transferNames === [] ? 'None due' : Show::list($transferNames) }}</small></div>
-                <div><p>Money in</p><strong class="amount">{{ $coming['in']->format() }}</strong><small>{{ $paydays === [] ? 'None expected' : 'Expected '.Show::list($paydays) }}</small></div>
-                <div><p>Not seen yet</p><strong>{{ count($notSeen) }}</strong><small>@if ($notSeen === []) Everything due was seen @else {{ Show::list(array_map(fn ($c) => $c['item']->name.', due '.Show::monthDay($c['date']), $notSeen)) }} @endif</small></div>
+                <div><p>Next 30 days</p><strong class="amount">{{ $coming['out']->format() }}</strong><small class="stat-note">{{ Show::count($billCount, 'bill or subscription', 'bills and subscriptions') }}</small></div>
+                <div><p>Transfers</p><strong class="amount">{{ $coming['transfers']->format() }}</strong><small class="stat-note">{{ $transferNames === [] ? 'None due' : Show::list($transferNames) }}</small></div>
+                <div><p>Money in</p><strong class="amount">{{ $coming['in']->format() }}</strong><small class="stat-note">{{ $paydays === [] ? 'None expected' : 'Expected '.Show::list($paydays) }}</small></div>
+                <div><p>Not seen yet</p><strong>{{ count($notSeen) }}</strong><small class="stat-note">@if ($notSeen === []) Everything due was seen @else {{ Show::list(array_map(fn ($c) => $c['item']->name.', due '.Show::monthDay($c['date']), $notSeen)) }} @endif</small></div>
             </section>
 
             <section class="panel" aria-labelledby="cal-title">

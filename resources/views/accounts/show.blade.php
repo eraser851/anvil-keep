@@ -72,14 +72,14 @@
         @endunless
 
         <section class="stat-strip" aria-label="{{ $account->name }} at a glance">
-            <div><p>Balance today</p><strong class="amount">{{ $balanceToday->format() }}</strong><small>{{ Show::day($today) }}</small></div>
-            <div><p>Money in, {{ $flowMonth->format('F') }}</p><strong class="amount">{{ $flow['in']->formatSigned() }}</strong><small>Transfers included</small></div>
-            <div><p>Money out, {{ $flowMonth->format('F') }}</p><strong class="amount">{{ $flow['out']->formatSigned() }}</strong><small>Transfers included</small></div>
+            <div><p>Balance today</p><strong class="amount">{{ $balanceToday->format() }}</strong><small class="stat-note">{{ Show::day($today) }}</small></div>
+            <div><p>Money in, {{ $flowMonth->format('F') }}</p><strong class="amount">{{ $flow['in']->formatSigned() }}</strong><small class="stat-note">Transfers included</small></div>
+            <div><p>Money out, {{ $flowMonth->format('F') }}</p><strong class="amount">{{ $flow['out']->formatSigned() }}</strong><small class="stat-note">Transfers included</small></div>
             <div><p>Last import</p>
                 @if ($lastImport === null)
-                    <strong>None</strong><small>Typed in, no imports</small>
+                    <strong class="word">None</strong><small class="stat-note">Typed in, no imports</small>
                 @else
-                    <strong>{{ ucfirst(Show::relativeDay($lastImport->imported_at)) }}</strong><small><a href="{{ route('imports.show', $lastImport) }}">{{ $lastImport->imported_at->setTimezone(config('app.timezone'))->format('g:i A') }}, {{ $lastImportAdded }} added</a></small>
+                    <strong class="word">{{ ucfirst(Show::relativeDay($lastImport->imported_at)) }}</strong><small class="stat-note"><a href="{{ route('imports.show', $lastImport) }}">{{ $lastImport->imported_at->setTimezone(config('app.timezone'))->format('g:i A') }}, {{ $lastImportAdded }} added</a></small>
                 @endif
             </div>
         </section>
@@ -149,7 +149,7 @@
                             @foreach ($statements as $row)
                                 @php $r = $row['reconciliation']; @endphp
                                 <tr>
-                                    <td data-label="Statement">{{ Show::day($r->statement_date) }}@if ($r->isChangedSince()) <span class="status">Changed since</span>@endif</td>
+                                    <td data-label="Statement">{{ Show::day($r->statement_date) }}@if ($r->isChangedSince()) <span class="status chip accent">Changed since</span>@endif</td>
                                     <td class="numeric" data-label="Closing balance"><span class="amount">{{ $r->closingBalance()->format() }}</span></td>
                                     <td class="numeric" data-label="Transactions">{{ $row['count'] }}</td>
                                     <td data-label="Reconciled"><time datetime="{{ $r->finished_at?->toIso8601String() }}">{{ Show::shortDay($r->finished_at?->setTimezone(config('app.timezone'))) }}</time></td>

@@ -79,16 +79,16 @@
 
             @if ($statement->match === StatementPreview::SKIPPED)
                 <section class="panel">
-                    <p><span class="status neutral">Skipped</span> {{ $statement->error ?? 'You chose to skip this account.' }} None of its {{ Show::count(count($rows), 'row') }} {{ count($rows) === 1 ? 'is' : 'are' }} imported.</p>
+                    <p><span class="status neutral chip">Skipped</span> {{ $statement->error ?? 'You chose to skip this account.' }} None of its {{ Show::count(count($rows), 'row') }} {{ count($rows) === 1 ? 'is' : 'are' }} imported.</p>
                 </section>
                 @continue
             @endif
 
             <section class="stat-strip" aria-label="What is in the file{{ $csv ? '' : ' for '.$name }}">
-                <div><p>New</p><strong>{{ count($added) }}</strong><small>Will be imported</small></div>
-                <div><p>Possible duplicates</p><strong>{{ count($dups) }}</strong><small>{{ count($dups) === 0 ? 'None found' : 'Your choice, below' }}</small></div>
-                <div><p>{{ $here > 0 ? 'Already in Keep' : 'Couldn\'t be read' }}</p><strong>{{ $here > 0 ? $here : count($bad) }}</strong><small>Not imported</small></div>
-                <div><p>Rows in the file</p><strong>{{ count($rows) }}</strong><small>{{ $csv ? 'After the column names' : 'For this account' }}</small></div>
+                <div><p>New</p><strong>{{ count($added) }}</strong><small class="stat-note">Will be imported</small></div>
+                <div><p>Possible duplicates</p><strong>{{ count($dups) }}</strong><small class="stat-note">{{ count($dups) === 0 ? 'None found' : 'Your choice, below' }}</small></div>
+                <div><p>{{ $here > 0 ? 'Already in Keep' : 'Couldn\'t be read' }}</p><strong>{{ $here > 0 ? $here : count($bad) }}</strong><small class="stat-note">Not imported</small></div>
+                <div><p>Rows in the file</p><strong>{{ count($rows) }}</strong><small class="stat-note">{{ $csv ? 'After the column names' : 'For this account' }}</small></div>
             </section>
 
             @if ($dups !== [])
@@ -186,7 +186,7 @@
                     @else
                         @php $here = ReviewNotes::counts(array_intersect_key($notes, array_flip(array_map(fn ($r) => $r->line(), $added)))); @endphp
                         @if ($here['rows'] > 0 || $here['suggested'] > 0)
-                            <p>@if ($here['rows'] > 0)Rules set {{ Show::list(array_filter([$here['categories'] > 0 ? Show::count($here['categories'], 'category', 'categories') : null, $here['transfers'] > 0 ? Show::count($here['transfers'], 'transfer') : null, $here['names'] > 0 ? Show::count($here['names'], 'name') : null])) }} <span class="status neutral">By rule</span>.@endif @if ($here['suggested'] > 0){{ Show::count($here['suggested'], 'transfer is', 'transfers are') }} suggested, not ticked.@endif</p>
+                            <p>@if ($here['rows'] > 0)Rules set {{ Show::list(array_filter([$here['categories'] > 0 ? Show::count($here['categories'], 'category', 'categories') : null, $here['transfers'] > 0 ? Show::count($here['transfers'], 'transfer') : null, $here['names'] > 0 ? Show::count($here['names'], 'name') : null])) }} <span class="status neutral chip">By rule</span>.@endif @if ($here['suggested'] > 0){{ Show::count($here['suggested'], 'transfer is', 'transfers are') }} suggested, not ticked.@endif</p>
                         @endif
                         @if ($onlyNeeds)
                             <p class="muted small">{{ Show::count(count($shown), 'row') }} of {{ count($added) }} shown: those that need a category. The others are imported as the full list shows them.</p>

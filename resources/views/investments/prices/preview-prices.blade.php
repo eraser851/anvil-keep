@@ -83,7 +83,7 @@
                                 <td data-label="Symbol"><span class="sym">{{ $row['symbol'] === '' ? '—' : $row['symbol'] }}</span></td>
                                 <td class="numeric lead-cell" data-label="Price">@if ($row['price'] !== null)<span class="price">{{ $row['price']->format() }}</span>@else{{ $row['price_text'] === '' ? '—' : $row['price_text'] }}@endif</td>
                                 <td class="reason" data-label="">
-                                    @if ($flagged)<span class="flag-mark">{{ $what($row) }}</span>@else{{ $what($row) }}@endif
+                                    @if ($flagged)<span class="flag-mark chip warn">{{ $what($row) }}</span>@else{{ $what($row) }}@endif
                                     @if ($row['reason'] !== null)<span class="label-note">{{ $row['reason'] }}</span>@endif
                                 </td>
                             </tr>

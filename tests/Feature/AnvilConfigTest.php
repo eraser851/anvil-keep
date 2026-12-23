@@ -19,6 +19,9 @@ class AnvilConfigTest extends TestCase
 {
     use RunsOnEngines;
 
+    /** The twelve themes, in the order they are offered. */
+    private const THEMES = ['harbor', 'fern', 'clay', 'glacier', 'orchid', 'volt', 'saffron', 'lagoon', 'claret', 'pewter', 'lichen', 'linen'];
+
     public function test_the_product_is_anvil_keep(): void
     {
         $product = ProductDefinition::load(base_path('product.json'));
@@ -41,10 +44,34 @@ class AnvilConfigTest extends TestCase
         $this->assertSame(48081, config('anvil.desktop.port'));
     }
 
-    public function test_the_default_palette_is_glacier_and_is_one_of_the_eight(): void
+    public function test_the_default_palette_is_glacier_and_is_one_of_the_twelve(): void
     {
         $this->assertSame('glacier', Palettes::default());
-        $this->assertSame(['harbor', 'fern', 'clay', 'glacier', 'orchid', 'volt', 'saffron', 'lagoon'], Palettes::keys());
+        $this->assertSame(self::THEMES, Palettes::keys());
+    }
+
+    public function test_every_theme_is_offered_on_appearance_and_drawn_when_chosen(): void
+    {
+        $page = $this->get(route('appearance.edit'))->assertOk();
+
+        foreach (self::THEMES as $theme) {
+            $page->assertSee('name="palette" value="'.$theme.'"', false)->assertSee(Palettes::description($theme));
+
+            foreach (['light', 'dark'] as $mode) {
+                $html = $this->withUnencryptedCookies(['anvil_palette' => $theme, 'anvil_theme' => $mode])->get(route('home'))->assertOk()->getContent();
+                $this->assertMatchesRegularExpression('/<html[^>]*\sdata-theme="'.$mode.'"[^>]*\sdata-palette="'.$theme.'"/', $html, "{$theme} {$mode}");
+            }
+        }
+    }
+
+    public function test_the_browser_test_opens_every_theme(): void
+    {
+        $script = (string) file_get_contents(base_path('tests/browser/accessibility.cjs'));
+
+        $this->assertSame(1, preg_match('/^const ALL_THEMES = \[([^\]]+)\];$/m', $script, $list));
+        preg_match_all("/'([a-z0-9-]+)'/", $list[1], $themes);
+
+        $this->assertSame([...Palettes::shipped(), Palettes::CUSTOM], $themes[1]);
     }
 
     public function test_the_setup_steps_are_the_household_then_the_currency(): void

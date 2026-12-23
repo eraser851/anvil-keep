@@ -11,6 +11,7 @@ use App\Models\TaxTarget;
 use App\Models\Transaction;
 use App\Models\TransactionSplit;
 use App\Money\Money;
+use App\Taxes\DocumentService;
 use App\Taxes\PaymentService;
 use App\Taxes\PaymentsYear;
 use App\Taxes\PurposeItems;
@@ -24,6 +25,7 @@ use Carbon\CarbonImmutable;
 use Tests\Concerns\MakesSmallHouseholds;
 use Tests\Concerns\ParsesHtml;
 use Tests\Concerns\RunsOnEngines;
+use Tests\Support\MakesReceipts;
 use Tests\TestCase;
 
 /**
@@ -38,6 +40,7 @@ use Tests\TestCase;
  */
 class TaxPaymentsTest extends TestCase
 {
+    use MakesReceipts;
     use MakesSmallHouseholds;
     use ParsesHtml;
     use RunsOnEngines;
@@ -242,6 +245,33 @@ class TaxPaymentsTest extends TestCase
         $this->delete(route('taxes.payments.destroy', $statement))->assertRedirect(route('taxes.payments', ['year' => 2026]));
         $this->assertSame(0, TaxPayment::query()->count());
         $this->assertSame(['tax_payment.added', 'tax_payment.removed'], History::of('tax_payment', $statement->id)->reverse()->pluck('action')->values()->all());
+    }
+
+    /** The line under Withholding ends in a full stop, with the statements in the vault named when there are any. */
+    public function test_the_withholding_line_names_the_wage_statements_in_the_vault(): void
+    {
+        $withheld = app(TagService::class)->add('Withholding: federal', TagPurpose::Withholding);
+        $paycheck = $this->typed($this->account('Everyday Checking'), '2026-12-15', '1700.00', 'An employer');
+        app(SplitService::class)->split($paycheck, [new SplitLine(null, Money::of('2000.00'), 'Gross pay'), new SplitLine(null, Money::of('-300.00'), 'Federal')]);
+        app(TagService::class)->choose(TransactionSplit::query()->where('transaction_id', $paycheck->id)->where('position', 2)->sole(), [$withheld->id]);
+
+        $line = function (): string {
+            $html = $this->get(route('taxes.payments', ['year' => 2026]))->assertOk()->assertDontSee('@endif')->getContent();
+            $p = $this->xpath($this->htmlDocument($html))->query('//p[starts-with(normalize-space(.), "Only lines that carry a Withholding tag count.")]');
+            $this->assertSame(1, $p->length);
+
+            return (string) preg_replace('/\s+/', ' ', trim($p->item(0)->textContent));
+        };
+
+        $this->assertStringEndsWith('in no total here. Your wage statement is the record.', $line());
+
+        $documents = app(DocumentService::class);
+        foreach (['Wage statement, An employer', 'Wage statement, Another employer'] as $title) {
+            $document = $documents->add(['tax_year' => 2026, 'title' => $title, 'kind' => 'wage_statement', 'from' => null, 'received_on' => '2027-01-16', 'note' => null], 'statement.pdf', $this->receiptPdf($title));
+            $documents->link($document, [], [$withheld->id]);
+        }
+
+        $this->assertStringEndsWith('Your wage statement is the record: Wage statement, An employer, Wage statement, Another employer.', $line());
     }
 
     public function test_a_gift_not_in_money_is_added_changed_and_removed(): void

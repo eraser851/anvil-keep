@@ -28,7 +28,7 @@
                         @endphp
                         @continue($active->isEmpty())
                         <section class="group" aria-labelledby="g-{{ $group->id }}">
-                            <h3 id="g-{{ $group->id }}">{{ $group->name }}@if ($groupKind !== null) <span class="status neutral">{{ $groupKind->label() }}</span>@endif</h3>
+                            <h3 id="g-{{ $group->id }}">{{ $group->name }}@if ($groupKind !== null) <span class="status neutral chip">{{ $groupKind->label() }}</span>@endif</h3>
                             <div class="cat-wrap">
                                 <table class="stack-table cat-table quiet-head">
                                     <caption class="visually-hidden">{{ $group->name }}: its categories</caption>

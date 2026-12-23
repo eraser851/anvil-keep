@@ -128,7 +128,7 @@
                                 $isChosen = $key === $draft->order->value;
                             @endphp
                             <article @class(['compare-card', 'is-chosen' => $isChosen])>
-                                <h3>{{ $key === 'minimums' ? 'Minimums only' : Planner::orderLabel(Order::from($key)) }}@if ($isChosen) <span class="status">Your choice</span>@endif</h3>
+                                <h3>{{ $key === 'minimums' ? 'Minimums only' : Planner::orderLabel(Order::from($key)) }}@if ($isChosen) <span class="status chip accent">Your choice</span>@endif</h3>
                                 <p class="order-line">{{ implode(' → ', array_map(fn ($k) => $names[$k] ?? '', $s->order())) }}</p>
                                 <dl class="facts">
                                     <dt>A month</dt><dd>{{ $s->budget->format() }}@if ($key === 'minimums')<span class="help">Falls as each debt is paid off</span>@endif</dd>

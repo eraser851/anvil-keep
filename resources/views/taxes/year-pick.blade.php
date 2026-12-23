@@ -3,7 +3,7 @@
     tagged item, a payment, a target or a hand-typed item, and this year.
       route  the page's route name; years, year; id  the select's id; keep  more query values
 --}}
-<form class="filters" method="get" action="{{ route($route) }}" novalidate>
+<form class="filters year-pick" method="get" action="{{ route($route) }}" novalidate>
     @foreach ($keep ?? [] as $name => $value)
         <input type="hidden" name="{{ $name }}" value="{{ $value }}">
     @endforeach

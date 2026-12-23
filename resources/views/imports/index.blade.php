@@ -60,7 +60,7 @@
                                     <td><strong>{{ Show::moment($import->imported_at) }}</strong></td>
                                     <td data-label="File"><a class="file-line" href="{{ route('imports.show', $import) }}">{{ $import->file_name }}</a><span class="meta">{{ strtoupper($import->format) }}</span></td>
                                     <td data-label="Into">{{ $history->accountNames($import) }}</td>
-                                    <td data-label="Result">{{ implode(' · ', $parts) }}@if ($import->isUndone()) <span class="status neutral">Undone {{ Show::moment($import->undone_at) }}</span>@endif</td>
+                                    <td data-label="Result">{{ implode(' · ', $parts) }}@if ($import->isUndone()) <span class="status neutral chip">Undone {{ Show::moment($import->undone_at) }}</span>@endif</td>
                                     <td class="actions-cell">@unless ($import->isUndone())<div class="row-actions"><a class="button secondary small" href="{{ route('imports.undo', $import) }}">Undo</a></div>@endunless</td>
                                 </tr>
                             @endforeach

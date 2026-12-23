@@ -1,8 +1,10 @@
 /*
  * The application stylesheet: self-hosted fonts, then the design system
- * (tokens, shell, components, then the print rules) from packages/ui, then what
- * Keep's own screens add (keep.css, with the charts' own print rules). Everything
- * is hand-written CSS on custom properties.
+ * (tokens, shell, components, the look of the app's pages and the components for
+ * figures, then the print rules) from packages/ui, in Books' order, then what
+ * Keep's own screens add. keep.css is the last one because it holds print rules of
+ * its own (the charts in ink), which go on top of the shared ones. Everything is
+ * hand-written CSS on custom properties.
  *
  * The same five fonts as Books: Inter and Montserrat, and Source Serif 4,
  * JetBrains Mono and Atkinson Hyperlegible Next, which Settings > Appearance
@@ -29,6 +31,8 @@
 @import '../../packages/ui/resources/css/fonts.css';
 @import '../../packages/ui/resources/css/shell.css';
 @import '../../packages/ui/resources/css/components.css';
+@import '../../packages/ui/resources/css/look.css';
+@import '../../packages/ui/resources/css/figures.css';
 @import '../../packages/ui/resources/css/print.css';
 
 @import './keep.css';

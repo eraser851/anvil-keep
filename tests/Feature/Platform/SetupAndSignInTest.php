@@ -100,7 +100,7 @@ class SetupAndSignInTest extends TestCase
         $this->get('/')->assertOk()
             ->assertSee('<h1>Moreno household</h1>', false)
             ->assertSee('Add your first account')
-            ->assertSee('Signed in as Dana Moreno')
+            ->assertSeeText('Signed in as Dana Moreno')
             ->assertSee('Backups are not set up yet');
         $this->assertSame(10, CategoryGroup::query()->count());
         $this->assertSame(1, User::query()->count());

@@ -41,10 +41,10 @@
             </x-empty-state>
         @else
             <section class="stat-strip" aria-label="Subscriptions">
-                <div><p>A year</p><strong class="amount">{{ $subscriptions['yearly']->format() }}</strong><small>{{ Show::count(count($active), 'subscription') }}</small></div>
-                <div><p>A month</p><strong class="amount">{{ $subscriptions['monthly']->format() }}</strong><small>The yearly total over 12</small></div>
-                <div><p>Price rises</p><strong>{{ count($rises) }}</strong><small>@if ($rises === []) None seen @else {{ Show::list(array_map(fn ($s) => $s['item']->name.', '.$s['rise']['date']->format('F j'), $rises)) }} @endif</small></div>
-                <div><p>To review</p><strong>{{ count($review) }}</strong><small>@if ($review === []) None flagged @else {{ Show::list(array_map(fn ($s) => $s['item']->name, $review)) }} @endif</small></div>
+                <div><p>A year</p><strong class="amount">{{ $subscriptions['yearly']->format() }}</strong><small class="stat-note">{{ Show::count(count($active), 'subscription') }}</small></div>
+                <div><p>A month</p><strong class="amount">{{ $subscriptions['monthly']->format() }}</strong><small class="stat-note">The yearly total over 12</small></div>
+                <div><p>Price rises</p><strong>{{ count($rises) }}</strong><small class="stat-note">@if ($rises === []) None seen @else {{ Show::list(array_map(fn ($s) => $s['item']->name.', '.$s['rise']['date']->format('F j'), $rises)) }} @endif</small></div>
+                <div><p>To review</p><strong>{{ count($review) }}</strong><small class="stat-note">@if ($review === []) None flagged @else {{ Show::list(array_map(fn ($s) => $s['item']->name, $review)) }} @endif</small></div>
             </section>
 
             <section class="panel" aria-labelledby="subs-title">

@@ -108,10 +108,10 @@
                                     <td class="wide-cell" data-label="">
                                         <span class="row-state">{{ $in ? ActivityKind::from($row['kind'])->label() : $row['reason'] }}</span>
                                         @foreach ($row['notes'] as $note)
-                                            <span class="label-note">@if ($row['flipped'] && str_starts_with($note, 'Its quantity'))<span class="flag-mark">{{ $note }}</span>@else{{ $note }}@endif</span>
+                                            <span class="label-note">@if ($row['flipped'] && str_starts_with($note, 'Its quantity'))<span class="flag-mark chip warn">{{ $note }}</span>@else{{ $note }}@endif</span>
                                         @endforeach
                                         @if ($refusedHere)
-                                            <span class="label-note"><span class="flag-mark">The import stops here: see the reason above.</span></span>
+                                            <span class="label-note"><span class="flag-mark chip warn">The import stops here: see the reason above.</span></span>
                                         @endif
                                         @if ($row['can_keep'] || $row['kept'])
                                             <label class="choice" for="keep-{{ $row['line'] }}"><input id="keep-{{ $row['line'] }}" name="keep[{{ $row['line'] }}]" type="checkbox" value="1" @checked($row['kept'])><span>Import it anyway</span></label>

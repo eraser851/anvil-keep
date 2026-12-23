@@ -22,7 +22,7 @@
                     <td data-label="Sold"><time datetime="{{ $p->soldOn }}">{{ Show::shortDay($p->soldOn) }}</time></td>
                     <td class="numeric" data-label="Net proceeds"><span class="amount">{{ $p->proceeds->format() }}</span></td>
                     @if ($p->basis === null)
-                        <td class="numeric" data-label="Basis"><span class="flag-mark">Basis missing</span></td>
+                        <td class="numeric" data-label="Basis"><span class="flag-mark chip warn">Basis missing</span></td>
                         <td class="numeric lead-cell" data-label="Gain or loss"><span class="muted">Basis missing</span></td>
                     @else
                         <td class="numeric" data-label="Basis"><span class="amount">{{ $p->basis->format() }}</span></td>

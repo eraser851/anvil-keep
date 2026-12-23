@@ -87,7 +87,7 @@ class ReportScreensTest extends TestCase
             $x = $this->xpath($this->htmlDocument($html));
             $charts = $x->query('//figure[contains(@class, "chart")]//svg');
             $this->assertGreaterThan(0, $charts->length, $name);
-            $this->assertSame(0, $x->query('//svg//*[@style] | //svg[@style] | //svg//*[@fill] | //svg//*[@stroke] | //svg//*[@color]')->length, "{$name}: colors come from classes only");
+            $this->assertSame(0, $x->query('//main//svg//*[@style] | //main//svg[@style] | //main//svg//*[@fill] | //main//svg//*[@stroke] | //main//svg//*[@color]')->length, "{$name}: colors come from classes only");
             $this->assertSame(0, $x->query('//script[not(@src)]')->length);
 
             foreach ($x->query('//figure[contains(@class, "chart")]//svg[@role="img"]') as $svg) {

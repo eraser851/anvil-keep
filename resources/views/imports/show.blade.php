@@ -31,13 +31,13 @@
         @endif
 
         <section class="stat-strip" aria-label="What the import did">
-            <div><p>Added</p><strong>{{ $import->added_count }}</strong><small>@if ($dates->isNotEmpty()){{ Show::shortDay($dates->min()) }} to {{ Show::shortDay($dates->max()) }}@else Nothing new @endif</small></div>
-            <div><p>Skipped</p><strong>{{ $import->skipped_count + $import->already_count }}</strong><small>{{ $import->already_count > 0 ? Show::count($import->already_count, 'already in Keep', 'already in Keep') : 'Possible duplicates' }}</small></div>
-            <div><p>Not read</p><strong>{{ $import->unreadable_count }}</strong><small>@if ($notReadLines === []) None @else Row{{ count($notReadLines) === 1 ? '' : 's' }} {{ implode(count($notReadLines) === 2 ? ' and ' : ', ', $notReadLines) }}@endif</small></div>
+            <div><p>Added</p><strong>{{ $import->added_count }}</strong><small class="stat-note">@if ($dates->isNotEmpty()){{ Show::shortDay($dates->min()) }} to {{ Show::shortDay($dates->max()) }}@else Nothing new @endif</small></div>
+            <div><p>Skipped</p><strong>{{ $import->skipped_count + $import->already_count }}</strong><small class="stat-note">{{ $import->already_count > 0 ? Show::count($import->already_count, 'already in Keep', 'already in Keep') : 'Possible duplicates' }}</small></div>
+            <div><p>Not read</p><strong>{{ $import->unreadable_count }}</strong><small class="stat-note">@if ($notReadLines === []) None @else Row{{ count($notReadLines) === 1 ? '' : 's' }} {{ implode(count($notReadLines) === 2 ? ' and ' : ', ', $notReadLines) }}@endif</small></div>
             @if ($one !== null)
-                <div><p>{{ $one->name }}</p><strong class="amount">{{ $balances[$one->id]->format() }}</strong><small>Balance now</small></div>
+                <div><p>{{ $one->name }}</p><strong class="amount">{{ $balances[$one->id]->format() }}</strong><small class="stat-note">Balance now</small></div>
             @else
-                <div><p>Accounts</p><strong>{{ $accounts->count() }}</strong><small>{{ $names }}</small></div>
+                <div><p>Accounts</p><strong>{{ $accounts->count() }}</strong><small class="stat-note">{{ $names }}</small></div>
             @endif
         </section>
 
@@ -73,7 +73,7 @@
                                         <td class="actions-cell">
                                             <div class="row-actions">
                                                 @if ($row->status === App\Imports\RowStatus::DUPLICATE_KEPT)
-                                                    <span class="status success">Kept</span>
+                                                    <span class="status success chip ok">Kept</span>
                                                 @elseif (! $import->isUndone())
                                                     <form method="post" action="{{ route('imports.rows.keep', [$import, $row]) }}">
                                                         @csrf

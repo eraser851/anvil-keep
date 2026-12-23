@@ -77,7 +77,7 @@
                     @if ($medical['items']->isEmpty())
                         <p class="muted">No item with a Medical tag counts in {{ $year }}.</p>
                     @else
-                        <dl class="facts">
+                        <dl class="facts facts-figures">
                             <dt>Total, {{ Show::count($medical['items']->count(), 'item') }}</dt>
                             <dd><a class="amount" href="{{ route('taxes.medical', ['year' => $year]) }}" data-total="medical">{{ $medical['total']->format() }}<span class="visually-hidden">: every medical item</span></a></dd>
                             @foreach ($medical['by_account'] as $row)
@@ -94,7 +94,7 @@
                     @if ($charitable['money']->isEmpty() && $charitable['goods']->isEmpty())
                         <p class="muted">No gift counts in {{ $year }}.</p>
                     @else
-                        <dl class="facts">
+                        <dl class="facts facts-figures">
                             <dt>Money given, {{ Show::count($charitable['money']->count(), 'gift') }}</dt>
                             <dd><a class="amount" href="{{ route('taxes.charitable', ['year' => $year]) }}#c-money" data-total="given">{{ $charitable['given']->format() }}<span class="visually-hidden">: every gift of money</span></a></dd>
                             <dt>Not in money, the value you stated</dt>
@@ -114,7 +114,7 @@
                     @if ($payments === [] && $withholding['items']->isEmpty() && $statements['rows']->isEmpty())
                         <p class="muted">No payment or withholding recorded for {{ $year }}.</p>
                     @else
-                        <dl class="facts">
+                        <dl class="facts facts-figures">
                             @foreach ($payments as $p)
                                 @php $who = Str::lower($p['paid_to']); @endphp
                                 <dt>{{ $p['all_estimated'] ? 'Estimated payments' : 'Payments' }}, {{ $who }} ({{ number_format($p['recorded']) }})</dt>
@@ -149,7 +149,7 @@
                     @if ($gains['counted'] === [] && $leftOut === 0)
                         <p class="muted">No sales in {{ $year }}.</p>
                     @else
-                        <dl class="facts">
+                        <dl class="facts facts-figures">
                             <dt>Short term, {{ Show::count($gains['short']['pieces'], 'piece') }}</dt>
                             <dd><a class="amount" href="{{ route('taxes.gains', ['year' => $year]) }}#g-short" data-total="short">{{ $gains['short']['gain']->formatSigned() }}<span class="visually-hidden">: the short-term pieces</span></a></dd>
                             <dt>Long term, {{ Show::count($gains['long']['pieces'], 'piece') }}</dt>
@@ -180,7 +180,7 @@
                     @if ($income['groups'] === [])
                         <p class="muted">No money in for {{ $year }}.</p>
                     @else
-                        <dl class="facts">
+                        <dl class="facts facts-figures">
                             @foreach ($income['groups'] as $g)
                                 <dt>{{ $g['label'] }} ({{ number_format($g['rows']->count()) }})</dt>
                                 <dd><a class="amount" href="{{ route('taxes.income', ['year' => $year]) }}#inc-{{ $g['category']?->id ?? 'none' }}" data-total="income-category">{{ $g['total']->format() }}<span class="visually-hidden">: the money in, {{ $g['label'] }}</span></a></dd>

@@ -31,6 +31,10 @@ return [
         'volt',
         'saffron',
         'lagoon',
+        'claret',
+        'pewter',
+        'lichen',
+        'linen',
     ],
 
     /*
@@ -62,10 +66,15 @@ return [
     | (anvil-ui::layouts.app). Without one of the application's own, it lists
     | the home page and Settings > Appearance.
     |
+    | "settings_navigation": optional, drawn at the top of every page's content;
+    | the view decides whether it shows (a list of the Settings pages, on a
+    | Settings page). Null draws nothing.
+    |
     */
 
     'views' => [
         'navigation' => 'anvil-ui::partials.navigation',
+        'settings_navigation' => null,
     ],
 
 ];

@@ -28,10 +28,10 @@
 
         <p class="lead">{{ $account->name }} · statement ending {{ Show::day($end) }} · <span class="amount">{{ $figures->statement->format() }}</span></p>
 
-        <section class="recon-figures" aria-label="The three figures">
-            <div><p>The statement says</p><strong class="amount">{{ $figures->statement->format() }}</strong><small>Its closing balance</small></div>
-            <div><p>Ticked so far</p><strong class="amount">{{ $figures->ticked->format() }}</strong><small>{{ $previous === null ? 'The opening balance' : 'Last statement\'s balance' }} plus what you ticked</small></div>
-            <div @class(['is-zero' => $figures->matches(), 'is-off' => ! $figures->matches()])><p>Difference</p><strong class="amount">{{ $difference->format() }}</strong><small>{{ $figures->differenceWords() }}</small></div>
+        <section class="recon-figures stat-strip" aria-label="The three figures">
+            <div><p>The statement says</p><strong class="amount">{{ $figures->statement->format() }}</strong><small class="stat-note">Its closing balance</small></div>
+            <div><p>Ticked so far</p><strong class="amount">{{ $figures->ticked->format() }}</strong><small class="stat-note">{{ $previous === null ? 'The opening balance' : 'Last statement\'s balance' }} plus what you ticked</small></div>
+            <div @class(['is-zero' => $figures->matches(), 'is-off' => ! $figures->matches()])><p>Difference</p><strong class="amount">{{ $difference->format() }}</strong><small class="stat-note">{{ $figures->differenceWords() }}</small></div>
         </section>
 
         @if ($help !== null)
@@ -130,7 +130,7 @@
                                 <tr @class(['is-ticked' => $ticked])>
                                     <td class="col-tick"><input type="checkbox" id="tick-{{ $t->id }}" name="ticked[]" value="{{ $t->id }}" @checked($ticked) aria-label="On the statement: {{ $t->payee }}, {{ Show::monthDay($t->date) }}, {{ $t->amount()->format() }}"></td>
                                     <td data-label="Date"><time datetime="{{ Show::iso($t->date) }}">{{ Show::monthDay($t->date) }}</time></td>
-                                    <td data-label="Payee"><span class="payee">{{ $t->payee }}</span>@if ($typedBy($t)) <span class="status">Typed by you</span>@endif</td>
+                                    <td data-label="Payee"><span class="payee">{{ $t->payee }}</span>@if ($typedBy($t)) <span class="status chip accent">Typed by you</span>@endif</td>
                                     <td class="numeric" data-label="Amount"><span class="amount">{{ $t->amount()->format() }}</span></td>
                                 </tr>
                             @endforeach

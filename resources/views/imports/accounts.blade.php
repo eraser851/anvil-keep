@@ -67,17 +67,17 @@
                     </div></div>
                     <div class="stack">
                         @if ($statement->error !== null)
-                            <p><span class="status danger">Can't be imported</span> {{ $statement->error }}</p>
+                            <p><span class="status danger chip off">Can't be imported</span> {{ $statement->error }}</p>
                         @elseif ($statement->match === StatementPreview::REMEMBERED)
-                            <p><span class="status success">Matched</span> by the bank's ids ({{ StatementWords::ids($statement->ofxAccount) }})@if (isset($remembered[$statement->ofxAccount->key()])), remembered on {{ Show::day($remembered[$statement->ofxAccount->key()]) }}@endif.</p>
+                            <p><span class="status success chip ok">Matched</span> by the bank's ids ({{ StatementWords::ids($statement->ofxAccount) }})@if (isset($remembered[$statement->ofxAccount->key()])), remembered on {{ Show::day($remembered[$statement->ofxAccount->key()]) }}@endif.</p>
                         @elseif ($statement->match === StatementPreview::CHOSEN)
-                            <p><span class="status success">Chosen</span> for this import ({{ StatementWords::ids($statement->ofxAccount) }}).</p>
+                            <p><span class="status success chip ok">Chosen</span> for this import ({{ StatementWords::ids($statement->ofxAccount) }}).</p>
                         @elseif ($statement->match === StatementPreview::NEW)
-                            <p><span class="status success">New</span> Keep adds {{ $statement->account->name }} ({{ $statement->account->kind->label() }}) from this file, opened on {{ Show::day($statement->account->opening_date) }} with {{ $statement->account->openingBalance()->format() }}, so its balance agrees with the bank's.</p>
+                            <p><span class="status success chip ok">New</span> Keep adds {{ $statement->account->name }} ({{ $statement->account->kind->label() }}) from this file, opened on {{ Show::day($statement->account->opening_date) }} with {{ $statement->account->openingBalance()->format() }}, so its balance agrees with the bank's.</p>
                         @elseif ($statement->match === StatementPreview::SKIPPED)
-                            <p><span class="status neutral">Skipped</span> None of its rows are imported.</p>
+                            <p><span class="status neutral chip">Skipped</span> None of its rows are imported.</p>
                         @else
-                            <p><span class="status warning">Not matched yet</span> No account in Keep has these bank ids ({{ StatementWords::ids($statement->ofxAccount) }}). Choose the account once, and Keep remembers it.</p>
+                            <p><span class="status warning chip warn">Not matched yet</span> No account in Keep has these bank ids ({{ StatementWords::ids($statement->ofxAccount) }}). Choose the account once, and Keep remembers it.</p>
                         @endif
 
                         <dl class="facts">

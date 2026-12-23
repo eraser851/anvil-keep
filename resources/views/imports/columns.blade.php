@@ -144,7 +144,7 @@
                                             <td data-label="Memo">@if ($row->row->memo === null)<span class="muted">None</span>@else{{ $row->row->memo }}@endif</td>
                                             <td class="numeric" data-label="Amount"><span class="amount">{{ $row->row->amount->formatSigned() }}</span></td>
                                         @else
-                                            <td colspan="4" data-label="Row {{ $row->line() }}"><span class="status warning">Can't be read</span> {{ $row->reason ?? $row->row->problem }}</td>
+                                            <td colspan="4" data-label="Row {{ $row->line() }}"><span class="status warning chip warn">Can't be read</span> {{ $row->reason ?? $row->row->problem }}</td>
                                         @endif
                                     </tr>
                                 @endforeach

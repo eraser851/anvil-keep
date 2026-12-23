@@ -116,7 +116,7 @@
                             <span>
                                 <span class="file-name">{{ $document->title }}</span>
                                 @if (isset($marks[$document->id]))
-                                    <span class="status danger" data-cant-open>Can't be opened</span>
+                                    <span class="status danger chip off" data-cant-open>Can't be opened</span>
                                     <span class="file-meta">{{ App\Vault\FileProblems::SAYS[$marks[$document->id]] }}</span>
                                 @endif
                                 <span class="file-meta">{{ $document->kindLabel() }}@if ($document->from_name !== null) · from {{ $document->from_name }}@endif @if ($document->received_on !== null) · received {{ Show::shortDay($document->received_on) }}@endif @if ($document->hasFile()) · {{ $document->typeLabel() }} · {{ $document->storedFile?->size() }}@else · <span class="chip" data-expected>Expected, no file yet</span>@endif</span>

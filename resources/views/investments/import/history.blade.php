@@ -80,7 +80,7 @@
                                     <td><strong>{{ Show::moment($file->imported_at) }}</strong></td>
                                     <td data-label="File"><span class="file-line">{{ $file->file_name }}</span><span class="meta">{{ Show::count($file->row_count, 'row') }}</span></td>
                                     <td data-label="Into">{{ $into[$file->id] }}</td>
-                                    <td data-label="Result">{{ implode(' · ', $parts) }}@if ($file->isUndone()) <span class="status neutral">Undone {{ Show::moment($file->undone_at) }}</span>@endif</td>
+                                    <td data-label="Result">{{ implode(' · ', $parts) }}@if ($file->isUndone()) <span class="status neutral chip">Undone {{ Show::moment($file->undone_at) }}</span>@endif</td>
                                     <td class="actions-cell">@unless ($file->isUndone())<div class="row-actions"><a class="button secondary small" href="{{ route('plan.investments.activity.imports.undo', $file->id) }}" aria-label="Undo the import of {{ $file->file_name }}">Undo</a></div>@endunless</td>
                                 </tr>
                             @endforeach

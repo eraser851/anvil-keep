@@ -22,10 +22,10 @@
 
         @if ($line !== null)
             <section class="stat-strip" aria-label="{{ $category->label() }} in {{ Month::name($month) }}">
-                <div><p>Budgeted</p><strong class="amount">{{ $line->budgeted->format() }}</strong><small>{{ Month::label($month) }}</small></div>
-                <div><p>Carried in</p><strong class="amount">{{ $line->carriedIn->format() }}</strong><small>{{ $line->rollover ? 'Left over from '.Month::name(Month::previous($month)) : 'Rollover is off' }}</small></div>
-                <div><p>Spent</p><strong class="amount">{{ $line->spent->format() }}</strong><small>{{ Show::count($transactions->count(), 'transaction') }} in {{ Month::name($month) }}</small></div>
-                <div><p>Left</p><strong class="amount">{{ $line->left->format() }}</strong><small>{{ $line->rollover ? 'Carries into '.Month::name(Month::next($month)) : 'Starts fresh next month' }}</small></div>
+                <div><p>Budgeted</p><strong class="amount">{{ $line->budgeted->format() }}</strong><small class="stat-note">{{ Month::label($month) }}</small></div>
+                <div><p>Carried in</p><strong class="amount">{{ $line->carriedIn->format() }}</strong><small class="stat-note">{{ $line->rollover ? 'Left over from '.Month::name(Month::previous($month)) : 'Rollover is off' }}</small></div>
+                <div><p>Spent</p><strong class="amount">{{ $line->spent->format() }}</strong><small class="stat-note">{{ Show::count($transactions->count(), 'transaction') }} in {{ Month::name($month) }}</small></div>
+                <div><p>Left</p><strong class="amount">{{ $line->left->format() }}</strong><small class="stat-note">{{ $line->rollover ? 'Carries into '.Month::name(Month::next($month)) : 'Starts fresh next month' }}</small></div>
             </section>
         @else
             <p class="notice info"><strong>No amount in {{ Month::label($month) }}.</strong> Give it one on <a href="{{ route('budget.setup', ['month' => $month]) }}">the month's setup</a>.</p>
