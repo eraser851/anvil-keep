@@ -14,8 +14,8 @@
 #           SQLite and the sample household: a fixed sample (5,136 renders), after the self-check
 #           of its server logs (tests/browser/server-logs-check.cjs). It is not in scripts/ci-local.
 #   browser-whole, browser-whole-result
-#           the whole browser matrix (every theme, mode and width: 38,520 renders), in 8
-#           parallel parts (--shard=1/8 to 8/8), then one job that checks the parts add up
+#           the whole browser matrix (every theme, mode and width: 38,520 renders), in 10
+#           parallel parts (--shard=1/10 to 10/10), then one job that checks the parts add up
 #           to the whole and all passed. Only when asked for: by hand with the
 #           whole_browser_matrix box ticked, and before a release.
 #   signoff pull requests only: every commit has a Signed-off-by line (CONTRIBUTING.md).
@@ -27,7 +27,7 @@
 #                              sign-off check, once: the pull_request event only, so a
 #                              branch with a pull request is not also run for its push.
 #   by hand (Run workflow)     the checks, the test legs and the browser sample; with the
-#                              whole_browser_matrix box ticked, the whole matrix in its 8
+#                              whole_browser_matrix box ticked, the whole matrix in its 10
 #                              parts instead of the sample.
 #   nightly                    the checks and the test legs (SQLite, MySQL and MariaDB on PHP
 #                              8.3 and 8.4), but only when main has a commit from the last 24
@@ -383,7 +383,7 @@ jobs:
   # is a finding (tests/browser/server-logs.cjs). When that happens, or the run fails or is
   # stopped, the install's logs (redacted) are copied out before its data folder is removed,
   # and kept as an artifact for 7 days: browser-server-logs for the sample,
-  # browser-server-logs-whole-<part>-of-8 for the whole matrix. A clean run copies nothing, so
+  # browser-server-logs-whole-<part>-of-10 for the whole matrix. A clean run copies nothing, so
   # it uploads nothing.
   #
   # The sample (Harbor, Glacier, High contrast and Custom; light and dark; 320 and 1280 px:
@@ -391,12 +391,12 @@ jobs:
   # by hand when the whole matrix is not asked for. At 4,336 renders it took 35.5 minutes on
   # GitHub on December 22, 2026 (122 renders a minute). The runner's speed varies: 2,144 renders
   # took 43.6 minutes on December 8, 2026 (about 49 a minute), and at that rate today's sample
-  # would need 105, past its limit of 75. Not on a push and not nightly.
+  # would need 105, so its limit is 120 (75 until December 23, 2026). Not on a push and not nightly.
   browser:
     name: Browser test (accessibility, sample)
     if: ${{ !cancelled() && github.event_name != 'push' && github.event_name != 'schedule' && !inputs.whole_browser_matrix }}
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 120
 
     steps:
       - name: Check out the repository
@@ -460,23 +460,23 @@ jobs:
 
   # The whole matrix (every theme, light and dark, Terminal and Hearth dark only, at 320, 390,
   # 768 and 1280 px: 321 page states x 120 cells = 38,520 renders), only when asked for: by
-  # hand with the whole_browser_matrix box ticked, and when release.yml calls this workflow. In 8
-  # parallel parts, each a run of 15 consecutive cells (--shard=i/8): 4,815 renders. GitHub's
+  # hand with the whole_browser_matrix box ticked, and when release.yml calls this workflow. In 10
+  # parallel parts, each a run of 12 consecutive cells (--shard=i/10): 3,852 renders. GitHub's
   # runner has done between 47 (the slowest part of December 14, 2026) and 122 (the sample of
-  # December 22) renders a minute, so a part takes 39 minutes at the fastest rate and 102 at the
-  # slowest, inside the limit of 120 but not by much: more pages will want more parts. In the 4
-  # parts it had until now (9,630 renders each) a part would take 79 to 205. In one job it ran
-  # out its 120 minutes unfinished on November 17, 2026.
+  # December 22) renders a minute, so a part takes 32 minutes at the fastest rate and 82 at the
+  # slowest, inside the limit of 120 with room for more pages. In the 4 parts it had until
+  # December 23, 2026 (9,630 renders each) a part would take 79 to 205. In one job it ran out
+  # its 120 minutes unfinished on November 17, 2026.
   # A part that fails does not stop the others.
   browser-whole:
-    name: Browser test (accessibility, whole matrix, part ${{ matrix.shard }} of 8)
+    name: Browser test (accessibility, whole matrix, part ${{ matrix.shard }} of 10)
     if: ${{ !cancelled() && inputs.whole_browser_matrix }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
     steps:
       - name: Check out the repository
@@ -508,17 +508,17 @@ jobs:
       - name: Chrome is there
         run: google-chrome --version
 
-      - name: Browser test (part ${{ matrix.shard }} of 8)
+      - name: Browser test (part ${{ matrix.shard }} of 10)
         env:
           ANVIL_PHP: php
           SHARD: ${{ matrix.shard }}
-        run: npm run test:browser -- --shard="$SHARD/8" --out="$RUNNER_TEMP/browser-report" --logs="$RUNNER_TEMP/browser-server-logs"
+        run: npm run test:browser -- --shard="$SHARD/10" --out="$RUNNER_TEMP/browser-report" --logs="$RUNNER_TEMP/browser-server-logs"
 
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: browser-report-whole-${{ matrix.shard }}-of-8
+          name: browser-report-whole-${{ matrix.shard }}-of-10
           path: ${{ runner.temp }}/browser-report
           retention-days: 14
 
@@ -528,12 +528,12 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: browser-server-logs-whole-${{ matrix.shard }}-of-8
+          name: browser-server-logs-whole-${{ matrix.shard }}-of-10
           path: ${{ runner.temp }}/browser-server-logs
           if-no-files-found: ignore
           retention-days: 7
 
-  # The eight parts together: each part's report is there, no cell was run twice, together they
+  # The ten parts together: each part's report is there, no cell was run twice, together they
   # are every cell, and none has findings (tests/browser/shards.cjs). A part that timed out
   # leaves no report, so this fails too.
   browser-whole-result:
@@ -549,7 +549,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: The eight parts' reports
+      - name: The ten parts' reports
         uses: actions/download-artifact@v8
         with:
           pattern: browser-report-whole-*
@@ -557,7 +557,7 @@ jobs:
 
       # The runner's own Node.js is enough: the script reads JSON and needs no packages.
       - name: The parts add up to the whole matrix, with no findings
-        run: node tests/browser/shards.cjs "$RUNNER_TEMP/browser-reports" --of=8
+        run: node tests/browser/shards.cjs "$RUNNER_TEMP/browser-reports" --of=10
 
   # The Developer Certificate of Origin: CONTRIBUTING.md asks for a Signed-off-by line in every
   # commit. Each commit the pull request adds is read; merge commits are left out.

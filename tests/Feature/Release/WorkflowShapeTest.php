@@ -11,7 +11,7 @@ use Tests\TestCase;
  * runs the tests on SQLite with the newest PHP); the other test legs run on a
  * pull request (once), by hand, nightly when main changed, and before every
  * release build. The browser test's sample runs on a pull request and by hand;
- * the whole browser matrix, in eight parallel parts, only by hand when asked for
+ * the whole browser matrix, in ten parallel parts, only by hand when asked for
  * and before every release build, never nightly; both keep the server's logs when something
  * failed. The release build holds the two formats the
  * first public release offers (the Windows installer and the Linux tarball) and
@@ -146,20 +146,20 @@ class WorkflowShapeTest extends TestCase
         $this->assertStringNotContainsString('npm run test:browser -- --shard', $browser);
     }
 
-    public function test_the_whole_browser_matrix_runs_in_eight_parts_and_one_job_checks_they_add_up(): void
+    public function test_the_whole_browser_matrix_runs_in_ten_parts_and_one_job_checks_they_add_up(): void
     {
         $whole = $this->block($this->ci(), 'browser-whole', 2);
 
-        $this->assertStringContainsString("fail-fast: false\n      matrix:\n        shard: [1, 2, 3, 4, 5, 6, 7, 8]", $whole);
-        $this->assertStringContainsString('npm run test:browser -- --shard="$SHARD/8"', $whole);
+        $this->assertStringContainsString("fail-fast: false\n      matrix:\n        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]", $whole);
+        $this->assertStringContainsString('npm run test:browser -- --shard="$SHARD/10"', $whole);
         $this->assertStringContainsString('SHARD: ${{ matrix.shard }}', $whole);
-        $this->assertStringContainsString('name: browser-report-whole-${{ matrix.shard }}-of-8', $whole);
+        $this->assertStringContainsString('name: browser-report-whole-${{ matrix.shard }}-of-10', $whole);
         $this->assertStringNotContainsString('--sample', $whole);
 
         $result = $this->block($this->ci(), 'browser-whole-result', 2);
         $this->assertStringContainsString('needs: browser-whole', $result);
         $this->assertStringContainsString('pattern: browser-report-whole-*', $result);
-        $this->assertStringContainsString('node tests/browser/shards.cjs "$RUNNER_TEMP/browser-reports" --of=8', $result);
+        $this->assertStringContainsString('node tests/browser/shards.cjs "$RUNNER_TEMP/browser-reports" --of=10', $result);
     }
 
     public function test_the_browser_jobs_keep_the_server_logs_when_something_failed(): void
@@ -181,9 +181,9 @@ class WorkflowShapeTest extends TestCase
         $this->assertStringContainsString(sprintf($step, 'browser-server-logs'), $browser);
 
         $whole = $this->block($this->ci(), 'browser-whole', 2);
-        $this->assertStringContainsString('npm run test:browser -- --shard="$SHARD/8" --out="$RUNNER_TEMP/browser-report" --logs="$RUNNER_TEMP/browser-server-logs"', $whole);
-        // Not browser-report-whole-*: the job that checks the eight parts downloads that pattern.
-        $this->assertStringContainsString(sprintf($step, 'browser-server-logs-whole-${{ matrix.shard }}-of-8'), $whole);
+        $this->assertStringContainsString('npm run test:browser -- --shard="$SHARD/10" --out="$RUNNER_TEMP/browser-report" --logs="$RUNNER_TEMP/browser-server-logs"', $whole);
+        // Not browser-report-whole-*: the job that checks the ten parts downloads that pattern.
+        $this->assertStringContainsString(sprintf($step, 'browser-server-logs-whole-${{ matrix.shard }}-of-10'), $whole);
     }
 
     public function test_a_superseded_run_of_the_same_ref_is_cancelled(): void
@@ -260,9 +260,9 @@ class WorkflowShapeTest extends TestCase
         $this->assertStringContainsString('php artisan anvil:schema:fingerprint --check', $checks);
     }
 
-    public function test_the_browser_sample_has_75_minutes_and_each_part_of_the_whole_matrix_120(): void
+    public function test_the_browser_sample_has_120_minutes_and_each_part_of_the_whole_matrix_120(): void
     {
-        $this->assertStringContainsString("\n    timeout-minutes: 75\n", $this->block($this->ci(), 'browser', 2));
+        $this->assertStringContainsString("\n    timeout-minutes: 120\n", $this->block($this->ci(), 'browser', 2));
         $this->assertStringContainsString("\n    timeout-minutes: 120\n", $this->block($this->ci(), 'browser-whole', 2));
         $this->assertStringContainsString("\n    timeout-minutes: 5\n", $this->block($this->ci(), 'browser-whole-result', 2));
     }
