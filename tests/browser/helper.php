@@ -189,10 +189,10 @@ if ($command === 'people') {
         return $person;
     };
     $luis = $make('Luis Moreno', 'luis', Role::Member);
-    $sam = $make('Sam Moreno', 'sam@example.test', Role::Viewer);
+    $sam = $make('Sam Moreno', 'sam', Role::Viewer);
     $elena = $make('Elena Moreno', 'elena', Role::Viewer);
     $people->turnOff($elena);
-    [$noor, $code] = $people->add('Noor Haddad', 'noor@example.test', Role::Member);
+    [$noor, $code] = $people->add('Noor Haddad', 'noor', Role::Member);
     [$again] = $people->add('Priya Sandoval-Whitcombe', 'priya', Role::Viewer);
 
     // Whose: one account each for Dana and Luis; and a day of Luis's own work, one entry by a rule.

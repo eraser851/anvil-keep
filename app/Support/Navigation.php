@@ -12,8 +12,8 @@ use Illuminate\Support\Facades\Gate;
  * Goals (the emergency-fund gauge at the top), Cash flow and Debt. Taxes
  * returns in Keep 0.6 with Year and Tags. Each item
  * is a named route, the route names that mark it as the current page, and its icon
- * in the shared set (Anvil\Ui\Icon): a list for Spending, boxes for Budget's
- * categories, bars for Plan, and a page of records for Taxes. The icon is
+ * in the shared set (Anvil\Ui\Icon): a card for Spending, a circle cut in shares for
+ * Budget, a line that climbs for Plan, and a form for Taxes. The icon is
  * decoration; the word beside it is the link's name.
  */
 class Navigation
@@ -27,10 +27,10 @@ class Navigation
     {
         return [
             ['label' => 'Home', 'icon' => 'home', 'route' => 'home', 'current' => ['home']],
-            ['label' => 'Spending', 'icon' => 'accounts', 'route' => 'spending', 'current' => ['spending', 'spending.*', 'accounts.*', 'imports.*', 'categories.*', 'transactions.*', 'transfers.*', 'rules.*', 'subscriptions', 'reports.*']],
-            ['label' => 'Budget', 'icon' => 'design', 'route' => 'budget', 'current' => ['budget', 'budget.*', 'bills.*', 'recurring.*', 'planned.*']],
-            ['label' => 'Plan', 'icon' => 'reports', 'route' => 'plan', 'current' => ['plan', 'plan.*', 'goals.*', 'gauge', 'gauge.*', 'cash-flow', 'cash-flow.*']],
-            ['label' => 'Taxes', 'icon' => 'journal', 'route' => 'taxes', 'current' => ['taxes', 'taxes.*']],
+            ['label' => 'Spending', 'icon' => 'spending', 'route' => 'spending', 'current' => ['spending', 'spending.*', 'accounts.*', 'imports.*', 'categories.*', 'transactions.*', 'transfers.*', 'rules.*', 'subscriptions', 'reports.*']],
+            ['label' => 'Budget', 'icon' => 'budget', 'route' => 'budget', 'current' => ['budget', 'budget.*', 'bills.*', 'recurring.*', 'planned.*']],
+            ['label' => 'Plan', 'icon' => 'plan', 'route' => 'plan', 'current' => ['plan', 'plan.*', 'goals.*', 'gauge', 'gauge.*', 'cash-flow', 'cash-flow.*']],
+            ['label' => 'Taxes', 'icon' => 'taxes', 'route' => 'taxes', 'current' => ['taxes', 'taxes.*']],
         ];
     }
 

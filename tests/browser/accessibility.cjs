@@ -77,7 +77,7 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22
 const CUSTOM = { accent: '#c2185b', sidebar: null, tone: 'neutral', heading: 'montserrat', corners: 'soft' };
 
 const OWNER = { name: 'Dana Moreno', email: 'owner@example.test', password: App.password() };
-const VIEWER = { name: 'Sam Moreno', email: 'sam@example.test', password: App.password() };
+const VIEWER = { name: 'Sam Moreno', email: 'sam', password: App.password() };
 const PERSON = { name: 'Alex Moreno', email: 'person@example.test', password: App.password() };
 
 // ---------- Options ----------
@@ -841,7 +841,7 @@ async function worker(w, sync, app) {
   await each(w, 'settings: backups, with a key and a backup', cells, at('/settings/backups'));
 
   // Keep 0.7: Settings › People, the Whose choice, what a viewer sees, and a first sign-in. The people
-  // sign in here with names written as an email address: the shared sign-in page takes nothing else yet.
+  // sign in with plain sign-in names ("sam", "noor"), which the shared sign-in page takes.
   const household = ['people', 'whose', 'viewer', 'first sign-in'].some((p) => !PAGES || PAGES.some((x) => p.startsWith(x) || x.startsWith(p)));
   await each(w, 'people, only the owner', cells, at('/settings/people'));
   await sync();
@@ -883,7 +883,7 @@ async function worker(w, sync, app) {
     ]) await each(w, `viewer, ${name}`, cells, at(url));
 
     // Noor, with a one-time code: the page to choose a password, and the code once it ran out.
-    const noor = { name: 'Noor Haddad', email: 'noor@example.test', password: h.code };
+    const noor = { name: 'Noor Haddad', email: 'noor', password: h.code };
     const withCode = async (pg) => { await go(pg, '/login'); return submit(pg, 'Sign in', { email: noor.email, password: noor.password }); };
     await signOut(page);
     await withCode(page);
