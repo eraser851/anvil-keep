@@ -333,6 +333,31 @@ final class Action
     /** Keep 0.6: "Check the files" on Taxes › Documents, with each stored file found missing, damaged or not opening. */
     public const VAULT_FILES_CHECKED = 'vault.files_checked';
 
+    // Keep 0.7, the documents passphrase (plan section C). Never the passphrase, the recovery key or any key.
+
+    /** Turned on by the owner: how many files are behind it. */
+    public const VAULT_PASSPHRASE_ON = 'vault.passphrase_on';
+
+    /** Changed, with the one before it or the recovery key (with). Every session's unlock ends. */
+    public const VAULT_PASSPHRASE_CHANGED = 'vault.passphrase_changed';
+
+    public const VAULT_PASSPHRASE_OFF = 'vault.passphrase_off';
+
+    /** A new recovery key; the one before it stopped working. */
+    public const VAULT_RECOVERY_KEY_MADE = 'vault.recovery_key_made';
+
+    /** The vault unlocked in one session: with what, and how many files added while it was locked were settled. */
+    public const VAULT_UNLOCKED = 'vault.unlocked';
+
+    /** That unlock ended: why (App\Vault\VaultUnlock). A browser closed and never back leaves no line. */
+    public const VAULT_LOCKED = 'vault.locked';
+
+    /** A passphrase or recovery key that didn't open the vault, and the wait it brought. */
+    public const VAULT_UNLOCK_FAILED = 'vault.unlock_failed';
+
+    /** The backups from before the passphrase was turned on, removed from the backups folder: how many. */
+    public const VAULT_OLD_BACKUPS_REMOVED = 'vault.old_backups_removed';
+
     // Keep 0.6, the package (plan section F).
 
     /** A package made for a tax year: its sections, whether the documents were in it, its manifest's SHA-256. */

@@ -3,11 +3,13 @@
 use Anvil\Platform\Http\Middleware\LockWhenIdle;
 use Anvil\Platform\Wiring;
 use App\Http\Middleware\AdmitsHouseholdPeople;
+use App\Http\Middleware\LocksTheVault;
 use App\Http\Middleware\NamesDamagedStoredFiles;
 use App\Http\Middleware\RefusesByRole;
 use App\Http\RefusalPage;
 use App\People\RefusedByRole;
 use App\Support\TurnMissed;
+use App\Vault\VaultLocked;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -32,13 +34,14 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Keep 0.7 (plan section B): who may use Keep, and what each role may ask for, on every page with a
         // session, the shared packages' too. In this order, after "auth" and before any row an address names
-        // is looked up: is the person still let in; the app lock (the platform's, which otherwise runs after
-        // the look-up); may their role ask for this. A route's own mark is "people:change", "people:files" or
-        // "people:owner".
-        $middleware->appendToGroup('web', [AdmitsHouseholdPeople::class, RefusesByRole::class]);
+        // is looked up: is the person still let in; does their session's unlock of the vault still hold (before
+        // the app lock, so that the vault locks at the request the app does); the app lock (the platform's,
+        // which otherwise runs after the look-up); may their role ask for this. A route's own mark is
+        // "people:change", "people:files" or "people:owner".
+        $middleware->appendToGroup('web', [AdmitsHouseholdPeople::class, LocksTheVault::class, RefusesByRole::class]);
         $middleware->alias(['people' => RefusesByRole::class]);
 
-        foreach ([AdmitsHouseholdPeople::class, LockWhenIdle::class, RefusesByRole::class] as $first) {
+        foreach ([AdmitsHouseholdPeople::class, LocksTheVault::class, LockWhenIdle::class, RefusesByRole::class] as $first) {
             $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: $first);
         }
     })
@@ -72,6 +75,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // Keep 0.7 (mockup viewer-refused): what a person's role doesn't let them do is said in words,
         // on a page with the way back. Still 403, and the platform's own gates keep the plain page.
         $exceptions->render(static fn (RefusedByRole $exception, Request $request) => $request->expectsJson() ? null : RefusalPage::for($exception, $request));
+
+        // Keep 0.7 (plan section C): a vault file asked for while the vault is locked. 423 in plain words,
+        // for every reader alike; the pages that unlock it come with the next part.
+        $exceptions->render(static fn (VaultLocked $exception, Request $request) => $request->expectsJson()
+            ? response()->json(['message' => $exception->getMessage()], 423)
+            : response($exception->getMessage()."\n", 423, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'private, no-store']));
 
         // Keep 0.6: on MySQL and MariaDB, a save stopped because of another one at the same
         // moment (App\Support\TurnMissed) says so, in place of the plain 500 page. 409, a

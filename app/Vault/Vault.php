@@ -35,6 +35,13 @@ use Throwable;
  *
  * Every failure to open is a VaultException; the pages say VaultException::
  * CANT_OPEN whatever the cause (fail closed: nothing is sent).
+ *
+ * With the documents passphrase on (Keep 0.7, plan section C), every read here
+ * needs a session that has unlocked the vault, and throws VaultLocked without
+ * one, whoever asks and for whatever: a document, an attachment, a package, a
+ * year's download, "Check the files". Adding does not: while the vault is
+ * locked the new file's key is sealed to the vault's public half, and
+ * settle() wraps it as any other at the next unlock.
  */
 final class Vault
 {
@@ -67,7 +74,9 @@ final class Vault
      * Encrypt and store a file's bytes, or find the stored file that has them
      * already. A stored file with the same plain bytes that can no longer be
      * opened (damaged, missing, or under a key this install doesn't have) is
-     * stored again in its place, so every row that uses it opens again.
+     * stored again in its place, so every row that uses it opens again. While
+     * the vault is locked a stored file can't be opened to see: it is taken as
+     * good when its encrypted bytes still match their name.
      *
      * @throws VaultException
      */
@@ -92,14 +101,15 @@ final class Vault
     /**
      * @param  resource  $plain  read to its end
      * @param  string  $plainSha256  what the stream's bytes hash to (checked)
+     * @param  bool  $again  store it again even when it is stored already
      *
      * @throws VaultException
      */
-    public function putStream($plain, string $plainSha256): StoredFile
+    public function putStream($plain, string $plainSha256, bool $again = false): StoredFile
     {
         $existing = StoredFile::query()->where('plain_sha256', $plainSha256)->first();
 
-        if ($existing !== null && $this->opens($existing)) {
+        if ($existing !== null && ! $again && $this->isKept($existing)) {
             return $existing;
         }
 
@@ -150,7 +160,10 @@ final class Vault
             'plain_sha256' => $plainSha256,
             'plain_bytes' => $made['plain_bytes'],
             'encrypted_bytes' => $made['encrypted_bytes'],
-            'wrapped_file_key' => VaultCrypto::sealFileKey($fileKey, $key, $encryptedSha256, $plainSha256),
+            'wrapped_file_key' => $key === null
+                ? VaultCrypto::sealFileKeyTo((string) $vaultKey->public_key, $fileKey, $encryptedSha256, $plainSha256)
+                : VaultCrypto::sealFileKey($fileKey, $key, $encryptedSha256, $plainSha256),
+            'sealed_while_locked' => $key === null ? Clock::utc() : null,
             'stream_header' => base64_encode($made['header']),
             'cipher' => VaultCrypto::CIPHER,
             'chunk_bytes' => VaultCrypto::CHUNK,
@@ -184,7 +197,7 @@ final class Vault
                 self::store()->delete($encryptedSha256);
             }
 
-            if ($theirs !== null && $this->opens($theirs)) {
+            if ($theirs !== null && $this->isKept($theirs)) {
                 return $theirs;
             }
 
@@ -192,18 +205,104 @@ final class Vault
         }
     }
 
+    /** Whether a stored file is behind the passphrase and this session has not unlocked it. Says nothing about the file itself. */
+    public function isLocked(StoredFile $file): bool
+    {
+        return $this->keys->waitsForUnlock($file->vault_key_id);
+    }
+
+    /**
+     * For what reads every stored file: refused as a whole while the vault is locked.
+     *
+     * @throws VaultLocked
+     */
+    public function requireUnlocked(): void
+    {
+        if (! $this->keys->areUnlocked() && $this->keys->passphraseMark() !== null) {
+            throw new VaultLocked;
+        }
+    }
+
+    /**
+     * Wrap the keys of the files added while the vault was locked as every
+     * other file's is, now that it is unlocked (Keep 0.7, H13). One that does
+     * not open, or was sealed for another file, stays as it is and can't be
+     * opened: it was not Keep that sealed it, or someone changed it.
+     *
+     * @return array{settled: int, failed: int}
+     */
+    public function settle(): array
+    {
+        $result = ['settled' => 0, 'failed' => 0];
+        $this->putThePublicHalfRight();
+
+        foreach (StoredFile::query()->whereNotNull('sealed_while_locked')->orderBy('id')->get() as $file) {
+            $vaultKey = $this->keys->open($file->vault_key_id);
+
+            if ($vaultKey === null) {
+                continue;
+            }
+
+            $fileKey = VaultCrypto::openFileKeySealedTo($file->wrapped_file_key, $vaultKey, $file->encrypted_sha256, $file->plain_sha256);
+
+            if ($fileKey === null) {
+                $result['failed']++;
+                Log::warning('The key of a file added while the vault was locked does not open.', ['event' => 'vault.not_settled', 'stored_file' => $file->id]);
+
+                continue;
+            }
+
+            // Only if it is still the row that was read: the file may have been added again, or removed, meanwhile.
+            $result['settled'] += StoredFile::query()->whereKey($file->id)->where('wrapped_file_key', $file->wrapped_file_key)->update([
+                'wrapped_file_key' => VaultCrypto::sealFileKey($fileKey, $vaultKey, $file->encrypted_sha256, $file->plain_sha256),
+                'sealed_while_locked' => null,
+            ]);
+            sodium_memzero($fileKey);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Someone who can write to the database could have put a public half of
+     * their own there, to read what is added while the vault is locked. The
+     * vault key makes the true one, so an unlock sees it and puts it right.
+     */
+    private function putThePublicHalfRight(): void
+    {
+        foreach ($this->keys->behindThePassphrase() as $row) {
+            $vaultKey = $this->keys->open($row);
+
+            if ($vaultKey !== null && ! hash_equals($public = VaultCrypto::publicKey($vaultKey), (string) $row->public_key)) {
+                Log::error('The vault\'s public key was not the vault key\'s own, and was put right. Files added since it was changed can\'t be opened here.', ['event' => 'vault.public_key_changed']);
+                $row->forceFill(['public_key' => $public])->save();
+            }
+        }
+    }
+
+    /** Whether a stored file needs no storing again: it opens, or, while it can't be opened to see, its bytes are those that were stored. */
+    private function isKept(StoredFile $file): bool
+    {
+        return $this->isLocked($file) ? self::store()->matches($file->encrypted_sha256) : $this->opens($file);
+    }
+
     /**
      * Check that a stored file opens to its plain SHA-256, decrypting it all
      * but keeping nothing.
      *
      * @throws VaultException
+     * @throws VaultLocked
      */
     public function check(StoredFile $file): void
     {
         $this->read($file, null);
     }
 
-    /** Whether a stored file opens to its plain SHA-256. */
+    /**
+     * Whether a stored file opens to its plain SHA-256.
+     *
+     * @throws VaultLocked it can't be said while the vault is locked
+     */
     public function opens(StoredFile $file): bool
     {
         try {
@@ -325,11 +424,13 @@ final class Vault
     /**
      * Decrypt a stored file, checking it on the way: the file must match its
      * name, its keys must open, every chunk must authenticate and the whole
-     * must hash to the plain SHA-256.
+     * must hash to the plain SHA-256. The one place every reader comes
+     * through, and so the one that says the vault is locked.
      *
      * @param  (callable(string): void)|null  $sink
      *
      * @throws VaultException
+     * @throws VaultLocked
      */
     private function read(StoredFile $file, ?callable $sink): void
     {
@@ -340,10 +441,16 @@ final class Vault
         $vaultKey = $this->keys->open($file->vault_key_id);
 
         if ($vaultKey === null) {
+            if ($this->isLocked($file)) {
+                throw new VaultLocked;
+            }
+
             throw new VaultException('its vault key does not open with this install\'s key');
         }
 
-        $fileKey = VaultCrypto::openFileKey($file->wrapped_file_key, $vaultKey, $file->encrypted_sha256, $file->plain_sha256);
+        $fileKey = $file->sealed_while_locked === null
+            ? VaultCrypto::openFileKey($file->wrapped_file_key, $vaultKey, $file->encrypted_sha256, $file->plain_sha256)
+            : VaultCrypto::openFileKeySealedTo($file->wrapped_file_key, $vaultKey, $file->encrypted_sha256, $file->plain_sha256);
         $header = base64_decode($file->stream_header, true);
 
         if ($fileKey === null || $header === false) {

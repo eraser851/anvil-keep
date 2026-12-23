@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Money\Money;
 use App\Money\Price;
 use App\Support\Show;
+use App\Vault\VaultUnlock;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\HtmlString;
@@ -143,6 +144,25 @@ final class Describe
             Action::VAULT_ATTACHMENTS_ENCRYPTED => [sprintf('The files attached to transactions were encrypted into the vault: %s encrypted, %s plain copies removed after each was checked.', (int) ($new['encrypted'] ?? 0), (int) ($new['removed'] ?? 0))],
             Action::VAULT_FILES_CHECKED => [sprintf('Checked the files in the vault: %s checked, %s that can\'t be opened.', e(Show::count((int) ($new['checked'] ?? 0), 'file')), count((array) ($new['problems'] ?? [])))],
             Action::VAULT_RESTORED_WITHOUT_KEY => [sprintf('Restored from a backup that didn\'t carry the vault\'s key: %s can\'t be opened with this install\'s key.', e(Show::count((int) ($new['files'] ?? 0), 'stored file')))],
+            Action::VAULT_PASSPHRASE_ON => [sprintf('Turned on the documents passphrase: %s behind it.', e(Show::count((int) ($new['files'] ?? 0), 'file')))],
+            Action::VAULT_PASSPHRASE_CHANGED => [($new['with'] ?? null) === 'recovery_key' ? 'Changed the documents passphrase with the recovery key.' : 'Changed the documents passphrase.'],
+            Action::VAULT_PASSPHRASE_OFF => ['Turned off the documents passphrase.'],
+            Action::VAULT_RECOVERY_KEY_MADE => ['Made a new recovery key for the documents. The one before it stopped working.'],
+            Action::VAULT_UNLOCKED => [match ($new['with'] ?? null) {
+                'recovery_key' => 'Unlocked the vault with the recovery key.',
+                'turning_on' => 'The vault was left unlocked in the session that turned the passphrase on.',
+                default => 'Unlocked the vault.',
+            }],
+            Action::VAULT_LOCKED => [match ($new['why'] ?? null) {
+                VaultUnlock::IDLED => 'The vault locked after 15 minutes without use.',
+                VaultUnlock::APP_LOCKED => 'The vault locked with the app lock.',
+                VaultUnlock::SIGNED_OUT => 'The vault locked at sign-out.',
+                VaultUnlock::PASSPHRASE_CHANGED => 'The vault locked because the passphrase was changed or turned off.',
+                VaultUnlock::MAY_NOT => 'The vault locked because they may no longer open files.',
+                default => 'Locked the vault.',
+            }],
+            Action::VAULT_UNLOCK_FAILED => [($new['with'] ?? null) === 'recovery_key' ? 'Typed a recovery key that didn\'t open the vault.' : 'Typed a passphrase that didn\'t open the vault.'],
+            Action::VAULT_OLD_BACKUPS_REMOVED => [sprintf('Removed %s made before the documents passphrase was turned on.', e(Show::count((int) ($new['removed'] ?? 0), 'backup')))],
             Action::TAX_PACKAGE_MADE => [sprintf('Made the package for %s: %s%s.', e((string) $entry->subject_id), e((string) ($new['sections'] ?? '')), (int) ($new['documents'] ?? 0) > 0 ? ', with '.e(Show::count((int) $new['documents'], 'document')).' decrypted' : '')],
             Action::ATTACHMENT_ADDED => [sprintf(
                 'Attached %s (%s, %s%s).',

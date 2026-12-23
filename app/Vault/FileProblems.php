@@ -88,9 +88,12 @@ final class FileProblems
      * clear, recorded in the history.
      *
      * @return array{checked: int, problems: list<array{store: string, hash: string, stored_file_id: ?int, problem: string}>}
+     *
+     * @throws VaultLocked with the documents passphrase on (Keep 0.7): nothing is checked, and nothing recorded
      */
     public function check(): array
     {
+        $this->vault->requireUnlocked();
         $problems = [];
         $checked = 0;
         $store = Vault::store();

@@ -11,6 +11,9 @@ use App\Support\TurnMissed;
 use App\Vault\AttachmentUpgrade;
 use App\Vault\Vault;
 use App\Vault\VaultKeys;
+use App\Vault\VaultUnlock;
+use Illuminate\Auth\Events\CurrentDeviceLogout;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Foundation\Application;
@@ -37,7 +40,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // Keep 0.6: the vault key, once opened, is kept for the rest of the request only.
+        // Keep 0.6: the vault key, once opened, is kept for the rest of the request only
+        // (0.7: with the documents passphrase on, only an unlocked session's request has it at all).
         $this->app->singleton(VaultKeys::class);
         $this->app->singleton(Vault::class);
     }
@@ -52,6 +56,13 @@ class AppServiceProvider extends ServiceProvider
         $this->encryptAttachmentsAfterTheUpgrade();
         $this->rememberWhatWasSaved();
         $this->theHouseholdsPeople();
+        $this->lockTheVaultAtSignOut();
+    }
+
+    /** Keep 0.7 (plan section C, H12): signing out, by the person or because they were turned off, ends their unlock of the vault. */
+    private function lockTheVaultAtSignOut(): void
+    {
+        Event::listen([Logout::class, CurrentDeviceLogout::class], static fn (Logout|CurrentDeviceLogout $event) => app(VaultUnlock::class)->signedOut($event));
     }
 
     /**

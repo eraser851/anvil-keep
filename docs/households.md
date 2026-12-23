@@ -57,6 +57,6 @@ For the owner only. It lists each person with their sign-in name, their role and
 
 ## Not built yet
 
-- A passphrase for the documents, planned for 0.7.
+- A page for the documents passphrase: its keys and services are built for 0.7 (see [Security model](security-model.md#the-documents-passphrase)), and nobody can turn it on yet.
 
 See also: [security model](security-model.md), [features](features.md), [databases](databases.md).

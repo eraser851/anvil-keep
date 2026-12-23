@@ -1,6 +1,6 @@
 # Security model
 
-Status: describes 0.1, a pre-release, with the shared platform's fixes that 0.3 brings, the app lock and attachments built for 0.4, the document vault built for 0.6 (in this repository, not released, and tested on SQLite, MySQL 8.0 and MariaDB 11.8), and the part of 0.7 that decides who may do what (built in this repository on December 23, 2026, without its pages, not released). Most of it is the shared platform's (`packages/platform` and `packages/ui`), the same as Anvil Books'.
+Status: describes 0.1, a pre-release, with the shared platform's fixes that 0.3 brings, the app lock and attachments built for 0.4, the document vault built for 0.6 (in this repository, not released, and tested on SQLite, MySQL 8.0 and MariaDB 11.8), and the parts of 0.7 that decide who may do what and that put a passphrase on the documents (built in this repository on December 23, 2026, not released; the passphrase has no page yet, so nobody can turn it on). Most of it is the shared platform's (`packages/platform` and `packages/ui`), the same as Anvil Books'.
 
 What Anvil Keep does to protect your records:
 
@@ -21,7 +21,7 @@ What Anvil Keep does to protect your records:
 - **Attachments are checked, not believed:** the type is read from the file's bytes (PDF, JPEG, PNG or WebP only), never from its name or what the browser says, and a name that disagrees with the contents is refused; 10 MB and ten files per transaction at most. Pictures are decoded and drawn again, keeping only the picture. Files are stored in the data folder, never under the web root, encrypted from 0.6 (below), and served only to someone signed in, under their own transaction, with `nosniff`, no caching, the app's Content-Security-Policy plus `sandbox`, and a PDF (or anything that is not a picture) always as a download. Their names are cleaned of folders and control characters and escaped wherever they are shown.
 - **Imports never trust a file:** a statement file is read with tolerant readers that refuse what they can't read with a reason, and nothing is imported without a review. Only the last four digits of an account number are kept.
 
-What it does not protect against: someone using your unlocked computer or your signed-in browser (the app lock, when it is on, narrows this to its 5, 15 or 60 minutes, and without JavaScript the page already on screen stays visible until a click); a lost backup key; a home server left open to the internet without HTTPS and a private network; and someone who can read the whole data folder: they can read the database (until the database file can be encrypted) and, on an install that keeps its application key in the data folder (the default), every document and attachment too (see the vault, below).
+What it does not protect against: someone using your unlocked computer or your signed-in browser (the app lock, when it is on, narrows this to its 5, 15 or 60 minutes, and without JavaScript the page already on screen stays visible until a click); a lost backup key; a home server left open to the internet without HTTPS and a private network; and someone who can read the whole data folder: they can read the database (until the database file can be encrypted) and, on an install that keeps its application key in the data folder (the default), every document and attachment too, unless the documents passphrase is on (see the vault, below).
 
 ## The vault
 
@@ -41,6 +41,38 @@ Who can read what:
 - **A backup:** nothing can be read without the backup's key file or passphrase. With it, everything can: a backup carries the vault key inside its own encryption, so that a restore into a new install opens every document. A backup never carries the application key. The backup key file (`backup.key`) is in the data folder by default too, so keep backups, and a copy of the key, somewhere else.
 - **An export:** it is not encrypted as a whole, and its database can be read, but its documents and attachments are only as stored, encrypted, and it carries neither the vault key nor the application key, so they open only in an install with the same application key.
 - **The whole install** (the data folder and the application key, wherever it is kept, as on the computer itself): every document, as Keep does.
+
+## The documents passphrase
+
+Built for 0.7 (in this repository since December 23, 2026, not released), tested on SQLite. **It has no page yet, so it can't be turned on outside Keep's tests.** It will be off until the owner turns it on. Everything above is how the vault works without it.
+
+**What it protects:** the vault's files, which are the tax documents and attachments, wherever they are: in the data folder, in a copy of it, in a synced or indexed folder, on a disk thrown away, and in every backup and export made after it is turned on. Someone who doesn't have the passphrase or the recovery key can't open them, even with the whole data folder, `app.key` and `backup.key`.
+
+**What it does not protect:**
+
+- **The database:** accounts, balances, transactions, payees, budgets, plans, investments, tax figures, and each document's title, kind, sender and note. Anyone who can read the data folder can read these. So can they read each file's size and its SHA-256, which tells someone who already has the same file that you have it too. For the database, use your system's own disk encryption: BitLocker, or device encryption where the Windows edition and the computer offer it, and full-disk encryption such as LUKS on Linux.
+- **Anything while the vault is unlocked** in someone's session, from whoever is at that computer or has its browser profile. And from a program that can already read Keep's memory or change Keep's own files.
+- **Backups made before it was turned on.** They carry the vault key inside their own encryption, so anyone with such a backup and its backup key can open the files in it. Keep can remove the ones in its backups folder, when the owner asks and once a backup made since then has been checked; copies kept anywhere else stay as they are. The same goes for an older copy of the whole data folder with its `app.key`.
+- **A weak passphrase** (Argon2id makes guessing expensive, not impossible), a program that records what is typed, or someone who watches it typed.
+
+**If you forget the passphrase and lose the recovery key, your documents can't be opened by anyone: not by you, not by Keep, not by anyone who works on it.**
+
+**The keys.** The files and their keys stay as they are; only how the vault key is wrapped changes.
+
+- Turning it on wraps the vault key twice and removes the wrap under the application key. One wrap is under a key made from the passphrase with Argon2id (3 passes, 256 MiB, a random 16-byte salt; the salt and the cost are kept with the wrap). The other is under a key made from the **recovery key**: 160 random bits, written as eight groups of four letters and digits, turned into a key with BLAKE2b. Each wrap is XChaCha20-Poly1305 with its own associated data. Neither the passphrase nor the recovery key is stored.
+- A passphrase has at least 16 characters and can't be the owner's sign-in password. The owner turns it on and off and makes a new recovery key. Changing the passphrase takes the present one or the recovery key, and touches no file. A new recovery key stops the one before it at once.
+- **A wrap that was replaced** still opens what it opened, if its bytes can be found. On SQLite, Keep writes the database file anew without its free space and empties its write-ahead log right after each such change, so the old wrap is in neither; if the database is in use at that moment, the next unlock tries again (after turning the passphrase off there is no such second try). What a disk keeps of a file's former blocks is not Keep's to erase. **On MySQL and MariaDB nothing is promised:** the server's pages and logs may keep the old wrap for a while. A backup made before a change still opens with the passphrase and the recovery key it was made with.
+
+**Unlocking.** The owner and members who know the passphrase unlock the vault, each in their own session; viewers never. Turning the passphrase on, changing it with the present one, making a new recovery key and turning it off are the owner's alone. Whoever may open files and holds the recovery key can set a new passphrase with it: the recovery key opens everything already.
+
+- The server keeps the vault key only sealed, in the session, under a random key that goes to the browser and nowhere else: a cookie that no script can read, that is never sent from another site, that is sent only over HTTPS where Keep is used over HTTPS, and that has no expiry of its own. Neither half opens anything alone.
+- It locks after 15 minutes without use, when the app lock locks, at sign-out, on "Lock the vault now", when the person may no longer open files, and in every session when the passphrase is changed or turned off. A page reached from another site's link arrives without the cookie, so it finds the vault locked; the next page finds it unlocked again.
+- While it is locked, a request for a file is answered 423 (Locked), and nothing is sent. No decrypted byte is written to disk at any time.
+- After a wrong passphrase or recovery key, that person and that network address wait 4 seconds, then 8, then 16 each time, and 15 minutes after ten. The count is kept in Keep's cache; clearing the cache clears it. Someone who has a copy of the database guesses on their own computer, where only the passphrase's strength and Argon2id slow them down.
+- Only one passphrase is worked on at a time on an install, because each takes 256 MiB. A second request waits up to 10 seconds, then is told to try again.
+- History records turning it on and off, changing it, a new recovery key, unlocking, locking and wrong tries, with the person, and never the passphrase or a key.
+
+**Adding a file while it is locked** needs no passphrase. The vault key also makes a key pair, whose public half is stored in the clear; the new file's key is sealed to it, with the file's two SHA-256 names beside it, and the next unlock wraps it as every other file's. **This weakens one thing:** a key sealed that way proves nothing about who sealed it, so until the next unlock someone who can write to the data folder could plant a file that opens. Without the passphrase they could not, because the vault key's own wrap can't be made without it. They could also put a public half of their own in place of Keep's, and read the files added until the next unlock, which notices it, puts it right and writes it to the log; the files added in between can't be opened by Keep then, and have to be added again. Someone who can write there can also change Keep's own records, passphrase or not.
 
 To report a problem, see [SECURITY.md](../SECURITY.md).
 

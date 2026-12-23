@@ -136,7 +136,8 @@ class TaxDocumentController extends Controller
     {
         $canOpen = null;
 
-        if ($document->hasFile()) {
+        // With the vault locked (Keep 0.7) it can't be said whether the file opens; its details still show.
+        if ($document->hasFile() && ($document->storedFile === null || ! $this->vault->isLocked($document->storedFile))) {
             $canOpen = $document->storedFile !== null && $this->vault->opens($document->storedFile);
             // A file there that no longer matches its name is the one that stops backups and exports.
             $stopsBackups = $canOpen === false && $document->storedFile !== null && Vault::store()->has($document->storedFile->encrypted_sha256)

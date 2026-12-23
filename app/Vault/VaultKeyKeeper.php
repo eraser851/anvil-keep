@@ -25,6 +25,12 @@ use Illuminate\Support\Facades\Log;
  * there: an export never carries them). A restore seals each again under the
  * new install's key.
  *
+ * With the documents passphrase on (Keep 0.7, H14) a backup carries no vault
+ * key at all, whoever makes it and whether their session is unlocked or not:
+ * the key travels in its row, sealed under the passphrase and the recovery
+ * key, and a restore leaves that row as it came. So scheduled backups need no
+ * unlock, and a backup's documents open only with what opened them before.
+ *
  * The secret: "KVK1", then for each vault key that opens here, its id (8
  * bytes, big-endian) and its 32 bytes.
  */
@@ -38,6 +44,10 @@ final class VaultKeyKeeper implements SealedSecretKeeper
 
     public function secretForBackup(): ?string
     {
+        if (VaultKey::query()->where('wrapping', VaultCrypto::PASSPHRASE_WRAPPING)->exists()) {
+            return null;
+        }
+
         $secret = '';
 
         foreach (VaultKey::query()->orderBy('id')->pluck('id') as $id) {
@@ -58,7 +68,8 @@ final class VaultKeyKeeper implements SealedSecretKeeper
      * before there was one, or by an install that couldn't open it) is left
      * as it came: if it opens with this install's key (the same install), it
      * works; otherwise its documents show "can't be opened", and the history
-     * says why.
+     * says why. A key sealed under a passphrase stays as it came too, and
+     * nothing is missing: it opens as it did in the install that made the backup.
      *
      * @throws TransferException
      */
@@ -76,6 +87,10 @@ final class VaultKeyKeeper implements SealedSecretKeeper
         $locked = [];
 
         foreach ($rows as $row) {
+            if ($row->wrapping === VaultCrypto::PASSPHRASE_WRAPPING) {
+                continue;
+            }
+
             $id = (int) $row->id;
             $key = $carried[$id] ?? null;
 
@@ -163,13 +178,15 @@ final class VaultKeyKeeper implements SealedSecretKeeper
     /** Whether the key opens the restored files' keys (one is enough; a key with no file is taken as it is). */
     private function belongs(Connection $database, int $id, #[\SensitiveParameter] string $key): bool
     {
-        $file = $database->table('stored_files')->where('vault_key_id', $id)->orderBy('id')->first(['wrapped_file_key', 'encrypted_sha256', 'plain_sha256']);
+        $file = $database->table('stored_files')->where('vault_key_id', $id)->orderBy('id')->first(['wrapped_file_key', 'encrypted_sha256', 'plain_sha256', 'sealed_while_locked']);
 
         if ($file === null) {
             return true;
         }
 
-        $fileKey = VaultCrypto::openFileKey((string) $file->wrapped_file_key, $key, (string) $file->encrypted_sha256, (string) $file->plain_sha256);
+        $fileKey = $file->sealed_while_locked === null
+            ? VaultCrypto::openFileKey((string) $file->wrapped_file_key, $key, (string) $file->encrypted_sha256, (string) $file->plain_sha256)
+            : VaultCrypto::openFileKeySealedTo((string) $file->wrapped_file_key, $key, (string) $file->encrypted_sha256, (string) $file->plain_sha256);
 
         if ($fileKey === null) {
             return false;

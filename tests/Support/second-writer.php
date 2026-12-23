@@ -31,6 +31,7 @@
 |
 */
 
+use Anvil\Platform\Backup\KdfParams;
 use App\Accounts\AccountService;
 use App\Categories\CategoryService;
 use App\Imports\ImportService;
@@ -54,6 +55,7 @@ use App\Support\TurnMissed;
 use App\Transactions\SplitLine;
 use App\Transactions\SplitService;
 use App\Transactions\TransactionService;
+use App\Vault\DerivationTurn;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
@@ -125,6 +127,20 @@ try {
             return true;
         })()],
         'link_planned' => ['paid_by' => app(PlannedItems::class)->link($planned, $transaction)->transaction_id],
+        // Keep 0.7: one passphrase at a time (App\Vault\DerivationTurn). When the turn began and ended, by the computer's clock.
+        'take_a_derivation_turn' => app(DerivationTurn::class)->run(static function (): array {
+            $begun = microtime(true);
+            app(DerivationTurn::class)->derive('a synthetic passphrase', random_bytes(16), KdfParams::profile(DerivationTurn::PROFILE));
+
+            return ['begun' => $begun, 'ended' => microtime(true)];
+        }),
+        'keep_the_derivation_turn' => app(DerivationTurn::class)->run(static function (): array {
+            fwrite(STDOUT, "HOLDING\n");
+            fflush(STDOUT);
+            sleep(60);
+
+            return [];
+        }),
         default => throw new InvalidArgumentException("second-writer.php does not know how to \"{$order['do']}\"."),
     };
 

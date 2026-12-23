@@ -1,5 +1,5 @@
 {
-  "fingerprint": "4d6c9ae2635ab70b11ed07006c67378d7c3e04b4655b4b7b215a9c12d2e3c932",
+  "fingerprint": "f27d3ae4ade57ba9c2cf9a423ac223039ae554024fb069f21264ff6dbf62559d",
   "description": {
     "format": 1,
     "tables": [
@@ -4174,6 +4174,12 @@
             "default": null
           },
           {
+            "name": "sealed_while_locked",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
             "name": "stream_header",
             "type": "string",
             "nullable": false,
@@ -5611,14 +5617,56 @@
             "default": null
           },
           {
+            "name": "kdf",
+            "type": "text",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "old_wraps_erased_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
             "name": "parameters",
             "type": "text",
             "nullable": false,
             "default": null
           },
           {
+            "name": "passphrase_on_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "public_key",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "recovery_made_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "recovery_wrapped_key",
+            "type": "string",
+            "nullable": true,
+            "default": null
+          },
+          {
             "name": "rewrapped_at",
             "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "salt",
+            "type": "string",
             "nullable": true,
             "default": null
           },

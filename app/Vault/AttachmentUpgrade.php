@@ -38,6 +38,11 @@ use Throwable;
  * updater, which makes a backup first), from "php artisan keep:vault:upgrade",
  * and from the scheduler while anything is left. Each run that encrypted
  * something leaves one line in the history.
+ *
+ * With the documents passphrase on (Keep 0.7) and the vault locked, as it is
+ * for the scheduler, files are encrypted all the same, their keys sealed to
+ * the vault's public half. An encrypted copy from a stopped run can't be
+ * opened then to check it, so it is made again from the plain file.
  */
 final class AttachmentUpgrade
 {
@@ -208,7 +213,7 @@ final class AttachmentUpgrade
                 continue;
             }
 
-            if ($stored !== null && ! $this->vault->opens($stored)) {
+            if ($stored !== null && ! $this->hasGoodCopy($plain, $hash, $stored)) {
                 // Its encrypted copy can't be checked here: keep the plain one rather than lose the file.
                 continue;
             }
@@ -220,6 +225,30 @@ final class AttachmentUpgrade
                     $step($hash, 'removed');
                 }
             }
+        }
+    }
+
+    /** Whether the encrypted copy of a plain file opens to the same SHA-256; while the vault is locked it is stored again, which checks the new copy. */
+    private function hasGoodCopy(FileStore $plain, string $hash, StoredFile $stored): bool
+    {
+        if (! $this->vault->isLocked($stored)) {
+            return $this->vault->opens($stored);
+        }
+
+        $stream = @fopen($plain->path($hash), 'rb');
+
+        if ($stream === false) {
+            return false;
+        }
+
+        try {
+            $this->vault->putStream($stream, $hash, again: true);
+
+            return true;
+        } catch (VaultException) {
+            return false;
+        } finally {
+            fclose($stream);
         }
     }
 }

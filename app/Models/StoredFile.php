@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $cipher
  * @property int $chunk_bytes
  * @property CarbonImmutable $encrypted_at
+ * @property CarbonImmutable|null $sealed_while_locked added while the vault was locked and not yet settled (Keep 0.7): its key is sealed to the vault's public half
  */
 #[Unguarded]
 class StoredFile extends Model
@@ -39,6 +40,7 @@ class StoredFile extends Model
             'encrypted_bytes' => 'integer',
             'chunk_bytes' => 'integer',
             'encrypted_at' => 'immutable_datetime',
+            'sealed_while_locked' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
