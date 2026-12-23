@@ -5,6 +5,7 @@ namespace App\Balances;
 use App\Models\Transaction;
 use App\Models\TransactionSplit;
 use App\Money\Money;
+use App\People\Whose;
 use App\Support\Month;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -33,11 +34,12 @@ final class Lines
      * The sums for the days from $first to $last, both included, for one
      * account or every account. Archived accounts are in: what happened in
      * them still happened (Keep 0.3, plan decision W3), and nothing can be
-     * added to one while it is archived.
+     * added to one while it is archived. A Whose choice counts its own
+     * accounts only (Keep 0.7).
      */
-    public function sums(string $first, string $last, ?int $accountId = null): LineSums
+    public function sums(string $first, string $last, ?int $accountId = null, ?Whose $whose = null): LineSums
     {
-        return $this->grouped($first, $last, $accountId, false)[''] ?? new LineSums([], Money::zero(), Money::zero());
+        return $this->grouped($first, $last, $accountId, $whose, false)[''] ?? new LineSums([], Money::zero(), Money::zero());
     }
 
     /**
@@ -48,9 +50,9 @@ final class Lines
      *
      * @return array<string, LineSums>
      */
-    public function byMonth(string $fromMonth, string $toMonth): array
+    public function byMonth(string $fromMonth, string $toMonth, ?Whose $whose = null): array
     {
-        $found = $this->grouped(Month::first($fromMonth)->format('Y-m-d'), Month::last($toMonth)->format('Y-m-d'), null, true);
+        $found = $this->grouped(Month::first($fromMonth)->format('Y-m-d'), Month::last($toMonth)->format('Y-m-d'), null, $whose, true);
         $months = [];
 
         foreach (Month::range($fromMonth, $toMonth) as $month) {
@@ -66,9 +68,11 @@ final class Lines
      *
      * @return array<string, LineSums>
      */
-    private function grouped(string $first, string $last, ?int $accountId, bool $byMonth): array
+    private function grouped(string $first, string $last, ?int $accountId, ?Whose $whose, bool $byMonth): array
     {
-        $scope = function (Builder $query, string $prefix = '') use ($first, $last, $accountId): void {
+        $whose ??= Whose::everyone();
+        $scope = function (Builder $query, string $prefix = '') use ($first, $last, $accountId, $whose): void {
+            $whose->rows($query, $prefix.'account_id');
             $query->whereBetween($prefix.'date', [$first, $last])
                 ->whereNull($prefix.'transfer_peer_id')
                 ->whereNull($prefix.'investment_activity_id')
@@ -132,10 +136,10 @@ final class Lines
     }
 
     /** The sums for a month ("2026-10"). */
-    public function month(string $month, ?int $accountId = null): LineSums
+    public function month(string $month, ?int $accountId = null, ?Whose $whose = null): LineSums
     {
         [$first, $last] = Balances::month((int) substr($month, 0, 4), (int) substr($month, 5, 2));
 
-        return $this->sums($first, $last, $accountId);
+        return $this->sums($first, $last, $accountId, $whose);
     }
 }

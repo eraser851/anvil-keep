@@ -337,4 +337,35 @@ final class Action
 
     /** A package made for a tax year: its sections, whether the documents were in it, its manifest's SHA-256. */
     public const TAX_PACKAGE_MADE = 'tax_package.made';
+
+    // Keep 0.7, the household's people (plan section B, H8). The subject is the person ("person", their id in users).
+
+    /** Signed in, with a password or (with_code) a one-time code. */
+    public const PERSON_SIGNED_IN = 'person.signed_in';
+
+    public const PERSON_SIGNED_OUT = 'person.signed_out';
+
+    /** A failed sign-in: the sign-in name typed, never the password. The subject is whose name it is, if anyone's. */
+    public const PERSON_SIGN_IN_FAILED = 'person.sign_in_failed';
+
+    /** A one-time code used after its 48 hours: nothing opened. */
+    public const PERSON_CODE_RAN_OUT = 'person.code_ran_out';
+
+    /** Added by the owner, with a one-time code: their name, sign-in name and role. */
+    public const PERSON_ADDED = 'person.added';
+
+    public const PERSON_ROLE_CHANGED = 'person.role_changed';
+
+    /** A new one-time code, for a forgotten password. The code itself is never written anywhere. */
+    public const PERSON_CODE_MADE = 'person.code_made';
+
+    /** They chose their own password in place of the code. */
+    public const PERSON_PASSWORD_CHOSEN = 'person.password_chosen';
+
+    public const PERSON_TURNED_OFF = 'person.turned_off';
+
+    /** Turned on again, or brought back after being removed, with a new code. */
+    public const PERSON_TURNED_ON = 'person.turned_on';
+
+    public const PERSON_REMOVED = 'person.removed';
 }

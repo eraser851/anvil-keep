@@ -12,6 +12,7 @@ use App\Taxes\PackageMaker;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -50,6 +51,9 @@ final class TaxPackageController extends Controller
 
     public function make(Request $request): StreamedResponse|RedirectResponse
     {
+        // Keep 0.7 (H5): a viewer may make a package, but the documents in one are files of the vault. Asked before anything is read.
+        abort_if($request->filled('documents') && ! Gate::allows('open-vault-files'), 403);
+
         $values = $request->validate([
             'year' => ['required', 'integer', 'between:1900,2999'],
             'sections' => ['nullable', 'array'],

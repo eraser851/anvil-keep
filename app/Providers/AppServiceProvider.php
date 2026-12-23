@@ -4,17 +4,24 @@ namespace App\Providers;
 
 use Anvil\Platform\SettingsStore;
 use App\Install\CurrencyStep;
+use App\People\HouseholdUserProvider;
+use App\People\People;
+use App\People\RecordsSignIns;
 use App\Support\TurnMissed;
 use App\Vault\AttachmentUpgrade;
 use App\Vault\Vault;
 use App\Vault\VaultKeys;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Database\Events\TransactionCommitted;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
@@ -42,6 +49,21 @@ class AppServiceProvider extends ServiceProvider
         $this->sqliteLettersAsTheOtherEngines();
         $this->encryptAttachmentsAfterTheUpgrade();
         $this->rememberWhatWasSaved();
+        $this->theHouseholdsPeople();
+    }
+
+    /**
+     * Keep 0.7 (plan section B): what each role may do, for the pages to ask
+     * (the routes are guarded by App\Http\Middleware\RefusesByRole), the check
+     * at sign-in, and sign-ins in the history.
+     */
+    private function theHouseholdsPeople(): void
+    {
+        Gate::define('change-household', static fn (Authenticatable $user): bool => app(People::class)->role($user)?->mayChange() === true);
+        Gate::define('open-vault-files', static fn (Authenticatable $user): bool => app(People::class)->role($user)?->mayOpenFiles() === true);
+
+        Auth::provider('household', static fn (Application $app): HouseholdUserProvider => new HouseholdUserProvider($app->make('hash'), $app->make(People::class)));
+        Event::subscribe(RecordsSignIns::class);
     }
 
     /**

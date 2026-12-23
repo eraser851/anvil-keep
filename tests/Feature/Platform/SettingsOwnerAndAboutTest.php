@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Platform;
 
+use App\Models\HouseholdPerson;
 use App\Models\User;
+use App\People\Role;
 use DOMElement;
 use Illuminate\Support\Facades\Hash;
 use Tests\Concerns\ParsesHtml;
@@ -23,7 +25,14 @@ class SettingsOwnerAndAboutTest extends TestCase
 
     private function account(string $name, string $email): User
     {
-        return User::query()->create(['name' => $name, 'email' => $email, 'password' => Hash::make('a long test password')]);
+        $user = User::query()->create(['name' => $name, 'email' => $email, 'password' => Hash::make('a long test password')]);
+
+        // The first is the owner; anyone after them is a member of the household (Keep 0.7).
+        if (User::query()->count() > 1) {
+            HouseholdPerson::query()->create(['user_id' => $user->id, 'role' => Role::Member, 'active' => true]);
+        }
+
+        return $user;
     }
 
     /** @return list<string> the Settings page's own list of pages, in order */

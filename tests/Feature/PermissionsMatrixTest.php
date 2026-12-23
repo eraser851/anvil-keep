@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
-use PHPUnit\Framework\Attributes\Group;
 use Tests\Concerns\RunsOnEngines;
 use Tests\Concerns\StartsSignedOut;
 use Tests\Support\PermissionsMatrix;
@@ -20,17 +19,12 @@ use Tests\TestCase;
  * and the UI package, as each of the fixture's people, against the outcome
  * HouseholdPeople/permissions.php gives that route's rule.
  *
- * The owner and the signed-out columns hold today, so they run with the suite.
- * The member, viewer and turned-off columns need 0.7's roles (a Keep table of
- * people and one Keep middleware, order step 3): until then a viewer's change
- * is not refused and a turned-off person is not signed out, so they fail and
- * sit in the "ahead-0.7" group, which phpunit.xml leaves out. Order step 3
- * removes that exclusion and these three attributes.
+ * All five columns run with the suite since order step 3, whose middleware
+ * (App\Http\Middleware\AdmitsHouseholdPeople and RefusesByRole) holds the
+ * member, viewer and turned-off ones.
  *
- * The people are made as step 3 will keep them (plan section F): a row in
- * users for each, the owner first (Owner::is), and for the others a row in
- * household_people once that table exists. Step 3 may adjust that one helper
- * to its own columns.
+ * The people are a row in users for each, the owner first (Owner::is), and
+ * for the others a row in household_people.
  */
 class PermissionsMatrixTest extends TestCase
 {
@@ -47,19 +41,16 @@ class PermissionsMatrixTest extends TestCase
         $this->assertColumn('signed_out');
     }
 
-    #[Group('ahead-0.7')]
     public function test_the_member_column(): void
     {
         $this->assertColumn('member');
     }
 
-    #[Group('ahead-0.7')]
     public function test_the_viewer_column(): void
     {
         $this->assertColumn('viewer');
     }
 
-    #[Group('ahead-0.7')]
     public function test_the_turned_off_column(): void
     {
         $this->assertColumn('turned_off');

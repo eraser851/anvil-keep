@@ -27,6 +27,7 @@ use App\Vault\VaultKeys;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule as ValidationRule;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -51,8 +52,10 @@ class TaxDocumentController extends Controller
 
     public function index(Request $request, DocumentsYear $year, AttachmentUpgrade $upgrade, VaultKeys $keys, FileProblems $files): View
     {
-        // Documents removed more than 30 days ago go now, with their files.
-        $this->documents->purgeRemoved();
+        // Documents removed more than 30 days ago go now, with their files. A viewer's visit deletes nothing (Keep 0.7).
+        if (Gate::allows('change-household')) {
+            $this->documents->purgeRemoved();
+        }
 
         [$taxYear, $years] = $this->taxYear($request);
         $list = $year->documents($taxYear);

@@ -20,13 +20,13 @@ final class History
      *
      * @param  array<string, mixed>|null  $before  what the subject was (only the changed fields, for an edit)
      * @param  array<string, mixed>|null  $after  what it became
-     * @param  array{account_id?: int|null, import_id?: int|null, batch?: string|null}  $context
+     * @param  array{account_id?: int|null, import_id?: int|null, batch?: string|null, user_id?: int|null}  $context  user_id: who did it, where nobody is signed in yet or any more (a sign-in, a sign-out)
      */
     public static function record(string $action, string $subjectType, ?int $subjectId, ?array $before, ?array $after, array $context = []): HistoryEntry
     {
         return HistoryEntry::query()->create([
             'happened_at' => Clock::utc(),
-            'user_id' => auth()->id(),
+            'user_id' => array_key_exists('user_id', $context) ? $context['user_id'] : auth()->id(),
             'action' => $action,
             'subject_type' => $subjectType,
             'subject_id' => $subjectId,

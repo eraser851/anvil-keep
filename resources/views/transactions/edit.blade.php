@@ -15,20 +15,20 @@
         $peer = $transaction->peer;
         $transfer = $transaction->isTransfer();
         $lines = $split || $splitting;
-        $who = [
-            Transaction::BY_BANK => 'The bank\'s text, as it came',
-            Transaction::BY_TIDY => 'Tidy names, from the bank\'s text',
-            Transaction::BY_YOU => 'You',
-        ];
-        $tidy = $transaction->bank_text === null ? null : App\Payees\TidyNames::tidy($transaction->bank_text);
     @endphp
     @include('partials.status')
 
-    @include('partials.rule-offer')
+    @unless ($readOnly)
+        @include('partials.rule-offer')
+    @endunless
 
     {{-- Split lines need the page's whole width; the history then follows below. --}}
     <div @class(['page-grid' => ! $lines, 'stack-lg' => $lines])>
         <div class="stack-lg">
+            @if ($readOnly)
+                {{-- Keep 0.7: a viewer reads the page; there is nothing on it to change or send. --}}
+                @include('transactions.read')
+            @else
             <section class="panel" aria-label="The transaction">
                 <form class="stack-lg" method="post" action="{{ route('transactions.update', $transaction) }}" novalidate>
                     @csrf
@@ -63,32 +63,7 @@
                     @include('transactions.tags', ['tagging' => $tagging])
 
                     <dl class="facts">
-                        @if ($transaction->bank_text !== null)
-                            <dt>From the bank</dt><dd>{{ $transaction->bank_text }}</dd>
-                            @if ($tidy !== null && $tidy !== '' && $tidy !== $transaction->bank_text)
-                                <dt>Tidy name</dt><dd>{{ $tidy }}</dd>
-                            @endif
-                            <dt>Payee set by</dt><dd>@if ($transaction->payeeSetBy() === Transaction::BY_RULE)The rule <q>{{ $transaction->payeeRule?->name ?? 'since deleted' }}</q>@else{{ $who[$transaction->payeeSetBy()] ?? 'You' }}@endif</dd>
-                        @endif
-                        @if ($transaction->categorySetBy() !== null)
-                            <dt>Category set by</dt><dd>@if ($transaction->categorySetBy() === Transaction::BY_RULE)The rule <q>{{ $transaction->categoryRule?->name ?? 'since deleted' }}</q>@else You @endif</dd>
-                        @endif
-                        @if ($tagging !== null && $tagging['facts'] !== [])
-                            <dt>Tags set by</dt><dd>{{ implode('; ', $tagging['facts']) }}</dd>
-                        @endif
-                        @if ($transaction->transfer_rule_id !== null)
-                            <dt>Transfer made by</dt><dd>The rule <q>{{ $transaction->transferRule?->name }}</q></dd>
-                        @endif
-                        @if ($transaction->isReconciled())
-                            <dt>Reconciled</dt><dd>On the statement of {{ Show::day($transaction->reconciled_on) }}@if ($transaction->reconciliation?->isChangedSince()), <span class="status chip accent">Changed since</span>@endif</dd>
-                        @endif
-                        @if ($transaction->isImported() && $transaction->import !== null)
-                            <dt>Imported</dt><dd>{{ Show::longMoment($transaction->import->imported_at) }}, from <a href="{{ route('imports.show', $transaction->import) }}">{{ $transaction->import->file_name }}</a>@if ($transaction->import_line !== null), row {{ $transaction->import_line }}@endif</dd>
-                        @elseif ($transaction->source === Transaction::OTHER_SIDE)
-                            <dt>Added</dt><dd>By Keep, as the other side of a transfer</dd>
-                        @else
-                            <dt>Added</dt><dd>By hand</dd>
-                        @endif
+                        @include('transactions.facts', ['transaction' => $transaction, 'tagging' => $tagging])
                     </dl>
 
                     @if ($split && $tagging !== null && $tagging['shared'] !== [])
@@ -115,10 +90,11 @@
                     </form>
                 @endif
             </section>
+            @endif
 
             {{-- Keep 0.4 (X15): the files kept with it. --}}
             @unless ($splitting)
-                @include('transactions.attachments', ['transaction' => $transaction, 'adders' => $adders, 'tooLarge' => $tooLarge])
+                @include('transactions.attachments', ['transaction' => $transaction, 'adders' => $adders, 'tooLarge' => $tooLarge, 'readOnly' => $readOnly])
             @endunless
 
             @if ($effect !== [])
@@ -133,7 +109,7 @@
                 </section>
             @endif
 
-            @unless ($splitting)
+            @unless ($splitting || $readOnly)
                 <section class="panel" aria-labelledby="more-title">
                     <div class="panel-heading"><div><p class="eyebrow">More</p><h2 id="more-title">Other changes</h2></div></div>
                     <div class="stack">

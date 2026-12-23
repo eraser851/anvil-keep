@@ -1,5 +1,5 @@
 {
-  "fingerprint": "837fc09d3200b9e5882d1b14b6735e74a645463317d703c70695856cc2552ff0",
+  "fingerprint": "4d6c9ae2635ab70b11ed07006c67378d7c3e04b4655b4b7b215a9c12d2e3c932",
   "description": {
     "format": 1,
     "tables": [
@@ -173,6 +173,12 @@
             "default": null
           },
           {
+            "name": "owner_user_id",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
             "name": "tax_advantaged",
             "type": "boolean",
             "nullable": false,
@@ -192,6 +198,9 @@
         "indexes": [
           [
             "kind"
+          ],
+          [
+            "owner_user_id"
           ]
         ],
         "foreign_keys": []
@@ -1551,6 +1560,94 @@
               ]
             },
             "on_delete": "cascade"
+          }
+        ]
+      },
+      {
+        "name": "household_people",
+        "columns": [
+          {
+            "name": "active",
+            "type": "boolean",
+            "nullable": false,
+            "default": "1"
+          },
+          {
+            "name": "added_by",
+            "type": "integer",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "code_expires_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "created_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "must_choose_password",
+            "type": "boolean",
+            "nullable": false,
+            "default": "0"
+          },
+          {
+            "name": "removed_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "role",
+            "type": "string",
+            "nullable": false,
+            "default": null
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime",
+            "nullable": true,
+            "default": null
+          },
+          {
+            "name": "user_id",
+            "type": "integer",
+            "nullable": false,
+            "default": null
+          }
+        ],
+        "primary_key": [
+          "id"
+        ],
+        "unique": [
+          [
+            "user_id"
+          ]
+        ],
+        "indexes": [],
+        "foreign_keys": [
+          {
+            "columns": [
+              "user_id"
+            ],
+            "references": {
+              "table": "users",
+              "columns": [
+                "id"
+              ]
+            },
+            "on_delete": "restrict"
           }
         ]
       },

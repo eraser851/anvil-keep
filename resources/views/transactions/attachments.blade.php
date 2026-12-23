@@ -5,6 +5,7 @@
     form, tied to the field.
       transaction   with its attachments loaded
       adders        user id => name, for "added by"
+      readOnly      a viewer: the list alone, with nothing to open, remove or attach (Keep 0.7, H5)
       tooLarge      the request was refused for its size before anything ran (bootstrap/app.php)
 --}}
 
@@ -34,15 +35,22 @@
                         <span class="file-meta">{{ $file->typeLabel() }} · {{ $file->size() }} · added {{ Show::relativeDay($file->created_at) }}@if ($file->added_by !== null && isset($adders[$file->added_by])) by {{ $adders[$file->added_by] }}@endif</span>
                         <span class="file-meta">{{ $file->isImage() ? 'Drawn again when added, so hidden data such as where a phone took it is not kept.' : 'Kept as it is. A PDF is always downloaded, never shown in the page.' }}</span>
                     </span>
+                    @unless ($readOnly)
                     <span class="cluster">
                         <a class="button secondary" href="{{ route('transactions.attachments.show', [$transaction, $file]) }}">{{ $file->isImage() ? 'Open' : 'Download' }}<span class="visually-hidden"> {{ $file->original_name }}</span></a>
                         <a class="attach-remove" href="{{ route('transactions.attachments.remove', [$transaction, $file]) }}">Remove<span class="visually-hidden"> {{ $file->original_name }}</span></a>
                     </span>
+                    @endunless
                 </li>
             @endforeach
         </ul>
     @endif
 
+    @if ($readOnly)
+        @if ($count > 0)
+            <p class="muted small">A viewer can see that a file is here, but not open it.</p>
+        @endif
+    @else
     <form method="post" action="{{ route('transactions.attachments.store', $transaction) }}" enctype="multipart/form-data" class="stack attach-form" novalidate>
         @csrf
         @if ($error !== null)
@@ -55,4 +63,5 @@
         </div>
         <div class="form-actions"><button type="submit" class="button secondary">Attach</button></div>
     </form>
+    @endif
 </section>

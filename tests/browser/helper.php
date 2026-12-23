@@ -158,13 +158,15 @@ if ($command === 'add-person' && isset($argv[2], $argv[3])) {
         exit(2);
     }
 
-    DB::table('users')->insert([
+    $id = DB::table('users')->insertGetId([
         'name' => $argv[2],
         'email' => $argv[3],
         'password' => Hash::make($password),
         'created_at' => now(),
         'updated_at' => now(),
     ]);
+    // Someone who may use Keep has a role (0.7): a member here.
+    DB::table('household_people')->insert(['user_id' => $id, 'role' => 'member', 'active' => true, 'created_at' => now(), 'updated_at' => now()]);
     exit(0);
 }
 

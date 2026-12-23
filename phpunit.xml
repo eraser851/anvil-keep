@@ -12,17 +12,6 @@
             <directory>tests/Feature</directory>
         </testsuite>
     </testsuites>
-    <groups>
-        <exclude>
-            <!--
-                Tests written ahead of their code: the permissions matrix's member, viewer and
-                turned-off columns (tests/Feature/PermissionsMatrixTest.php) need Keep 0.7's roles.
-                KEEP_0.7_PLAN.md order step 3 (people and roles) removes this exclusion.
-                Run them on their own by giving PHPUnit's group option the name ahead-0.7.
-            -->
-            <group>ahead-0.7</group>
-        </exclude>
-    </groups>
     <source>
         <include>
             <directory>app</directory>

@@ -11,9 +11,8 @@ use Tests\TestCase;
  * works out from people.json and the household's earlier fixtures, so a change
  * to the data cannot leave them stale. The figures worked out by hand
  * (HouseholdPeople/WORKED.md) guard the script itself: each is written out
- * here as a number, not read from the script. No Keep code is used; roles and
- * Whose do not exist yet. Decisions H2 to H8 are approved; the people's names
- * and the investment accounts' owners are proposals.
+ * here as a number, not read from the script. No Keep code is used: Keep's
+ * own figures are checked against the same file by People/WhoseTest.
  */
 class HouseholdPeopleExpectationsTest extends TestCase
 {

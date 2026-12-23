@@ -13,6 +13,7 @@ use App\Models\BudgetRollover;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Money\Money;
+use App\People\Whose;
 use App\Settings\HouseholdSettings;
 use App\Support\DateOnly;
 use App\Support\KeepException;
@@ -113,6 +114,26 @@ final class BudgetService
     public function month(string $month): BudgetMonth
     {
         return $this->months($month, $month)[$month];
+    }
+
+    /**
+     * What one Whose choice's accounts spent in the month's budgeted
+     * categories (Keep 0.7, H6), by category id. The budget itself, what it
+     * has and what rolls over stay the household's: there are no budgets per
+     * person.
+     *
+     * @return array<int, Money>
+     */
+    public function spentBy(string $month, Whose $whose): array
+    {
+        $sums = $this->lines->month($month, null, $whose);
+        $spent = [];
+
+        foreach ($this->month($month)->lines as $line) {
+            $spent[$line->category->id] = $sums->spent($line->category->id);
+        }
+
+        return $spent;
     }
 
     /**

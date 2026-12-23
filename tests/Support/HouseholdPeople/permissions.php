@@ -15,9 +15,7 @@
  *   change refuses a viewer, a page behind "auth" sends the signed out to
  *   sign in). So a route added later must be placed here.
  * - tests/Feature/PermissionsMatrixTest.php walks it: one request per route
- *   per role. The member, viewer and turned-off columns need 0.7's roles
- *   (order step 3) and are in the "ahead-0.7" group, excluded in phpunit.xml
- *   until step 3 removes the exclusion.
+ *   per role, all five with the suite since order step 3.
  *
  * The roles are the fixture's people (people.json): the owner (Dana), a
  * member (Luis), a viewer (Sam), a viewer turned off (Elena; the test signs in

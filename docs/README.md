@@ -7,6 +7,7 @@ This is the index of the Anvil Keep documentation. Anvil Keep is a free, open-so
 ## What it does
 
 - [Features](features.md): what Keep does and what is planned, under Home, Spending, Budget, Plan (with Investments, built for 0.5), Taxes (built for 0.6) and Settings.
+- [Households](households.md): the people of a household, what each may do, and whose an account is (the first part of 0.7; its pages are not built yet).
 - [How Keep works out the numbers](numbers.md): the rules and rounding behind Plan's goals, emergency-fund gauge, cash flow and debt planner.
 - [Taxes](taxes.md): the Taxes destination built for 0.6 (tax tags, payments and withholding, medical and charitable giving, gains by tax year, the document vault and the package for your preparer), the capital-gains summary built for 0.5 and the rules behind it, and what the tax tools will not do. Anvil Keep organizes information. It is not tax advice and does not e-file.
 - [FAQ](faq.md): short answers to common questions.

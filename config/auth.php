@@ -63,7 +63,8 @@ return [
 
     'providers' => [
         'users' => [
-            'driver' => 'eloquent',
+            // Laravel's own, and the household's people: App\People\HouseholdUserProvider (Keep 0.7).
+            'driver' => 'household',
             'model' => env('AUTH_MODEL', User::class),
         ],
 

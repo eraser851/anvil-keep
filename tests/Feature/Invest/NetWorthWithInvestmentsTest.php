@@ -2,21 +2,16 @@
 
 namespace Tests\Feature\Invest;
 
-use App\Accounts\AccountKind;
-use App\Accounts\AccountService;
 use App\Balances\Balances;
 use App\Invest\HoldingsValue;
-use App\Invest\Prices;
-use App\Invest\SymbolsOnDays;
 use App\Models\Account;
 use App\Money\Money;
-use App\Money\Price;
 use App\Reports\Reports;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Tests\Concerns\RunsOnEngines;
-use Tests\Support\BuildsThePlan;
+use Tests\Support\BuildsTheInvestments;
 use Tests\Support\InvestFixture;
 use Tests\TestCase;
 
@@ -33,40 +28,8 @@ use Tests\TestCase;
  */
 class NetWorthWithInvestmentsTest extends TestCase
 {
-    use BuildsThePlan;
+    use BuildsTheInvestments;
     use RunsOnEngines;
-
-    /** @var array<string, int> the fixture's account keys => ids */
-    private array $investAccounts = [];
-
-    private function withInvestments(string $now): void
-    {
-        CarbonImmutable::setTestNow(CarbonImmutable::parse($now, 'UTC'));
-        $this->buildThePlan();
-        $invest = InvestFixture::invest();
-        $accounts = ['hsa' => $this->accounts['hsa']->id];
-        foreach ($invest['new_accounts'] as $a) {
-            $accounts[$a['key']] = app(AccountService::class)->add($a['name'], AccountKind::from($a['kind']), Money::ofMinor($a['opening_cash']), $a['opened'], $a['institution'], null, $a['tax_advantaged'])->id;
-        }
-        foreach ($invest['changed_accounts'] as $a) {
-            app(AccountService::class)->update($this->accounts[$a['key']]->refresh(), ['kind' => AccountKind::from($a['kind']), 'tax_advantaged' => $a['tax_advantaged']]);
-        }
-        $ids = ['accounts' => $accounts, 'securities' => InvestFixture::insertSecurities($accounts)];
-        InvestFixture::addThroughKeep($ids);
-
-        $symbols = new SymbolsOnDays;
-        foreach (InvestFixture::priceRows() as [$date, $symbol, $price]) {
-            $id = $symbols->find($symbol, $date);
-            if ($id !== null) {
-                app(Prices::class)->add($id, $date, Price::of($price));
-            }
-        }
-        $this->investAccounts = $accounts;
-
-        // Building the household moves the clock as it goes; the pages are looked at from $now.
-        CarbonImmutable::setTestNow(CarbonImmutable::parse($now, 'UTC'));
-        Carbon::setTestNow(Carbon::parse($now, 'UTC'));
-    }
 
     public function test_net_worth_at_every_month_end_takes_the_investments_in(): void
     {

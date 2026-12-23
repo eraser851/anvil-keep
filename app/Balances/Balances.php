@@ -9,6 +9,7 @@ use App\Models\Account;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Money\Money;
+use App\People\Whose;
 use App\Support\DateOnly;
 use Brick\Math\BigInteger;
 use Carbon\CarbonImmutable;
@@ -127,11 +128,13 @@ final class Balances
     /**
      * Home's figures on a day (normally today), for the accounts that count
      * on it: not archived, or archived and not yet closed on that day.
+     * Everyone's, or one Whose choice's (Keep 0.7).
      */
-    public function home(DateTimeInterface|string $day): HomeTotals
+    public function home(DateTimeInterface|string $day, ?Whose $whose = null): HomeTotals
     {
         $text = DateOnly::text($day);
-        $accounts = Account::query()->orderBy('id')->get()->filter(fn (Account $a): bool => $a->countsOn($text))->values();
+        $whose ??= Whose::everyone();
+        $accounts = $whose->accounts(Account::query())->orderBy('id')->get()->filter(fn (Account $a): bool => $a->countsOn($text))->values();
         [$balances, $parts] = $this->withHoldings($accounts, $this->allOn($accounts, $day), $text);
 
         $groups = self::GROUPS;
@@ -185,7 +188,7 @@ final class Balances
             }
         }
 
-        return new HomeTotals($listed, $cash, $credit, $own, $owe, $own->minus($owe), $cardsOwed, $this->needCategory(), $investments, $investmentAccounts);
+        return new HomeTotals($listed, $cash, $credit, $own, $owe, $own->minus($owe), $cardsOwed, $this->needCategory($whose), $investments, $investmentAccounts);
     }
 
     /**
@@ -194,9 +197,9 @@ final class Balances
      *
      * @return list<BalanceGroup>
      */
-    public function byKind(DateTimeInterface|string $day): array
+    public function byKind(DateTimeInterface|string $day, ?Whose $whose = null): array
     {
-        $accounts = Account::query()->active()->orderBy('id')->get();
+        $accounts = ($whose ?? Whose::everyone())->accounts(Account::query())->active()->orderBy('id')->get();
         [$balances, $parts] = $this->withHoldings($accounts, $this->allOn($accounts, $day), DateOnly::text($day));
         $groups = [];
 
@@ -251,9 +254,9 @@ final class Balances
      * transfers or split, and split ones with a line that has none, in every
      * account, archived ones too: they count in the totals (Keep 0.3, W3).
      */
-    public function needCategory(): int
+    public function needCategory(?Whose $whose = null): int
     {
-        return Transaction::query()
+        return ($whose ?? Whose::everyone())->rows(Transaction::query())
             ->needingCategory()
             ->count();
     }
@@ -282,12 +285,12 @@ final class Balances
      * refunds lowering their own category, split lines each in their own
      * category (the one summing function, App\Balances\Lines). Limited to one
      * account when one is given; otherwise every account, archived ones too
-     * (Keep 0.3, plan decision W3).
+     * (Keep 0.3, plan decision W3), or one Whose choice's (Keep 0.7).
      */
-    public function spendingMonth(int $year, int $month, ?Account $account = null): SpendingMonth
+    public function spendingMonth(int $year, int $month, ?Account $account = null, ?Whose $whose = null): SpendingMonth
     {
         [$first, $last] = self::month($year, $month);
-        $sums = app(Lines::class)->sums($first, $last, $account?->id);
+        $sums = app(Lines::class)->sums($first, $last, $account?->id, $whose);
 
         $categories = Category::query()->with('group')->whereIn('id', array_keys($sums->byCategory))->get()->keyBy('id');
         $out = [];

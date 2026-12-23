@@ -30,7 +30,7 @@ final class Describe
 {
     /**
      * @param  Collection<int, HistoryEntry>  $entries  newest first
-     * @return list<array{when: CarbonImmutable, who: string|null, text: HtmlString}>
+     * @return list<array{when: CarbonImmutable, who: string|null, started_by: string, text: HtmlString}> started_by: the person, or what started it when nobody was signed in
      */
     public static function entries(Collection $entries): array
     {
@@ -47,21 +47,34 @@ final class Describe
         };
 
         foreach ($entries as $entry) {
+            $who = $entry->user_id === null ? null : ($names[$entry->user_id] ?? 'Someone no longer here');
             $items[] = [
                 'when' => $entry->happened_at,
-                'who' => $entry->user_id === null ? null : ($names[$entry->user_id] ?? 'Someone no longer here'),
-                'text' => new HtmlString(implode(' ', self::sentences($entry, $accountName))),
+                'who' => $who,
+                'started_by' => $who ?? self::startedBy($entry->action),
+                'text' => new HtmlString(implode(' ', self::sentences($entry, $accountName, $who))),
             ];
         }
 
         return $items;
     }
 
+    /** What started an entry that no signed-in person made (Keep 0.7, H8). */
+    private static function startedBy(string $action): string
+    {
+        return match ($action) {
+            Action::PERSON_SIGN_IN_FAILED => 'Someone not signed in',
+            Action::VAULT_ATTACHMENTS_ENCRYPTED => 'Keep, after an upgrade',
+            Action::VAULT_RESTORED_WITHOUT_KEY => 'Keep, after a restore',
+            default => 'The command line',
+        };
+    }
+
     /**
      * @param  callable(?int): string  $accountName
      * @return list<string> HTML sentences
      */
-    private static function sentences(HistoryEntry $entry, callable $accountName): array
+    private static function sentences(HistoryEntry $entry, callable $accountName, ?string $who): array
     {
         $old = $entry->old_values ?? [];
         $new = $entry->new_values ?? [];
@@ -87,7 +100,7 @@ final class Describe
             Action::TRANSFER_UNLINKED => ['Unlinked from its transfer, so it needs a category.'],
             Action::TRANSACTION_SPLIT => [self::split($old, $new)],
             Action::TRANSACTION_UNSPLIT => [($new['category'] ?? null) === null ? 'The split was undone; it needs a category.' : 'The split was undone: the whole amount is in '.e((string) $new['category']).'.'],
-            Action::TRANSACTION_BY_RULE => [self::byRule($entry, $old, $new, $accountName)],
+            Action::TRANSACTION_BY_RULE => [self::byRule($entry, $old, $new, $accountName, $who)],
             Action::TRANSACTION_MATCHED => [sprintf('Matched with row %d of %s: it took the bank\'s text, <q>%s</q>, and its id. The payee, category and memo stayed yours.', (int) ($new['import_line'] ?? 0), self::file($new), e((string) ($new['bank_text'] ?? '')))],
             Action::TRANSACTION_UNMATCHED => [sprintf('The match with row %d of %s was undone with that import: the bank\'s text and id were taken off.', (int) ($new['import_line'] ?? 0), self::file($new))],
             Action::TRANSACTION_DELETED => self::deleted($old),
@@ -169,6 +182,17 @@ final class Describe
             Action::ACTIVITY_FILE_IMPORTED => [sprintf('Imported the activity file %s into %s: %s.', e((string) ($new['file_name'] ?? 'a file')), e($accountName(isset($new['account_id']) ? (int) $new['account_id'] : null)), e(Show::count((int) ($new['activities'] ?? 0), 'activity', 'activities')))],
             Action::ACTIVITY_FILE_UNDONE => [sprintf('Undid the activity file %s as a whole: %s removed%s.', e((string) ($new['file_name'] ?? 'a file')), e(Show::count((int) ($new['removed'] ?? 0), 'activity', 'activities')), (int) ($new['changed_since'] ?? 0) > 0 ? ', '.(int) $new['changed_since'].' of them changed since the import' : '')],
             Action::HOLDING_METHOD_SET => [sprintf('Sales of %s in %s now take lots by %s (it was %s).', e((string) ($new['symbol'] ?? '')), e($accountName($entry->account_id)), e(self::method($new['method'] ?? null)), e(self::method($old['method'] ?? null)))],
+            Action::PERSON_SIGNED_IN => [! empty($new['with_code']) ? 'Signed in with a one-time code.' : 'Signed in.'],
+            Action::PERSON_SIGNED_OUT => ['Signed out.'],
+            Action::PERSON_SIGN_IN_FAILED => [($new['typed'] ?? null) === null ? 'A sign-in failed.' : sprintf('A sign-in as <q>%s</q> failed.', e((string) $new['typed']))],
+            Action::PERSON_CODE_RAN_OUT => ['Used a one-time code that had run out, and was not let in.'],
+            Action::PERSON_ADDED => [sprintf('Added %s as a %s, signing in as %s, with a one-time code.', e((string) ($new['name'] ?? '')), e((string) ($new['role'] ?? '')), e((string) ($new['sign_in_name'] ?? '')))],
+            Action::PERSON_ROLE_CHANGED => [sprintf('Changed %s from a %s to a %s.', e((string) ($new['name'] ?? '')), e((string) ($old['role'] ?? '')), e((string) ($new['role'] ?? '')))],
+            Action::PERSON_CODE_MADE => [sprintf('Made a new one-time code for %s and signed them out everywhere.', e((string) ($new['name'] ?? '')))],
+            Action::PERSON_PASSWORD_CHOSEN => ['Chose a password in place of the one-time code.'],
+            Action::PERSON_TURNED_OFF => [sprintf('Turned off %s: signed out everywhere, and no signing in.', e((string) ($new['name'] ?? '')))],
+            Action::PERSON_TURNED_ON => [sprintf('Turned %s on again, with a new one-time code.', e((string) ($new['name'] ?? '')))],
+            Action::PERSON_REMOVED => [sprintf('Removed %s: signed out everywhere, and no signing in. The name stays in the history.', e((string) ($new['name'] ?? '')))],
             default => [e(str_replace(['.', '_'], ' ', $entry->action)).'.'],
         };
     }
@@ -351,7 +375,7 @@ final class Describe
      * @param  array<string, mixed>  $new
      * @param  callable(?int): string  $accountName
      */
-    private static function byRule(HistoryEntry $entry, array $old, array $new, callable $accountName): string
+    private static function byRule(HistoryEntry $entry, array $old, array $new, callable $accountName, ?string $who): string
     {
         $rules = (array) ($new['rules'] ?? []);
         $names = array_unique(array_values($rules));
@@ -370,7 +394,10 @@ final class Describe
             $said[] = 'marked as a transfer with '.e($accountName($new['other_account_id']));
         }
 
-        return sprintf('By the rule %s: %s.', implode(' and ', array_map($quote, $names)), $said === [] ? 'changed' : implode('; ', $said));
+        // A rule run on past transactions has a batch; one with an import and no batch ran while the file came in (Keep 0.7, H8).
+        $during = $entry->import_id === null || $entry->batch !== null ? '' : ', during '.($who === null ? 'an' : e($who).'\'s').' import';
+
+        return sprintf('By the rule %s%s: %s.', implode(' and ', array_map($quote, $names)), $during, $said === [] ? 'changed' : implode('; ', $said));
     }
 
     /**

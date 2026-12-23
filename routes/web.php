@@ -68,10 +68,10 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
 
     Route::controller(AccountController::class)->prefix('accounts')->name('accounts.')->group(function (): void {
         Route::get('/', 'index')->name('index');
-        Route::get('/new', 'create')->middleware(AsksToRemoveSampleData::class)->name('create');
+        Route::get('/new', 'create')->middleware('people:change')->middleware(AsksToRemoveSampleData::class)->name('create');
         Route::post('/', 'store')->middleware(AsksToRemoveSampleData::class)->name('store');
         Route::get('/{account}', 'show')->whereNumber('account')->name('show');
-        Route::get('/{account}/edit', 'edit')->whereNumber('account')->name('edit');
+        Route::get('/{account}/edit', 'edit')->middleware('people:change')->whereNumber('account')->name('edit');
         Route::put('/{account}', 'update')->whereNumber('account')->name('update');
         Route::post('/{account}/archive', 'archive')->whereNumber('account')->name('archive');
         Route::post('/{account}/restore', 'restore')->whereNumber('account')->name('restore');
@@ -81,7 +81,7 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
 
     // Reconciling an account against a statement (Keep 0.3, W6): start, tick, finish.
     Route::controller(ReconciliationController::class)->group(function (): void {
-        Route::get('/reconcile', 'create')->name('reconcile.create');
+        Route::get('/reconcile', 'create')->middleware('people:change')->name('reconcile.create');
         Route::post('/reconcile', 'store')->name('reconcile.store');
         Route::prefix('reconciliations/{reconciliation}')->whereNumber('reconciliation')->name('reconciliations.')->group(function (): void {
             Route::get('/', 'show')->name('show');
@@ -106,11 +106,11 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
     });
 
     Route::controller(TransactionController::class)->prefix('transactions')->name('transactions.')->group(function (): void {
-        Route::get('/new', 'create')->name('create');
+        Route::get('/new', 'create')->middleware('people:change')->name('create');
         Route::post('/', 'store')->name('store');
         Route::get('/{transaction}', 'edit')->whereNumber('transaction')->name('edit');
         Route::put('/{transaction}', 'update')->whereNumber('transaction')->name('update');
-        Route::get('/{transaction}/delete', 'confirmDelete')->whereNumber('transaction')->name('delete');
+        Route::get('/{transaction}/delete', 'confirmDelete')->middleware('people:change')->whereNumber('transaction')->name('delete');
         Route::delete('/{transaction}', 'destroy')->whereNumber('transaction')->name('destroy');
     });
 
@@ -118,15 +118,15 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
     // asking. A file is only ever found under its own transaction (scoped bindings).
     Route::controller(AttachmentController::class)->prefix('transactions/{transaction}/attachments')->whereNumber('transaction')->name('transactions.attachments.')->scopeBindings()->group(function (): void {
         Route::post('/', 'store')->name('store');
-        Route::get('/{attachment}', 'show')->whereNumber('attachment')->name('show');
-        Route::get('/{attachment}/remove', 'confirmRemove')->whereNumber('attachment')->name('remove');
+        Route::get('/{attachment}', 'show')->middleware('people:files')->whereNumber('attachment')->name('show');
+        Route::get('/{attachment}/remove', 'confirmRemove')->middleware('people:change')->whereNumber('attachment')->name('remove');
         Route::delete('/{attachment}', 'destroy')->whereNumber('attachment')->name('destroy');
     });
 
     Route::controller(TransferController::class)->group(function (): void {
-        Route::get('/transfers/new', 'create')->name('transfers.create');
+        Route::get('/transfers/new', 'create')->middleware('people:change')->name('transfers.create');
         Route::post('/transfers', 'store')->name('transfers.store');
-        Route::get('/transactions/{transaction}/transfer', 'mark')->whereNumber('transaction')->name('transactions.transfer');
+        Route::get('/transactions/{transaction}/transfer', 'mark')->middleware('people:change')->whereNumber('transaction')->name('transactions.transfer');
         Route::post('/transactions/{transaction}/transfer', 'storeMark')->whereNumber('transaction')->name('transactions.transfer.store');
         Route::post('/transactions/{transaction}/unlink', 'unlink')->whereNumber('transaction')->name('transactions.unlink');
     });
@@ -141,7 +141,7 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
     });
     // Keep 0.6 (Z4): a category's suggested tax tag, and tagging past transactions after a preview.
     Route::controller(CategoryTagController::class)->prefix('categories/{category}/tax-tag')->whereNumber('category')->name('categories.tag')->group(function (): void {
-        Route::get('/', 'show')->name('');
+        Route::get('/', 'show')->middleware('people:change')->name('');
         Route::put('/', 'update')->name('.update');
         Route::post('/past', 'apply')->name('.past');
     });
@@ -150,43 +150,43 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
     // (App\Imports\PendingImports), under a random name that only its owner can use.
     Route::controller(ImportController::class)->prefix('imports')->name('imports.')->group(function (): void {
         Route::get('/', 'index')->name('index');
-        Route::get('/new', 'create')->middleware(AsksToRemoveSampleData::class)->name('create');
+        Route::get('/new', 'create')->middleware('people:change')->middleware(AsksToRemoveSampleData::class)->name('create');
         Route::post('/', 'upload')->middleware(AsksToRemoveSampleData::class)->name('upload');
 
         Route::prefix('pending/{token}')->where(['token' => '[0-9a-f]{32}'])->name('pending.')->group(function (): void {
-            Route::get('/accounts', 'accounts')->name('accounts');
+            Route::get('/accounts', 'accounts')->middleware('people:change')->name('accounts');
             Route::post('/accounts', 'saveAccounts')->name('accounts.store');
-            Route::get('/columns', 'columns')->name('columns');
+            Route::get('/columns', 'columns')->middleware('people:change')->name('columns');
             Route::post('/columns', 'saveColumns')->name('columns.store');
-            Route::get('/categories', 'categories')->name('categories');
+            Route::get('/categories', 'categories')->middleware('people:change')->name('categories');
             Route::post('/categories', 'saveCategories')->name('categories.store');
-            Route::get('/review', 'review')->name('review');
+            Route::get('/review', 'review')->middleware('people:change')->name('review');
             Route::post('/', 'commit')->name('commit');
             Route::delete('/', 'cancel')->name('cancel');
         });
 
         Route::get('/{import}', 'show')->whereNumber('import')->name('show');
         Route::post('/{import}/rows/{row}/keep', 'keepRow')->whereNumber(['import', 'row'])->name('rows.keep');
-        Route::get('/{import}/undo', 'confirmUndo')->whereNumber('import')->name('undo');
+        Route::get('/{import}/undo', 'confirmUndo')->middleware('people:change')->whereNumber('import')->name('undo');
         Route::post('/{import}/undo', 'undo')->whereNumber('import')->name('undo.store');
     });
 
     // Splitting a transaction into categories, and rebalancing the lines after its amount changes (Keep 0.2, V4).
-    Route::get('/transactions/{transaction}/split', [TransactionController::class, 'split'])->whereNumber('transaction')->name('transactions.split');
+    Route::get('/transactions/{transaction}/split', [TransactionController::class, 'split'])->middleware('people:change')->whereNumber('transaction')->name('transactions.split');
     Route::controller(SplitController::class)->prefix('transactions/{transaction}')->whereNumber('transaction')->name('transactions.')->group(function (): void {
         Route::post('/unsplit', 'destroy')->name('unsplit');
-        Route::get('/rebalance', 'rebalance')->name('rebalance');
+        Route::get('/rebalance', 'rebalance')->middleware('people:change')->name('rebalance');
         Route::post('/rebalance', 'saveRebalance')->name('rebalance.store');
     });
 
     // Spending › Rules (Keep 0.2, V6) and Spending › Subscriptions (V9).
     Route::controller(RuleController::class)->prefix('spending/rules')->name('rules.')->group(function (): void {
         Route::get('/', 'index')->name('index');
-        Route::get('/new', 'create')->name('create');
+        Route::get('/new', 'create')->middleware('people:change')->name('create');
         Route::post('/', 'store')->name('store');
-        Route::get('/apply', 'preview')->name('apply');
+        Route::get('/apply', 'preview')->middleware('people:change')->name('apply');
         Route::post('/apply', 'apply')->name('apply.store');
-        Route::get('/{rule}/edit', 'edit')->whereNumber('rule')->name('edit');
+        Route::get('/{rule}/edit', 'edit')->middleware('people:change')->whereNumber('rule')->name('edit');
         Route::put('/{rule}', 'update')->whereNumber('rule')->name('update');
         Route::post('/{rule}/move', 'move')->whereNumber('rule')->name('move');
         Route::post('/{rule}/toggle', 'toggle')->whereNumber('rule')->name('toggle');
@@ -197,7 +197,7 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
     // Budget: the month, setting it up, a category's rollover, and envelope mode's moves (Keep 0.2, V1 to V3).
     Route::controller(BudgetController::class)->prefix('budget')->group(function (): void {
         Route::get('/', 'index')->name('budget');
-        Route::get('/setup', 'setup')->name('budget.setup');
+        Route::get('/setup', 'setup')->middleware('people:change')->name('budget.setup');
         Route::post('/setup', 'saveSetup')->name('budget.setup.store');
         Route::get('/categories/{category}', 'category')->whereNumber('category')->name('budget.category');
         Route::post('/categories/{category}/rollover', 'rollover')->whereNumber('category')->name('budget.rollover');
@@ -207,9 +207,9 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
     // Budget › Bills: the calendar, what repeats, and items added by hand (Keep 0.2, V8 and V10).
     Route::controller(BillsController::class)->prefix('budget/bills')->name('bills.')->group(function (): void {
         Route::get('/', 'index')->name('index');
-        Route::get('/new', 'create')->name('create');
+        Route::get('/new', 'create')->middleware('people:change')->name('create');
         Route::post('/', 'store')->name('store');
-        Route::get('/{item}/edit', 'edit')->whereNumber('item')->name('edit');
+        Route::get('/{item}/edit', 'edit')->middleware('people:change')->whereNumber('item')->name('edit');
         Route::put('/{item}', 'update')->whereNumber('item')->name('update');
         Route::post('/{item}/cancel', 'cancel')->whereNumber('item')->name('cancel');
         Route::post('/{item}/review', 'review')->whereNumber('item')->name('review');
@@ -220,12 +220,12 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
     });
     // Keep 0.4 (X9): one-time expected items, counted in cash flow until linked to what paid them.
     Route::controller(PlannedItemController::class)->prefix('budget/bills/once')->name('planned.')->group(function (): void {
-        Route::get('/new', 'create')->name('create');
+        Route::get('/new', 'create')->middleware('people:change')->name('create');
         Route::post('/', 'store')->name('store');
-        Route::get('/{planned}/edit', 'edit')->whereNumber('planned')->name('edit');
+        Route::get('/{planned}/edit', 'edit')->middleware('people:change')->whereNumber('planned')->name('edit');
         Route::put('/{planned}', 'update')->whereNumber('planned')->name('update');
         Route::delete('/{planned}', 'destroy')->whereNumber('planned')->name('destroy');
-        Route::get('/{planned}/link', 'link')->whereNumber('planned')->name('link');
+        Route::get('/{planned}/link', 'link')->middleware('people:change')->whereNumber('planned')->name('link');
         Route::post('/{planned}/link', 'saveLink')->whereNumber('planned')->name('link.store');
     });
     Route::controller(RecurringController::class)->prefix('budget/bills/repeats')->name('recurring.')->group(function (): void {
@@ -236,19 +236,19 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
 
     // Sample data (Keep 0.2, V11): offered on an install with no accounts, removed in one step.
     Route::controller(SampleDataController::class)->prefix('sample')->name('sample.')->group(function (): void {
-        Route::post('/', 'store')->name('store');
-        Route::get('/remove', 'confirm')->name('remove');
-        Route::delete('/', 'destroy')->name('destroy');
+        Route::post('/', 'store')->middleware('people:owner')->name('store');
+        Route::get('/remove', 'confirm')->middleware('people:owner')->name('remove');
+        Route::delete('/', 'destroy')->middleware('people:owner')->name('destroy');
     });
 
     // Plan › Goals, with the emergency-fund gauge (Keep 0.4, X2 to X4). Plan is in the
     // navigation again from the plan's step 11 (X18); /plan is its Goals tab.
     Route::get('/plan', [GoalController::class, 'index'])->name('plan');
     Route::controller(GoalController::class)->prefix('plan/goals')->name('goals.')->group(function (): void {
-        Route::get('/new', 'create')->name('create');
+        Route::get('/new', 'create')->middleware('people:change')->name('create');
         Route::post('/', 'store')->name('store');
         Route::get('/{goal}', 'show')->whereNumber('goal')->name('show');
-        Route::get('/{goal}/edit', 'edit')->whereNumber('goal')->name('edit');
+        Route::get('/{goal}/edit', 'edit')->middleware('people:change')->whereNumber('goal')->name('edit');
         Route::put('/{goal}', 'update')->whereNumber('goal')->name('update');
         Route::post('/{goal}/status', 'status')->whereNumber('goal')->name('status');
         Route::delete('/{goal}', 'destroy')->whereNumber('goal')->name('destroy');
@@ -258,18 +258,18 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
     Route::controller(GaugeController::class)->prefix('plan/emergency-fund')->group(function (): void {
         Route::get('/', 'show')->name('gauge');
         Route::post('/', 'save')->name('gauge.save');
-        Route::get('/essential', 'essential')->name('gauge.essential');
+        Route::get('/essential', 'essential')->middleware('people:change')->name('gauge.essential');
         Route::post('/essential', 'saveEssential')->name('gauge.essential.store');
     });
     // Plan › Debt (Keep 0.4, X10 to X13): the debts' terms, a plan worked out with the three
     // orders side by side, its schedule, keeping it and tracking it, the plans kept before.
     Route::controller(DebtController::class)->prefix('plan/debt')->group(function (): void {
         Route::get('/', 'index')->name('plan.debt');
-        Route::get('/new', 'create')->name('plan.debt.new');
+        Route::get('/new', 'create')->middleware('people:change')->name('plan.debt.new');
         Route::get('/schedule', 'schedule')->name('plan.debt.schedule');
         Route::post('/plans', 'store')->name('plan.debt.store');
         Route::get('/plans/{plan}', 'show')->whereNumber('plan')->name('plan.debt.show');
-        Route::get('/terms/{account}', 'terms')->whereNumber('account')->name('plan.debt.terms');
+        Route::get('/terms/{account}', 'terms')->middleware('people:change')->whereNumber('account')->name('plan.debt.terms');
         Route::put('/terms/{account}', 'saveTerms')->whereNumber('account')->name('plan.debt.terms.store');
     });
 
@@ -292,25 +292,25 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
     });
     Route::controller(InvestmentActivityController::class)->prefix('plan/investments/activity')->name('plan.investments.activity')->group(function (): void {
         Route::get('/', 'index');
-        Route::get('/new', 'create')->name('.create');
-        Route::get('/new/{kind}', 'form')->where('kind', '[a-z_]+')->name('.form');
+        Route::get('/new', 'create')->middleware('people:change')->name('.create');
+        Route::get('/new/{kind}', 'form')->middleware('people:change')->where('kind', '[a-z_]+')->name('.form');
         Route::post('/new/{kind}', 'store')->where('kind', '[a-z_]+')->name('.store');
-        Route::get('/{activity}/edit', 'edit')->whereNumber('activity')->name('.edit');
+        Route::get('/{activity}/edit', 'edit')->middleware('people:change')->whereNumber('activity')->name('.edit');
         Route::put('/{activity}', 'update')->whereNumber('activity')->name('.update');
-        Route::get('/{activity}/delete', 'confirmDelete')->whereNumber('activity')->name('.delete');
+        Route::get('/{activity}/delete', 'confirmDelete')->middleware('people:change')->whereNumber('activity')->name('.delete');
         Route::delete('/{activity}', 'destroy')->whereNumber('activity')->name('.destroy');
-        Route::get('/{activity}/lots', 'lots')->whereNumber('activity')->name('.lots');
+        Route::get('/{activity}/lots', 'lots')->middleware('people:change')->whereNumber('activity')->name('.lots');
         Route::post('/{activity}/lots', 'saveLots')->whereNumber('activity')->name('.lots.store');
     });
     // Plan › Investments › Activity › Import (Keep 0.5, plan step 10, mockups YM26 to YM28): an investment
     // account's activity file in steps (choose, the columns and actions, the review, then the button).
     Route::controller(ActivityImportController::class)->prefix('plan/investments/activity/import')->name('plan.investments.activity.import')->group(function (): void {
-        Route::get('/', 'create');
+        Route::get('/', 'create')->middleware('people:change');
         Route::post('/', 'upload')->name('.upload');
         Route::prefix('{token}')->where(['token' => '[0-9a-f]{32}'])->group(function (): void {
-            Route::get('/map', 'map')->name('.map');
+            Route::get('/map', 'map')->middleware('people:change')->name('.map');
             Route::post('/map', 'saveMap')->name('.map.store');
-            Route::get('/review', 'review')->name('.review');
+            Route::get('/review', 'review')->middleware('people:change')->name('.review');
             Route::post('/review', 'saveReview')->name('.review.store');
             Route::post('/', 'commit')->name('.commit');
             Route::delete('/', 'cancel')->name('.cancel');
@@ -320,18 +320,18 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
     // activity files imported, by account, and undoing one as a whole.
     Route::controller(ActivityImportHistoryController::class)->prefix('plan/investments/activity/imports')->name('plan.investments.activity.imports')->group(function (): void {
         Route::get('/', 'index');
-        Route::get('/{import}/undo', 'confirmUndo')->whereNumber('import')->name('.undo');
+        Route::get('/{import}/undo', 'confirmUndo')->middleware('people:change')->whereNumber('import')->name('.undo');
         Route::post('/{import}/undo', 'undo')->whereNumber('import')->name('.undo.store');
     });
     Route::controller(SecurityController::class)->prefix('plan/investments/securities')->name('plan.investments.securities')->group(function (): void {
         Route::get('/', 'index');
-        Route::get('/new', 'create')->name('.create');
+        Route::get('/new', 'create')->middleware('people:change')->name('.create');
         Route::post('/', 'store')->name('.store');
-        Route::get('/{security}/edit', 'edit')->whereNumber('security')->name('.edit');
+        Route::get('/{security}/edit', 'edit')->middleware('people:change')->whereNumber('security')->name('.edit');
         Route::put('/{security}', 'update')->whereNumber('security')->name('.update');
         Route::post('/{security}/retire', 'retire')->whereNumber('security')->name('.retire');
         Route::post('/{security}/unretire', 'unretire')->whereNumber('security')->name('.unretire');
-        Route::get('/{security}/delete', 'confirmDelete')->whereNumber('security')->name('.delete');
+        Route::get('/{security}/delete', 'confirmDelete')->middleware('people:change')->whereNumber('security')->name('.delete');
         Route::delete('/{security}', 'destroy')->whereNumber('security')->name('.destroy');
     });
     // Plan › Investments › Prices (Keep 0.5, plan step 9, mockups YM31 to YM34): the latest price of
@@ -340,34 +340,34 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
     Route::controller(PriceController::class)->prefix('plan/investments/prices')->name('plan.investments.prices')->group(function (): void {
         Route::get('/', 'index');
         Route::post('/', 'store')->name('.store');
-        Route::get('/{price}/edit', 'edit')->whereNumber('price')->name('.edit');
+        Route::get('/{price}/edit', 'edit')->middleware('people:change')->whereNumber('price')->name('.edit');
         Route::put('/{price}', 'update')->whereNumber('price')->name('.update');
         Route::delete('/{price}', 'destroy')->whereNumber('price')->name('.destroy');
     });
     Route::controller(PriceImportController::class)->prefix('plan/investments/prices/import')->name('plan.investments.prices.import')->group(function (): void {
-        Route::get('/', 'create');
+        Route::get('/', 'create')->middleware('people:change');
         Route::post('/', 'upload')->name('.upload');
         Route::prefix('{token}')->where(['token' => '[0-9a-f]{32}'])->group(function (): void {
-            Route::get('/columns', 'columns')->name('.columns');
+            Route::get('/columns', 'columns')->middleware('people:change')->name('.columns');
             Route::post('/columns', 'saveColumns')->name('.columns.store');
-            Route::get('/preview', 'preview')->name('.preview');
+            Route::get('/preview', 'preview')->middleware('people:change')->name('.preview');
             Route::post('/', 'commit')->name('.commit');
             Route::delete('/', 'cancel')->name('.cancel');
         });
     });
     Route::put('/accounts/{account}/methods', [HoldingMethodController::class, 'update'])->whereNumber('account')->name('accounts.methods');
     // "Update to the statement's balance" on a loan's or a card's page (X13).
-    Route::get('/accounts/{account}/statement-balance', [StatementBalanceController::class, 'show'])->whereNumber('account')->name('accounts.statement');
+    Route::get('/accounts/{account}/statement-balance', [StatementBalanceController::class, 'show'])->middleware('people:change')->whereNumber('account')->name('accounts.statement');
     Route::post('/accounts/{account}/statement-balance', [StatementBalanceController::class, 'store'])->whereNumber('account')->name('accounts.statement.store');
 
     // Plan › Cash flow (Keep 0.4, X5 to X8): 30, 60 or 90 days, which accounts, each one's
     // cushion and warning, and what happened to an overdue bill.
     Route::controller(CashFlowController::class)->prefix('plan/cash-flow')->group(function (): void {
         Route::get('/', 'index')->name('cash-flow');
-        Route::get('/accounts', 'choose')->name('cash-flow.choose');
+        Route::get('/accounts', 'choose')->middleware('people:change')->name('cash-flow.choose');
         Route::post('/accounts', 'accounts')->name('cash-flow.accounts');
         Route::post('/accounts/{account}', 'line')->whereNumber('account')->name('cash-flow.line');
-        Route::get('/overdue/{item}', 'overdue')->whereNumber('item')->name('cash-flow.overdue');
+        Route::get('/overdue/{item}', 'overdue')->middleware('people:change')->whereNumber('item')->name('cash-flow.overdue');
         Route::post('/overdue/{item}', 'resolve')->whereNumber('item')->name('cash-flow.overdue.store');
     });
 
@@ -379,7 +379,7 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::post('/tags/starters', 'starters')->name('taxes.tags.starters');
         Route::post('/tags/not-now', 'notNow')->name('taxes.tags.not-now');
         Route::get('/tags/{tag}', 'items')->whereNumber('tag')->name('taxes.tags.show');
-        Route::get('/tags/{tag}/edit', 'edit')->whereNumber('tag')->name('taxes.tags.edit');
+        Route::get('/tags/{tag}/edit', 'edit')->middleware('people:change')->whereNumber('tag')->name('taxes.tags.edit');
         Route::put('/tags/{tag}', 'update')->whereNumber('tag')->name('taxes.tags.update');
         Route::post('/tags/{tag}/move', 'move')->whereNumber('tag')->name('taxes.tags.move');
         Route::post('/tags/{tag}/retire', 'retire')->whereNumber('tag')->name('taxes.tags.retire');
@@ -393,13 +393,13 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
     Route::controller(TaxPaymentController::class)->prefix('taxes/payments')->name('taxes.payments')->group(function (): void {
         Route::get('/', 'index');
         Route::get('/paychecks', 'paychecks')->name('.paychecks');
-        Route::get('/new', 'create')->name('.create');
+        Route::get('/new', 'create')->middleware('people:change')->name('.create');
         Route::post('/', 'store')->name('.store');
         Route::post('/copy', 'copy')->name('.copy');
-        Route::get('/target', 'target')->name('.target');
+        Route::get('/target', 'target')->middleware('people:change')->name('.target');
         Route::post('/target', 'saveTarget')->name('.target.store');
         Route::delete('/target/{target}', 'removeTarget')->whereNumber('target')->name('.target.destroy');
-        Route::get('/{payment}/edit', 'edit')->whereNumber('payment')->name('.edit');
+        Route::get('/{payment}/edit', 'edit')->middleware('people:change')->whereNumber('payment')->name('.edit');
         Route::put('/{payment}', 'update')->whereNumber('payment')->name('.update');
         Route::delete('/{payment}', 'destroy')->whereNumber('payment')->name('.destroy');
     });
@@ -410,9 +410,9 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::get('/gains', 'gains')->name('taxes.gains');
     });
     Route::controller(TaxGiftController::class)->prefix('taxes/charitable/gifts')->name('taxes.gifts')->group(function (): void {
-        Route::get('/new', 'create')->name('.create');
+        Route::get('/new', 'create')->middleware('people:change')->name('.create');
         Route::post('/', 'store')->name('.store');
-        Route::get('/{item}/edit', 'edit')->whereNumber('item')->name('.edit');
+        Route::get('/{item}/edit', 'edit')->middleware('people:change')->whereNumber('item')->name('.edit');
         Route::put('/{item}', 'update')->whereNumber('item')->name('.update');
         Route::delete('/{item}', 'destroy')->whereNumber('item')->name('.destroy');
     });
@@ -423,16 +423,16 @@ Route::middleware(['auth', EnsureStarterCategories::class])->group(function (): 
         Route::get('/', 'index');
         Route::post('/', 'store')->name('.store');
         Route::post('/copy', 'copy')->name('.copy');
-        Route::get('/download', 'download')->name('.download');
-        Route::post('/check', 'check')->name('.check');
+        Route::get('/download', 'download')->middleware('people:files')->name('.download');
+        Route::post('/check', 'check')->middleware('people:files')->name('.check');
         Route::get('/{document}', 'show')->whereNumber('document')->name('.show');
         Route::put('/{document}', 'update')->whereNumber('document')->name('.update');
         Route::put('/{document}/links', 'links')->whereNumber('document')->name('.links');
         Route::post('/{document}/file', 'addFile')->whereNumber('document')->name('.file');
-        Route::get('/{document}/open', 'open')->whereNumber('document')->name('.open');
+        Route::get('/{document}/open', 'open')->middleware('people:files')->whereNumber('document')->name('.open');
         Route::post('/{document}/remove', 'remove')->whereNumber('document')->name('.remove');
         Route::post('/{document}/restore', 'restore')->whereNumber('document')->name('.restore');
-        Route::get('/{document}/delete', 'confirmDelete')->whereNumber('document')->name('.delete');
+        Route::get('/{document}/delete', 'confirmDelete')->middleware('people:change')->whereNumber('document')->name('.delete');
         Route::delete('/{document}', 'destroy')->whereNumber('document')->name('.destroy');
     });
 

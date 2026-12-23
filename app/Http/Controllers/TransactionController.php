@@ -31,6 +31,7 @@ use App\Transactions\TransactionService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
@@ -142,6 +143,8 @@ class TransactionController extends Controller
 
         return view('transactions.edit', [
             'transaction' => $transaction,
+            // Keep 0.7: a viewer reads the page; everyone else has its form.
+            'readOnly' => ! Gate::allows('change-household'),
             'split' => $split,
             'splitting' => $splitting && ! $split,
             'rows' => $rows,
@@ -491,7 +494,7 @@ class TransactionController extends Controller
             return $l->tag->name.$where.': '.match ($l->set_by) {
                 TaxTagLink::BY_RULE => 'the rule “'.($l->rule?->name ?? 'since deleted').'”',
                 TaxTagLink::BY_CATEGORY => 'its category, '.($l->category?->label() ?? 'since deleted'),
-                default => 'you',
+                default => Gate::allows('change-household') ? 'you' : 'by hand',
             };
         })->all();
 

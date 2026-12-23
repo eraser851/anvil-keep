@@ -1,13 +1,17 @@
 <?php
 
+use Anvil\Platform\Http\Middleware\LockWhenIdle;
 use Anvil\Platform\Wiring;
+use App\Http\Middleware\AdmitsHouseholdPeople;
 use App\Http\Middleware\NamesDamagedStoredFiles;
+use App\Http\Middleware\RefusesByRole;
 use App\Support\TurnMissed;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -23,6 +27,18 @@ return Application::configure(basePath: dirname(__DIR__))
         // Keep 0.6: on Settings › Backups and Export, what a damaged stored file belongs to, with a link
         // (the platform's message names only its checksum). Every other page passes through untouched.
         $middleware->appendToGroup('web', NamesDamagedStoredFiles::class);
+
+        // Keep 0.7 (plan section B): who may use Keep, and what each role may ask for, on every page with a
+        // session, the shared packages' too. In this order, after "auth" and before any row an address names
+        // is looked up: is the person still let in; the app lock (the platform's, which otherwise runs after
+        // the look-up); may their role ask for this. A route's own mark is "people:change", "people:files" or
+        // "people:owner".
+        $middleware->appendToGroup('web', [AdmitsHouseholdPeople::class, RefusesByRole::class]);
+        $middleware->alias(['people' => RefusesByRole::class]);
+
+        foreach ([AdmitsHouseholdPeople::class, LockWhenIdle::class, RefusesByRole::class] as $first) {
+            $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: $first);
+        }
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         Wiring::exceptions($exceptions);

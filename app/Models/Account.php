@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
@@ -29,6 +30,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property bool|null $in_cash_flow in cash flow or not; null is by its kind (Keep 0.4, X5)
  * @property int $cushion_minor the low-balance warning's line (Keep 0.4, X8)
  * @property bool|null $low_balance_warning the warning on or off; null is by its kind (Keep 0.4)
+ * @property int|null $owner_user_id whose it is: null is Shared, otherwise one person's (Keep 0.7, H6)
  * @property bool $tax_advantaged an investment account whose sales are left out of the gains summary (Keep 0.5, Y2)
  */
 #[Unguarded]
@@ -46,6 +48,7 @@ class Account extends Model
             'cushion_minor' => 'integer',
             'low_balance_warning' => 'boolean',
             'tax_advantaged' => 'boolean',
+            'owner_user_id' => 'integer',
         ];
     }
 
@@ -82,6 +85,12 @@ class Account extends Model
         $closed = $this->closedFrom();
 
         return $closed === null || $day < $closed;
+    }
+
+    /** @return BelongsTo<User, $this> the person whose account it is; none is Shared */
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'owner_user_id');
     }
 
     /** @return HasMany<Transaction, $this> */

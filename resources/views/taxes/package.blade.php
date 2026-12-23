@@ -65,11 +65,13 @@
                         <label class="choice"><input type="checkbox" name="sections[]" value="{{ $key }}" @checked($anything && in_array($key, (array) $chosen, true)) @disabled(! $anything)><span>{{ $section['title'] }} <span class="muted small">{{ $section['file'] }}@if ($data !== null), {{ Show::count(count($data[$key]['rows']), 'row') }}@endif</span></span></label>
                     @endforeach
                 </fieldset>
+                @can('open-vault-files')
                 <fieldset class="stack-sm">
                     <legend>Documents</legend>
                     <label class="choice"><input type="checkbox" name="documents" value="1" aria-describedby="pk-doc-help" @checked(old('documents') === '1') @disabled(! $anything || $documents === 0)><span>{{ $documents > 0 ? 'Include the '.Show::count($documents, 'document').' for the year, decrypted' : 'Include the documents for the year, decrypted' }}</span></label>
                     <p class="help" id="pk-doc-help">Off unless you tick it. The ZIP is not encrypted: anyone who gets it can read what is in it.</p>
                 </fieldset>
+                @endcan
                 <div class="form-actions">
                     <button type="submit" class="button primary" @disabled(! $anything) @if (! $anything) aria-describedby="pk-why" @endif>Make the package</button>
                 </div>
@@ -86,7 +88,7 @@
                     @endforeach
                     <li>manifest.json</li>
                 </ul>
-                @if ($documents > 0)
+                @if ($documents > 0 && Gate::allows('open-vault-files'))
                     <p class="muted small">With the documents ticked, documents/ holds the {{ Show::count($documents, 'file') }} too.</p>
                 @endif
             </section>

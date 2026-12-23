@@ -12,6 +12,7 @@ use App\Models\Account;
 use App\Models\Category;
 use App\Models\Transaction;
 use App\Money\Money;
+use App\People\Whose;
 use App\Support\Month;
 
 /**
@@ -22,17 +23,18 @@ use App\Support\Month;
  * category and a transfer between your accounts is in neither money in nor
  * money out. Net worth comes from the accounts' balances at each month end,
  * from one grouped query, archived accounts counted up to the day they closed
- * (W3). The month that isn't over is counted to today.
+ * (W3). The month that isn't over is counted to today. Each report counts
+ * everyone's accounts, or one Whose choice's (Keep 0.7).
  */
 final class Reports
 {
     public function __construct(private readonly Lines $lines) {}
 
     /** Spending by category: every money-out category by month, by group, with what needs a category. */
-    public function spending(string $from, string $to): SpendingReport
+    public function spending(string $from, string $to, ?Whose $whose = null): SpendingReport
     {
         $months = Month::range($from, $to);
-        $sums = $this->lines->byMonth($from, $to);
+        $sums = $this->lines->byMonth($from, $to, $whose);
         $groups = [];
 
         foreach ($this->categories() as $category) {
@@ -79,11 +81,11 @@ final class Reports
     }
 
     /** Money in and out by month, with the difference. */
-    public function inOut(string $from, string $to): InOutReport
+    public function inOut(string $from, string $to, ?Whose $whose = null): InOutReport
     {
         $rows = [];
 
-        foreach ($this->lines->byMonth($from, $to) as $month => $sums) {
+        foreach ($this->lines->byMonth($from, $to, $whose) as $month => $sums) {
             $in = $this->in($sums);
             $out = $this->out($sums);
             $rows[$month] = ['in' => $in, 'out' => $out, 'net' => $in->minus($out)];
@@ -96,8 +98,9 @@ final class Reports
      * Net worth at each month end (for the month that isn't over, today), by
      * Home's groups, with the change from the month end before.
      */
-    public function netWorth(string $from, string $to): NetWorthReport
+    public function netWorth(string $from, string $to, ?Whose $whose = null): NetWorthReport
     {
+        $whose ??= Whose::everyone();
         $today = Clock::date();
         $day = static fn (string $month): string => min(Month::last($month)->format('Y-m-d'), $today);
         $before = Month::last(Month::previous($from))->format('Y-m-d');
@@ -106,18 +109,18 @@ final class Reports
         // Each account's sum up to the month end before the range (key ""), then by month, in two grouped queries.
         $sums = [];
 
-        foreach (Transaction::query()->where('date', '<=', $before)->groupBy('account_id')->selectRaw('account_id, sum(amount_minor) as total')->get() as $row) {
+        foreach ($whose->rows(Transaction::query())->where('date', '<=', $before)->groupBy('account_id')->selectRaw('account_id, sum(amount_minor) as total')->get() as $row) {
             $sums[(int) $row->account_id][''] = Balances::cents($row->total);
         }
 
-        $query = Transaction::query()->where('date', '>', $before)->where('date', '<=', $last);
+        $query = $whose->rows(Transaction::query())->where('date', '>', $before)->where('date', '<=', $last);
         $monthKey = 'substr('.$query->getQuery()->getGrammar()->wrap('date').', 1, 7)';
 
         foreach ($query->selectRaw('account_id, '.$monthKey.' as month_key, sum(amount_minor) as total')->groupByRaw('account_id, '.$monthKey)->get() as $row) {
             $sums[(int) $row->account_id][(string) $row->month_key] = Balances::cents($row->total);
         }
 
-        $accounts = Account::query()->orderBy('id')->get();
+        $accounts = $whose->accounts(Account::query())->orderBy('id')->get();
 
         // Keep 0.5 (step 12): the Investments group, an investment account counting as its cash plus its
         // holdings' value at the day, at the latest prices on or before it. The group is a column only

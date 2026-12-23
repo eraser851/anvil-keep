@@ -16,6 +16,8 @@ use App\Models\PlannedItem;
 use App\Models\Reconciliation;
 use App\Models\Transaction;
 use App\Money\Money;
+use App\People\Whose;
+use App\People\WhoseList;
 use App\Support\DateOnly;
 use App\Support\KeepException;
 use App\Support\Saving;
@@ -35,6 +37,9 @@ use Illuminate\Support\Facades\DB;
  *   balance needs the day it closed: it counts in the totals of the days
  *   before, and not from that day (mockup question KM20 asked for a
  *   confirmation; W3 asks for the day instead).
+ * - An account is Shared or one person's (Keep 0.7, H6). It says whose money
+ *   a page counts, not who may see it: everyone in the household sees every
+ *   account.
  */
 final class AccountService
 {
@@ -48,6 +53,7 @@ final class AccountService
         ?string $institution = null,
         ?string $lastFour = null,
         ?bool $taxAdvantaged = null,
+        ?int $ownerUserId = null,
     ): Account {
         $values = $this->checked([
             'name' => $name,
@@ -58,6 +64,8 @@ final class AccountService
             'last_four' => $lastFour,
             // Keep 0.5 (Y2): on by default for a retirement account, as for an HSA.
             'tax_advantaged' => $taxAdvantaged ?? $kind->taxAdvantagedByDefault(),
+            // Keep 0.7 (H6): null is Shared.
+            'owner_user_id' => $ownerUserId,
         ]);
 
         return DB::transaction(function () use ($values): Account {
@@ -75,13 +83,13 @@ final class AccountService
      * "Other" becomes Retirement, Keep 0.5); one that holds investment
      * activity stays one of the investment kinds.
      *
-     * @param  array{name?: string, kind?: AccountKind, opening_balance?: Money, opening_date?: DateTimeInterface|string, institution?: string|null, last_four?: string|null, tax_advantaged?: bool}  $changes
+     * @param  array{name?: string, kind?: AccountKind, opening_balance?: Money, opening_date?: DateTimeInterface|string, institution?: string|null, last_four?: string|null, tax_advantaged?: bool, owner_user_id?: int|null}  $changes
      */
     public function update(Account $account, array $changes): Account
     {
         $values = [];
 
-        foreach (['name', 'kind', 'institution', 'last_four', 'tax_advantaged'] as $field) {
+        foreach (['name', 'kind', 'institution', 'last_four', 'tax_advantaged', 'owner_user_id'] as $field) {
             if (array_key_exists($field, $changes)) {
                 $values[$field] = $changes[$field];
             }
@@ -421,6 +429,15 @@ final class AccountService
                 && (bool) ($values['tax_advantaged'] ?? $account?->tax_advantaged ?? false);
         }
 
+        // Keep 0.7 (H6): Shared, or someone who can sign in; whoever has it already may keep it.
+        if (isset($values['owner_user_id'])) {
+            $ids = array_map(static fn (Whose $w): ?int => $w->userId, app(WhoseList::class)->forAccount($account));
+
+            if (! in_array($values['owner_user_id'], $ids, true)) {
+                throw new KeepException('Choose Shared or one of the household\'s people who can sign in.');
+            }
+        }
+
         return $values;
     }
 
@@ -435,6 +452,7 @@ final class AccountService
             'institution' => $account->institution,
             'last_four' => $account->last_four,
             'tax_advantaged' => (bool) $account->tax_advantaged,
+            'owner_user_id' => $account->owner_user_id,
         ];
     }
 

@@ -13,11 +13,13 @@ use App\Imports\PendingImports;
 use App\Imports\RowStatus;
 use App\Models\Account;
 use App\Models\AccountOfxId;
+use App\Models\HouseholdPerson;
 use App\Models\Import;
 use App\Models\ImportRow;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Money\Money;
+use App\People\Role;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\RunsOnEngines;
@@ -265,7 +267,9 @@ class ImportFlowScreensTest extends TestCase
     {
         $token = $this->upload('northfield-checking-sep-2026.csv', $this->made['chk']->id, 'columns');
 
-        $this->actingAs(User::query()->create(['name' => 'Someone Else', 'email' => 'else@example.test', 'password' => 'not-a-real-password-2']));
+        $else = User::query()->create(['name' => 'Someone Else', 'email' => 'else@example.test', 'password' => 'not-a-real-password-2']);
+        HouseholdPerson::query()->create(['user_id' => $else->id, 'role' => Role::Member, 'active' => true]);
+        $this->actingAs($else);
         $this->get(route('imports.pending.columns', $token))->assertNotFound();
         $this->get(route('imports.pending.review', $token))->assertNotFound();
 
