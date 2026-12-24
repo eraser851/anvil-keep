@@ -104,6 +104,127 @@ class WhosePagesTest extends TestCase
         }
     }
 
+    /**
+     * "Shared + each person = Everyone on every page with totals": every figure
+     * printed for Everyone is the sum of what the same page prints for Shared and
+     * for each person, in every table and stat of the pages and every cell of the
+     * reports' files, categories included.
+     */
+    public function test_what_the_pages_print_adds_up_to_everyone(): void
+    {
+        $this->theHousehold();
+        $printed = [];
+
+        foreach ($this->choices() as $key => $whose) {
+            if ($key !== 'elena') {
+                $printed[$key] = $this->everyFigure($whose->isEveryone() ? [] : ['whose' => $whose->key]);
+            }
+        }
+
+        $this->assertSame(['everyone', 'shared', 'dana', 'luis', 'sam'], array_keys($printed));
+        $everyone = $printed['everyone'];
+        unset($printed['everyone']);
+        $sum = [];
+        foreach ($printed as $figures) {
+            foreach ($figures as $what => $cents) {
+                $sum[$what] = ($sum[$what] ?? 0) + $cents;
+            }
+        }
+
+        // A category or account with nothing in it for a choice isn't printed there, and is $0.00.
+        $wrong = [];
+        foreach ($everyone + $sum as $what => $cents) {
+            if (($everyone[$what] ?? 0) !== ($sum[$what] ?? 0)) {
+                $wrong[] = $what.': '.($everyone[$what] ?? 0).' is not '.($sum[$what] ?? 0);
+            }
+        }
+
+        $this->assertSame([], $wrong);
+        foreach (['accounts total', 'home Cash', 'spending 2026-10 Money out', 'spending 2026-10 table', 'spending report table', 'in and out table', 'net worth table', 'spending report file', 'in and out file', 'net worth file'] as $there) {
+            $this->assertNotSame([], array_filter($everyone, static fn (int $cents, string $what): bool => $cents !== 0 && str_starts_with($what, $there), ARRAY_FILTER_USE_BOTH), $there);
+        }
+    }
+
+    /**
+     * @param  array<string, string>  $query
+     * @return array<string, int> where a figure is printed => its cents
+     */
+    private function everyFigure(array $query): array
+    {
+        $figures = [];
+        $range = ['from' => '2025-11', 'to' => '2026-10'];
+        $total = $this->page(route('accounts.index', $query))->query('//tfoot//span[@class="amount"]')->item(0);
+        $figures['accounts total'] = $total === null ? 0 : self::cents(self::text($total)); // Someone with no account.
+
+        foreach (['Cash', 'Credit cards', 'Net worth'] as $stat) {
+            $figures['home '.$stat] = self::cents(self::stats($this->page(route('home', $query)))[$stat]);
+        }
+
+        foreach (['2026-05', '2026-10'] as $month) {
+            $page = $this->page(route('spending', ['month' => $month] + $query));
+            foreach (['Money in', 'Money out', 'Left over'] as $stat) {
+                $figures["spending {$month} {$stat}"] = self::cents(self::stats($page)[$stat]);
+            }
+            $figures += self::cells($page, 'breakdown', "spending {$month} table");
+        }
+
+        foreach (['spending report' => 'reports.spending', 'in and out' => 'reports.in-out', 'net worth' => 'reports.net-worth'] as $name => $route) {
+            $figures += self::cells($this->page(route($route, $range + $query)), 'report-table', $name.' table');
+            $rows = self::csv((string) $this->get(route($route, ['format' => 'csv'] + $range + $query))->assertOk()->getContent());
+            $columns = array_shift($rows);
+            foreach ($rows as $row) {
+                foreach ($row as $i => $cell) {
+                    if (preg_match('/^-?\d+\.\d\d$/', $cell) === 1) {
+                        $label = $row[0].($columns[1] === 'Category' ? ' › '.$row[1] : '');
+                        $figures["{$name} file: {$label}: {$columns[$i]}"] = self::cents($cell);
+                    }
+                }
+            }
+        }
+
+        return $figures;
+    }
+
+    /** @return array<string, int> each amount in the page's tables of this class, by its table, group, row and column */
+    private static function cells(DOMXPath $page, string $class, string $where): array
+    {
+        $cells = [];
+
+        foreach ($page->query("//table[contains(@class, '{$class}')]") as $table) {
+            $caption = self::text($page->query('./caption', $table)->item(0));
+            $columns = array_map(self::text(...), iterator_to_array($page->query('./thead/tr/th', $table)));
+            $group = '';
+
+            foreach ($page->query('.//tbody/tr | .//tfoot/tr', $table) as $row) {
+                if ($page->query('./th[@scope="rowgroup"]', $row)->length === 1) {
+                    $group = self::text($row);
+
+                    continue;
+                }
+
+                $in = $row->parentNode?->nodeName === 'tfoot' ? 'foot' : $group;
+                $of = self::text($page->query('./*[1]', $row)->item(0));
+                $in = $of === 'Needs a category' ? '' : $in; // Under no group, whichever came last.
+                foreach ($page->query('./*', $row) as $i => $cell) {
+                    $amount = $page->query('.//*[@class="amount"]', $cell)->item(0);
+                    if ($amount !== null) {
+                        $cells["{$where}: {$columns[0]}/{$columns[$i]}, ".preg_replace('/ (?:Shared|Dana|Luis|Sam).*$/', '', $caption).": {$in} › {$of}"] = self::cents(self::text($amount));
+                    }
+                }
+            }
+        }
+
+        return $cells;
+    }
+
+    private static function cents(string $printed): int
+    {
+        $plain = str_replace(["\u{2212}", '$', ',', '+', ' '], ['-', '', '', '', ''], $printed);
+        self::assertMatchesRegularExpression('/^-?\d+\.\d\d$/', $plain, $printed);
+
+        return (int) str_replace('.', '', $plain);
+    }
+
     public function test_the_choice_stays_in_the_address(): void
     {
         $this->theHousehold();

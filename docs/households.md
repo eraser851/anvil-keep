@@ -38,7 +38,7 @@ For the owner only. It lists each person with their sign-in name, their role and
 
 ## Turning someone off
 
-- A person turned off is signed out on their next request and can't sign in. Turned on again, they get a new one-time code.
+- A person turned off is signed out on their next request and can't sign in, on any computer. Turned on again, they get a new one-time code. Their accounts stay theirs, and nothing they did changes.
 - A person who is removed is treated the same way and listed under Removed, where they can be turned on again. Their name stays in the history, and nothing they did is deleted.
 
 ## Whose an account is
@@ -59,7 +59,7 @@ For the owner only. It lists each person with their sign-in name, their role and
 The owner can put a passphrase on tax documents and attachments, in **Settings › Documents passphrase**. It is off until then. What it protects, and what it doesn't, is in [Security model](security-model.md#the-documents-passphrase).
 
 - **Who may do what:** the owner turns it on, changes it with the present one, makes a new recovery key, turns it off and removes the backups from before it. The owner and members unlock the vault, each in their own session, on Taxes › Documents. A viewer sees the documents' names, as before, and is asked for nothing.
-- **Tell members the passphrase yourself.** There is one for the household, and Keep never shows it. A member who holds the recovery key can set a new passphrase with it.
+- **Tell members the passphrase yourself.** There is one for the household, and Keep never shows it. Turning a member off doesn't make them forget it: change it if they should no longer know it. A member who holds the recovery key can set a new passphrase with it.
 - **Adding a file needs no passphrase:** a member can attach a receipt while the vault is locked, and it opens once the vault is unlocked.
 
-See also: [security model](security-model.md), [features](features.md), [databases](databases.md).
+See also: [home server](install/home-server.md#a-household-on-one-home-server), [security model](security-model.md), [privacy](privacy.md), [features](features.md), [databases](databases.md).

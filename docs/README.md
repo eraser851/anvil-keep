@@ -1,13 +1,13 @@
 # Anvil Keep documentation
 
-Status: describes 0.1, a pre-release, with 0.2, 0.3, 0.4, 0.5 and 0.6 built in the repository and not released. No version has been released; the preview `0.4.0-preview.1` was built on December 14, 2026 and not published, and the next one meant to be built is `0.5.0-preview.1`.
+Status: describes 0.1, a pre-release, with 0.2, 0.3, 0.4, 0.5, 0.6 and 0.7 built in the repository and not released. No version has been released; the preview `0.4.0-preview.1` was built on December 14, 2026 and not published, and the next one meant to be built is `0.5.0-preview.1`.
 
 This is the index of the Anvil Keep documentation. Anvil Keep is a free, open-source, local-first personal finance companion. Version 0.1 keeps track of your accounts, imports the statements you download from your bank (OFX, QFX and CSV), sorts transactions into categories, and shows your balances and the month's spending, on the platform it shares with Anvil Books (setup, sign-in, themes, encrypted backups, export and the desktop app). Each page says plainly what is built, what has only been tested in a certain way, and what is still planned.
 
 ## What it does
 
 - [Features](features.md): what Keep does and what is planned, under Home, Spending, Budget, Plan (with Investments, built for 0.5), Taxes (built for 0.6) and Settings.
-- [Households](households.md): the people of a household, what each may do, and whose an account is (the first part of 0.7; its pages are not built yet).
+- [Households](households.md): the people of a household, what each may do, the one-time codes, whose an account is, and the history of what people did (built for 0.7).
 - [How Keep works out the numbers](numbers.md): the rules and rounding behind Plan's goals, emergency-fund gauge, cash flow and debt planner.
 - [Taxes](taxes.md): the Taxes destination built for 0.6 (tax tags, payments and withholding, medical and charitable giving, gains by tax year, the document vault and the package for your preparer), the capital-gains summary built for 0.5 and the rules behind it, and what the tax tools will not do. Anvil Keep organizes information. It is not tax advice and does not e-file.
 - [FAQ](faq.md): short answers to common questions.
@@ -18,7 +18,7 @@ There is no release yet. The first public release will offer two formats: the Wi
 
 - [Windows](install/windows.md): the per-user installer (built by the release workflow, not released).
 - [Linux](install/linux.md): the tarball, with a menu entry and a background service (the same), and a note for Omarchy users.
-- [Home server or web host](install/home-server.md): running it from a copy of the repository, with the setup wizard.
+- [Home server or web host](install/home-server.md): running it from a copy of the repository, with the setup wizard, and a household on one home server.
 - [Docker](install/docker.md): the planned optional Docker Compose setup.
 - [macOS](install/macos.md): planned for later, after Windows and Linux.
 
@@ -32,7 +32,7 @@ There is no release yet. The first public release will offer two formats: the Wi
 
 ## AI
 
-- [AI providers](ai-providers.md): the optional AI help, which only drafts. (Planned.)
+- [AI providers](ai-providers.md): Keep has no AI. What such help could be is only defined, and nothing is built.
 
 ## Privacy, security and design
 

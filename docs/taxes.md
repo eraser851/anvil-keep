@@ -72,7 +72,7 @@ Recording, changing and removing a payment, a target or a gift not in money is i
 - **Remove** keeps a document for 30 days under **Removed**, where **Bring back** returns it and **Remove now** deletes it and its file.
 - **Download all documents for 2026** gives one ZIP with every document of the year, decrypted. It is not encrypted: anyone who gets it can read it.
 
-What the encryption does, and doesn't, is said on the tab itself, and in [Security model](security-model.md): the files are encrypted on disk, each with its own key, and the keys are kept encrypted under this install's application key. A stored file, the `vault` folder or the database on its own opens nothing. **Someone who can read the whole data folder can open every document** on an install that keeps its application key there (`app.key`, the default, as the desktop app does); only an install that sets its application key in its environment and keeps it elsewhere is protected against that.
+What the encryption does, and doesn't, is said on the tab itself, and in [Security model](security-model.md): the files are encrypted on disk, each with its own key, and the keys are kept encrypted under this install's application key. A stored file, the `vault` folder or the database on its own opens nothing. **Someone who can read the whole data folder can open every document** on an install that keeps its application key there (`app.key`, the default, as the desktop app does); an install that sets its application key in its environment and keeps it elsewhere is protected against that, and so is one with a documents passphrase (Settings › Documents passphrase, built for 0.7, not released). While that is on, the tab has a box to unlock the vault; documents can be added and their titles read without it, and opened, downloaded or checked only after it.
 
 When an install moves to 0.6, Keep encrypts the files attached to transactions before it into the vault as well, once 0.6's database changes have run: one by one, each checked before its plain copy is removed. While it runs, Documents says how many are left; if it stops, it carries on next time, and attachments keep opening throughout. See [upgrading](upgrade.md#upgrading-to-06).
 
@@ -119,8 +119,8 @@ Keep's own choices, not tax rules, are said as such on that page: a holding's lo
 - It will not estimate your tax return, fill in a tax form, or print onto tax forms.
 - It will not file your return electronically, and it will not send anything to a tax agency. There is no e-filing.
 - It will not give tax advice. It will not tell you what you should claim, promise a refund, or say that a return is correct.
-- It will not let an AI work out a figure. Every amount is calculated in code, and each one can be traced back to the calculation that made it.
-- It will not send your figures anywhere. The one exception is an AI provider you choose to set up yourself, and the page on [AI providers](ai-providers.md) will say exactly what is sent.
+- It has no AI. Every amount is calculated in code, and each one can be traced back to the calculation that made it.
+- It will not send your figures anywhere.
 
 ## Who is responsible for the return
 

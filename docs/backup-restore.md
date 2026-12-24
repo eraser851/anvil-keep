@@ -11,9 +11,9 @@ Anvil Keep's backups, export and import are the shared platform's (`packages/pla
 **With the documents passphrase on** (built for 0.7, December 23, 2026, not released; turned on in Settings › Documents passphrase; see [Security model](security-model.md#the-documents-passphrase)), a backup carries no vault key. The key is only in the database's own row, sealed under the passphrase and under the recovery key. So:
 
 - **Backups need no unlock:** scheduled ones, and the one before an update, run while the vault is locked in every session.
-- **A restore needs no passphrase,** and brings every row and file back. The documents then open with the passphrase, or the recovery key, that the install had when the backup was made. The backup key alone doesn't open them, so keep the recovery key with the backup key, not in the backup.
+- **A restore needs no passphrase,** and brings every row and file back. The documents then open with the passphrase, or the recovery key, that the install had when the backup was made. The backup key alone doesn't open them, so keep the recovery key with the backup key, not in the backup. After the restore, sign in and unlock the vault on Taxes › Documents.
 - **An export** carries the same row, so its documents open the same way.
-- **Backups from before it was turned on** still carry the vault key inside their own encryption. Keep removes them from the backups folder only when the owner asks, in Settings › Documents passphrase, and only after a backup made since then has been opened, checked and found to carry no vault key (it makes one then if there is none). Copies kept elsewhere stay as they are.
+- **Backups from before it was turned on** still carry the vault key inside their own encryption. Keep removes them from the backups folder only when the owner asks, in Settings › Documents passphrase, and only after a backup made since then has been opened, checked and found to carry no vault key (it makes one then if there is none). Without a backup key none can be made or checked, so none is removed. Copies kept elsewhere stay as they are.
 - **Files added while the vault was locked** travel as they are, and are settled at the first unlock after a restore.
 
 ## Encrypted backups

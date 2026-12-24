@@ -1,6 +1,6 @@
 # Frequently asked questions
 
-Status: describes 0.1, a pre-release, with 0.2, 0.3, 0.4, 0.5 and 0.6 built in the repository and not released.
+Status: describes 0.1, a pre-release, with 0.2, 0.3, 0.4, 0.5, 0.6 and 0.7 built in the repository and not released.
 
 Short answers to common questions.
 
@@ -18,7 +18,7 @@ On your own machine, by default. Anvil Keep is local-first. See [privacy](privac
 
 ## Does it send my data anywhere?
 
-No. There is no telemetry and there are no ads, and the app never checks for updates by itself. The one exception is optional AI help, if you set it up yourself and choose a provider.
+No. There is no telemetry and there are no ads, and the app never checks for updates by itself. See [privacy](privacy.md).
 
 ## Who owns my data?
 
@@ -26,7 +26,7 @@ You do. Settings › Export downloads everything as one file, and encrypted back
 
 ## Does it use AI?
 
-Only if you turn it on. AI is optional and hidden until you set it up, and it only makes drafts. All math is done in code, never by the AI. See [AI providers](ai-providers.md).
+No. There is none in Keep, and nothing is sent to an AI service. All math is done in code. See [AI providers](ai-providers.md).
 
 ## Is it financial advice?
 
@@ -53,6 +53,18 @@ One ZIP for a tax year, made when you ask on Taxes › Package; Keep doesn't kee
 ## What happens if a document's file is damaged or missing?
 
 Keep says so and never sends a wrong file. A document or attachment whose file is missing, or not the size it was stored at, is marked "Can't be opened" on Taxes › Documents, which lists each one at the top with a link to it. **Check the files** reads and opens every file, to find one changed inside or one this install's key can't open. A damaged file stops backups and exports until its document or attachment is removed or its file is added again, and Settings › Backups and Export say which one it is. A backup made before the damage still holds the file. See [taxes](taxes.md#the-documents-tab-the-vault).
+
+## Can several people in my household use it?
+
+Yes (built for 0.7, not released). The owner adds each person in Settings › People, as a member, who can change the household's records, or a viewer, who can look but not change. Each signs in with their own password. Everyone sees every account; there are no private accounts. The desktop app answers only on its own computer, so people on other computers or phones need an install on a [home server](install/home-server.md). See [households](households.md).
+
+## I forgot my password. What now?
+
+A member or a viewer asks the owner, who makes them a new one-time code in Settings › People (built for 0.7, not released). Keep sends no email, so it can't send a link to set a new one, and there is no such page for the owner: keep the owner's password somewhere safe.
+
+## I forgot the documents passphrase. What now?
+
+Use the recovery key: on Taxes › Documents, "Forgotten the passphrase?" sets a new passphrase with it (built for 0.7, not released). Accounts, transactions and everything else that isn't a stored file open without the passphrase. **If you forget the passphrase and lose the recovery key, your documents can't be opened by anyone: not by you, not by Keep, not by anyone who works on it.** See [security model](security-model.md#the-documents-passphrase).
 
 ## Will it connect to my bank?
 

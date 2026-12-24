@@ -6,7 +6,7 @@ Anvil Keep is not affiliated with any other product or company named Anvil.
 
 > **Pre-release. No version has been released.**
 >
-> Version 0.1 keeps track of your accounts, imports the statement files you download from your bank, sorts transactions into categories and shows your balances. Versions 0.2, 0.3, 0.4, 0.5 and 0.6 are built in this repository and are not released: budgets, bills and subscriptions, rules, reconciling against a statement, export, reports, savings goals, cash flow, a debt planner, attachments, an app lock, investments with lots, cost basis and gains, tax tags, payments and withholding, an encrypted vault for tax documents, a year-end package for a tax preparer, and more (below). The preview `0.4.0-preview.1` was built by the release workflow on December 14, 2026 and not published; no preview of 0.3 was built. The next version meant to be built is `0.5.0-preview.1`. It runs from a copy of this repository. The first public release will offer two formats, the Windows installer and the Linux tarball; both can be built by the project's own workflows, and there is no download. Everything on this page marked "planned" is a plan, not a feature. Do not use it to keep real financial records before a release.
+> Version 0.1 keeps track of your accounts, imports the statement files you download from your bank, sorts transactions into categories and shows your balances. Versions 0.2, 0.3, 0.4, 0.5, 0.6 and 0.7 are built in this repository and are not released: budgets, bills and subscriptions, rules, reconciling against a statement, export, reports, savings goals, cash flow, a debt planner, attachments, an app lock, investments with lots, cost basis and gains, tax tags, payments and withholding, an encrypted vault for tax documents, a year-end package for a tax preparer, households with a role for each person, a passphrase for the documents, and more (below). The preview `0.4.0-preview.1` was built by the release workflow on December 14, 2026 and not published; no preview of 0.3 was built. The next version meant to be built is `0.5.0-preview.1`. It runs from a copy of this repository. The first public release will offer two formats, the Windows installer and the Linux tarball; both can be built by the project's own workflows, and there is no download. Everything on this page marked "planned" is a plan, not a feature. Do not use it to keep real financial records before a release.
 >
 > Everything before 1.0 is pre-release: it may change without notice.
 
@@ -74,7 +74,7 @@ These are settled. They guide every decision, and the project's review rules enf
 - **Local-first.** Your data lives on your own machine by default. Nothing is sent anywhere unless you choose a feature that needs it.
 - **You own your data.** Full export in plain formats, and encrypted backups you can restore.
 - **All math is done in code.** Amounts and tax figures come from exact calculations in the program, never from an AI.
-- **AI is optional, and it only drafts.** It stays hidden until you turn it on. It suggests; a person confirms every step.
+- **No AI.** Keep has none, and sends nothing to an AI service.
 - **A strict Content Security Policy.** This is a browser rule that lets the app load code and styles only from itself. There are no inline scripts or styles, and nothing comes from a CDN or any other outside website.
 - **A calm interface.** Twelve themes plus Custom, each with a light and a dark mode. Anvil Keep opens in the Glacier theme.
 
@@ -89,7 +89,7 @@ Anvil Keep has five places to go, plus Settings. Taxes was left out of the navig
 | **Budget** | Monthly budgets, recurring bills and subscriptions. | Built for 0.2, not released: monthly budgets with rollover and envelope mode, a bill calendar, and what repeats. |
 | **Plan** | Goals, cash flow, getting out of debt, and investments. | Built for 0.4, not released: Goals with the emergency-fund gauge, Cash flow, and Debt, the payoff planner. Built for 0.5, not released: Investments (holdings, activity, securities, gains and prices). Net worth over time is in Spending › Reports (built for 0.3, not released; investments counted from 0.5). |
 | **Taxes** | Gathering your records by tax year, and a package for your tax preparer. | Built for 0.6, not released: Year, Tags, Documents (an encrypted vault), Payments, Gains and Package (a ZIP for your tax preparer). |
-| **Settings** | Households, themes, backups, privacy and AI. | Appearance (twelve themes, two dark-only presets and Custom, and a look for everyone), your household's name and logo, encrypted backups, export and updates. Built for 0.4, not released: Security, the app lock. |
+| **Settings** | People, themes, backups and privacy. | Appearance (twelve themes, two dark-only presets and Custom, and a look for everyone), your household's name and logo, encrypted backups, export and updates. Built for 0.4, not released: Security, the app lock. Built for 0.7, not released: People, and Documents passphrase. |
 
 ## What 0.1 does
 
@@ -125,16 +125,19 @@ In this repository, not released: **investments**, with crypto. Four account kin
 
 In this repository, not released, and tested on SQLite, MySQL 8.0 and MariaDB 11.8: **Taxes** is back in the navigation, after Plan, with six tabs. **Year:** for a tax year, each tax tag's items and total by purpose, medical by the account that paid it, charitable giving (money, and gifts not in money at the value you state), payments and withholding, gains by term and money in by category, each total opening the list that adds up to it. **Tags:** tax tags beside the category, from a starter list of fifteen (none ticked) or your own, added by hand, by a category or by a rule; a tag you take off an item is never added to it again by a rule or a category. **Payments:** estimated payments, each counted in the tax year it is for, with a target you type if you want one and "paid less your target", a subtraction; withholding from the paycheck lines you tagged. **Gains:** Plan › Investments › Gains for the tax year. **Documents:** the year's papers in a vault; tax documents and the files attached to transactions are encrypted on disk with libsodium, each file with its own key, and a document or attachment whose file can't be opened is marked (**Check the files** reads every one). **Package:** one ZIP for your tax preparer, made when you ask: `summary.pdf`, a CSV per section with a reference on every row, `manifest.json`, and the year's documents, decrypted, only if you tick them. When an install moves to 0.6, the files attached to transactions before it are encrypted into the vault one by one, each checked before its plain copy is removed. See [taxes](docs/taxes.md) and [upgrading](docs/upgrade.md#upgrading-to-06).
 
-**What the encryption protects, and what it doesn't.** A single stored file or a copied `vault` folder opens nothing on its own, an export carries the files encrypted and without the key that opens them, and a backup opens nothing without its key file or passphrase. On a default install the application key (`app.key`) is in the data folder too, so someone who can read the whole data folder can open every document. From 0.7 (not released), the owner can put a passphrase on the documents, so that they can't. See [security model](docs/security-model.md#the-vault).
+**What the encryption protects, and what it doesn't.** A single stored file or a copied `vault` folder opens nothing on its own, an export carries the files encrypted and without the key that opens them, and a backup opens nothing without its key file or passphrase. On a default install the application key (`app.key`) is in the data folder too, so someone who can read the whole data folder can open every document. From 0.7 (not released), the owner can put a passphrase on the documents, so that they can't (below). See [security model](docs/security-model.md#the-vault).
 
 **Taxes: not tax advice, and no e-filing.** Every Taxes page says: "Keep organizes your records for tax time. It isn't tax advice, and it doesn't file anything." Keep does not decide what counts on a return and does not fill in a tax form; your preparer and the official forms are the authority. Read [the taxes page](docs/taxes.md) for what is built and what it will not do.
+
+## Built for 0.7
+
+In this repository, not released: **a household on one install.** The owner adds people in Settings › People, each with their own sign-in: a member changes the household's records, a viewer looks and changes nothing. A new person signs in with a one-time code and chooses a password. An account can be **Shared** or one person's, and Accounts, Home, Spending and Reports show the figures for everyone, for what is shared or for one person's own accounts; everyone still sees every account. The history says who did what. **A passphrase for the documents** (Settings › Documents passphrase, off until the owner turns it on): with it, tax documents and attachments open only with the passphrase or a recovery key, even for someone who has the whole data folder. Titles, names, accounts and figures stay readable in the database, which Keep does not encrypt. **If you forget the passphrase and lose the recovery key, your documents can't be opened by anyone: not by you, not by Keep, not by anyone who works on it.** See [households](docs/households.md) and [security model](docs/security-model.md#the-documents-passphrase).
 
 ## What it is meant to do later
 
 All of this is planned. None of it is built.
 
 - Investments, later: presets for particular brokers' and exchanges' files, and OFX and QFX investment statements.
-- Households, and encrypting the database file itself.
 
 ## Install paths
 
@@ -152,10 +155,10 @@ Databases: SQLite is the default, for one person or one household on one compute
 
 Start with the [documentation index](docs/README.md). Each page says at the top what it describes and how far it is built.
 
-- What it does: [features](docs/features.md), [how Keep works out the numbers](docs/numbers.md), [taxes and the capital-gains summary](docs/taxes.md), [FAQ](docs/faq.md)
+- What it does: [features](docs/features.md), [how Keep works out the numbers](docs/numbers.md), [taxes and the capital-gains summary](docs/taxes.md), [households](docs/households.md), [FAQ](docs/faq.md)
 - Installing: [Windows](docs/install/windows.md), [Linux](docs/install/linux.md), [home server or web host](docs/install/home-server.md), [Docker](docs/install/docker.md), [macOS](docs/install/macos.md)
 - Running it: [upgrading](docs/upgrade.md), [backup and restore](docs/backup-restore.md), [databases](docs/databases.md), [configuration](docs/configuration.md), [branding and themes](docs/branding-theming.md)
-- AI: [AI providers](docs/ai-providers.md)
+- AI (there is none): [AI providers](docs/ai-providers.md)
 - How it works: [privacy](docs/privacy.md), [security model](docs/security-model.md), [architecture](docs/architecture.md), [release process](docs/release-process.md)
 
 ## License

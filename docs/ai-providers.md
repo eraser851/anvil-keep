@@ -1,7 +1,16 @@
 # AI providers
 
-Status: planned
+Status: nothing on this page is built. Keep has no AI of any kind, and 0.7 has none.
 
-This page will explain the optional AI help in Anvil Keep. AI is off by default and hidden until you set it up. When it is on, it only drafts: it can suggest a category for a transaction, answer questions about your spending in words, or ask you the questions of a tax-preparation interview and write up your answers as a draft. You review and confirm every result, and the AI never saves a figure, posts a transaction, sends, pays, files or deletes anything. All math is done in code, never by the AI: amounts, totals and tax figures always come from exact calculations in the program. The plan is to let you choose a provider: Anthropic, OpenAI or xAI using your own key, or Ollama running on your own computer, which keeps everything local. The page will explain exactly what is sent to a provider, how to switch AI off again, and how to hide it completely. Nothing on this page is built yet.
+Keep makes no request to an AI service, holds no key for one, and has no page, button or setting for one. Categories come from you, from the rules you make and from what the bank's file says. Every figure is worked out in code.
+
+What such help could be, if it is ever built, is written down in the project's plan for 0.7 (`KEEP_0.7_PLAN.md`, the section on the drafting help). The plan leaves it out of 0.7 and puts off the question until after 1.0. It is a definition, not a promise. In it:
+
+- it would be off, and not mentioned anywhere in Keep, until the owner set it up;
+- it could only draft a category for a transaction, a rule for you to save, or a sentence about a report Keep has already worked out;
+- it could not save, send, pay, file or delete anything, and it would not read your documents;
+- it would give no advice about spending, investing, debt or tax.
+
+If any of it is built, this page will say what leaves your computer, and to whom, before you could turn it on.
 
 See also: [taxes](taxes.md), [privacy](privacy.md), [security model](security-model.md), [configuration](configuration.md).
