@@ -6,7 +6,7 @@
 @use('App\Plan\Debt\TermsText')
 @php $with = count(array_filter($owed, fn ($c) => $c['terms'] !== null)); @endphp
 <section class="panel" aria-labelledby="dp-terms">
-    <div class="panel-heading"><div><p class="eyebrow">Debt</p><h2 id="dp-terms">Add each debt's rate and minimum</h2></div></div>
+    <div class="panel-heading"><div><h2 id="dp-terms">Add each debt's rate and minimum</h2></div></div>
     <p>Keep needs each debt's terms once: its rate, how interest is worked, its minimum payment and its due day. They are on the statement or the loan papers.</p>
     <div class="table-wrap">
         <table class="txn-table stack-table">

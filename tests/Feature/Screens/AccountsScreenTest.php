@@ -33,7 +33,7 @@ class AccountsScreenTest extends TestCase
             'Cash', '$142.00', 'Wallet cash',
             'Loans', "\u{2212}\$14,872.19", 'Car loan',
             'Other', '$3,412.88', 'Health savings (HSA)',
-            'Archived accounts (2)', 'College checking', 'Checking · Old Mill Bank · ending 0375', 'Restore', 'Fuel Rewards card', 'Restore',
+            'Archived accounts (2)', 'College checking', 'Checking, Old Mill Bank, ending 0375', 'Restore', 'Fuel Rewards card', 'Restore',
         ]);
     }
 
@@ -43,7 +43,7 @@ class AccountsScreenTest extends TestCase
         $chk = $this->accounts['chk'];
 
         $this->get(route('accounts.show', $chk))->assertOk()->assertSeeInOrder([
-            'Checking · Northfield Credit Union · ending 4417 · opening balance $3,046.32 on September 30, 2026',
+            'Checking, Northfield Credit Union, ending 4417, opening balance $3,046.32 on September 30, 2026',
             'Balance today', '$4,218.36', 'October 24, 2026',
             'Money in, October', '+$6,432.43', 'Transfers included',
             'Money out, October', "\u{2212}\$5,260.39",

@@ -20,7 +20,7 @@
     <div class="stack-lg form-narrow">
         @include('partials.status')
         <section class="panel stack" aria-labelledby="v-remove">
-            <div class="panel-heading"><div><p class="eyebrow"><a href="{{ route('passphrase.show') }}">Settings › Documents passphrase</a></p><h2 id="v-remove">Remove {{ Show::count($count, 'older backup') }}?</h2></div></div>
+            <div class="panel-heading"><div><h2 id="v-remove">Remove {{ Show::count($count, 'older backup') }}?</h2></div></div>
             <p>{{ $count === 1 ? 'It was' : 'They were' }} made before the passphrase was turned on, so {{ $count === 1 ? 'it carries' : 'they carry' }} the key that opens the documents, inside the backup's own encryption. If you keep {{ $count === 1 ? 'it' : 'them' }}, whoever has one and its backup key can open the documents in it without the passphrase.</p>
             <ul class="stack-sm" data-older>
                 @foreach ($older as $file)

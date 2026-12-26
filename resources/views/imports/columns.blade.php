@@ -39,7 +39,7 @@
     <div class="stack-lg">
         @include('partials.status')
 
-        <p class="file-line"><strong>{{ $pending->fileName }}</strong> <span class="muted">· CSV{{ $account !== null ? ' · into '.$account->name : '' }} · {{ Show::count($lines, 'line') }}{{ $hasHeader ? ': the column names and '.Show::count(max(0, $lines - 1), 'row') : '' }}</span></p>
+        <p class="file-line"><strong>{{ $pending->fileName }}</strong> <span class="muted">CSV{{ $account !== null ? ', into '.$account->name : '' }}, {{ Show::count($lines, 'line') }}{{ $hasHeader ? ': the column names and '.Show::count(max(0, $lines - 1), 'row') : '' }}</span></p>
 
         @if ($preview->columnsStatus === ImportPreview::COLUMNS_CHANGED && $preview->columnsNote !== null)
             <div class="notice info" role="status"><strong>The columns have changed</strong>{{ $preview->columnsNote }}</div>
@@ -54,7 +54,7 @@
         <form class="stack-lg" method="post" action="{{ route('imports.pending.columns.store', $pending->token) }}" novalidate>
             @csrf
             <section class="panel" aria-labelledby="cols-title">
-                <div class="panel-heading"><div><p class="eyebrow">Columns</p><h2 id="cols-title">What each column holds</h2></div></div>
+                <div class="panel-heading"><div><h2 id="cols-title">What each column holds</h2></div></div>
                 <div class="stack-lg">
                     <fieldset class="stack-sm">
                         <legend>How the file shows amounts</legend>
@@ -97,7 +97,7 @@
             </section>
 
             <section class="panel" aria-labelledby="raw-title">
-                <div class="panel-heading"><div><p class="eyebrow">Preview</p><h2 id="raw-title">The first rows of your file</h2></div></div>
+                <div class="panel-heading"><div><h2 id="raw-title">The first rows of your file</h2></div></div>
                 <div class="scroll-box" role="region" aria-labelledby="raw-title" tabindex="0">
                     <table>
                         <caption class="visually-hidden">The first rows of {{ $pending->fileName }} as they are in the file, with what Keep reads from each column</caption>
@@ -130,7 +130,7 @@
 
             @if ($readRows !== [])
                 <section class="panel" aria-labelledby="read-title">
-                    <div class="panel-heading"><div><p class="eyebrow">Preview</p><h2 id="read-title">How Keep reads them</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="read-title">How Keep reads them</h2></div></div>
                     <div class="table-wrap">
                         <table class="stack-table">
                             <caption class="visually-hidden">The same rows, as Keep will import them</caption>

@@ -10,8 +10,8 @@
 --}}
 
 @section('title', 'Received coins')
-@section('heading', 'Plan')
 @section('eyebrow', 'Plan')
+@section('heading', 'Received coins')
 
 @section('content')
     @include('investments.tabs')
@@ -26,8 +26,7 @@
                 </x-slot:actions>
             </x-empty-state>
         @else
-            <section class="panel" aria-labelledby="rc-title">
-                <div class="panel-heading"><div><p class="eyebrow">Staking, rewards and airdrops</p><h2 id="rc-title">Received coins</h2></div></div>
+            <section class="panel" aria-label="Received coins">
                 <div class="table-wrap" role="region" aria-labelledby="rc-cap" tabindex="0">
                     <table class="piece-table two-line qf-18">
                         <caption id="rc-cap" class="visually-hidden">Each time coins were received, with the value entered</caption>

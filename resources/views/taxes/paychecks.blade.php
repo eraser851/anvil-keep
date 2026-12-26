@@ -11,7 +11,8 @@
 @use('App\Support\Show')
 
 @section('title', 'Paychecks in '.$year)
-@section('heading', 'Taxes')
+@section('eyebrow', 'Taxes')
+@section('heading', 'Paychecks in '.$year)
 
 @section('content')
     @include('taxes.tabs')
@@ -22,7 +23,7 @@
         <p class="muted small" data-sign-rule>Amounts are what was spent, given, withheld or paid. A refund shows with a minus and lowers its total.</p>
 
         <section class="panel stack" aria-labelledby="pc">
-            <div class="panel-heading"><div><p class="eyebrow">{{ Show::count(count($withholding['paychecks']), 'paycheck') }}</p><h2 id="pc">Paychecks with a Withholding tag</h2><p class="muted small">Gross pay is the paycheck's money-in lines as you split it. Your wage statement is the record.</p></div></div>
+            <div class="panel-heading"><div><h2 id="pc">Paychecks with a Withholding tag</h2><p class="muted small">Gross pay is the paycheck's money-in lines as you split it. Your wage statement is the record.</p></div></div>
             @if ($withholding['paychecks'] === [])
                 <p>No line with a Withholding tag counts in {{ $year }}.</p>
             @else

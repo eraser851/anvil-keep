@@ -21,7 +21,7 @@
         @include('partials.status')
 
         <section class="panel" aria-labelledby="start-title">
-            <div class="panel-heading"><div><p class="eyebrow">Reconcile</p><h2 id="start-title">Start with the statement</h2></div></div>
+            <div class="panel-heading"><div><h2 id="start-title">Start with the statement</h2></div></div>
             <form class="stack" method="post" action="{{ route('reconcile.store') }}" novalidate>
                 @csrf
                 <div class="field">

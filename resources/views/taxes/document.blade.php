@@ -13,7 +13,8 @@
 @use('App\Support\Show')
 
 @section('title', $document->title)
-@section('heading', 'Taxes')
+@section('eyebrow', 'Taxes')
+@section('heading', $document->title)
 
 @php
     $fileError = $errors->first('file') ?: $tooLarge;
@@ -38,8 +39,7 @@
             <p class="notice warning" role="note">This document is under “Removed” since {{ Show::moment($document->removed_at) }}. It goes for good, with its file, after {{ Show::shortDay($document->removed_at->addDays(App\Models\TaxDocument::KEEP_REMOVED_DAYS)) }}.</p>
         @endif
 
-        <section class="panel stack" aria-labelledby="dd">
-            <div class="panel-heading"><div><p class="eyebrow">Document</p><h2 id="dd">{{ $document->title }}</h2></div></div>
+        <section class="panel stack" aria-label="Details">
             <dl class="facts">
                 <dt>Kind</dt><dd>{{ $document->kindLabel() }}</dd>
                 <dt>From</dt><dd>{{ $document->from_name ?? 'Not given' }}</dd>

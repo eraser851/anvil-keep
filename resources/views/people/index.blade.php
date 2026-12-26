@@ -43,7 +43,7 @@
                             <tr>
                                 <th scope="row"><span class="payee">{{ $owner->name }}</span><span class="label-note">You. The owner is the account made at setup.</span></th>
                                 <td data-label="Signs in as">{{ $owner->email }}</td>
-                                <td data-label="Role"><span class="role-mark">Owner</span></td>
+                                <td data-label="Role">Owner</td>
                                 <td data-label="Last signed in">@isset($lastSignedIn[$owner->id])<time datetime="{{ Clock::local($lastSignedIn[$owner->id])->format('Y-m-d') }}">{{ Clock::local($lastSignedIn[$owner->id])->format('M j, Y') }}</time>@else<span class="muted">—</span>@endisset</td>
                                 <td data-label="Change"><span class="muted">—</span></td>
                             </tr>

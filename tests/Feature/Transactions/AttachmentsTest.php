@@ -44,8 +44,8 @@ class AttachmentsTest extends TestCase
         $x = $this->xpath($this->htmlDocument($this->get(route('transactions.edit', $transaction))->assertOk()->getContent()));
         $panel = $x->query('//section[@aria-labelledby="files"]')->item(0);
         $this->assertNotNull($panel);
-        $this->assertStringContainsString('No files yet', $panel->textContent);
-        $this->assertStringContainsString('No files.', $panel->textContent);
+        $this->assertStringContainsString('Attachments', $panel->textContent);
+        $this->assertStringContainsString('No files yet.', $panel->textContent);
         $form = $x->query('.//form[@enctype="multipart/form-data"][@method="post"]', $panel)->item(0);
         $this->assertSame(route('transactions.attachments.store', $transaction), $form->getAttribute('action'));
         $this->assertSame(1, $x->query('.//input[@type="file"][@name="file"][@id="att"]', $form)->length);
@@ -84,8 +84,8 @@ class AttachmentsTest extends TestCase
         $x = $this->xpath($this->htmlDocument($page->getContent()));
         $panel = $x->query('//section[@aria-labelledby="files"]')->item(0);
         $text = (string) preg_replace('/\s+/', ' ', $panel->textContent);
-        $this->assertStringContainsString('3 files', $text);
-        $this->assertStringContainsString('JPEG · '.$rows[0]->size().' · added today', $text);
+        $this->assertStringContainsString('Attachments (3)', $text);
+        $this->assertStringContainsString('JPEG, '.$rows[0]->size().', added today', $text);
         $this->assertStringContainsString('Kept as it is. A PDF is always downloaded, never shown in the page.', $text);
         $this->assertSame(3, $x->query('.//ul[@class="attach-list"]/li', $panel)->length);
         $this->assertSame(['Open costco-receipt.jpg', 'Open costco-receipt-back.png', 'Download kettle-warranty.pdf'], array_map(

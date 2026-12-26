@@ -14,7 +14,6 @@
 
 @section('title', 'Goals')
 @section('heading', 'Plan')
-@section('eyebrow', 'Plan')
 @section('actions')
     <x-change-link class="button primary" href="{{ route('goals.create') }}">Add a goal</x-change-link>
 @endsection
@@ -47,13 +46,13 @@
                 <p class="muted small">The emergency-fund gauge shows here once one goal is marked as the emergency fund.</p>
             @elseif ($gauge->state === GaugeFigures::FIRST_USE)
                 <section class="panel stack" aria-labelledby="gauge-title">
-                    <div class="panel-heading"><div><p class="eyebrow">Emergency fund</p><h2 id="gauge-title">{{ Gate::allows('change-household') ? 'Mark your essential categories' : 'No essential categories yet' }}</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="gauge-title">{{ Gate::allows('change-household') ? 'Mark your essential categories' : 'No essential categories yet' }}</h2></div></div>
                     <p>The gauge counts money out in the categories you mark as essential, plus your recurring payments into loans.@can('change-household') A suggested set is offered; nothing is marked until you save it.@endcan</p>
                     <div class="cluster"><x-change-link class="button primary" href="{{ route('gauge.essential') }}">Mark your essential categories</x-change-link></div>
                 </section>
             @else
                 <section class="panel stack" aria-labelledby="gauge-title">
-                    <div class="panel-heading"><div><p class="eyebrow">Emergency fund</p><h2 id="gauge-title">How many months of essentials it covers</h2></div><a href="{{ route('gauge') }}">How this is worked out</a></div>
+                    <div class="panel-heading"><div><h2 id="gauge-title">Emergency fund</h2></div><a href="{{ route('gauge') }}">How this is worked out</a></div>
                     @include('plan.gauge-summary', ['gauge' => $gauge])
                     @if ($gauge->state === GaugeFigures::READY && $gauge->source === 'history')
                         <p class="muted small">Essential spending averaged over the last {{ $gauge->historyMonths }} complete months ({{ App\Support\Month::label($gauge->rows[0]['month']) }} to {{ App\Support\Month::label($gauge->rows[count($gauge->rows) - 1]['month']) }}): {{ $gauge->monthly->format() }} a month.</p>
@@ -62,7 +61,7 @@
             @endif
 
             <section class="panel" aria-labelledby="goals-title">
-                <div class="panel-heading"><div><p class="eyebrow">Goals</p><h2 id="goals-title">Your goals</h2></div><x-change-link class="button secondary" href="{{ route('goals.create') }}">Add a goal</x-change-link></div>
+                <div class="panel-heading"><div><h2 id="goals-title">Your goals</h2></div></div>
                 @php $listed = array_values(array_filter($items, fn ($i) => ! $i['goal']->is_emergency || $gauge->state === GaugeFigures::NO_GOAL)); @endphp
                 @if ($listed === [])
                     <p class="muted">@if ($items === []) No goal in use. @else Only the emergency fund so far. <a href="{{ route('goals.show', $items[0]['goal']) }}">See it</a>.@endif</p>
@@ -79,7 +78,7 @@
                                     <a href="{{ route('goals.show', $goal) }}">{{ $goal->name }}</a>
                                     <span>
                                         @if ($goal->status === App\Models\Goal::REACHED)<span class="tag">Reached</span> @endif
-                                        <span class="amount">{{ $f->saved->format() }}</span>@if ($f->target !== null) of <span class="amount">{{ $f->target->format() }}</span> · {{ $f->percent }}%@endif
+                                        <span class="amount">{{ $f->saved->format() }}</span>@if ($f->target !== null) of <span class="amount">{{ $f->target->format() }}</span>, {{ $f->percent }}%@endif
                                     </span>
                                 </div>
                                 <div class="goal-bottom">
@@ -99,7 +98,7 @@
                                     </span>
                                 </div>
                                 <div class="goal-bottom">
-                                    <span class="goal-where">{{ $goal->isByHand() ? 'Recorded by hand: Keep can\'t check it against a balance' : $goal->moneyLabel() }}@if ($short !== null) · <span class="below-line">holds less than its earmarks</span>@endif @if ($goal->account?->isArchived()) · <span class="below-line">{{ $goal->account->name }} is archived</span>@endif</span>
+                                    <span class="goal-where">{{ $goal->isByHand() ? 'Recorded by hand: Keep can\'t check it against a balance' : $goal->moneyLabel() }}@if ($short !== null), <span class="below-line">holds less than its earmarks</span>@endif{{ '' }}@if ($goal->account?->isArchived()), <span class="below-line">{{ $goal->account->name }} is archived</span>@endif</span>
                                     @unless ($goal->is_emergency)
                                         <span>@if ($f->noProgress()) No progress in the last 3 months. @else Last 3 months: {{ $f->pace->formatSigned() }} a month.@if ($f->aboutMonths !== null) At this pace, about {{ Show::count($f->aboutMonths, 'month') }}.@endif @endif</span>
                                     @endunless

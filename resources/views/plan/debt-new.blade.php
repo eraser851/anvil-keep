@@ -23,8 +23,8 @@
 @use('App\Support\Show')
 
 @section('title', 'Debt')
-@section('heading', 'Plan')
 @section('eyebrow', 'Plan')
+@section('heading', 'Debt')
 
 @php
     $action = $explicit ? route('plan.debt.new') : route('plan.debt');
@@ -69,7 +69,7 @@
 
         @if ($withTerms !== [])
             <section class="panel" aria-labelledby="dp-form">
-                <div class="panel-heading"><div><p class="eyebrow">A new plan</p><h2 id="dp-form">Your debts and the monthly amount</h2></div></div>
+                <div class="panel-heading"><div><h2 id="dp-form">Your debts and the monthly amount</h2></div></div>
                 <form method="get" action="{{ $action }}" class="stack" novalidate>
                     <input type="hidden" name="shown" value="1">
                     @foreach ($draft->own as $id)
@@ -120,7 +120,7 @@
                 @include('plan.debt-warnings', ['schedule' => $chosen, 'label' => $label])
 
                 <section class="panel" aria-labelledby="dp-cmp">
-                    <div class="panel-heading"><div><p class="eyebrow">From {{ Show::day($draft->startsOn) }}</p><h2 id="dp-cmp">The three orders side by side</h2></div><a href="{{ route('plan.debt.schedule', $draft->query()) }}">The schedule, month by month</a></div>
+                    <div class="panel-heading"><div><h2 id="dp-cmp">The three orders side by side</h2></div><a href="{{ route('plan.debt.schedule', $draft->query()) }}">The schedule, month by month</a></div>
                     <div class="compare">
                         @foreach ([Order::Snowball->value, Order::Avalanche->value, Order::Custom->value, 'minimums'] as $key)
                             @php
@@ -151,7 +151,7 @@
                 </section>
 
                 <section class="panel" aria-labelledby="dp-chart">
-                    <div class="panel-heading"><div><p class="eyebrow">Total owed</p><h2 id="dp-chart">Month by month</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="dp-chart">Total owed, month by month</h2></div></div>
                     @include('plan.chart', [
                         'chart' => $chart,
                         'id' => 'owed',
@@ -164,7 +164,7 @@
                 @include('plan.debt-owed-table', ['schedule' => $chosen, 'minimums' => $draft->schedules['minimums'], 'label' => $label])
 
                 <section class="panel" aria-labelledby="dp-own">
-                    <div class="panel-heading"><div><p class="eyebrow">Your own order</p><h2 id="dp-own">Move a debt up or down</h2><p class="muted small">Moving one chooses your own order.</p></div></div>
+                    <div class="panel-heading"><div><h2 id="dp-own">Move a debt up or down</h2><p class="muted small">Moving one chooses your own order.</p></div></div>
                     <form method="get" action="{{ $action }}#dp-own">
                         @foreach ($hidden(['order']) as [$name, $value])
                             <input type="hidden" name="{{ $name }}" value="{{ $value }}">

@@ -24,7 +24,7 @@
             <p class="muted">Everything that came in and went out, transfers between your accounts left out. {{ $range->count() }}: {{ $report->in->format() }} in, {{ $report->out->format() }} out.</p>
 
             <section class="panel" aria-labelledby="io-chart-title">
-                <div class="panel-heading"><div><p class="eyebrow">By month</p><h2 id="io-chart-title">Money in and out</h2></div></div>
+                <div class="panel-heading"><div><h2 id="io-chart-title">Money in and out</h2></div></div>
                 @include('reports.chart-in-out', ['chart' => $chart, 'id' => 'io-chart', 'partial' => $report->partial, 'caption' => 'Money in is solid, money out is striped; point at a bar for its figure.'])
             </section>
         @endif

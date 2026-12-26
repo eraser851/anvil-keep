@@ -95,14 +95,14 @@ class NetWorthWithInvestmentsTest extends TestCase
         $html = (string) $this->get(route('home'))->assertOk()
             ->assertSeeInOrder(['What needs doing', 'MWIDX: Keep has 165.198708, the positions file 165.512300', 'Harborview Brokerage, checked Oct 31', 'Lantern Mills Group has no price', 'Valued at cost, ', '$410.00'], false)
             ->assertSeeInOrder(['Investments', '$60,405.38', '5 accounts, cash and holdings', 'Net worth', '$66,885.70'], false)
-            ->assertSeeInOrder(['Investments', '$60,405.38', 'Harborview Brokerage', 'Cash $18,844.90 · holdings $7,420.83', '$26,265.73'], false)
+            ->assertSeeInOrder(['Investments', '$60,405.38', 'Harborview Brokerage', 'Cash $18,844.90, holdings $7,420.83', '$26,265.73'], false)
             ->assertSee("An investment account's balance is its cash plus its holdings at the latest prices on or before the day", false)
             ->getContent();
         $this->assertStringNotContainsString('It is not tax or investment advice.', $html, 'No "not advice" line on Home.');
 
         $this->get(route('accounts.index'))->assertOk()
-            ->assertSeeInOrder(['Harborview Brokerage', '$26,265.73', 'Cash $18,844.90 · holdings $7,420.83'], false)
-            ->assertSeeInOrder(['Hardware wallet', '$8,751.05', 'Cash $0.00 · holdings $8,751.05'], false)
+            ->assertSeeInOrder(['Harborview Brokerage', '$26,265.73', 'Cash $18,844.90, holdings $7,420.83'], false)
+            ->assertSeeInOrder(['Hardware wallet', '$8,751.05', 'Cash $0.00, holdings $8,751.05'], false)
             ->assertSee('It is not tax or investment advice.');
 
         // The cash ledger itself is unchanged: on() is still the cash.

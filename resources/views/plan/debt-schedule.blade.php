@@ -20,8 +20,8 @@
 @use('App\Support\Show')
 
 @section('title', 'Debt schedule')
-@section('heading', 'Plan')
 @section('eyebrow', 'Plan')
+@section('heading', 'Debt schedule')
 
 @php
     $label = Planner::orderLabel($order);
@@ -40,7 +40,7 @@
         @include('partials.status')
 
         @if ($plan !== null && ! $plan->isActive())
-            <div class="notice info" role="status"><strong>Set aside on {{ Show::day($plan->updated_at?->setTimezone(config('app.timezone'))) }}: kept, read-only.</strong> <a href="{{ route('plan.debt') }}">The plan you track now</a></div>
+            <div class="notice info" role="status"><strong>Set aside on {{ Show::day($plan->updated_at === null ? null : Anvil\Core\Clock::local($plan->updated_at)) }}: kept, read-only.</strong> <a href="{{ route('plan.debt') }}">The plan you track now</a></div>
         @elseif ($plan !== null)
             <p class="lead">{{ $plan->name }}, the plan you track. <a href="{{ route('plan.debt') }}">Planned against actual</a></p>
         @else
@@ -76,7 +76,7 @@
         </section>
 
         <section class="panel" aria-labelledby="dp-chart">
-            <div class="panel-heading"><div><p class="eyebrow">Total owed</p><h2 id="dp-chart">Month by month</h2></div></div>
+            <div class="panel-heading"><div><h2 id="dp-chart">Total owed, month by month</h2></div></div>
             @include('plan.chart', [
                 'chart' => $chart,
                 'id' => 'owed',
@@ -101,7 +101,7 @@
                     <thead><tr><th scope="col">Debt</th><th scope="col" class="numeric">Carried in</th><th scope="col" class="numeric">Interest</th><th scope="col" class="numeric">Paid</th><th scope="col" class="numeric">After</th></tr></thead>
                     @foreach ($schedule->months as $m)
                         <tbody>
-                            <tr><th scope="rowgroup" colspan="5">{{ Month::label($m->month) }}@if ($m->isMarked()) · marked: the minimums, {{ $m->minimums->format() }}, are {{ $m->overBy->format() }} more than {{ $m->budget->format() }} and are paid anyway @endif</th></tr>
+                            <tr><th scope="rowgroup" colspan="5">{{ Month::label($m->month) }}@if ($m->isMarked()), marked: the minimums, {{ $m->minimums->format() }}, are {{ $m->overBy->format() }} more than {{ $m->budget->format() }} and are paid anyway @endif</th></tr>
                             @foreach ($m->lines as $key => $line)
                                 <tr @class(['paid-off' => $line->paidOff()])>
                                     <th scope="row">{{ $byKey[$key]->name ?? $names[$key] ?? '' }}@if ($line->paidOff()) (paid off)@endif @if ($line->promotional)(promotional rate)@endif</th>

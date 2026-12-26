@@ -27,7 +27,7 @@
 
 @section('title', $tag->name.' in '.$year)
 @section('eyebrow', 'Taxes')
-@section('heading', 'Taxes')
+@section('heading', $tag->name.' in '.$year)
 
 @section('content')
     @include('taxes.tabs')
@@ -45,8 +45,7 @@
             <div class="filter-actions"><button type="submit" class="button secondary">Show</button></div>
         </form>
 
-        <section class="panel stack" aria-labelledby="items-title">
-            <div class="panel-heading"><div><p class="eyebrow">Tax year {{ $year }}</p><h2 id="items-title">{{ $tag->name }}</h2></div></div>
+        <section class="panel stack" aria-label="Tagged items">
             @if ($items->isEmpty())
                 <p>Nothing tagged {{ $tag->name }} counts in {{ $year }}.</p>
                 <p><a href="{{ route('taxes', ['year' => $year]) }}">Back to {{ $year }}</a></p>

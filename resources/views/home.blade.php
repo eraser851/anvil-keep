@@ -32,7 +32,7 @@
 
             @if ($canSample)
                 <section class="panel stack" aria-labelledby="sample-title">
-                    <div class="panel-heading"><div><p class="eyebrow">Look around first</p><h2 id="sample-title">Sample data</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="sample-title">Sample data</h2></div></div>
                     <p>Twelve months of the Moreno household: accounts, a budget with rollover, rules, bills and subscriptions. Every page says <q>Sample data</q> while it's here, and it is removed in one step. Adding an account or importing asks you to remove it first, so it never mixes with yours.</p>
                     <form method="post" action="{{ route('sample.store') }}">
                         @csrf
@@ -51,9 +51,20 @@
                 @if ($todo === [])
                     <p class="muted">Nothing needs doing today.</p>
                 @else
+                    @php
+                        // With more than four bills not seen yet, the first three show and the rest open in place.
+                        $unseen = array_keys(array_filter($todo, fn ($item) => $item['href'] === route('bills.index')));
+                        $folded = count($unseen) > 4 ? array_slice($unseen, 3) : [];
+                    @endphp
                     <ul class="todo">
-                        @foreach ($todo as $item)
+                        @foreach ($todo as $i => $item)
+                            @if ($folded !== [] && $i === $folded[0])
+                                <li class="todo-more"><details><summary>{{ count($folded) }} more not seen yet</summary><ul class="todo">
+                            @endif
                             <li><span class="what"><a href="{{ $item['href'] }}">{{ $item['what'] }}</a></span><span class="muted">{{ $item['detail'] }}</span></li>
+                            @if ($folded !== [] && $i === end($folded))
+                                </ul></details></li>
+                            @endif
                         @endforeach
                     </ul>
                 @endif
@@ -76,16 +87,15 @@
             </section>
 
             @if ($six !== null)
-                @php $sixMonths = array_keys($six['report']->rows); @endphp
                 <section class="panel" aria-labelledby="six-title">
-                    <div class="panel-heading"><div><p class="eyebrow">{{ Month::name($sixMonths[0]) }} to {{ Month::name(end($sixMonths)) }}</p><h2 id="six-title">Money in and out</h2></div><a href="{{ route('reports.in-out', $whoseQuery) }}">Open the report</a></div>
+                    <div class="panel-heading"><div><h2 id="six-title">Money in and out</h2></div><a href="{{ route('reports.in-out', $whoseQuery) }}">Open the report</a></div>
                     @include('reports.chart-in-out', ['chart' => $six['chart'], 'id' => 'home-chart', 'partial' => $six['report']->partial, 'caption' => new Illuminate\Support\HtmlString('Transfers between your accounts are left out. The table is in <a href="'.e(route('reports.in-out', $whoseQuery)).'">Reports</a>.')])
                 </section>
             @endif
 
             <div class="grid-2">
                 <section class="panel" aria-labelledby="bud-title">
-                    <div class="panel-heading"><div><p class="eyebrow">{{ Month::name($month) }}</p><h2 id="bud-title">The month's budget</h2></div><a href="{{ route('budget') }}">Open the budget</a></div>
+                    <div class="panel-heading"><div><h2 id="bud-title">{{ Month::name($month) }}'s budget</h2></div><a href="{{ route('budget') }}">Open the budget</a></div>
                     @if ($budget !== null && $budget->budgeted)
                         @php $over = $budget->over(); @endphp
                         <p><strong class="amount">{{ $budget->totalSpent->format() }}</strong> spent of <strong class="amount">{{ $budget->totalBudgeted->format() }}</strong> budgeted<x-meter :spent="$budget->totalSpent" :available="$budget->totalBudgeted" /></p>
@@ -105,13 +115,13 @@
                 </section>
 
                 <section class="panel" aria-labelledby="due-title">
-                    <div class="panel-heading"><div><p class="eyebrow">Bills</p><h2 id="due-title">Due in the next 7 days</h2></div><a href="{{ route('bills.index') }}">All bills</a></div>
+                    <div class="panel-heading"><div><h2 id="due-title">Due in the next 7 days</h2></div><a href="{{ route('bills.index') }}">All bills</a></div>
                     @if ($week === [])
                         <p class="muted">Nothing due in the next 7 days.</p>
                     @else
                         <ul class="due-list">
                             @foreach ($week as $entry)
-                                <li><span><time datetime="{{ Show::iso($entry['date']) }}">{{ Show::monthDay($entry['date']) }}</time> · {{ $entry['item']->name }}@if ($entry['item']->isTransfer()) <span class="meta">Transfer</span>@endif</span><span class="amount">@include('bills.expected', ['item' => $entry['item']])</span></li>
+                                <li><span><time datetime="{{ Show::iso($entry['date']) }}">{{ Show::monthDay($entry['date']) }}</time>, {{ $entry['item']->name }}@if ($entry['item']->isTransfer()) <span class="meta">Transfer</span>@endif</span><span class="amount">@include('bills.expected', ['item' => $entry['item']])</span></li>
                             @endforeach
                         </ul>
                     @endif
@@ -122,7 +132,7 @@
             </div>
 
             <section class="panel" aria-labelledby="accounts-title">
-                <div class="panel-heading"><div><p class="eyebrow">Accounts</p><h2 id="accounts-title">{{ $whose->isEveryone() ? 'Your accounts' : Str::ucfirst($whose->accountsOf()) }}</h2></div><a href="{{ route('accounts.index', $whoseQuery) }}">All accounts</a></div>
+                <div class="panel-heading"><div><h2 id="accounts-title">{{ $whose->isEveryone() ? 'Your accounts' : Str::ucfirst($whose->accountsOf()) }}</h2></div><a href="{{ route('accounts.index', $whoseQuery) }}">All accounts</a></div>
                 @if ($home->groups === [])
                     <p>{{ $whose->label }} has no accounts of their own.</p>
                 @else
@@ -138,7 +148,7 @@
                                         <td>
                                             <a class="account-name" href="{{ route('accounts.show', $row['account']) }}">{{ $row['account']->name }}</a>
                                             @include('partials.account-meta', ['account' => $row['account'], 'lastImport' => $lastImports[$row['account']->id] ?? null])
-                                            @isset($row['holdings'])<span class="meta">Cash {{ $row['cash']->format() }} · holdings {{ $row['holdings']->format() }}</span>@endisset
+                                            @isset($row['holdings'])<span class="meta">Cash {{ $row['cash']->format() }}, holdings {{ $row['holdings']->format() }}</span>@endisset
                                         </td>
                                         <td class="numeric amount">{{ $row['balance']->format() }}</td>
                                     </tr>

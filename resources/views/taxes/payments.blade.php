@@ -20,7 +20,8 @@
 @use('Illuminate\Support\Str')
 
 @section('title', 'Payments for '.$year)
-@section('heading', 'Taxes')
+@section('eyebrow', 'Taxes')
+@section('heading', 'Payments for '.$year)
 
 @section('content')
     @include('taxes.tabs')
@@ -134,7 +135,7 @@
 
             @if ($notRecorded->isNotEmpty())
                 <section class="panel stack" aria-labelledby="p-tagged">
-                    <div class="panel-heading"><div><p class="eyebrow">Tagged as an estimated payment</p><h2 id="p-tagged">Not recorded as a payment yet</h2><p class="muted small">Money out with an Estimated payment tag in {{ $year }} that no payment names.@can('change-household') Recording one fills in its date and amount.@endcan</p></div></div>
+                    <div class="panel-heading"><div><h2 id="p-tagged">Not recorded as a payment yet</h2><p class="muted small">Money out with an Estimated payment tag in {{ $year }} that no payment names.@can('change-household') Recording one fills in its date and amount.@endcan</p></div></div>
                     <ul class="stack-sm">
                         @foreach ($notRecorded as $item)
                             <li><a href="{{ route('transactions.edit', $item->transaction_id) }}">{{ $item->payee }}</a>, <time datetime="{{ $item->date }}">{{ Show::shortDay($item->date) }}</time>, {{ Money::ofMinor(-$item->amount_minor)->format() }} ({{ $tagNames[$item->tax_tag_id] ?? '' }})@if ($item->moved_from !== null), moved from {{ $item->moved_from }}@endif. <x-change-link href="{{ route('taxes.payments.create', $item->line_id !== null ? ['year' => $year, 'line' => $item->line_id] : ['year' => $year, 'transaction' => $item->transaction_id]) }}">Record as a payment<span class="visually-hidden">: {{ $item->payee }}, {{ Show::shortDay($item->date) }}</span></x-change-link></li>
@@ -145,7 +146,7 @@
 
             <div class="grid-2">
                 <section class="panel stack" aria-labelledby="p-wh">
-                    <div class="panel-heading"><div><p class="eyebrow">From {{ Show::count(count($withholding['paychecks']), 'paycheck') }}' tagged lines</p><h2 id="p-wh">Withholding</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="p-wh">Withholding</h2></div></div>
                     @if ($withholding['items']->isEmpty())
                         <p>No line with a Withholding tag counts in {{ $year }}.{{ Gate::allows('change-household') ? ' Split a paycheck on its page and tag its withholding lines.' : '' }}</p>
                     @else
@@ -239,7 +240,7 @@
         @if ($copy !== [])
             @can('change-household')
             <section class="panel stack" aria-labelledby="copy">
-                <div class="panel-heading"><div><p class="eyebrow">From {{ $year - 1 }}</p><h2 id="copy">Copy last year's periods</h2></div></div>
+                <div class="panel-heading"><div><h2 id="copy">Copy last year's periods</h2></div></div>
                 <p>Makes the same period labels for {{ $year }}, with any due date you typed moved one year later, for you to check. Keep holds no calendar of tax due dates: dates vary, and move when they fall on a weekend.</p>
                 <div class="table-wrap">
                     <table class="stack-table">

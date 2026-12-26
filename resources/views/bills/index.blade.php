@@ -11,7 +11,7 @@
 
 @section('title', 'Bills')
 @section('eyebrow', 'Budget')
-@section('heading', 'Budget')
+@section('heading', 'Bills')
 
 @section('actions')
     <a class="button secondary" href="{{ route('recurring.index') }}">{{ Gate::allows('change-household') ? 'Review what Keep found' : 'What Keep found' }} ({{ $proposals }})</a>
@@ -53,14 +53,13 @@
                 <div><p>Next 30 days</p><strong class="amount">{{ $coming['out']->format() }}</strong><small class="stat-note">{{ Show::count($billCount, 'bill or subscription', 'bills and subscriptions') }}</small></div>
                 <div><p>Transfers</p><strong class="amount">{{ $coming['transfers']->format() }}</strong><small class="stat-note">{{ $transferNames === [] ? 'None due' : Show::list($transferNames) }}</small></div>
                 <div><p>Money in</p><strong class="amount">{{ $coming['in']->format() }}</strong><small class="stat-note">{{ $paydays === [] ? 'None expected' : 'Expected '.Show::list($paydays) }}</small></div>
-                <div><p>Not seen yet</p><strong>{{ count($notSeen) }}</strong><small class="stat-note">@if ($notSeen === []) Everything due was seen @else {{ Show::list(array_map(fn ($c) => $c['item']->name.', due '.Show::monthDay($c['date']), $notSeen)) }} @endif</small></div>
+                <div><p>Not seen yet</p><strong>{{ count($notSeen) }}</strong><small class="stat-note">@if ($notSeen === []) Everything due was seen @else {{ Show::list([...array_map(fn ($c) => $c['item']->name.', due '.Show::monthDay($c['date']), array_slice($notSeen, 0, 2)), ...(count($notSeen) > 2 ? [(count($notSeen) - 2).' more'] : [])]) }} @endif</small></div>
             </section>
 
             <section class="panel" aria-labelledby="cal-title">
                 <div class="panel-heading">
                     <div>
-                        <p class="eyebrow">{{ Month::label($month) }}</p>
-                        <h2 id="cal-title">{{ $view === 'grid' ? 'Month' : 'List' }}</h2>
+                        <h2 id="cal-title">{{ Month::label($month) }}</h2>
                         <p class="muted small">Paid ones are linked to their transaction. Transfers (a loan payment, a card's autopay) are shown, never counted as spending.</p>
                     </div>
                     <nav class="cluster" aria-label="View">
@@ -106,12 +105,12 @@
             </section>
 
             <section class="panel" aria-labelledby="next-title">
-                <div class="panel-heading"><div><p class="eyebrow">Coming up</p><h2 id="next-title">The next 30 days</h2><p class="muted small">From {{ Show::monthDay($coming['from']) }} to {{ Show::monthDay($coming['to']) }}.</p></div></div>
+                <div class="panel-heading"><div><h2 id="next-title">The next 30 days</h2><p class="muted small">From {{ Show::monthDay($coming['from']) }} to {{ Show::monthDay($coming['to']) }}.</p></div></div>
                 @include('bills.list', ['entries' => array_map(fn ($c) => $c + ['status' => 'due', 'paid' => null], $coming['items']), 'caption' => 'From '.Show::monthDay($coming['from']).' to '.Show::monthDay($coming['to']).': what is expected', 'idPrefix' => 'next'])
             </section>
 
             <section class="panel" aria-labelledby="items-title">
-                <div class="panel-heading"><div><p class="eyebrow">Every one</p><h2 id="items-title">Bills, subscriptions and income</h2></div><a href="{{ route('subscriptions') }}">Subscriptions</a></div>
+                <div class="panel-heading"><div><h2 id="items-title">Bills, subscriptions and income</h2></div><a href="{{ route('subscriptions') }}">Subscriptions</a></div>
                 <ul class="due-list">
                     @foreach ($items as $item)
                         @php
@@ -124,7 +123,7 @@
                         <li @class(['skipped' => $isSkipped])>
                             <span>
                                 <x-change-link :text="true" href="{{ route('bills.edit', $item) }}">{{ $item->name }}</x-change-link>
-                                <span class="meta">{{ $item->kindLabel() }} · {{ $item->rhythm->label() }}@if ($ended) · no date left @elseif ($isSkipped) · next <span class="was">{{ Show::monthDay($next) }}</span> skipped{{ '' }}@if ($then !== null), then {{ Show::monthDay($then) }}@endif @else · next {{ Show::monthDay($next) }}@if ($nextText < $today->format('Y-m-d')) · not seen yet @endif @endif</span>
+                                <span class="meta">{{ $item->kindLabel() }}, {{ $item->rhythm->label() }}@if ($ended), no date left @elseif ($isSkipped), next <span class="was">{{ Show::monthDay($next) }}</span> skipped{{ '' }}@if ($then !== null), then {{ Show::monthDay($then) }}@endif @else, next {{ Show::monthDay($next) }}@if ($nextText < $today->format('Y-m-d')), not seen yet @endif @endif</span>
                                 @if ($item->ends_on !== null)<span class="ends">Ends on {{ Show::shortDay($item->ends_on) }}</span>@endif
                             </span>
                             <span class="due-actions">
@@ -146,7 +145,7 @@
         @endif
 
         <section class="panel" aria-labelledby="once-title">
-            <div class="panel-heading"><div><p class="eyebrow">Expected once</p><h2 id="once-title">One-time items</h2><p class="muted small">Counted in cash flow on its date until you link the transaction that paid it.</p></div><x-change-link class="button secondary" href="{{ route('planned.create') }}">Add a one-time item</x-change-link></div>
+            <div class="panel-heading"><div><h2 id="once-title">One-time items</h2><p class="muted small">Counted in cash flow on its date until you link the transaction that paid it.</p></div><x-change-link class="button secondary" href="{{ route('planned.create') }}">Add a one-time item</x-change-link></div>
             @if ($once->isEmpty())
                 <p class="muted">None. A one-time item is a bill or a payment expected once, such as a car registration fee.</p>
             @else
@@ -161,7 +160,7 @@
                                     <td data-label="Date"><time datetime="{{ Show::iso($o->date) }}">{{ Show::shortDay($o->date) }}</time></td>
                                     <td data-label="Account">{{ $o->account->name }}</td>
                                     <td class="numeric" data-label="Amount"><span class="amount">{{ $o->amount()->formatSigned() }}</span></td>
-                                    <td data-label="Done">@if ($o->isDone())<a href="{{ route('transactions.edit', $o->transaction_id) }}">Paid {{ Show::monthDay($o->transaction?->date) }}</a>@can('change-household') · <a href="{{ route('planned.link', $o) }}">Change<span class="visually-hidden"> the payment of {{ $o->name }}</span></a>@endcan @else<x-change-link href="{{ route('planned.link', $o) }}">Link the payment<span class="visually-hidden"> of {{ $o->name }}</span></x-change-link>@endif</td>
+                                    <td data-label="Done">@if ($o->isDone())<span class="cluster"><a href="{{ route('transactions.edit', $o->transaction_id) }}">Paid {{ Show::monthDay($o->transaction?->date) }}</a>@can('change-household') <a href="{{ route('planned.link', $o) }}">Change<span class="visually-hidden"> the payment of {{ $o->name }}</span></a>@endcan</span>@else<x-change-link href="{{ route('planned.link', $o) }}">Link the payment<span class="visually-hidden"> of {{ $o->name }}</span></x-change-link>@endif</td>
                                 </tr>
                             @endforeach
                         </tbody>

@@ -7,7 +7,8 @@
 --}}
 
 @section('title', 'Unlock with the recovery key')
-@section('heading', 'Taxes')
+@section('eyebrow', 'Taxes')
+@section('heading', 'Unlock with the recovery key')
 
 @section('content')
     @include('taxes.tabs')
@@ -15,8 +16,8 @@
     <div class="stack-lg">
         @include('partials.status')
         @include('passphrase.problems', ['labels' => ['recovery_key' => 'Recovery key', 'new_passphrase' => 'A new passphrase', 'new_passphrase_again' => 'The new passphrase again']])
-        <section class="panel stack" aria-labelledby="d-unlock" data-vault-is-locked>
-            <div class="panel-heading"><div><p class="eyebrow">The vault is locked</p><h2 id="d-unlock">Unlock with the recovery key</h2><p class="muted small">Then choose a new passphrase, so the recovery key goes back in its drawer.</p></div></div>
+        <section class="panel stack" aria-label="Recovery key and new passphrase" data-vault-is-locked>
+            <p class="muted small">Then choose a new passphrase, so the recovery key goes back in its drawer.</p>
             <form method="post" action="{{ route('taxes.documents.recover.store') }}" class="stack" novalidate>
                 @csrf
                 <input type="hidden" name="year" value="{{ $year }}">

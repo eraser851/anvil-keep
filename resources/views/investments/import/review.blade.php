@@ -40,7 +40,7 @@
     <div class="stack-lg">
         @include('partials.status')
 
-        <p class="lead">{{ $pending->fileName }} · {{ Show::count(count($file->rows), 'row') }}@if ($range !== null), {{ Show::shortDay($range[0]) }} to {{ Show::shortDay($range[1]) }}@endif · into {{ $account->name }}{{ $remembered ? ', with the columns and actions remembered for it' : '' }}</p>
+        <p class="lead">{{ $pending->fileName }}, {{ Show::count(count($file->rows), 'row') }}@if ($range !== null), {{ Show::shortDay($range[0]) }} to {{ Show::shortDay($range[1]) }}@endif, into {{ $account->name }}{{ $remembered ? ', with the columns and actions remembered for it' : '' }}</p>
 
         <ul class="count-list" aria-label="This file">
             <li><strong>{{ $counts[ActivityFile::IMPORT] }}</strong> to import</li>

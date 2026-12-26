@@ -35,7 +35,7 @@
                 <a href="{{ route('plan.investments.activity') }}">Cancel</a>
             </div>
         </form>
-        <p class="muted small">A security or coin that is not in the lists yet? <a href="{{ route('plan.investments.securities.create') }}">Add it first</a>. Importing your broker's or exchange's activity file comes in a later step.</p>
+        <p class="muted small">A security or coin that is not in the lists yet? <a href="{{ route('plan.investments.securities.create') }}">Add it first</a>. Have your broker's or exchange's activity file? <a href="{{ route('plan.investments.activity.import') }}">Import it</a>.</p>
     </div>
     @include('partials.advice-foot')
 @endsection

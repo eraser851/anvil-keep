@@ -31,7 +31,7 @@
     <div class="stack-lg">
         @include('partials.status')
 
-        <p class="file-line"><strong>{{ $pending->fileName }}</strong> <span class="muted">· {{ $positions ? 'Positions' : 'Prices' }}{{ $positions && $account !== null ? ' in '.$account->name.' on '.Show::shortDay($date) : '' }} · {{ Show::count($rowCount, 'row') }}</span></p>
+        <p class="file-line"><strong>{{ $pending->fileName }}</strong> <span class="muted">{{ $positions ? 'Positions' : 'Prices' }}{{ $positions && $account !== null ? ' in '.$account->name.' on '.Show::shortDay($date) : '' }}, {{ Show::count($rowCount, 'row') }}</span></p>
 
         @if ($problem !== null)
             <div class="notice warning" role="status"><strong>Keep could not guess the columns</strong>{{ $problem }}</div>
@@ -42,7 +42,7 @@
         <form class="stack-lg" method="post" action="{{ route('plan.investments.prices.import.columns.store', $pending->token) }}" novalidate>
             @csrf
             <section class="panel" aria-labelledby="pc-title">
-                <div class="panel-heading"><div><p class="eyebrow">Columns</p><h2 id="pc-title">What each column holds</h2></div></div>
+                <div class="panel-heading"><div><h2 id="pc-title">What each column holds</h2></div></div>
                 <div class="stack-lg">
                     <div class="form-grid">
                         @include('imports.column-select', ['id' => 'map-symbol', 'name' => 'symbol', 'label' => 'Symbol column', 'names' => $names, 'value' => $pick('symbol', $columns?->symbol)])
@@ -82,7 +82,7 @@
             </section>
 
             <section class="panel" aria-labelledby="praw-title">
-                <div class="panel-heading"><div><p class="eyebrow">The file</p><h2 id="praw-title">The first rows of your file</h2></div></div>
+                <div class="panel-heading"><div><h2 id="praw-title">The first rows of your file</h2></div></div>
                 <div class="scroll-box" role="region" aria-labelledby="praw-title" tabindex="0">
                     <table class="file-rows">
                         <caption class="visually-hidden">The first rows of {{ $pending->fileName }} as they are in the file, with what Keep reads from each column</caption>

@@ -5,7 +5,7 @@
       passphrase  "off", "locked" or "unlocked" (Keep 0.7): what it does not protect against depends on it
 --}}
 <section class="panel stack" aria-labelledby="enc" data-encryption>
-    <div class="panel-heading"><div>@if ($first ?? false)<p class="eyebrow">Before your first document</p>@endif<h2 id="enc" tabindex="-1">What the encryption does, and doesn't</h2></div></div>
+    <div class="panel-heading"><div><h2 id="enc" tabindex="-1">What the encryption does, and doesn't</h2></div></div>
     <p><strong>Every document is encrypted before it is written to the data folder.</strong> A copied, synced or indexed document file is unreadable on its own.</p>
     @if ($passphrase === 'off')
         <p><strong>What it doesn't protect against:</strong> someone who can read the whole data folder, as the key that opens the documents is kept in that folder too (unless this install's application key is set outside it), or anyone using Keep while you are signed in. The app lock (Settings › Security) helps with the second.@can('manage-household') A passphrase helps with the first: <a href="{{ route('passphrase.show') }}">Settings › Documents passphrase</a>.@endcan</p>

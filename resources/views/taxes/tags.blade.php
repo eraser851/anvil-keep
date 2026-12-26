@@ -12,7 +12,7 @@
 
 @section('title', 'Tax tags')
 @section('eyebrow', 'Taxes')
-@section('heading', 'Taxes')
+@section('heading', 'Tax tags')
 
 @section('content')
     @include('taxes.tabs')
@@ -32,7 +32,7 @@
             <p class="muted" data-sign-rule>Amounts are what was spent, given, withheld or paid. A refund shows with a minus and lowers its total.</p>
 
             <section class="panel" aria-labelledby="tags-title">
-                <div class="panel-heading"><div><p class="eyebrow">{{ Show::count($tags->count(), 'tag') }}</p><h2 id="tags-title">Your tags</h2><p class="muted small">A tag counts each item's whole amount. To tag part of a purchase, split it first.</p></div></div>
+                <div class="panel-heading"><div><h2 id="tags-title">Your tags</h2><p class="muted small">A tag counts each item's whole amount. To tag part of a purchase, split it first.</p></div></div>
                 <div class="table-wrap">
                     <table class="stack-table">
                         <caption class="visually-hidden">Your tags, with their items and totals in {{ $year }}</caption>
@@ -54,7 +54,7 @@
                                     <td data-label="Total in {{ $year }}" class="numeric"><a class="amount" href="{{ route('taxes.tags.show', [$tag, 'year' => $year]) }}">{{ ($row['total'] ?? App\Money\Money::zero())->format() }}<span class="visually-hidden">: the items tagged {{ $tag->name }} in {{ $year }}</span></a></td>
                                     <td data-label="How they were tagged">{{ $how === [] ? 'Not used in '.$year : implode(', ', $how) }}</td>
                                     <td class="actions-cell">
-                                        <div class="row-actions">
+                                        <div class="row-actions one-line">
                                             @unless ($loop->first)
                                                 @can('change-household')
                                                 <form method="post" action="{{ route('taxes.tags.move', $tag) }}">@csrf<input type="hidden" name="direction" value="up"><button type="submit" class="button secondary small">Up<span class="visually-hidden">: move {{ $tag->name }} up</span></button></form>

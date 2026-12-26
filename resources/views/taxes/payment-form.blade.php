@@ -22,7 +22,8 @@
 @endphp
 
 @section('title', $title)
-@section('heading', 'Taxes')
+@section('eyebrow', 'Taxes')
+@section('heading', $title)
 
 @section('content')
     @include('taxes.tabs')
@@ -30,9 +31,7 @@
     <div class="stack-lg narrow">
         @include('anvil-ui::partials.error-summary', ['title' => 'There is a problem.', 'fields' => ['year' => 'p-tax-year', 'paid_to' => 'p-paid-to', 'kind' => 'p-kind', 'amount' => 'p-amount', 'from_statement' => null, 'form' => null]])
 
-        <section class="panel stack" aria-labelledby="pf">
-            <div class="panel-heading"><div><p class="eyebrow">{{ $statement ? 'Typed from a statement' : 'Estimated or with an extension' }}</p><h2 id="pf">{{ $title }}</h2></div></div>
-
+        <section class="panel stack" aria-label="The payment">
             @if ($statement)
                 <p>For withholding you have only on a statement, such as a wage statement, typed by hand. It is listed apart from the tagged paycheck lines, in no total with them, so nothing counts twice.</p>
             @elseif ($paidBy !== null)

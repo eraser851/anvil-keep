@@ -9,14 +9,15 @@
 @use('App\Support\Show')
 
 @section('title', 'Remove '.$document->title.' for good?')
-@section('heading', 'Taxes')
+@section('eyebrow', 'Taxes')
+@section('heading', 'Remove '.$document->title.' for good?')
 
 @section('content')
     @include('taxes.tabs')
 
     <div class="stack-lg narrow">
         <section class="panel stack" aria-labelledby="rm">
-            <div class="panel-heading"><div><p class="eyebrow">Can't be undone</p><h2 id="rm">Remove this document for good?</h2></div></div>
+            <div class="panel-heading"><div><h2 id="rm">This can't be undone</h2></div></div>
             <dl class="facts">
                 <dt>Document</dt><dd class="file-name">{{ $document->title }}</dd>
                 <dt>Kind</dt><dd>{{ $document->kindLabel() }}</dd>

@@ -19,7 +19,7 @@
         @include('partials.status')
 
         <section class="panel stack" aria-labelledby="rm-title">
-            <div class="panel-heading"><div><p class="eyebrow">Sample data</p><h2 id="rm-title">Remove the sample household?</h2></div></div>
+            <div class="panel-heading"><div><h2 id="rm-title">Remove the sample household?</h2></div></div>
             <p>This removes exactly what the sample added, and nothing else:</p>
             <ul>
                 <li>{{ Show::count($summary['accounts'], 'account') }} ({{ $summary['open'] }} open, {{ $summary['archived'] }} archived) and their {{ Show::count($summary['transactions'], 'transaction') }};</li>

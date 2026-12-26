@@ -89,7 +89,7 @@ class PricesScreensTest extends TestCase
             ->assertSee('No prices yet')
             ->assertSee('Keep never looks prices up on the internet: type one, or import a price file or your broker\'s positions file.', false)
             ->assertSee('Import a price file')->assertSee('Import a positions file')
-            ->assertSee('Add a price')->assertSee('Up to 12 decimal places.');
+            ->assertSee('Add a price')->assertSee('Price (up to 12 decimal places)');
         $doc = $this->xpath($this->htmlDocument($page->getContent()));
         $this->assertSame(1, $doc->query('//nav[@aria-label="Plan"]//a[@aria-current="page"][.="Investments"]')->length);
         // Step 11 adds Holdings (first) and Gains, as the mockups' row draws them.

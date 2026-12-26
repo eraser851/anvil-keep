@@ -59,7 +59,7 @@ class BillsScreensTest extends TestCase
             ->assertSeeInOrder(['Income', 'Income › Interest', 'Emergency Fund', 'seen 23 times since Nov 15, 2025'])
             ->assertSee('What Keep left out, and why')
             ->assertSee('Hulu (stopped after Jun 3, 2026) and Riverside Kids Club Afterschool (stopped after May 4, 2026): ended.')
-            ->assertSeeInOrder(['Already on your bills', '19 items']);
+            ->assertSee('Already on your bills (19)');
 
         $this->post(route('recurring.confirm'), ['payee' => 'Interest Paid', 'direction' => 'in'])->assertRedirect(route('recurring.index'));
         $interest = RecurringItem::query()->where('payee', 'Interest Paid')->sole();

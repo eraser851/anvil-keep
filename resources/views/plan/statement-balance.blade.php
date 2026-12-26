@@ -27,10 +27,10 @@
     <div class="stack-lg form-narrow">
         @include('partials.status')
 
-        <p class="lead">{{ implode(' · ', array_filter([$account->name, $account->institution, $keepToday->negated()->format().' owed in Keep on '.Show::shortDay($today)])) }}</p>
+        <p class="lead">{{ implode(', ', array_filter([$account->name, $account->institution, $keepToday->negated()->format().' owed in Keep on '.Show::shortDay($today)])) }}</p>
 
         <section class="panel stack" aria-labelledby="sb">
-            <div class="panel-heading"><div><p class="eyebrow">When the interest isn't in the bank's files</p><h2 id="sb">Update to the statement's balance</h2></div></div>
+            <div class="panel-heading"><div><h2 id="sb">Update to the statement's balance</h2></div></div>
             <p>When the bank's files carry the payments but not the interest, Keep's balance falls by the whole payment. Type the balance on the lender's statement and Keep adds <strong>one</strong> transaction for the difference. Keep never adds it by itself.</p>
             <form method="post" action="{{ route('accounts.statement.store', $account) }}" class="stack" novalidate>
                 @csrf
@@ -50,7 +50,7 @@
                 @if ($p !== null && ! $p['difference']->isZero())
                     <input type="hidden" name="checked" value="{{ $p['difference']->minor() }}">
                     <div class="notice info" role="status">
-                        <strong>Keep will add:</strong> {{ Show::shortDay($p['date']) }} · Update to the statement's balance · Bills › Interest and fees · {{ $p['difference']->formatSigned() }}. Keep has {{ $p['keep']->negated()->format() }} owed at the end of {{ Show::monthDay($p['date']) }}; the statement says {{ $p['lender']->negated()->format() }}. In the history as typed by you{{ $who !== null ? ', '.$who : '' }}.
+                        <strong>Keep will add:</strong> {{ $p['difference']->formatSigned() }} on {{ Show::shortDay($p['date']) }}, “Update to the statement's balance”, in Bills › Interest and fees. Keep has {{ $p['keep']->negated()->format() }} owed at the end of {{ Show::monthDay($p['date']) }}; the statement says {{ $p['lender']->negated()->format() }}. In the history as typed by you{{ $who !== null ? ', '.$who : '' }}.
                         @if ($category === null) Interest and fees is added to Bills with it: it is a new category in 0.4.@endif
                     </div>
                     <div class="form-actions">

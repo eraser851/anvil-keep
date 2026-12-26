@@ -73,7 +73,7 @@ class BudgetScreensTest extends TestCase
         $this->loadTheSample();
 
         $this->get(route('budget', ['month' => '2026-03']))->assertOk()
-            ->assertSeeInOrder(['Not budgeted', 'Spending with no amount', 'Home › Furniture', '$349.00']);
+            ->assertSeeInOrder(['Not budgeted', 'Home › Furniture', '$349.00']);
     }
 
     public function test_setting_up_november_from_octobers_amounts_or_the_average(): void

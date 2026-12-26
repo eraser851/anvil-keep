@@ -129,7 +129,7 @@ class ImportFlowScreensTest extends TestCase
             ->assertSeeInOrder(['New', '42', 'Possible duplicates', '3', 'Couldn\'t be read', '2', 'Rows in the file', '47'], false)
             ->assertSeeInOrder([
                 'Possible duplicates (3)',
-                'In this file, row 2', 'BRIGHTLINE LOGISTICS PAYROLL PPD', 'October 1, 2026 · +$3,184.22',
+                'In this file, row 2', 'BRIGHTLINE LOGISTICS PAYROLL PPD', 'October 1, 2026, +$3,184.22',
                 'Already in Everyday Checking', 'Brightline Logistics Payroll', 'imported Oct 24, 2026 from northfield-checking-sep-2026.csv',
                 'name="duplicate[2]" value="skip" checked',
                 'In this file, row 3', 'In this file, row 4',

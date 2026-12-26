@@ -4,7 +4,6 @@
 @use('App\Transactions\TransactionList')
 
 @section('title', 'Spending')
-@section('eyebrow', 'Spending')
 @section('heading', 'Spending')
 
 @section('actions')
@@ -146,7 +145,7 @@
             @endif
         @else
         <section class="panel" aria-labelledby="txns-title">
-            <div class="panel-heading"><div><p class="eyebrow">{{ $account?->name ?? Str::ucfirst($whose->accountsOf()) }}</p><h2 id="txns-title">{{ $monthLabel }}</h2></div></div>
+            <div class="panel-heading"><div><h2 id="txns-title">{{ $monthLabel }}</h2></div></div>
 
                 @include('partials.bulk-bar', ['id' => 'bulk-spending', 'categories' => $categories, 'back' => $back])
 
@@ -171,7 +170,7 @@
 
         @if ($spending !== null && ($spending->out !== [] || $spending->in !== []))
             <section class="panel" aria-labelledby="bycat-title">
-                <div class="panel-heading"><div><p class="eyebrow">{{ $monthLabel }}</p><h2 id="bycat-title">Money in and out by category</h2></div></div>
+                <div class="panel-heading"><div><h2 id="bycat-title">Money in and out by category</h2></div></div>
                 <div class="grid-2 breakdown-grid">
                     @include('spending.breakdown', ['totals' => $spending->out, 'sum' => $spending->totalOut, 'side' => 'Money out'])
                     @include('spending.breakdown', ['totals' => $spending->in, 'sum' => $spending->totalIn, 'side' => 'Money in'])

@@ -19,7 +19,7 @@
 
         <div class="page-grid">
             <section class="panel" aria-labelledby="export-title">
-                <div class="panel-heading"><div><p class="eyebrow">Export</p><h2 id="export-title">What to export</h2></div></div>
+                <div class="panel-heading"><div><h2 id="export-title">What to export</h2></div></div>
                 <form class="stack-lg" method="get" action="{{ route('spending.export.file') }}" novalidate>
                     @foreach ($filters as $name => $value)
                         <input type="hidden" name="{{ $name }}" value="{{ $value }}">
@@ -48,7 +48,7 @@
             </section>
 
             <section class="panel stack" aria-labelledby="file-title">
-                <div class="panel-heading"><div><p class="eyebrow">What the file holds</p><h2 id="file-title">The first lines of the list's file</h2></div></div>
+                <div class="panel-heading"><div><h2 id="file-title">The first lines of the list's file</h2></div></div>
                 <p class="muted small">UTF-8, comma-separated, a plain decimal amount with a minus for money out. Transaction ids are Keep's own; a split's lines share one.</p>
                 <pre class="csv-preview" tabindex="0" aria-label="The header and the first rows of the file, as text">@foreach ($preview as $line){{ $line }}
 @endforeach</pre>

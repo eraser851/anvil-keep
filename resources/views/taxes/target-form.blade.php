@@ -8,7 +8,8 @@
 --}}
 
 @section('title', 'Your target for '.$year)
-@section('heading', 'Taxes')
+@section('eyebrow', 'Taxes')
+@section('heading', 'Your target for '.$year)
 
 @section('content')
     @include('taxes.tabs')
@@ -17,7 +18,7 @@
         @include('anvil-ui::partials.error-summary', ['title' => 'There is a problem.', 'fields' => ['amount' => 'field-amount']])
 
         <section class="panel stack" aria-labelledby="tf">
-            <div class="panel-heading"><div><p class="eyebrow">{{ $paidTo }}, tax year {{ $year }}</p><h2 id="tf">{{ $target === null ? 'Type your target' : 'Change your target' }}</h2></div></div>
+            <div class="panel-heading"><div><p class="eyebrow">{{ $paidTo }}</p><h2 id="tf">{{ $target === null ? 'Type your target' : 'Change your target' }}</h2></div></div>
             <p>A figure you have, such as one from your preparer. Keep never suggests a target; the Payments tab shows what was paid less it, a subtraction and nothing more.</p>
             <form class="stack-lg" method="post" action="{{ route('taxes.payments.target.store') }}" novalidate>
                 @csrf

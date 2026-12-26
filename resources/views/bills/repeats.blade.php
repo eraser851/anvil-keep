@@ -42,7 +42,7 @@
             <p class="lead">Keep looked through {{ number_format($looked) }} transactions of the last 25 months for the same payee, at about the same amount, at a steady rhythm. Nothing is added until you confirm it; a dismissed one is not offered again.</p>
 
             <section class="panel" aria-labelledby="found-title">
-                <div class="panel-heading"><div><p class="eyebrow">Found in your history</p><h2 id="found-title">{{ count($proposals) === 0 ? 'Nothing new that repeats' : Show::count(count($proposals), 'that repeats', 'that repeat') }}</h2></div></div>
+                <div class="panel-heading"><div><h2 id="found-title">{{ count($proposals) === 0 ? 'Nothing new that repeats' : Show::count(count($proposals), 'that repeats', 'that repeat') }}</h2></div></div>
                 @if ($proposals === [])
                     <p class="muted">Everything Keep found is confirmed or dismissed. New ones show here as your history grows.</p>
                 @else
@@ -55,7 +55,7 @@
                             <li>
                                 <div>
                                     <p class="what">{{ $p->payee }}, {{ $p->rhythm->label() }}, {{ $p->about ? 'about ' : '' }}{{ $p->amount->abs()->formatUnsigned() }}, {{ $p->notSeenYet ? 'was due around' : 'next around' }} {{ Show::monthDay($p->next) }}</p>
-                                    <p class="muted small">{{ RecurringItem::kindName($p->kind) }} · {{ $p->category?->label() ?? 'No category' }} · {{ $accounts[$p->accountId] ?? '' }} · seen {{ $p->seen }} times since {{ Show::shortDay($p->first) }}</p>
+                                    <p class="muted small">{{ RecurringItem::kindName($p->kind) }}, {{ $p->category?->label() ?? 'No category' }}, {{ $accounts[$p->accountId] ?? '' }}, seen {{ $p->seen }} times since {{ Show::shortDay($p->first) }}</p>
                                     @if ($p->notSeenYet || $flag !== null)
                                         <div class="flags">
                                             @if ($p->notSeenYet)<span class="status danger chip off">Not seen yet: due {{ Show::monthDay($p->next) }}</span>@endif
@@ -90,7 +90,7 @@
 
             @if ($confirmed->isNotEmpty())
                 <section class="panel" aria-labelledby="known-title">
-                    <div class="panel-heading"><div><p class="eyebrow">Already on your bills</p><h2 id="known-title">{{ Show::count($confirmed->count(), 'item') }}</h2></div><a href="{{ route('bills.index') }}">The bill calendar</a></div>
+                    <div class="panel-heading"><div><h2 id="known-title">Already on your bills ({{ $confirmed->count() }})</h2></div><a href="{{ route('bills.index') }}">The bill calendar</a></div>
                     <p>{{ Show::list($confirmed->map(fn ($i) => $i->name.($i->isActive() ? '' : ' (cancelled)'))->all()) }}.</p>
                 </section>
             @endif

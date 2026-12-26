@@ -1,8 +1,8 @@
 {{--
-    The small line under an account's name: "Northfield Credit Union · ending 4417 · last import today".
+    The small line under an account's name: "Northfield Credit Union, ending 4417, last import today".
       account     the account
       lastImport  when it was last imported into, or null
-      kind        true to start with the kind ("Credit card · ...")
+      kind        true to start with the kind ("Credit card, ...")
 --}}
 @use('App\Support\Show')
 @php
@@ -18,4 +18,4 @@
         $parts[] = 'last import '.Show::relativeDay($lastImport);
     }
 @endphp
-<span class="meta">{{ implode(' · ', $parts) }}</span>
+<span class="meta">{{ implode(', ', $parts) }}</span>

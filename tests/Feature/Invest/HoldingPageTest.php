@@ -89,9 +89,9 @@ class HoldingPageTest extends TestCase
         );
 
         $this->get($this->url('brk', 'QRTZ'))->assertOk()
-            ->assertSee('Quartzline Systems · stock · in Harborview Brokerage · values on October 31, 2026 at $62.30', false)
+            ->assertSee('Quartzline Systems, stock, in Harborview Brokerage, values on October 31, 2026 at $62.30', false)
             ->assertSeeInOrder(['Quantity', '40', '.000000', 'In 4 open lots', 'Value', '$2,492.00', 'At $62.30, Oct 31', 'Open basis', '$2,033.75', 'What the open lots cost', 'Gain or loss', '+$458.25', '22.5% of the basis, not sold'], false)
-            ->assertSee('First in, first out')
+            ->assertSee('How lots are used: first in, first out')
             ->assertSee('as the sale of Apr 30, 2026 did')
             ->assertSee('Fixed since the first sale, Dec 19, 2025.')
             ->assertSee("This is Keep's own rule, to keep the record simple; it is not a tax rule.", false)

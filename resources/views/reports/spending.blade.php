@@ -26,7 +26,7 @@
             <p class="muted">Money out by category, {{ $range->label() }}: {{ $report->total->format() }}. Counted as Budget and Spending count it: a split line in its own category, a refund lowering its category, transfers left out.</p>
 
             <section class="panel" aria-labelledby="sp-chart-title">
-                <div class="panel-heading"><div><p class="eyebrow">By group</p><h2 id="sp-chart-title">{{ $range->count() }} at a glance</h2></div></div>
+                <div class="panel-heading"><div><h2 id="sp-chart-title">{{ $range->count() }} by group</h2></div></div>
                 <figure class="chart">
                     <ul class="legend" aria-hidden="true"><li><span class="swatch in"></span>A month</li>@if ($report->partial !== null)<li><span class="swatch partial"></span>{{ Month::name($report->partial) }}, to the {{ $today->format('jS') }}</li>@endif</ul>
                     <ul class="multiples">

@@ -6,7 +6,7 @@
       methods  AccountController::holdingMethods()
 --}}
 <section class="panel" id="methods" aria-labelledby="methods-title">
-    <div class="panel-heading"><div><p class="eyebrow">Investments</p><h2 id="methods-title">How sales take lots</h2><p class="muted small">First in, first out unless you choose otherwise. Once a holding has a sale here, its method stays: this is Keep's own rule, to keep the record simple, not a tax rule.</p></div></div>
+    <div class="panel-heading"><div><h2 id="methods-title">How sales take lots</h2><p class="muted small">First in, first out unless you choose otherwise. Once a holding has a sale here, its method stays: this is Keep's own rule, to keep the record simple, not a tax rule.</p></div></div>
     @error('methods')
         <div class="notice danger" role="alert"><strong>That didn't work</strong>{{ $message }}</div>
     @enderror

@@ -30,7 +30,7 @@
             </x-empty-state>
         @else
             <section class="panel" aria-labelledby="hist-title">
-                <div class="panel-heading"><div><p class="eyebrow">History</p><h2 id="hist-title">Every import</h2><p class="muted small">Newest first. An import is undone as a whole, at any time: undoing one removes only what it added.</p></div></div>
+                <div class="panel-heading"><div><h2 id="hist-title">Every import</h2><p class="muted small">Newest first. An import is undone as a whole, at any time: undoing one removes only what it added.</p></div></div>
                 <div class="table-wrap">
                     <table class="stack-table">
                         <caption class="visually-hidden">Every import, newest first</caption>
@@ -60,7 +60,7 @@
                                     <td><strong>{{ Show::moment($import->imported_at) }}</strong></td>
                                     <td data-label="File"><a class="file-line" href="{{ route('imports.show', $import) }}">{{ $import->file_name }}</a><span class="meta">{{ strtoupper($import->format) }}</span></td>
                                     <td data-label="Into">{{ $history->accountNames($import) }}</td>
-                                    <td data-label="Result">{{ implode(' · ', $parts) }}@if ($import->isUndone()) <span class="status neutral chip">Undone {{ Show::moment($import->undone_at) }}</span>@endif</td>
+                                    <td data-label="Result">{{ implode(', ', $parts) }}@if ($import->isUndone()) <span class="status neutral chip">Undone {{ Show::moment($import->undone_at) }}</span>@endif</td>
                                     <td class="actions-cell">@unless ($import->isUndone())<div class="row-actions"><x-change-link class="button secondary small" href="{{ route('imports.undo', $import) }}">Undo</x-change-link></div>@endunless</td>
                                 </tr>
                             @endforeach

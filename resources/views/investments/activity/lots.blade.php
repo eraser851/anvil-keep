@@ -33,7 +33,7 @@
     <div class="stack-lg">
         @include('partials.status')
 
-        <p class="lead">Sale of {{ $activity->quantity }} {{ $symbol }} on {{ Show::shortDay($activity->date) }} in {{ $account->name }} · net proceeds {{ $net->format() }}</p>
+        <p class="lead">Sale of {{ $activity->quantity }} {{ $symbol }} on {{ Show::shortDay($activity->date) }} in {{ $account->name }}, net proceeds {{ $net->format() }}</p>
 
         <form method="post" action="{{ route('plan.investments.activity.lots.store', $activity->id) }}" class="stack" novalidate>
             @csrf

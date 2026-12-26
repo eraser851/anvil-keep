@@ -35,7 +35,7 @@
         @endif
 
         <section class="panel" aria-labelledby="nw-chart-title">
-            <div class="panel-heading"><div><p class="eyebrow">Month ends</p><h2 id="nw-chart-title">Net worth over time</h2></div></div>
+            <div class="panel-heading"><div><h2 id="nw-chart-title">Net worth over time</h2></div></div>
             <figure class="chart">
                 <ul class="legend" aria-hidden="true"><li><span class="swatch line"></span>Net worth at the month end</li>@if ($report->hasInvestments())<li><span class="swatch dashed"></span>Investment accounts</li>@endif @if ($report->partial !== null)<li><span class="swatch hollow"></span>{{ Month::name($report->partial) }}: today, the {{ $today->format('jS') }}</li>@endif</ul>
                 @component('reports.chart-plot', ['chart' => $chart])

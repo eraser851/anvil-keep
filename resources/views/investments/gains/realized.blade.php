@@ -9,8 +9,8 @@
 --}}
 
 @section('title', 'Gains')
-@section('heading', 'Plan')
 @section('eyebrow', 'Plan')
+@section('heading', 'Gains')
 
 @section('content')
     @include('investments.tabs')
@@ -59,7 +59,6 @@
             <section class="panel" aria-labelledby="gr-title">
                 <div class="panel-heading">
                     <div>
-                        <p class="eyebrow">Every sale piece</p>
                         <h2 id="gr-title">Realized gains and losses</h2>
                         <p class="muted small">{{ App\Support\Show::count(count($rows), 'piece') }} from {{ App\Support\Show::count($sales, 'sale, trade or fee', 'sales, trades and fees') }}. A sale that used two lots has two pieces.</p>
                     </div>

@@ -37,7 +37,7 @@
     <div class="stack-lg">
         @include('partials.status')
 
-        <p class="lead">{{ $pending->fileName }} · {{ Show::count($rowCount, 'row') }} · into {{ $account->name }}</p>
+        <p class="lead">{{ $pending->fileName }}, {{ Show::count($rowCount, 'row') }}, into {{ $account->name }}</p>
 
         @if ($reason !== null)
             <div class="notice info" role="status"><strong>Check the columns and the actions</strong>{{ $reason }} Keep remembers them for {{ $account->name }}.</div>
@@ -85,7 +85,7 @@
             </section>
 
             <section class="panel" aria-labelledby="im-sign-title">
-                <div class="panel-heading"><div><p class="eyebrow">Plus and minus</p><h2 id="im-sign-title">Signs</h2></div></div>
+                <div class="panel-heading"><div><h2 id="im-sign-title">Signs</h2></div></div>
                 <fieldset class="choice-list" @error('sign') aria-describedby="im-sign-error" @enderror>
                     <legend>In this file, a sale's quantity is</legend>
                     <label class="choice"><input type="radio" name="sign" value="minus" @checked(old('sign', $sign) === 'minus')><span>Minus (−5 for 5 sold)</span></label>
@@ -98,7 +98,7 @@
             </section>
 
             <section class="panel" aria-labelledby="im-act-title">
-                <div class="panel-heading"><div><p class="eyebrow">Once for this account</p><h2 id="im-act-title">What each action is</h2><p class="muted small">Opening positions, splits and symbol changes are typed by hand: the file has no column for them. Rules don't apply to trade rows.</p></div></div>
+                <div class="panel-heading"><div><h2 id="im-act-title">What each action is</h2><p class="muted small">Opening positions, splits and symbol changes are typed by hand: the file has no column for them. Rules don't apply to trade rows.</p></div></div>
                 @error('actions')
                     <p class="error" id="im-actions-error">{{ $message }}</p>
                 @enderror
@@ -149,7 +149,7 @@
             </section>
 
             <section class="panel" aria-labelledby="im-raw-title">
-                <div class="panel-heading"><div><p class="eyebrow">The file</p><h2 id="im-raw-title">The first rows of your file</h2></div></div>
+                <div class="panel-heading"><div><h2 id="im-raw-title">The first rows of your file</h2></div></div>
                 <div class="scroll-box" role="region" aria-labelledby="im-raw-title" tabindex="0">
                     <table class="file-rows">
                         <caption class="visually-hidden">The first rows of {{ $pending->fileName }} as they are in the file</caption>

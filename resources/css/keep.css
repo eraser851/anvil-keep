@@ -160,6 +160,40 @@ th.row-name {
   overflow-wrap: anywhere;
 }
 
+/* Two links in a cell: side by side where they fit, close together where they don't. */
+td .cluster {
+  gap: 2px 12px;
+}
+
+/* Beside other columns a date stays on one line; a stacked table on a phone may wrap it. */
+@media (min-width: 1001px) {
+  :is(td, th) > time {
+    white-space: nowrap;
+  }
+}
+
+/* In a narrow side panel (.page-grid in two columns) the value goes under its
+   label, not beside it. */
+@media (min-width: 1051px) {
+  .facts-stacked {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .facts-stacked dd + dt {
+    margin-top: 8px;
+  }
+
+  .facts.facts-stacked > dt {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .facts.facts-stacked > dd {
+    padding-top: 0;
+  }
+}
+
 /* ---------- Amounts ---------- */
 
 .amount {
@@ -246,7 +280,7 @@ th.row-name {
 
 .filters {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.25rem), 1fr));
   gap: 14px 16px;
   align-items: end;
 }
@@ -266,7 +300,7 @@ th.row-name {
 .bulk-bar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: 10px 14px;
   margin-bottom: 14px;
   padding: 10px 14px;
@@ -276,11 +310,13 @@ th.row-name {
   color: var(--ink);
 }
 
+.bulk-bar > strong {
+  flex-basis: 100%;
+}
+
 .bulk-bar .bulk-field {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
+  display: grid;
+  gap: 4px;
 }
 
 .bulk-bar label {
@@ -290,7 +326,7 @@ th.row-name {
 
 .bulk-bar select {
   width: auto;
-  min-width: 16rem;
+  min-width: 13rem;
 }
 
 .bulk-bar a {
@@ -596,6 +632,17 @@ th.row-name {
   justify-content: flex-end;
   align-items: flex-start;
   gap: 8px;
+}
+
+.row-actions.one-line {
+  flex-wrap: nowrap;
+}
+
+@media (max-width: 1200px) {
+  .row-actions.one-line {
+    flex-wrap: wrap;
+    min-width: 8.5rem;
+  }
 }
 
 .cat-wrap {
@@ -960,6 +1007,11 @@ details.inline-edit > summary::-webkit-details-marker {
 
 .sample-banner p {
   margin: 0;
+}
+
+/* The import's own form ends above it: the button keeps the page's usual distance. */
+.cancel-import {
+  margin-top: 24px;
 }
 
 /* ---------- Month navigation ---------- */
@@ -1408,8 +1460,18 @@ a.bill-state.paid {
   font-weight: 600;
 }
 
-.panel.todo-panel {
-  border-left: 4px solid var(--accent);
+.todo-more > details {
+  flex: 1 1 100%;
+}
+
+.todo-more summary,
+.due-more summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.due-more summary {
+  padding: 10px 0;
 }
 
 /* ---------- Reconciliation ---------- */
@@ -1606,6 +1668,7 @@ kbd {
 
 .choice-list {
   display: grid;
+  align-content: start;
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -2469,7 +2532,7 @@ details.how > summary {
   border: 0;
 }
 
-.inline-choices legend {
+:is(.inline-choices, .choice-list, .preset-list) > legend {
   margin-bottom: 6px;
 }
 
@@ -2874,7 +2937,7 @@ details.how > summary {
 }
 
 .compare-card.is-chosen {
-  border-left: 4px solid var(--accent);
+  border-color: var(--accent);
 }
 
 .compare-card h3 {
@@ -3748,7 +3811,6 @@ details.how > summary {
 /* The summary's first lines: the wash-sale notice and "not a tax form". */
 .first-lines {
   border: 1px solid var(--line);
-  border-left: 4px solid var(--ink);
   border-radius: var(--radius-md);
   background: var(--paper);
   padding: 12px 16px;
@@ -3773,7 +3835,8 @@ details.how > summary {
   font-weight: 600;
 }
 
-.view-links a[aria-current="page"] {
+.view-links a[aria-current="page"],
+.panel-heading nav a[aria-current="page"] {
   color: var(--ink);
   text-decoration: none;
 }

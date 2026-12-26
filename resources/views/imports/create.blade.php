@@ -59,7 +59,7 @@
 
         <div class="stack-lg">
             <section class="panel" aria-labelledby="which-title">
-                <div class="panel-heading"><div><p class="eyebrow">Tip</p><h2 id="which-title">Which file to download</h2></div></div>
+                <div class="panel-heading"><div><h2 id="which-title">Which file to download</h2></div></div>
                 <div class="stack-sm">
                     <p>Most banks offer several formats on their download page. Choose OFX or QFX (called Quicken, Money or Web Connect) when you can: it carries the bank's own id for each transaction, so a duplicate is found exactly.</p>
                     <p class="muted">Choose CSV (spreadsheet or Excel) when that's all there is. Keep asks which column is which the first time, and remembers.</p>
@@ -68,10 +68,10 @@
             </section>
             @if ($recent->isNotEmpty())
                 <section class="panel" aria-labelledby="recent-title">
-                    <div class="panel-heading"><div><p class="eyebrow">Recent</p><h2 id="recent-title">Last imports</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="recent-title">Last imports</h2></div></div>
                     <ul class="stack-sm">
                         @foreach ($recent as $import)
-                            <li><a href="{{ route('imports.show', $import) }}">{{ $import->file_name }}</a> <span class="meta">{{ $history->accountNames($import) }} · {{ lcfirst(Show::relativeMoment($import->imported_at)) }}</span></li>
+                            <li><a href="{{ route('imports.show', $import) }}">{{ $import->file_name }}</a> <span class="meta">{{ $history->accountNames($import) }}, {{ lcfirst(Show::relativeMoment($import->imported_at)) }}</span></li>
                         @endforeach
                     </ul>
                 </section>

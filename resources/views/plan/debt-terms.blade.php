@@ -11,8 +11,8 @@
 @use('App\Plan\Debt\MinimumRule')
 
 @section('title', $account->name.': terms')
-@section('heading', 'Plan')
 @section('eyebrow', 'Plan')
+@section('heading', $account->name.': terms')
 
 @php
     $f = function (string $name, string $id) use ($errors) {
@@ -31,10 +31,10 @@
     <div class="stack-lg form-narrow">
         @include('partials.status')
 
-        <p class="lead">{{ implode(' · ', array_filter([$account->name, $balance->format().' today', $account->institution])) }}</p>
+        <p class="lead">{{ implode(', ', array_filter([$account->name, $balance->format().' today', $account->institution])) }}</p>
 
         <section class="panel" aria-labelledby="t-title">
-            <div class="panel-heading"><div><p class="eyebrow">Terms</p><h2 id="t-title">{{ $terms === null ? 'Add its terms' : 'Change its terms' }}</h2><p class="muted small">From the statement or the loan papers. Keep uses what you type.</p></div></div>
+            <div class="panel-heading"><div><h2 id="t-title">{{ $terms === null ? 'Add its terms' : 'Change its terms' }}</h2><p class="muted small">From the statement or the loan papers. Keep uses what you type.</p></div></div>
             <form method="post" action="{{ route('plan.debt.terms.store', $account) }}" class="stack" novalidate>
                 @csrf
                 @method('PUT')

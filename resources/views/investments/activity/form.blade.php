@@ -49,7 +49,6 @@
             <section class="panel" aria-labelledby="form-title">
                 <div class="panel-heading">
                     <div>
-                        <p class="eyebrow">{{ $editing ? 'Saved activity' : 'Step 2 of 2' }}</p>
                         <h2 id="form-title">{{ $title }}</h2>
                         <p class="muted small">{{ $lead }} @unless ($editing)<a href="{{ route('plan.investments.activity.create', array_filter(['account' => $v('account')])) }}">Change the kind</a>@endunless</p>
                     </div>

@@ -75,7 +75,7 @@
                 $name = $account?->name ?? 'a new account';
             @endphp
 
-            <p class="file-line"><strong>{{ $pending->fileName }}</strong> <span class="muted">· {{ $fromApp ? $preview->formatLabel.' · ' : ($csv ? '' : StatementWords::account($statement->ofxAccount).' · ') }}into {{ $statement->match === StatementPreview::SKIPPED ? 'no account (skipped)' : $name }} · {{ Show::count(count($rows), 'row') }}@if ($statement->startDate !== null && $statement->endDate !== null), {{ Show::shortDay($statement->startDate) }} to {{ Show::shortDay($statement->endDate) }}@endif</span>@if ($csv && ! $fromApp && $columnsChosen === false) <a href="{{ route('imports.pending.columns', $pending->token) }}">Change the columns</a>@endif</p>
+            <p class="file-line"><strong>{{ $pending->fileName }}</strong> <span class="muted">{{ $fromApp ? $preview->formatLabel.', ' : ($csv ? '' : StatementWords::account($statement->ofxAccount).', ') }}into {{ $statement->match === StatementPreview::SKIPPED ? 'no account (skipped)' : $name }}, {{ Show::count(count($rows), 'row') }}@if ($statement->startDate !== null && $statement->endDate !== null), {{ Show::shortDay($statement->startDate) }} to {{ Show::shortDay($statement->endDate) }}@endif</span>@if ($csv && ! $fromApp && $columnsChosen === false) <a href="{{ route('imports.pending.columns', $pending->token) }}">Change the columns</a>@endif</p>
 
             @if ($statement->match === StatementPreview::SKIPPED)
                 <section class="panel">
@@ -93,19 +93,19 @@
 
             @if ($dups !== [])
                 <section class="panel" aria-labelledby="dup-title-{{ $statement->position }}">
-                    <div class="panel-heading"><div><p class="eyebrow">Your choice</p><h2 id="dup-title-{{ $statement->position }}">Possible duplicates ({{ count($dups) }})</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="dup-title-{{ $statement->position }}">Possible duplicates ({{ count($dups) }})</h2></div></div>
                     <div class="stack">
                         <p>Each one has the same date, amount and description as a transaction already in {{ $name }}, or as one you deleted. Keep skips them unless you choose to keep one.</p>
                         <div class="dup-list">
                             @foreach ($dups as $dup)
                                 @php $choice = old('duplicate.'.$dup->line(), $dup->status === RowStatus::DUPLICATE_KEPT ? 'keep' : 'skip'); @endphp
                                 <div class="dup-card">
-                                    <div><h3>In this file, row {{ $dup->line() }}</h3><span class="payee">{{ $dup->row->bankText }}</span><span class="meta">{{ Show::day($dup->row->date) }} · {{ $dup->row->amount?->formatSigned() }}</span></div>
+                                    <div><h3>In this file, row {{ $dup->line() }}</h3><span class="payee">{{ $dup->row->bankText }}</span><span class="meta">{{ Show::day($dup->row->date) }}, {{ $dup->row->amount?->formatSigned() }}</span></div>
                                     <div>
                                         @if ($dup->duplicate !== null)
-                                            <h3>Already in {{ $name }}</h3><span class="payee">{{ $dup->duplicate->payee }}</span><span class="meta">{{ Show::day($dup->duplicate->date) }} · {{ $dup->duplicate->amount()->formatSigned() }}@if ($dup->duplicate->import !== null) · imported {{ Show::shortDay($dup->duplicate->import->imported_at) }} from {{ $dup->duplicate->import->file_name }}@else · added by hand @endif</span>
+                                            <h3>Already in {{ $name }}</h3><span class="payee">{{ $dup->duplicate->payee }}</span><span class="meta">{{ Show::day($dup->duplicate->date) }}, {{ $dup->duplicate->amount()->formatSigned() }}@if ($dup->duplicate->import !== null), imported {{ Show::shortDay($dup->duplicate->import->imported_at) }} from {{ $dup->duplicate->import->file_name }}@else, added by hand @endif</span>
                                         @elseif ($dup->deletion !== null)
-                                            <h3>Deleted before</h3><span class="payee">{{ $dup->deletion->bank_text }}</span><span class="meta">{{ Show::day($dup->deletion->date) }} · {{ $dup->deletion->amount()->formatSigned() }} · deleted {{ Show::shortDay($dup->deletion->deleted_at) }}</span>
+                                            <h3>Deleted before</h3><span class="payee">{{ $dup->deletion->bank_text }}</span><span class="meta">{{ Show::day($dup->deletion->date) }}, {{ $dup->deletion->amount()->formatSigned() }}, deleted {{ Show::shortDay($dup->deletion->deleted_at) }}</span>
                                         @else
                                             <h3>Earlier in this file</h3><span class="payee">Row {{ $dup->duplicateLine }}</span><span class="meta">{{ $dup->reason }}</span>
                                         @endif
@@ -164,8 +164,8 @@
                                         <tbody>
                                             @foreach ($statement->rowsWith(RowStatus::ALREADY) as $same)
                                                 <tr>
-                                                    <td><span class="payee">{{ $same->row->bankText }}</span><span class="meta">{{ Show::shortDay($same->row->date) }} · {{ $same->row->amount?->formatSigned() }} · row {{ $same->line() }}</span></td>
-                                                    <td data-label="Already in {{ $name }}">@if ($same->duplicate !== null)<span class="payee">{{ $same->duplicate->payee }}</span><span class="meta">{{ Show::shortDay($same->duplicate->date) }} · {{ $same->duplicate->amount()->formatSigned() }}</span>@endif</td>
+                                                    <td><span class="payee">{{ $same->row->bankText }}</span><span class="meta">{{ Show::shortDay($same->row->date) }}, {{ $same->row->amount?->formatSigned() }}, row {{ $same->line() }}</span></td>
+                                                    <td data-label="Already in {{ $name }}">@if ($same->duplicate !== null)<span class="payee">{{ $same->duplicate->payee }}</span><span class="meta">{{ Show::shortDay($same->duplicate->date) }}, {{ $same->duplicate->amount()->formatSigned() }}</span>@endif</td>
                                                     <td class="actions-cell"><label class="choice"><input type="checkbox" name="duplicate[{{ $same->line() }}]" value="keep" @checked(old('duplicate.'.$same->line()) === 'keep')><span>Import anyway<span class="visually-hidden">: row {{ $same->line() }}</span></span></label></td>
                                                 </tr>
                                             @endforeach
@@ -228,7 +228,7 @@
         </section>
     </form>
 
-    <form method="post" action="{{ route('imports.pending.cancel', $pending->token) }}">
+    <form class="cancel-import" method="post" action="{{ route('imports.pending.cancel', $pending->token) }}">
         @csrf
         @method('DELETE')
         <button type="submit" class="button secondary small">Cancel this import</button>

@@ -31,7 +31,7 @@
             </x-empty-state>
         @else
             <section class="panel" aria-labelledby="list-title">
-                <div class="panel-heading"><div><p class="eyebrow">Today</p><h2 id="list-title">Your accounts by kind</h2><p class="muted small">Balances as of today, {{ Show::day($today) }}. Credit cards and loans show what you owe as a minus amount.</p></div></div>
+                <div class="panel-heading"><div><h2 id="list-title">Your accounts by kind</h2><p class="muted small">Balances as of today, {{ Show::day($today) }}. Credit cards and loans show what you owe as a minus amount.</p></div></div>
                 <div class="table-wrap">
                     <table class="balances stack-table">
                         <caption class="visually-hidden">Accounts by kind, with each balance today</caption>
@@ -45,7 +45,7 @@
                                         <td><a class="account-name" href="{{ route('accounts.show', $account) }}">{{ $account->name }}</a>@include('partials.account-meta', ['account' => $account, 'lastImport' => null])</td>
                                         <td data-label="Last import">{{ isset($lastImports[$account->id]) ? Show::relativeMoment($lastImports[$account->id]) : 'Typed in, no imports' }}</td>
                                         <td class="numeric" data-label="Transactions">{{ number_format($counts[$account->id] ?? 0) }}</td>
-                                        <td class="numeric amount" data-label="Balance">{{ $row['balance']->format() }}@isset($row['holdings'])<span class="label-note">Cash {{ $row['cash']->format() }} · holdings {{ $row['holdings']->format() }}</span>@endisset</td>
+                                        <td class="numeric amount" data-label="Balance">{{ $row['balance']->format() }}@isset($row['holdings'])<span class="label-note">Cash {{ $row['cash']->format() }}, holdings {{ $row['holdings']->format() }}</span>@endisset</td>
                                     </tr>
                                 @endforeach
                             </tbody>

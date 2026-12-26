@@ -41,24 +41,24 @@
 
         @if ($older !== [])
             <section class="panel stack" aria-labelledby="v-older" data-older-backups>
-                <div class="panel-heading"><div><p class="eyebrow">Backups</p><h2 id="v-older">Remove the backups from before</h2></div></div>
+                <div class="panel-heading"><div><h2 id="v-older">Remove the backups from before</h2></div></div>
                 <p>{{ Show::count(count($older), 'backup was', 'backups were') }} made before the passphrase was turned on. Whoever has one and its backup key can open the documents in it without the passphrase, for as long as it is kept.</p>
-                <p><a class="button primary" href="{{ route('passphrase.older-backups') }}">Remove {{ count($older) === 1 ? 'it' : 'them' }}</a></p>
+                <p><a class="button danger" href="{{ route('passphrase.older-backups') }}">Remove {{ count($older) === 1 ? 'it' : 'them' }}</a></p>
             </section>
         @endif
 
         <section class="panel stack" aria-labelledby="v-change">
-            <div class="panel-heading"><div><p class="eyebrow">Passphrase</p><h2 id="v-change">Change the passphrase</h2></div></div>
+            <div class="panel-heading"><div><h2 id="v-change">Change the passphrase</h2></div></div>
             <p>Asks for the current passphrase or the recovery key. The documents themselves aren't encrypted again; only the key that opens them is.</p>
             <p><a class="button secondary" href="{{ route('passphrase.edit') }}">Change the passphrase</a></p>
         </section>
         <section class="panel stack" aria-labelledby="v-replace">
-            <div class="panel-heading"><div><p class="eyebrow">Recovery key</p><h2 id="v-replace">Make a new recovery key</h2></div></div>
+            <div class="panel-heading"><div><h2 id="v-replace">Make a new recovery key</h2></div></div>
             <p>The old key stops working at once. Print or save the new one before you leave the page.@if ($status->recoveryMadeAt !== null) The one in use was made {{ Show::shortDay(Anvil\Core\Clock::local($status->recoveryMadeAt)) }}.@endif</p>
             <p><a class="button secondary" href="{{ route('passphrase.new-key') }}">Make a new recovery key</a></p>
         </section>
         <section class="panel stack" aria-labelledby="v-offnow">
-            <div class="panel-heading"><div><p class="eyebrow">Turn off</p><h2 id="v-offnow">Turn the passphrase off</h2></div></div>
+            <div class="panel-heading"><div><h2 id="v-offnow">Turn the passphrase off</h2></div></div>
             <p>The vault's key goes back to being kept with this install's own key, in the data folder. Anyone who can read the whole data folder could then open the documents again.</p>
             <p><a class="button danger" href="{{ route('passphrase.off') }}">Turn off the passphrase</a></p>
         </section>

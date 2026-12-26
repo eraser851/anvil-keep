@@ -13,7 +13,8 @@
 @use('App\Money\Money')
 
 @section('title', 'Money in, '.$year)
-@section('heading', 'Taxes')
+@section('eyebrow', 'Taxes')
+@section('heading', 'Money in, '.$year)
 
 @section('content')
     @include('taxes.tabs')
@@ -33,7 +34,7 @@
             @foreach ($income['groups'] as $g)
                 @php $key = $g['category']?->id ?? 'none'; @endphp
                 <section class="panel stack" aria-labelledby="inc-{{ $key }}">
-                    <div class="panel-heading"><div><p class="eyebrow">{{ Show::count($g['rows']->count(), 'row') }}</p><h2 id="inc-{{ $key }}">{{ $g['label'] }}</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="inc-{{ $key }}">{{ $g['label'] }}</h2></div></div>
                     <div class="table-wrap">
                         <table class="stack-table" data-tax-list="income">
                             <caption class="visually-hidden">Money in for {{ $year }}, {{ $g['label'] }}</caption>

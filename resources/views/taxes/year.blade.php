@@ -77,7 +77,7 @@
 
             <div class="grid-2">
                 <section class="panel stack" aria-labelledby="y-med" data-year-section="medical">
-                    <div class="panel-heading"><div><p class="eyebrow">Tagged medical</p><h2 id="y-med">Medical</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="y-med">Medical</h2></div></div>
                     @if ($medical['items']->isEmpty())
                         <p class="muted">No item with a Medical tag counts in {{ $year }}.</p>
                     @else
@@ -94,7 +94,7 @@
                 </section>
 
                 <section class="panel stack" aria-labelledby="y-char" data-year-section="charitable">
-                    <div class="panel-heading"><div><p class="eyebrow">Tagged charitable</p><h2 id="y-char">Charitable giving</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="y-char">Charitable giving</h2></div></div>
                     @if ($charitable['money']->isEmpty() && $charitable['goods']->isEmpty())
                         <p class="muted">No gift counts in {{ $year }}.</p>
                     @else
@@ -114,7 +114,7 @@
                 </section>
 
                 <section class="panel stack" aria-labelledby="y-pay" data-year-section="payments">
-                    <div class="panel-heading"><div><p class="eyebrow">Recorded</p><h2 id="y-pay">Payments and withholding</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="y-pay">Payments and withholding</h2></div></div>
                     @if ($payments === [] && $withholding['items']->isEmpty() && $statements['rows']->isEmpty())
                         <p class="muted">No payment or withholding recorded for {{ $year }}.</p>
                     @else
@@ -148,7 +148,7 @@
                 </section>
 
                 <section class="panel stack" aria-labelledby="y-gains" data-year-section="gains">
-                    <div class="panel-heading"><div><p class="eyebrow">From your investments</p><h2 id="y-gains">Gains</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="y-gains">Gains</h2></div></div>
                     @php $leftOut = count($gains['basis_missing']) + count($gains['tax_advantaged']); @endphp
                     @if ($gains['counted'] === [] && $leftOut === 0)
                         <p class="muted">No sales in {{ $year }}.</p>
@@ -168,7 +168,7 @@
                 </section>
 
                 <section class="panel stack" aria-labelledby="y-docs" data-year-section="documents">
-                    <div class="panel-heading"><div><p class="eyebrow">In the vault</p><h2 id="y-docs">Documents</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="y-docs">Documents</h2></div></div>
                     @if ($documents->isEmpty())
                         <p class="muted">No documents for {{ $year }}.</p>
                         <p>@can('change-household')<a href="{{ route('taxes.documents', ['year' => $year, 'add' => 1]) }}#add">Add a document</a>@endcan</p>
@@ -180,7 +180,7 @@
                 </section>
 
                 <section class="panel stack" aria-labelledby="y-inc" data-year-section="income">
-                    <div class="panel-heading"><div><p class="eyebrow">For reference</p><h2 id="y-inc">Money in by category</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="y-inc">Money in by category</h2></div></div>
                     @if ($income['groups'] === [])
                         <p class="muted">No money in for {{ $year }}.</p>
                     @else
@@ -199,7 +199,7 @@
 
             @if ($movedIn->isNotEmpty() || $movedOut->isNotEmpty())
                 <section class="panel stack" aria-labelledby="moved-title">
-                    <div class="panel-heading"><div><p class="eyebrow">Counted in a year other than their date's</p><h2 id="moved-title">{{ $movedIn->isNotEmpty() ? 'Moved into '.$year : 'Moved out of '.$year }}</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="moved-title">{{ $movedIn->isNotEmpty() ? 'Moved into '.$year : 'Moved out of '.$year }}</h2></div></div>
                     @if ($movedIn->isNotEmpty())
                         @if ($movedOut->isNotEmpty())<h3>Moved into {{ $year }}</h3>@endif
                         <ul class="stack-sm">
@@ -221,7 +221,7 @@
             @endif
 
             <section class="panel stack" aria-labelledby="y-package" data-year-section="package">
-                <div class="panel-heading"><div><p class="eyebrow">For your preparer</p><h2 id="y-package">The package</h2></div></div>
+                <div class="panel-heading"><div><h2 id="y-package">The package</h2></div></div>
                 @if ($since === null)
                     <p>Not made yet for {{ $year }}. It holds a PDF summary and one CSV per section, every figure with a reference to its rows.</p>
                 @elseif ($since['changes'] === [])

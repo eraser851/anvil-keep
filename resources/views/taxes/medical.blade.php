@@ -14,7 +14,8 @@
 @use('App\Money\Money')
 
 @section('title', 'Medical in '.$year)
-@section('heading', 'Taxes')
+@section('eyebrow', 'Taxes')
+@section('heading', 'Medical in '.$year)
 
 @section('content')
     @include('taxes.tabs')
@@ -36,7 +37,7 @@
 
             <div class="grid-2">
                 <section class="panel" aria-labelledby="m-acc">
-                    <div class="panel-heading"><div><p class="eyebrow">By the account that paid</p><h2 id="m-acc">Accounts</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="m-acc">By the account that paid</h2></div></div>
                     <div class="table-wrap">
                         <table class="stack-table" data-medical-accounts>
                             <caption class="visually-hidden">Medical in {{ $year }} by the account that paid</caption>
@@ -56,7 +57,7 @@
                 </section>
 
                 <section class="panel" aria-labelledby="m-pay">
-                    <div class="panel-heading"><div><p class="eyebrow">By payee</p><h2 id="m-pay">Payees</h2>
+                    <div class="panel-heading"><div><h2 id="m-pay">By payee</h2>
                         @foreach ($medical['refunds'] as $refund)
                             <p class="muted small">The {{ $refund->payee }} total includes a refund of {{ Money::ofMinor($refund->amount_minor)->format() }} on {{ Show::shortDay($refund->date) }}, which lowers it.</p>
                         @endforeach
@@ -77,7 +78,6 @@
 
             <section class="panel stack" aria-labelledby="m-items">
                 <div class="panel-heading"><div>
-                    <p class="eyebrow">{{ Show::count($shown->count(), 'item') }}</p>
                     <h2 id="m-items">{{ $account === null ? 'Every medical item' : 'Paid from '.$account->name }}</h2>
                     @if ($account !== null)<p class="muted small"><a href="{{ route('taxes.medical', ['year' => $year]) }}">Every medical item, from every account</a></p>@endif
                     <p class="muted small">The reference names the row of medical.csv in the package.</p>

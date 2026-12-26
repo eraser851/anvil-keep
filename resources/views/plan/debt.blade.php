@@ -21,8 +21,8 @@
 @use('App\Support\Show')
 
 @section('title', 'Debt')
-@section('heading', 'Plan')
 @section('eyebrow', 'Plan')
+@section('heading', 'Debt')
 
 @php
     $label = Planner::orderLabel($plan->order());
@@ -58,7 +58,7 @@
         @include('partials.status')
 
         @if ($missing !== [])
-            <div class="notice info" role="status"><strong>{{ Show::list(array_map(fn ($c) => $c['account']->name, $missing)) }} {{ count($missing) === 1 ? 'has' : 'have' }} no terms yet,</strong> so {{ count($missing) === 1 ? 'it isn\'t' : 'they aren\'t' }} in a plan. @foreach ($missing as $c)<x-change-link href="{{ route('plan.debt.terms', $c['account']) }}">Add {{ $c['account']->name }}'s terms</x-change-link>@if (! $loop->last) · @endif @endforeach</div>
+            <div class="notice info" role="status"><strong>{{ Show::list(array_map(fn ($c) => $c['account']->name, $missing)) }} {{ count($missing) === 1 ? 'has' : 'have' }} no terms yet,</strong> so {{ count($missing) === 1 ? 'it isn\'t' : 'they aren\'t' }} in a plan. <span class="cluster">@foreach ($missing as $c)<x-change-link href="{{ route('plan.debt.terms', $c['account']) }}">Add {{ $c['account']->name }}'s terms</x-change-link> @endforeach</span></div>
         @endif
 
         <p class="lead">The plan started {{ Show::day($plan->starts_on) }}: {{ strtolower($label) }}, {{ Show::list($names) }}, {{ $plan->budget()->format() }} a month. As of {{ Show::day($today) }}.</p>

@@ -25,7 +25,6 @@
     }
 @endphp
 <section class="panel offer" aria-labelledby="offer-title">
-    <p class="eyebrow">A rule</p>
     <h2 id="offer-title">Do this for every {{ $offer['text'] }}?</h2>
     <p>A rule would {!! implode(' and ', $what) !!} whenever the {{ $offer['field'] === App\Models\Rule::PAYEE ? 'payee' : 'bank\'s text' }} is <q>{{ $offer['text'] }}</q>@if ($offer['field'] === App\Models\Rule::PAYEE && $transaction->bank_text !== null) (the bank writes <q>{{ $transaction->bank_text }}</q>)@endif. The next import uses it, and the review shows <span class="status neutral chip">By rule</span> beside what it set.</p>
     @if ($others > 0)

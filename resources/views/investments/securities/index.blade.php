@@ -7,8 +7,8 @@
 --}}
 
 @section('title', 'Securities')
-@section('heading', 'Plan')
 @section('eyebrow', 'Plan')
+@section('heading', 'Securities')
 
 @section('content')
     @include('investments.tabs')
@@ -18,7 +18,7 @@
         <section class="panel" aria-labelledby="sec-title">
             <div class="panel-heading">
                 <div>
-                    <h2 id="sec-title">Securities</h2>
+                    <h2 id="sec-title">Your securities</h2>
                     <p class="muted small">Each stock, fund, bond or coin once, whichever accounts hold it. A symbol is kept in capitals; the decimal places are how exact its quantities are.</p>
                 </div>
                 <x-change-link class="button primary" href="{{ route('plan.investments.securities.create') }}">Add a security</x-change-link>
@@ -34,7 +34,7 @@
                         <tbody>
                             @foreach ($securities as $s)
                                 <tr>
-                                    <th scope="row"><span class="sym">{{ $s->symbol }}</span><span class="sec-name">{{ $s->name }}@if (in_array($s->id, $renamed, true)) · renamed by a symbol change @endif @if ($s->retired_at !== null) · retired @endif</span></th>
+                                    <th scope="row"><span class="sym">{{ $s->symbol }}</span><span class="sec-name">{{ $s->name }}@if (in_array($s->id, $renamed, true)), renamed by a symbol change @endif{{ '' }}@if ($s->retired_at !== null), retired @endif</span></th>
                                     <td data-label="Type">{{ $s->type->label() }}</td>
                                     <td class="numeric" data-label="Decimal places">{{ $s->scale }}</td>
                                     <td class="numeric lead-cell show-label" data-label="Activities">{{ number_format((int) ($counts[$s->id] ?? 0)) }}</td>

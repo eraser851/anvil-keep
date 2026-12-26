@@ -56,7 +56,7 @@
             <input type="hidden" name="month" value="{{ $month }}">
 
             <section class="panel" aria-labelledby="amounts-title">
-                <div class="panel-heading"><div><p class="eyebrow">{{ Month::label($month) }}</p><h2 id="amounts-title">Amounts</h2><p class="muted small">A category left at $0.00 has no budget: its spending shows under Not budgeted. Rollover carries what is left, or overspent, into the next month.</p></div></div>
+                <div class="panel-heading"><div><h2 id="amounts-title">Amounts</h2><p class="muted small">A category left at $0.00 has no budget: its spending shows under Not budgeted. Rollover carries what is left, or overspent, into the next month.</p></div></div>
                 <div class="table-wrap">
                     <table class="budget-table setup-table stack-table">
                         <caption class="visually-hidden">{{ Month::name($month) }}'s amount for each category, beside {{ Month::name($previous) }}'s and the three-month average</caption>

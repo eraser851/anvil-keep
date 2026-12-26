@@ -37,7 +37,7 @@ class SpendingScreenTest extends TestCase
             'Money out', '$5,152.23', 'October, transfers left out',
             'Left over', '$1,272.25', 'Money in less money out',
             'Need a category', '4', 'Show only these',
-            'All accounts', 'October 2026',
+            'October 2026',
         ])->assertSee('Showing 1 to 30 of 66.');
     }
 

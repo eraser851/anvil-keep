@@ -31,7 +31,7 @@ class HomeScreenTest extends TestCase
             ->assertSee('href="'.route('accounts.create').'"', false)
             ->assertSee('Add your first account')
             ->assertSee('href="'.route('imports.create').'"', false)
-            ->assertSeeInOrder(['Add your first account', 'Import a statement', 'Look around first', 'Look around with sample data'])
+            ->assertSeeInOrder(['Add your first account', 'Import a statement', 'Look around with sample data'])
             ->assertSee('action="'.route('sample.store').'"', false)
             ->assertSee('Keep never connects to your bank.')
             ->assertDontSee('What you own less what you owe')
@@ -75,13 +75,13 @@ class HomeScreenTest extends TestCase
 
         $response->assertSeeInOrder([
             'Checking, savings and cash', '$25,015.48',
-            'Everyday Checking', 'Northfield Credit Union · ending 4417 · last import today', '$4,218.36',
+            'Everyday Checking', 'Northfield Credit Union, ending 4417, last import today', '$4,218.36',
             'Joint Savings', '$12,650.00',
-            'Emergency Fund', 'Lakeshore Bank · ending 1186 · last import today', '$8,005.12',
+            'Emergency Fund', 'Lakeshore Bank, ending 1186, last import today', '$8,005.12',
             'Wallet cash', '$142.00',
             'Credit cards', "\u{2212}\$1,602.97",
             'Travel Rewards Visa', "\u{2212}\$1,284.57",
-            'Everyday Cash Mastercard', 'Pinecrest Card Services · ending 2290 · last import yesterday', "\u{2212}\$318.40",
+            'Everyday Cash Mastercard', 'Pinecrest Card Services, ending 2290, last import yesterday', "\u{2212}\$318.40",
             'Loans', "\u{2212}\$14,872.19",
             'Car loan', "\u{2212}\$14,872.19",
             'Other', '$3,412.88',

@@ -22,7 +22,8 @@
 @use('App\Support\Show')
 
 @section('title', 'Documents for '.$year)
-@section('heading', 'Taxes')
+@section('eyebrow', 'Taxes')
+@section('heading', 'Documents for '.$year)
 
 @php
     $fileError = $errors->first('file') ?: $tooLarge;
@@ -150,7 +151,7 @@
                                     <span class="status danger chip off" data-cant-open>Can't be opened</span>
                                     <span class="file-meta">{{ App\Vault\FileProblems::SAYS[$marks[$document->id]] }}</span>
                                 @endif
-                                <span class="file-meta">{{ $document->kindLabel() }}@if ($document->from_name !== null) · from {{ $document->from_name }}@endif @if ($document->received_on !== null) · received {{ Show::shortDay($document->received_on) }}@endif @if ($document->hasFile()) · {{ $document->typeLabel() }} · {{ $document->storedFile?->size() }}@else · <span class="chip" data-expected>Expected, no file yet</span>@endif</span>
+                                <span class="file-meta">{{ $document->kindLabel() }}@if ($document->from_name !== null), from {{ $document->from_name }}@endif{{ '' }}@if ($document->received_on !== null), received {{ Show::shortDay($document->received_on) }}@endif{{ '' }}@if ($document->hasFile()), {{ $document->typeLabel() }}, {{ $document->storedFile?->size() }}@else, <span class="chip" data-expected>Expected, no file yet</span>@endif</span>
                                 @if ($document->note !== null)
                                     <span class="file-meta">Note: {{ $document->note }}</span>
                                 @endif
@@ -186,7 +187,7 @@
         @if ($adding || $count > 0)
             @can('change-household')
             <section class="panel stack" aria-labelledby="add" id="add-panel">
-                <div class="panel-heading"><div><p class="eyebrow">Tax year {{ $year }}</p><h2 id="add" tabindex="-1">Add a document</h2></div></div>
+                <div class="panel-heading"><div><h2 id="add" tabindex="-1">Add a document</h2></div></div>
                 <form method="post" action="{{ route('taxes.documents.store') }}" enctype="multipart/form-data" class="stack attach-form" novalidate>
                     @csrf
                     <input type="hidden" name="year" value="{{ $year }}">
@@ -235,14 +236,14 @@
 
         @if ($removed->isNotEmpty())
             <section class="panel stack" aria-labelledby="removed">
-                <div class="panel-heading"><div><p class="eyebrow">{{ Show::count($removed->count(), 'document') }}</p><h2 id="removed">Removed</h2><p class="muted small">Each goes with its file 30 days after it was removed. Until then {{ Gate::allows('change-household') ? 'you can bring it back' : 'it can be brought back' }}.</p></div></div>
+                <div class="panel-heading"><div><h2 id="removed">Removed</h2><p class="muted small">Each goes with its file 30 days after it was removed. Until then {{ Gate::allows('change-household') ? 'you can bring it back' : 'it can be brought back' }}.</p></div></div>
                 <ul class="attach-list doc-list">
                     @foreach ($removed as $document)
                         <li>
                             <svg class="file-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M12 5h14l8 8v26H12z"></path><path d="M26 5v8h8"></path></svg>
                             <span>
                                 <span class="file-name">{{ $document->title }}</span>
-                                <span class="file-meta">{{ $document->kindLabel() }} · removed {{ Show::moment($document->removed_at) }}; goes for good after {{ Show::shortDay($document->removed_at->addDays(App\Models\TaxDocument::KEEP_REMOVED_DAYS)) }}</span>
+                                <span class="file-meta">{{ $document->kindLabel() }}, removed {{ Show::moment($document->removed_at) }}; goes for good after {{ Show::shortDay($document->removed_at->addDays(App\Models\TaxDocument::KEEP_REMOVED_DAYS)) }}</span>
                             </span>
                             <span class="cluster">
                                 @can('change-household')

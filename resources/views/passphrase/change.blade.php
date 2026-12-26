@@ -18,7 +18,7 @@
         @include('partials.status')
         @include('passphrase.problems', ['labels' => [$box => $withRecoveryKey ? 'Recovery key' : 'The passphrase now', 'new_passphrase' => 'A new passphrase', 'new_passphrase_again' => 'The new passphrase again', 'understood' => 'Type “I understand”']])
         <section class="panel stack" aria-labelledby="v-edit">
-            <div class="panel-heading"><div><p class="eyebrow"><a href="{{ route('passphrase.show') }}">Settings › Documents passphrase</a></p><h2 id="v-edit">Change the passphrase</h2></div></div>
+            <div class="panel-heading"><div><h2 id="v-edit">Change the passphrase</h2></div></div>
             <p>The documents themselves aren't encrypted again; only the key that opens them is. The vault then locks for everyone who has it unlocked, you too, and the new passphrase unlocks it. The recovery key stays the same.</p>
             <p class="key-loss">{{ App\Vault\Passphrase::KEY_LOSS }}</p>
             <form method="post" action="{{ route('passphrase.update') }}" class="stack" novalidate>

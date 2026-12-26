@@ -36,11 +36,11 @@
                     $differs = $check === null || $check['date'] !== $on['date'] ? [] : collect($check['differences'])->keyBy('security_id')->all();
                     $missing = $missingIn($row);
                 @endphp
-                <tr class="group-row"><th scope="rowgroup" colspan="7">{{ $a->name }}<span class="label-note">{{ $a->kind->label() }}{{ $a->tax_advantaged ? ' · tax-advantaged' : '' }} · cash {{ $row['cash']->format() }} · account value {{ $row['account_value']->format() }}</span></th></tr>
+                <tr class="group-row"><th scope="rowgroup" colspan="7">{{ $a->name }}<span class="label-note">{{ $a->kind->label() }}{{ $a->tax_advantaged ? ', tax-advantaged' : '' }}, cash {{ $row['cash']->format() }}, account value {{ $row['account_value']->format() }}</span></th></tr>
                 @forelse ($row['holdings'] as $h)
                     @php $v = $h['value']; $flag = $v->label !== null || $v->basisOpen === null || $v->oldPrice || isset($differs[$h['security_id']]); @endphp
                     <tr @class(['is-flagged' => $flag])>
-                        <th scope="row"><a class="sym" href="{{ route('plan.investments.holding', [$a, $h['security_id'], 'date' => $on['date']]) }}">{{ $h['symbol'] }}<span class="visually-hidden"> in {{ $a->name }}: its lots, value over time and activity</span></a><span class="sec-name">{{ $h['name'] }}@if ($h['retired']) · retired @endif</span>@if (isset($differs[$h['security_id']]))<span class="label-note"><span class="flag-mark chip warn">The positions file says {{ $differs[$h['security_id']]['file'] ?? 'none' }}</span></span>@endif</th>
+                        <th scope="row"><a class="sym" href="{{ route('plan.investments.holding', [$a, $h['security_id'], 'date' => $on['date']]) }}">{{ $h['symbol'] }}<span class="visually-hidden"> in {{ $a->name }}: its lots, value over time and activity</span></a><span class="sec-name">{{ $h['name'] }}@if ($h['retired']), retired @endif</span>@if (isset($differs[$h['security_id']]))<span class="label-note"><span class="flag-mark chip warn">The positions file says {{ $differs[$h['security_id']]['file'] ?? 'none' }}</span></span>@endif</th>
                         <td class="numeric" data-label="Quantity">{{ Show::quantity($v->quantity) }}</td>
                         @if ($v->price === null)
                             <td class="numeric" data-label="Price"><span class="muted">No price</span><span class="label-note">At cost: never priced</span></td>

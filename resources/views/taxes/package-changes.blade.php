@@ -10,18 +10,15 @@
 @use('App\Support\Show')
 
 @section('title', 'Changed since the package of '.Show::day($since['package']->made_at))
-@section('heading', 'Taxes')
+@section('eyebrow', 'Taxes')
+@section('heading', 'Changed since the package of '.Show::day($since['package']->made_at))
 
 @section('content')
     @include('taxes.tabs')
 
     <div class="stack-lg">
-        <section class="panel stack" aria-labelledby="pkc-head">
-            <div class="panel-heading"><div>
-                <p class="eyebrow">Tax year {{ $year }}</p>
-                <h2 id="pkc-head">Changed since the package of {{ Show::day($since['package']->made_at) }}</h2>
-                <p class="muted small">Made {{ Show::moment($since['package']->made_at) }}. Its rows are compared with what Keep lists now.</p>
-            </div></div>
+        <section class="panel stack" aria-label="What changed">
+            <p class="muted small">The package for {{ $year }}, made {{ Show::moment($since['package']->made_at) }}. Its rows are compared with what Keep lists now.</p>
             @if ($since['changes'] === [])
                 <p>Nothing it lists has changed since.</p>
             @else

@@ -112,9 +112,9 @@ class DebtScreensTest extends TestCase
         // The store card's page: its promotion, its terms, its place in the plan, November's minimum.
         $this->get(route('accounts.show', $this->accounts['store']))->assertOk()
             ->assertSee('0% until Mar 31, 2027, then 26.99%.')
-            ->assertSeeInOrder(['Its terms, as you typed them', 'Rate', '26.99% a year, worked daily', 'Promotion', '0% until Mar 31, 2027', 'Can change', 'Yes. The plan takes 26.99% as constant.', 'Minimum', '1% plus interest, at least $30.00', '($30.00 for November, worked out from them)', 'Due', 'The 25th', 'In your plan', 'Paid off March 2027, snowball, 2nd in its order'])
+            ->assertSeeInOrder(['Debt terms, as you typed them', 'Rate', '26.99% a year, worked daily', 'Promotion', '0% until Mar 31, 2027', 'Can change', 'Yes. The plan takes 26.99% as constant.', 'Minimum', '1% plus interest, at least $30.00', '($30.00 for November, worked out from them)', 'Due', 'The 25th', 'In your plan', 'Paid off March 2027, snowball, 2nd in its order'])
             ->assertSee("Update to the statement's balance", false);
-        $this->get(route('accounts.show', $this->accounts['chk']))->assertOk()->assertDontSee('Its terms, as you typed them');
+        $this->get(route('accounts.show', $this->accounts['chk']))->assertOk()->assertDontSee('Debt terms, as you typed them');
     }
 
     public function test_tracking_shows_planned_against_actual_and_the_statement_balance(): void
@@ -142,7 +142,7 @@ class DebtScreensTest extends TestCase
         $this->from(route('accounts.statement', $car))->post(route('accounts.statement.store', $car), ['balance' => '14,652.38', 'date' => '2026-11-30', 'step' => 'check'])
             ->assertRedirect(route('accounts.statement', $car));
         $this->get(route('accounts.statement', $car))->assertOk()
-            ->assertSee("Nov 30, 2026 · Update to the statement's balance · Bills › Interest and fees · −\$169.66.", false)
+            ->assertSee("−\$169.66 on Nov 30, 2026, “Update to the statement's balance”, in Bills › Interest and fees.", false)
             ->assertSee('Keep has $14,482.72 owed at the end of Nov 30; the statement says $14,652.38.')
             ->assertSee('In the history as typed by you, '.auth()->user()->name.'.')
             ->assertSee('<input type="hidden" name="checked" value="-16966">', false);
@@ -188,7 +188,7 @@ class DebtScreensTest extends TestCase
             ->assertDontSee('Your debts and the monthly amount');
 
         // The terms form: refused with the reasons, then saved.
-        $this->get(route('plan.debt.terms', $card))->assertOk()->assertSee('Rate a year (APR), %')->assertSee('Card · −$900.00 today');
+        $this->get(route('plan.debt.terms', $card))->assertOk()->assertSee('Rate a year (APR), %')->assertSee('Card, −$900.00 today');
         $this->from(route('plan.debt.terms', $card))->put(route('plan.debt.terms.store', $card), ['apr' => '22.9999', 'method' => 'daily', 'minimum' => 'percent', 'percent' => '', 'floor' => '', 'due_day' => '32', 'promo_apr' => '0'])
             ->assertRedirect(route('plan.debt.terms', $card));
         $form = $this->get(route('plan.debt.terms', $card))->assertOk()
@@ -243,7 +243,7 @@ class DebtScreensTest extends TestCase
             ->assertSee('13 months pay more than $60.00.')
             ->assertSee('above the fixed monthly amount: $68.06 in April 2027, the first of them.')
             ->assertSeeInOrder(['Marked months', '13', 'Apr 2027 to May 2028', 'Debt-free', 'September 2032', '71 months', 'Interest', '$1,891.98'])
-            ->assertSeeInOrder(['April 2027 · marked: the minimums, $68.06, are $8.06 more than $60.00 and are paid anyway', 'Oakline Home store card', '$2,100.00', '$46.59', '$68.06', '$2,078.53']);
+            ->assertSeeInOrder(['April 2027, marked: the minimums, $68.06, are $8.06 more than $60.00 and are paid anyway', 'Oakline Home store card', '$2,100.00', '$46.59', '$68.06', '$2,078.53']);
     }
 
     private function assertNoAdvice(string $html): void

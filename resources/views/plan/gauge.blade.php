@@ -13,6 +13,7 @@
 @use('App\Support\Show')
 
 @section('title', 'Emergency fund')
+@section('eyebrow', 'Plan')
 @section('heading', 'Emergency fund')
 
 @section('content')
@@ -92,7 +93,7 @@
 
             @can('change-household')
             <section class="panel" aria-labelledby="g-set">
-                <div class="panel-heading"><div><p class="eyebrow">Emergency fund</p><h2 id="g-set">Target and source</h2></div></div>
+                <div class="panel-heading"><div><h2 id="g-set">Target and source</h2></div></div>
                 @php
                     $months = $gauge->goal->target_months;
                     $choice = old('target', $months === 3 ? '3' : ($months === 6 ? '6' : ($months === null ? 'none' : 'other')));

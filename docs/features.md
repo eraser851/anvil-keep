@@ -15,13 +15,13 @@ Built in 0.1:
 
 Built for 0.2:
 
-- **The month's budget:** spent of budgeted in the categories with an amount, what is left with what rolled over, and the categories over.
+- **The month's budget** ("October's budget"): spent of budgeted in the categories with an amount, what is left with what rolled over, and the categories over.
 - **Bills due in the next 7 days,** transfers marked, the next paycheck shown apart, and anything not seen yet.
 - **Before any account exists,** a welcome with "Add your first account" and "Import a statement", and below them **"Look around with sample data":** the Moreno household's twelve months, made up, with budgets, rules, bills and subscriptions. While it is there every page says "Sample data", and adding an account or importing asks you to remove it first. Removing it deletes exactly what it added.
 
 Built for 0.3:
 
-- **What needs doing,** first, above the figures: how many transactions need a category (with the first few payees), each bill, subscription or paycheck not seen yet (with its date and amount), each category over its budget this month (by how much), and each statement to deal with: a reconciliation not finished, one changed since it was finished, or an account's next statement once its end date has passed (for accounts reconciled before). Each line links to where it is done; with nothing to do, it says so.
+- **What needs doing,** first, above the figures: how many transactions need a category (with the first few payees), each bill, subscription or paycheck not seen yet (with its date and amount), each category over its budget this month (by how much), and each statement to deal with: a reconciliation not finished, one changed since it was finished, or an account's next statement once its end date has passed (for accounts reconciled before). Each line links to where it is done; when more than four bills haven't been seen, the first three show and the rest open in place; with nothing to do, it says so.
 - **The figures** are Cash, Credit cards and **Net worth** (what you own less what you owe); the count of what needs a category moved into the list above.
 - **Six months of money in and out** as a small chart (money in solid, money out striped, the month that isn't over marked with an asterisk and drawn lighter), with a link to the report.
 
@@ -187,7 +187,7 @@ Built for 0.7 (see [Households](households.md)):
 - A strict Content Security Policy: no inline script or style, nothing from another site.
 - Printing (for 0.3): a page printed from any theme, light or dark, is dark ink on white paper, without the navigation and the buttons, with one line at the top saying whose page it is and the day it was printed; a report adds its name and dates, and its chart prints in ink.
 - Five themes have new accents (for 0.3), set apart from their warning and status colors: Lagoon sea blue, Saffron indigo, Clay deep teal, Volt in light mode black with lime text, and Fern spruce.
-- One tag style (for 0.3): every tag, such as "Rolls over", "Typed by you", "Sample data" or "By rule", is in sentence case, with the words shown as they are written; small capitals are left for labels and table headings.
+- One tag style (for 0.3): every tag, such as "Needs a category", "Sample data" or "By rule", is in sentence case, with the words shown as they are written; small capitals are left for labels and table headings.
 - Quantities and prices (for 0.5) are exact decimals, never floating-point numbers, and are never added up by the database; every dollar figure worked out from a quantity is rounded once, half up, to the cent.
 - No telemetry, no ads and no paywall. See [privacy](privacy.md).
 

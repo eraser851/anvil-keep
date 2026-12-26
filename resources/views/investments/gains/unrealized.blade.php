@@ -11,8 +11,8 @@
 --}}
 
 @section('title', 'Unrealized gains')
-@section('heading', 'Plan')
 @section('eyebrow', 'Plan')
+@section('heading', 'Unrealized gains')
 
 @section('content')
     @include('investments.tabs')
@@ -23,7 +23,6 @@
         <section class="panel" aria-labelledby="gu-title">
             <div class="panel-heading">
                 <div>
-                    <p class="eyebrow">Not sold</p>
                     <h2 id="gu-title">Unrealized gains and losses</h2>
                     <p class="muted small">Value less open basis, in dollars and as a percentage of the basis (one decimal). No yearly return and no comparison with an index.</p>
                 </div>
@@ -41,7 +40,7 @@
             $total = $allocation['total']->minor();
         @endphp
         <section class="panel" aria-labelledby="ga-title">
-            <div class="panel-heading"><div><p class="eyebrow">Allocation</p><h2 id="ga-title">Value by type</h2></div></div>
+            <div class="panel-heading"><div><h2 id="ga-title">Value by type</h2></div></div>
             @if ($total <= 0)
                 <p class="muted">The investment accounts held nothing on {{ Show::shortDay($date) }}.</p>
             @else

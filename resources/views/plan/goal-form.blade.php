@@ -9,6 +9,7 @@
 @use('App\Models\Goal')
 
 @section('title', $goal === null ? 'Add a goal' : 'Change '.$goal->name)
+@section('eyebrow', 'Plan')
 @section('heading', $goal === null ? 'Add a goal' : $goal->name)
 
 @section('content')

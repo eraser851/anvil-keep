@@ -25,7 +25,7 @@
     <div class="stack-lg">
         @include('partials.status')
 
-        <p class="file-line"><strong>{{ $pending->fileName }}</strong> <span class="muted">· {{ $preview->formatLabel }}@if ($preview->institution !== null) · from {{ $preview->institution }}@endif @if ($institutionId !== null), institution id {{ $institutionId }}@endif · {{ Show::count($count, 'account') }}@if ($starts !== [] && $ends !== []) · {{ Show::shortDay(min($starts)) }} to {{ Show::shortDay(max($ends)) }}@endif</span></p>
+        <p class="file-line"><strong>{{ $pending->fileName }}</strong> <span class="muted">{{ $preview->formatLabel }}@if ($preview->institution !== null), from {{ $preview->institution }}@endif{{ '' }}@if ($institutionId !== null), institution id {{ $institutionId }}@endif, {{ Show::count($count, 'account') }}@if ($starts !== [] && $ends !== []), {{ Show::shortDay(min($starts)) }} to {{ Show::shortDay(max($ends)) }}@endif</span></p>
 
         @foreach ($preview->notes as $note)
             <p class="muted small">{{ $note }}</p>

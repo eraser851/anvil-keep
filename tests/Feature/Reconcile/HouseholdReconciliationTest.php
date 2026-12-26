@@ -223,7 +223,7 @@ class HouseholdReconciliationTest extends TestCase
                     $this->assertSame(-200, $figures->difference()->minor(), "{$case}: the -\$2.00 difference");
                     $this->assertHelp($fee['help'], $service->help($reconciliation), $reconciliation);
                     $this->get(route('reconciliations.show', $reconciliation))->assertOk()
-                        ->assertSee('Everyday Checking · statement ending October 20, 2026')
+                        ->assertSee('Everyday Checking, statement ending October 20, 2026')
                         ->assertSee('$4,645.83')
                         ->assertSee("A difference of \u{2212}\$2.00")
                         ->assertSee('Nothing in Keep is $2.00.')

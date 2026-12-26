@@ -11,15 +11,15 @@
 --}}
 
 @section('title', 'Capital gains summary, '.$year)
-@section('heading', 'Plan')
 @section('eyebrow', 'Plan')
+@section('heading', 'Capital gains summary, '.$year)
 
 @section('content')
     @include('investments.tabs')
     <div class="stack-lg gains-print">
-        @include('investments.gains.wash-sales')
         @include('investments.gains.tabs')
-        <p class="muted small">Tax year {{ $year }} · every investment account that isn't tax-advantaged · <strong>not a tax form</strong>: it is shaped so a preparer can compare it with your broker's year-end form, which is the authority. Any difference is your preparer's to resolve.</p>
+        @include('investments.gains.wash-sales')
+        <p class="muted small">Tax year {{ $year }}, every investment account that isn't tax-advantaged. <strong>Not a tax form</strong>: it is shaped so a preparer can compare it with your broker's year-end form, which is the authority. Any difference is your preparer's to resolve.</p>
 
         <form class="controls" method="get" action="{{ route('plan.investments.gains.summary') }}">
             <div class="field">
@@ -56,7 +56,7 @@
         </section>
 
         <section class="panel" aria-labelledby="gs-out-title">
-            <div class="panel-heading"><div><p class="eyebrow">Left out, and counted</p><h2 id="gs-out-title">Not in these totals</h2></div></div>
+            <div class="panel-heading"><div><h2 id="gs-out-title">Not in these totals</h2></div></div>
             @if ($summary['basis_missing'] === [] && $summary['tax_advantaged'] === [])
                 <p class="muted">Nothing sold in {{ $year }} is left out.</p>
             @else
@@ -72,7 +72,7 @@
         </section>
 
         <section class="panel" aria-labelledby="gs-pieces-title">
-            <div class="panel-heading"><div><p class="eyebrow">Every piece in the totals</p><h2 id="gs-pieces-title">The pieces</h2><p class="muted small">A network fee on a transfer is a sale piece like any other.</p></div></div>
+            <div class="panel-heading"><div><h2 id="gs-pieces-title">Every piece in the totals</h2><p class="muted small">A network fee on a transfer is a sale piece like any other.</p></div></div>
             @if ($summary['counted'] === [])
                 <p class="muted">No piece sold in {{ $year }} is in the totals.</p>
             @else
@@ -81,7 +81,7 @@
         </section>
 
         <section class="panel" aria-labelledby="gs-rec-title">
-            <div class="panel-heading"><div><p class="eyebrow">Listed apart</p><h2 id="gs-rec-title">Received coins</h2></div></div>
+            <div class="panel-heading"><div><h2 id="gs-rec-title">Received coins, listed apart</h2></div></div>
             @if ($summary['received'] === [])
                 <p class="muted">No coins were received in {{ $year }}.</p>
             @else

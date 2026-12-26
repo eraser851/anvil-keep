@@ -106,8 +106,8 @@
         <div class="stack-lg">
             @if (! $editing)
                 <section class="panel" aria-labelledby="kinds-title">
-                    <div class="panel-heading"><div><p class="eyebrow">Kinds</p><h2 id="kinds-title">Which kind?</h2></div></div>
-                    <dl class="facts">
+                    <div class="panel-heading"><div><h2 id="kinds-title">Which kind?</h2></div></div>
+                    <dl class="facts facts-stacked">
                         <dt>Checking, savings, cash</dt><dd>Money you have. They add up to Cash on Home.</dd>
                         <dt>Credit card</dt><dd>Money you owe. Purchases are money out; a payment from checking is a transfer.</dd>
                         <dt>Loan</dt><dd>Money you owe, such as a car loan or a mortgage.</dd>
@@ -118,8 +118,8 @@
                 </section>
             @else
                 <section class="panel" aria-labelledby="match-title">
-                    <div class="panel-heading"><div><p class="eyebrow">Bank files</p><h2 id="match-title">Matching bank files</h2></div></div>
-                    <dl class="facts">
+                    <div class="panel-heading"><div><h2 id="match-title">Matching bank files</h2></div></div>
+                    <dl class="facts facts-stacked">
                         <dt>OFX and QFX</dt>
                         <dd>
                             @forelse ($ofxIds as $ids)
@@ -140,7 +140,7 @@
 
                 @if ($account->isArchived())
                     <section class="panel" aria-labelledby="restore-title">
-                        <div class="panel-heading"><div><p class="eyebrow">Archived</p><h2 id="restore-title">Restore this account</h2></div></div>
+                        <div class="panel-heading"><div><h2 id="restore-title">Restore this account</h2></div></div>
                         <div class="stack">
                             <p>{{ $account->name }} was archived on {{ Show::day($account->archived_at) }}. Restoring it brings it back into your lists and totals.</p>
                             <form class="form-actions" method="post" action="{{ route('accounts.restore', $account) }}">
@@ -151,7 +151,7 @@
                     </section>
                 @elseif ($count === 0 && $activityCount === 0)
                     <section class="panel danger-zone" aria-labelledby="delete-title">
-                        <div class="panel-heading"><div><p class="eyebrow">Delete</p><h2 id="delete-title">Delete this account</h2></div></div>
+                        <div class="panel-heading"><div><h2 id="delete-title">Delete this account</h2></div></div>
                         <div class="stack">
                             <p>{{ $account->name }} has no transactions, so it can be deleted. The change history keeps a record of it.</p>
                             <form class="form-actions" method="post" action="{{ route('accounts.destroy', $account) }}">
@@ -163,7 +163,7 @@
                     </section>
                 @else
                     <section class="panel danger-zone" aria-labelledby="archive-title">
-                        <div class="panel-heading"><div><p class="eyebrow">Archive</p><h2 id="archive-title">Archive this account</h2></div></div>
+                        <div class="panel-heading"><div><h2 id="archive-title">Archive this account</h2></div></div>
                         <form class="stack" method="post" action="{{ route('accounts.archive', $account) }}" novalidate>
                             @csrf
                             {{-- Keep 0.3 (mockup account-archive, WM25). --}}

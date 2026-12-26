@@ -58,9 +58,9 @@ class PeoplePagesTest extends TestCase
         $people = array_map(static fn (User $u): string => $u->email, $this->users);
         $this->assertSame([
             ['Dana MorenoYou. The owner is the account made at setup.', $people['dana'], 'Owner', '—', '—'],
-            ['Luis Moreno', $people['luis'], 'Member', 'Not yet', 'Change Luis Moreno · What they did, Luis Moreno'],
-            ['Sam Moreno', $people['sam'], 'Viewer', 'Not yet', 'Change Sam Moreno · What they did, Sam Moreno'],
-            ['Elena Moreno', $people['elena'], 'Viewer, turned off', 'Not yet', 'Change Elena Moreno · What they did, Elena Moreno'],
+            ['Luis Moreno', $people['luis'], 'Member', 'Not yet', 'Change Luis Moreno What they did, Luis Moreno'],
+            ['Sam Moreno', $people['sam'], 'Viewer', 'Not yet', 'Change Sam Moreno What they did, Sam Moreno'],
+            ['Elena Moreno', $people['elena'], 'Viewer, turned off', 'Not yet', 'Change Elena Moreno What they did, Elena Moreno'],
         ], $rows);
 
         $roles = trim((string) preg_replace('/\s+/', ' ', $xpath->query('//table[contains(@class, "report-table")]/tbody')->item(0)->textContent));

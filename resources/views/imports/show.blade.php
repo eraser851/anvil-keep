@@ -4,7 +4,7 @@
 @use('App\Imports\StatementWords')
 
 @section('title', $import->file_name)
-@section('heading', $import->isUndone() ? 'Import undone' : (session('imported') ? 'Import finished' : 'An import'))
+@section('heading', $import->isUndone() ? 'Import undone' : (session('imported') ? 'Import finished' : $import->file_name))
 
 @section('eyebrow')
     <x-crumbs :trail="['Spending' => route('spending'), 'Imports' => route('imports.index'), $import->file_name => null]" />
@@ -43,7 +43,7 @@
 
         @if (! $import->isUndone() && $stillThere > 0)
             <section class="panel" aria-labelledby="next-title">
-                <div class="panel-heading"><div><p class="eyebrow">{{ Gate::allows('change-household') ? 'Next' : 'Now' }}</p><h2 id="next-title">{{ Gate::allows('change-household') ? 'Give them categories' : 'They have no category yet' }}</h2></div></div>
+                <div class="panel-heading"><div><h2 id="next-title">{{ Gate::allows('change-household') ? 'Give them categories' : 'They have no category yet' }}</h2></div></div>
                 <div class="stack">
                     @can('change-household')
                         <p>The new transactions have no category yet. Tick several at once in Spending to give them one category together.</p>
@@ -62,7 +62,7 @@
         <div class="grid-2">
             @if ($skipped->isNotEmpty() || $kept->isNotEmpty())
                 <section class="panel" aria-labelledby="skipped-title">
-                    <div class="panel-heading"><div><p class="eyebrow">Skipped</p><h2 id="skipped-title">Possible duplicates ({{ $skipped->count() + $kept->count() }})</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="skipped-title">Possible duplicates ({{ $skipped->count() + $kept->count() }})</h2></div></div>
                     <div class="table-wrap">
                         <table class="stack-table">
                             <caption class="visually-hidden">Rows found as possible duplicates</caption>
@@ -70,7 +70,7 @@
                             <tbody>
                                 @foreach ($skipped->concat($kept)->sortBy('line') as $row)
                                     <tr>
-                                        <td><span class="payee">{{ $row->bank_text }}</span><span class="meta">{{ Show::shortDay($row->date) }} · row {{ $row->line }}</span></td>
+                                        <td><span class="payee">{{ $row->bank_text }}</span><span class="meta">{{ Show::shortDay($row->date) }}, row {{ $row->line }}</span></td>
                                         <td class="numeric" data-label="Amount"><span class="amount">{{ $row->amount()?->formatSigned() }}</span></td>
                                         <td class="actions-cell">
                                             <div class="row-actions">
@@ -96,7 +96,7 @@
 
             @if ($unreadable->isNotEmpty())
                 <section class="panel" aria-labelledby="notread-title">
-                    <div class="panel-heading"><div><p class="eyebrow">Not read</p><h2 id="notread-title">Rows that couldn't be read ({{ $unreadable->count() }})</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="notread-title">Rows that couldn't be read ({{ $unreadable->count() }})</h2></div></div>
                     <ul class="stack-sm">
                         @foreach ($unreadable as $row)
                             <li><strong>Row {{ $row->line }}:</strong> {{ $row->reason }} <span class="meta">{{ StatementWords::row($row) }}</span></li>
@@ -128,7 +128,7 @@
                                         <tbody>
                                             @foreach ($alreadyRows as $row)
                                                 <tr>
-                                                    <td><span class="payee">{{ $row->bank_text }}</span><span class="meta">{{ Show::shortDay($row->date) }} · row {{ $row->line }}</span></td>
+                                                    <td><span class="payee">{{ $row->bank_text }}</span><span class="meta">{{ Show::shortDay($row->date) }}, row {{ $row->line }}</span></td>
                                                     <td class="numeric" data-label="Amount"><span class="amount">{{ $row->amount()?->formatSigned() }}</span></td>
                                                     <td class="actions-cell">
                                                         <div class="row-actions">
@@ -153,7 +153,7 @@
 
             @if ($matched->isNotEmpty())
                 <section class="panel" aria-labelledby="matched-title">
-                    <div class="panel-heading"><div><p class="eyebrow">Matched</p><h2 id="matched-title">Ones you typed ({{ $matched->count() }})</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="matched-title">Ones you typed ({{ $matched->count() }})</h2></div></div>
                     <ul class="stack-sm">
                         @foreach ($matched as $row)
                             <li>Row {{ $row->line }}, <span class="payee">{{ $row->bank_text }}</span>, {{ $row->amount()?->formatSigned() }}: @if ($row->transaction_id !== null)<a href="{{ route('transactions.edit', $row->transaction_id) }}">the one you typed</a>@else the one you typed, since deleted,@endif took the bank's text and id, and kept your payee, category and memo.</li>
@@ -167,7 +167,7 @@
         @if ($undo !== null)
             @can('change-household')
             <section class="panel danger-zone" aria-labelledby="undo-title">
-                <div class="panel-heading"><div><p class="eyebrow">Undo</p><h2 id="undo-title">Undo this import</h2></div></div>
+                <div class="panel-heading"><div><h2 id="undo-title">Undo this import</h2></div></div>
                 <div class="stack">
                     <p>Removes the {{ Show::count($undo->transactionCount, 'transaction') }} this import added, all together{{ collect($undo->balances)->map(fn ($b, $i) => ($i === 0 ? ', and puts ' : ($i === count($undo->balances) - 1 ? ' and ' : ', ')).$b['account']->name.'\'s balance back to '.$b['after']->format())->implode('') }}. You can also do it later, from Imports.</p>
                     <div class="form-actions"><x-change-link class="button danger" href="{{ route('imports.undo', $import) }}">Undo this import</x-change-link></div>

@@ -8,7 +8,6 @@
 @use('App\Support\Month')
 
 @section('title', 'Budget')
-@section('eyebrow', 'Budget')
 @section('heading', 'Budget')
 
 @section('content')
@@ -31,7 +30,7 @@
         </x-empty-state>
 
         <section class="panel" aria-labelledby="spent-title">
-            <div class="panel-heading"><div><p class="eyebrow">{{ Month::label($month) }}</p><h2 id="spent-title">What you spent</h2><p class="muted small">Months before your first budget show what you spent only.</p></div></div>
+            <div class="panel-heading"><div><h2 id="spent-title">What you spent</h2><p class="muted small">Months before your first budget show what you spent only.</p></div></div>
             @if ($view->actualsOut === [] && $view->needsCategoryOut->isZero())
                 <p class="muted">Nothing was spent in {{ Month::label($month) }}.</p>
             @else

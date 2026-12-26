@@ -40,7 +40,7 @@
     <div class="stack-lg">
         @include('partials.status')
 
-        <p class="lead">{{ $pending->fileName }} · {{ Show::count($rowCount, 'row') }} · {{ $columns->date }}, {{ $columns->symbol }} and {{ $columns->price }} {{ $remembered ? 'as remembered' : 'as matched' }}</p>
+        <p class="lead">{{ $pending->fileName }}, {{ Show::count($rowCount, 'row') }}, {{ $columns->date }}, {{ $columns->symbol }} and {{ $columns->price }} {{ $remembered ? 'as remembered' : 'as matched' }}</p>
         <ul class="count-list" aria-label="This file">
             <li><strong>{{ $counts[PriceFile::ADD] }}</strong> {{ $counts[PriceFile::ADD] === 1 ? 'price' : 'prices' }} to add</li>
             @if ($counts[PriceFile::REPLACE] > 0)
@@ -94,7 +94,7 @@
         </section>
 
         <section class="panel" aria-labelledby="ipc-title">
-            <div class="panel-heading"><div><p class="eyebrow">By security</p><h2 id="ipc-title">How many prices each gets</h2></div></div>
+            <div class="panel-heading"><div><h2 id="ipc-title">How many prices each gets</h2></div></div>
             <dl class="facts">
                 @foreach ($bySecurity as $s)
                     <dt>{{ $s['symbol'] }}</dt>

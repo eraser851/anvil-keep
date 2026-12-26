@@ -51,7 +51,7 @@
             </x-empty-state>
         @else
             <section class="panel" aria-labelledby="ih-title">
-                <div class="panel-heading"><div><p class="eyebrow">History</p><h2 id="ih-title">Activity files</h2><p class="muted small">Newest first. A file is undone as a whole: its activities go, with their cash and both halves of each transfer it added, and the lots are worked out again. Activity you typed yourself stays.</p></div></div>
+                <div class="panel-heading"><div><h2 id="ih-title">Activity files</h2><p class="muted small">Newest first. A file is undone as a whole: its activities go, with their cash and both halves of each transfer it added, and the lots are worked out again. Activity you typed yourself stays.</p></div></div>
                 <div class="table-wrap">
                     <table class="stack-table">
                         <caption class="visually-hidden">The activity files imported, newest first</caption>
@@ -80,7 +80,7 @@
                                     <td><strong>{{ Show::moment($file->imported_at) }}</strong></td>
                                     <td data-label="File"><span class="file-line">{{ $file->file_name }}</span><span class="meta">{{ Show::count($file->row_count, 'row') }}</span></td>
                                     <td data-label="Into">{{ $into[$file->id] }}</td>
-                                    <td data-label="Result">{{ implode(' · ', $parts) }}@if ($file->isUndone()) <span class="status neutral chip">Undone {{ Show::moment($file->undone_at) }}</span>@endif</td>
+                                    <td data-label="Result">{{ implode(', ', $parts) }}@if ($file->isUndone()) <span class="status neutral chip">Undone {{ Show::moment($file->undone_at) }}</span>@endif</td>
                                     <td class="actions-cell">@unless ($file->isUndone())<div class="row-actions"><x-change-link class="button secondary small" href="{{ route('plan.investments.activity.imports.undo', $file->id) }}" aria-label="Undo the import of {{ $file->file_name }}">Undo</x-change-link></div>@endunless</td>
                                 </tr>
                             @endforeach

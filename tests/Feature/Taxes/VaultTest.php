@@ -190,8 +190,7 @@ class VaultTest extends TestCase
     {
         $this->get(route('taxes.documents', ['year' => 2027]))->assertOk()
             ->assertSee('No documents for 2027')
-            ->assertSee('What the encryption does, and doesn')
-            ->assertSee('Before your first document');
+            ->assertSee('What the encryption does, and doesn');
 
         $this->post(route('taxes.documents.store'), [
             'year' => 2027, 'title' => 'A statement', 'kind' => 'letter', 'from' => '', 'received_on' => '2027-01-03',

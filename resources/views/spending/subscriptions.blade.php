@@ -13,7 +13,7 @@
 
 @section('title', 'Subscriptions')
 @section('eyebrow', 'Spending')
-@section('heading', 'Spending')
+@section('heading', 'Subscriptions')
 
 @section('actions')
     <a class="button secondary" href="{{ route('recurring.index') }}">What repeats</a>
@@ -48,7 +48,7 @@
             </section>
 
             <section class="panel" aria-labelledby="subs-title">
-                <div class="panel-heading"><div><p class="eyebrow">Active</p><h2 id="subs-title">Subscriptions</h2><p class="muted small">A year is exact: the amount times 52, 26, 24, 12, 4 or 1 by its rhythm. A month is the year over 12, to the cent. Keep doesn't guess what you use; the Review flag is yours.</p></div></div>
+                <div class="panel-heading"><div><h2 id="subs-title">Active subscriptions</h2><p class="muted small">A year is exact: the amount times 52, 26, 24, 12, 4 or 1 by its rhythm. A month is the year over 12, to the cent. Keep doesn't guess what you use; the Review flag is yours.</p></div></div>
                 @if ($active === [])
                     <p class="muted">No active subscriptions.</p>
                 @else

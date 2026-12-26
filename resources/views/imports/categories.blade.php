@@ -25,7 +25,7 @@
     <div class="stack-lg">
         @include('partials.status')
 
-        <p class="lead">{{ $pending->fileName }} · {{ $file->label }} · {{ Show::count(count($file->rows), $file->source === 'qif' ? 'transaction' : 'row') }}@if ($dates !== []), {{ Show::monthDay(min($dates)) }} to {{ Show::monthDay(max($dates)) }}@endif</p>
+        <p class="lead">{{ $pending->fileName }}, {{ $file->label }}, {{ Show::count(count($file->rows), $file->source === 'qif' ? 'transaction' : 'row') }}@if ($dates !== []), {{ Show::monthDay(min($dates)) }} to {{ Show::monthDay(max($dates)) }}@endif</p>
 
         <form class="stack-lg" method="post" action="{{ route('imports.pending.categories.store', $pending->token) }}" novalidate>
             @csrf
@@ -49,7 +49,7 @@
                 </section>
 
                 <section class="panel" aria-labelledby="acct-title">
-                    <div class="panel-heading"><div><p class="eyebrow">Into</p><h2 id="acct-title">Account</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="acct-title">Account</h2></div></div>
                     <div class="stack">
                         <div class="field">
                             <label for="m-account">Keep account</label>
@@ -87,7 +87,7 @@
             </div>
 
             <section class="panel" aria-labelledby="map-title">
-                <div class="panel-heading"><div><p class="eyebrow">Your categories</p><h2 id="map-title">Match them to Keep's</h2></div></div>
+                <div class="panel-heading"><div><h2 id="map-title">Match your categories to Keep's</h2></div></div>
                 @if ($rows === [])
                     <p class="muted">The file names no categories. Its rows come in needing a category, or with what your rules set.</p>
                 @else

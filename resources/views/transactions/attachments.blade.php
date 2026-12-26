@@ -22,10 +22,10 @@
 @endphp
 
 <section class="panel" aria-labelledby="files">
-    <div class="panel-heading"><div><p class="eyebrow">Attachments</p><h2 id="files" tabindex="-1">{{ $count === 0 ? 'No files yet' : Show::count($count, 'file') }}</h2>@if ($count > 0)<p class="muted small">Stored once per file however often it is attached, encrypted in the data folder, and carried by backups and exports as stored.</p>@endif</div></div>
+    <div class="panel-heading"><div><h2 id="files" tabindex="-1">Attachments{{ $count === 0 ? '' : ' ('.$count.')' }}</h2>@if ($count > 0)<p class="muted small">Stored once per file however often it is attached, encrypted in the data folder, and carried by backups and exports as stored.</p>@endif</div></div>
 
     @if ($count === 0)
-        <p class="muted">No files.</p>
+        <p class="muted">No files yet.</p>
     @else
         <ul class="attach-list">
             @foreach ($files as $file)
@@ -33,7 +33,7 @@
                     <svg class="file-icon" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M12 5h14l8 8v26H12z"></path><path d="M26 5v8h8"></path><path d="M17 22h12M17 27h12M17 32h8"></path></svg>
                     <span>
                         <span class="file-name">{{ $file->original_name }}</span>
-                        <span class="file-meta">{{ $file->typeLabel() }} · {{ $file->size() }} · added {{ Show::relativeDay($file->created_at) }}@if ($file->added_by !== null && isset($adders[$file->added_by])) by {{ $adders[$file->added_by] }}@endif</span>
+                        <span class="file-meta">{{ $file->typeLabel() }}, {{ $file->size() }}, added {{ Show::relativeDay($file->created_at) }}@if ($file->added_by !== null && isset($adders[$file->added_by])) by {{ $adders[$file->added_by] }}@endif</span>
                         <span class="file-meta">{{ $file->isImage() ? 'Drawn again when added, so hidden data such as where a phone took it is not kept.' : 'Kept as it is. A PDF is always downloaded, never shown in the page.' }}</span>
                         @if ($vaultLocked && ! $readOnly)
                             <span class="file-meta" data-opens-after>Opens after the vault is unlocked</span>

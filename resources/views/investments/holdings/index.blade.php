@@ -15,8 +15,8 @@
 --}}
 
 @section('title', 'Holdings')
-@section('heading', 'Plan')
 @section('eyebrow', 'Plan')
+@section('heading', 'Holdings')
 
 @section('content')
     @include('investments.tabs')
@@ -58,9 +58,9 @@
                         @endif
                         From the positions file of {{ Show::shortDay($check['date']) }} ({{ $check['file_name'] }}@if ($d['lines'] !== []), {{ count($d['lines']) === 1 ? 'line' : 'lines' }} {{ Show::list(array_map('strval', $d['lines'])) }}@endif).
                         Keep never changes a lot to match a file: look for an activity that is missing or typed differently, such as a reinvestment.
-                        <a href="{{ route('plan.investments.activity', ['security' => $d['security_id']]) }}">See {{ $d['symbol'] }}'s activity</a>@can('change-household') ·
-                        <a href="{{ route('plan.investments.activity.create') }}">Add an activity</a> ·
-                        <a href="{{ route('plan.investments.prices.import', ['kind' => 'positions']) }}">Check another positions file</a>@endcan
+                        <span class="cluster"><a href="{{ route('plan.investments.activity', ['security' => $d['security_id']]) }}">See {{ $d['symbol'] }}'s activity</a>@can('change-household')
+                        <a href="{{ route('plan.investments.activity.create') }}">Add an activity</a>
+                        <a href="{{ route('plan.investments.prices.import', ['kind' => 'positions']) }}">Check another positions file</a>@endcan</span>
                     </p></div>
                 @endforeach
             @endforeach

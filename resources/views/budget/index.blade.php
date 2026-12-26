@@ -14,7 +14,6 @@
 @use('App\Support\Show')
 
 @section('title', 'Budget')
-@section('eyebrow', 'Budget')
 @section('heading', 'Budget')
 
 @section('actions')
@@ -52,7 +51,6 @@
         <section class="panel stack" aria-labelledby="month-title">
             <div class="panel-heading">
                 <div>
-                    <p class="eyebrow">{{ Month::label($month) }}</p>
                     <h2 id="month-title">Budget and spending by category</h2>
                     <p class="muted small">Spent counts as Spending does: transfers left out, a refund lowering its category, a split line in its own category. Each group folds to its line when you choose its name.@if ($pace !== null) The mark across each bar is today: {{ $today->format('j') }} of {{ Month::name($month) }}'s {{ $today->format('t') }} days have gone.@endif</p>
                 </div>
@@ -77,7 +75,7 @@
                                         @endphp
                                         <tr>
                                             <td class="c-cat">
-                                                <span class="cat-name"><a href="{{ route('budget.category', [$line->category, 'month' => $month]) }}">{{ $line->category->name }}</a>@if ($line->rollover) <span class="status chip accent">Rolls over</span>@endif</span>
+                                                <span class="cat-name"><a href="{{ route('budget.category', [$line->category, 'month' => $month]) }}">{{ $line->category->name }}</a>@if ($line->rollover) <span class="muted small">Rolls over</span>@endif</span>
                                                 <span class="cat-bar">
                                                     <svg @class(['pace', 'near' => $isNear, 'over' => $isOver]) viewBox="0 0 100 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect class="meter-track" y="4" width="100" height="6"></rect><rect class="meter-fill" y="4" width="{{ App\Support\Meter::width($line->spent, $line->available) }}" height="6"></rect>@if ($pace !== null)<line class="today" x1="{{ $pace }}" x2="{{ $pace }}" y1="0" y2="14" vector-effect="non-scaling-stroke"></line>@endif</svg>
                                                     <span class="cat-line">{{ $line->spent->format() }} of {{ $line->available->format() }}@if ($line->rollover && ! $line->carriedIn->isZero()), {{ $line->carriedIn->format() }} carried in @endif</span>
@@ -99,7 +97,7 @@
 
         <div class="grid-2">
             <section class="panel" aria-labelledby="notb-title">
-                <div class="panel-heading"><div><p class="eyebrow">Not budgeted</p><h2 id="notb-title">Spending with no amount</h2></div></div>
+                <div class="panel-heading"><div><h2 id="notb-title">Not budgeted</h2></div></div>
                 @if ($view->notBudgeted === [])
                     <p class="muted">Nothing in {{ Month::name($month) }}{{ $isCurrent ? ' so far' : '' }}. A category with spending and no amount shows here.</p>
                 @else
@@ -115,7 +113,7 @@
             </section>
 
             <section class="panel" aria-labelledby="in-title">
-                <div class="panel-heading"><div><p class="eyebrow">Money in</p><h2 id="in-title">Expected and received</h2></div></div>
+                <div class="panel-heading"><div><h2 id="in-title">Money in, expected and received</h2></div></div>
                 @if ($moneyIn !== [])
                     <dl class="facts">
                         @foreach ($moneyIn as $row)

@@ -14,7 +14,8 @@
 @use('Illuminate\Support\Str')
 
 @section('title', 'Gains in '.$year)
-@section('heading', 'Taxes')
+@section('eyebrow', 'Taxes')
+@section('heading', 'Gains in '.$year)
 
 @section('content')
     @include('taxes.tabs')
@@ -39,7 +40,7 @@
             @foreach (['short' => ['Short term', 'Held one year or less.', $short], 'long' => ['Long term', 'Sold later than one year after the day acquired.', $long]] as $key => [$label, $help, $rows])
                 @php $t = $summary[$key]; @endphp
                 <section class="panel stack" aria-labelledby="g-{{ $key }}">
-                    <div class="panel-heading"><div><p class="eyebrow">{{ Show::count($t['pieces'], 'piece') }}</p><h2 id="g-{{ $key }}">{{ $label }}</h2><p class="muted small">{{ $help }}</p></div></div>
+                    <div class="panel-heading"><div><h2 id="g-{{ $key }}">{{ $label }}</h2><p class="muted small">{{ $help }}</p></div></div>
                     <div class="table-wrap">
                         <table class="stack-table" data-gains-total="{{ $key }}">
                             <caption class="visually-hidden">{{ $label }} totals for {{ $year }}</caption>
@@ -63,7 +64,7 @@
             @endforeach
 
             <section class="panel stack" aria-labelledby="g-out">
-                <div class="panel-heading"><div><p class="eyebrow">Listed apart</p><h2 id="g-out">Left out of these totals</h2></div></div>
+                <div class="panel-heading"><div><h2 id="g-out">Left out of these totals</h2></div></div>
                 @if ($leftOut === [])
                     <p class="muted">Nothing sold in {{ $year }} is left out.</p>
                 @else

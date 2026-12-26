@@ -24,8 +24,8 @@
 @endphp
 
 @section('title', $sym.' in '.$account->name)
-@section('heading', 'Plan')
 @section('eyebrow', 'Plan')
+@section('heading', $sym.' in '.$account->name)
 
 @section('content')
     @include('investments.tabs')
@@ -40,8 +40,7 @@
         </form>
 
         <p class="lead">
-            {{ $holding['name'] }} · {{ mb_strtolower($security->type->label()) }} · in {{ $account->name }}@if ($account->tax_advantaged) (tax-advantaged)@endif · values on {{ Show::day($date) }}@if ($v->price !== null) at {{ $v->price->format() }}@endif
-            @if ($security->retired_at !== null) · retired @endif
+            {{ $holding['name'] }}, {{ mb_strtolower($security->type->label()) }}{{ $security->retired_at !== null ? ', retired' : '' }}, in {{ $account->name }}@if ($account->tax_advantaged) (tax-advantaged)@endif, values on {{ Show::day($date) }}@if ($v->price !== null) at {{ $v->price->format() }}@endif
         </p>
 
         <dl class="figure-row">
@@ -64,7 +63,7 @@
         @endif
 
         <section class="panel" aria-labelledby="hm-title">
-            <div class="panel-heading"><div><p class="eyebrow">How lots are used</p><h2 id="hm-title">{{ ucfirst(App\Invest\HoldingMethods::words($holding['method'])) }}</h2></div></div>
+            <div class="panel-heading"><div><h2 id="hm-title">How lots are used: {{ App\Invest\HoldingMethods::words($holding['method']) }}</h2></div></div>
             @if ($average)
                 <p><strong>Average cost:</strong> the open lots share one basis per share, the pool's basis ÷ its shares, kept exact. A sale's basis is that × the shares sold, rounded to the cent; the pool keeps the rest. For the term, the oldest shares count as sold first.@if ($holding['fixed_on'] !== null) <strong>Fixed since the first sale, {{ Show::shortDay($holding['fixed_on']) }}.</strong>@endif</p>
                 <p class="muted small">Average cost is offered for funds only. Fixing the method after a sale is Keep's own rule, not a tax rule; tax rules allow a change away from average cost going forward, which a later version may allow.</p>
@@ -87,7 +86,6 @@
         <section class="panel" aria-labelledby="hl-title">
             <div class="panel-heading">
                 <div>
-                    <p class="eyebrow">Open lots</p>
                     <h2 id="hl-title">{{ $average ? 'Lots, sharing the pool' : 'Lots' }}</h2>
                     <p class="muted small">
                         @if ($average)The lots keep their dates (for the term) and share the pool's basis by quantity. @endif
@@ -133,7 +131,7 @@
 
         @if ($chart !== null)
             <section class="panel" aria-labelledby="hc-title">
-                <div class="panel-heading"><div><p class="eyebrow">Since {{ Show::shortDay($holding['months'][0]['date']) }}</p><h2 id="hc-title">Value over time</h2></div></div>
+                <div class="panel-heading"><div><h2 id="hc-title">Value over time</h2></div></div>
                 @include('plan.chart', [
                     'chart' => $chart,
                     'id' => 'hv',
@@ -170,7 +168,7 @@
 
         <section class="panel" aria-labelledby="ha-title">
             <div class="panel-heading">
-                <div><p class="eyebrow">Activity</p><h2 id="ha-title">{{ $sym }} in {{ $account->name }}</h2></div>
+                <div><h2 id="ha-title">Activity</h2></div>
                 <a href="{{ route('plan.investments.activity', ['account' => $account->id, 'security' => $security->id]) }}">Open in Activity</a>
             </div>
             <div class="table-wrap" role="region" aria-labelledby="ha-cap" tabindex="0">

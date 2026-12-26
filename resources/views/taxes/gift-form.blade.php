@@ -11,7 +11,8 @@
 --}}
 
 @section('title', $item === null ? 'Add a gift not in money' : 'A gift not in money')
-@section('heading', 'Taxes')
+@section('eyebrow', 'Taxes')
+@section('heading', $item === null ? 'Add a gift not in money' : 'A gift not in money')
 
 @section('content')
     @include('taxes.tabs')
@@ -19,8 +20,7 @@
     <div class="stack-lg narrow">
         @include('anvil-ui::partials.error-summary', ['title' => 'There is a problem.', 'fields' => ['year' => 'g-year', 'tag' => 'g-tag', 'amount' => 'g-amount']])
 
-        <section class="panel stack" aria-labelledby="gf">
-            <div class="panel-heading"><div><p class="eyebrow">Typed by you</p><h2 id="gf">{{ $item === null ? 'Add a gift not in money' : 'Change a gift not in money' }}</h2></div></div>
+        <section class="panel stack" aria-label="The gift">
             <p>The value is the one you state. Keep doesn't value anything.</p>
             @if ($tags->isEmpty())
                 <p>Make a tag for charitable giving first, on <a href="{{ route('taxes.tags') }}">Taxes › Tags</a>.</p>

@@ -8,7 +8,7 @@
 @use('App\Vault\FileProblems')
 
 <section class="panel stack" aria-labelledby="d-list">
-    <div class="panel-heading"><div><p class="eyebrow">{{ Show::count($documents->count(), 'document') }}</p><h2 id="d-list">Documents for {{ $year }}</h2><p class="muted small">Titles stay readable while the vault is locked; the files don't.</p></div></div>
+    <div class="panel-heading"><div><h2 id="d-list">Documents for {{ $year }}</h2><p class="muted small">Titles stay readable while the vault is locked; the files don't.</p></div></div>
     @if ($documents->isEmpty())
         <p class="muted">No documents for {{ $year }}.</p>
     @else

@@ -219,7 +219,7 @@ class HoldingsAndGainsFixtureTest extends TestCase
         $this->get(route('plan.investments.gains', ['year' => '2026', 'account' => $this->ids['accounts']['brk'], 'term' => 'long']))->assertOk()
             ->assertSee('4 pieces from 4 sales, trades and fees.');
         $this->get(route('plan.investments.gains.summary', ['year' => '2026']))->assertOk()
-            ->assertSee('not a tax form', false)
+            ->assertSee('Not a tax form', false)
             ->assertSeeInOrder(['Short term', '6', '$2,984.16', '$2,963.60', '+$20.56', 'Long term', '3', '$6,694.68', '$5,850.83', '+$843.85'], false)
             ->assertSee('1 piece with its basis missing: OBCO, sold Feb 10, net proceeds $596.05.', false)
             ->assertSee('1 piece in a tax-advantaged account: TGTM in Retirement IRA, sold Jul 9.', false)
@@ -277,9 +277,9 @@ class HoldingsAndGainsFixtureTest extends TestCase
         );
 
         $this->get(route('plan.investments', ['date' => '2026-10-31']))->assertOk()
-            ->assertSee('Brokerage · cash $18,844.90 · account value $26,265.73', false)
-            ->assertSee('Retirement · tax-advantaged · cash $6,444.50 · account value $8,247.50', false)
-            ->assertSee('Crypto wallet · cash $0.00 · account value $8,751.05', false);
+            ->assertSee('Brokerage, cash $18,844.90, account value $26,265.73', false)
+            ->assertSee('Retirement, tax-advantaged, cash $6,444.50, account value $8,247.50', false)
+            ->assertSee('Crypto wallet, cash $0.00, account value $8,751.05', false);
         $this->get(route('plan.investments.gains.unrealized', ['date' => '2026-10-31']))->assertOk()
             ->assertSee('On Oct 31, 2026 the investment accounts held $60,405.38: stocks 8.2%, funds 10.4%, crypto 26.4% and cash in the investment accounts 55.0%.', false)
             ->assertSeeInOrder(['Stocks', '$4,970.93', '8.2%', 'Funds, with exchange-traded funds', '$6,256.95', '10.4%', 'Bonds', '$0.00', '0.0%', 'Crypto', '$15,926.65', '26.4%', 'Cash in the investment accounts', '$33,250.85', '55.0%', 'The investment accounts', '$60,405.38', '100.0%'], false);
@@ -336,7 +336,7 @@ class HoldingsAndGainsFixtureTest extends TestCase
         $this->assertNotNull($security->refresh()->retired_at);
 
         $this->get(route('plan.investments.securities.edit', $security))->assertOk()->assertSee('Bring QRTZ back')->assertSee('Retired changed from no to yes.');
-        $this->get(route('plan.investments.securities'))->assertOk()->assertSee('· retired', false);
+        $this->get(route('plan.investments.securities'))->assertOk()->assertSee(', retired', false);
         $this->assertNotContains($security->id, app(Securities::class)->choosable()->pluck('id')->all());
         $this->assertContains($security->id, app(Securities::class)->choosable($security->id)->pluck('id')->all(), 'An activity that names it can still show it.');
         $this->assertStringNotContainsString('QRTZ · Quartzline Systems', (string) $this->get(route('plan.investments.activity.form', ['sell', 'account' => $this->ids['accounts']['brk']]))->assertOk()->getContent());
@@ -346,7 +346,7 @@ class HoldingsAndGainsFixtureTest extends TestCase
 
         // Its lots, prices, holdings and gains stay.
         $this->assertSame([$lots, $prices], [DB::table('lots')->where('security_id', $security->id)->count(), DB::table('security_prices')->where('security_id', $security->id)->count()]);
-        $this->get(route('plan.investments', ['date' => '2026-10-31']))->assertOk()->assertSee('Quartzline Systems · retired', false)->assertSee('$27,154.53');
+        $this->get(route('plan.investments', ['date' => '2026-10-31']))->assertOk()->assertSee('Quartzline Systems, retired', false)->assertSee('$27,154.53');
         $this->get(route('plan.investments.gains', ['account' => $this->ids['accounts']['brk']]))->assertOk()->assertSee('QRTZ');
 
         $this->post(route('plan.investments.securities.unretire', $security))->assertRedirect();

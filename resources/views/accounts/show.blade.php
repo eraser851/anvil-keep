@@ -46,7 +46,7 @@
             <div class="notice warning" role="status">
                 <strong>A reconciliation isn't finished.</strong>
                 The statement of {{ Show::day($openReconciliation->statement_date) }}, {{ $openReconciliation->closingBalance()->format() }}: {{ $openFigures->tickedCount }} of {{ $openFigures->listed }} ticked, a difference of {{ $openFigures->difference()->format() }}, last worked on {{ Show::moment($openWorked) }}.
-                <a href="{{ route('reconciliations.show', $openReconciliation) }}">{{ Gate::allows('change-household') ? 'Resume' : 'See it' }}</a> @can('change-household')· <a href="{{ route('reconciliations.show', [$openReconciliation, 'restart' => 1]) }}#start-again">Start again</a>@endcan
+                <div class="cluster"><a href="{{ route('reconciliations.show', $openReconciliation) }}">{{ Gate::allows('change-household') ? 'Resume' : 'See it' }}</a> @can('change-household')<a href="{{ route('reconciliations.show', [$openReconciliation, 'restart' => 1]) }}#start-again">Start again</a>@endcan</div>
             </div>
         @endif
 
@@ -55,18 +55,20 @@
             <div class="notice warning" role="status">
                 <strong>A reconciled statement changed.</strong>
                 The statement of {{ Show::day($r->statement_date) }} @if ($changed['off']->isZero())was changed on {{ Show::moment($r->changed_at) }}, after you were asked. It still adds up, but check it.@else no longer adds up: a transaction on it changed on {{ Show::moment($r->changed_at) }}, after you were asked. The statement is now off by {{ $changed['off']->abs()->format() }}.@endif
+                <div class="cluster">
                 @if ($r->changed_transaction_id !== null && App\Models\Transaction::query()->whereKey($r->changed_transaction_id)->exists())
-                    <a href="{{ route('transactions.edit', $r->changed_transaction_id) }}">See the change</a> ·
+                    <a href="{{ route('transactions.edit', $r->changed_transaction_id) }}">See the change</a>
                 @endif
                 @if ($openReconciliation === null)
                     @can('change-household')
                     <form class="inline" method="post" action="{{ route('reconciliations.reopen', $r) }}">@csrf<button type="submit" class="link-button">Reconcile it again</button></form>
                     @endcan
                 @endif
+                </div>
             </div>
         @endforeach
 
-        <p class="muted">{{ implode(' · ', array_filter([$account->kind->label(), $account->institution, $account->last_four === null ? null : 'ending '.$account->last_four, 'opening balance '.$account->openingBalance()->format().' on '.Show::day($account->opening_date)])) }}</p>
+        <p class="muted">{{ implode(', ', array_filter([$account->kind->label(), $account->institution, $account->last_four === null ? null : 'ending '.$account->last_four, 'opening balance '.$account->openingBalance()->format().' on '.Show::day($account->opening_date)])) }}</p>
         @unless ($account->isArchived())
             {{-- Keep 0.4 (X5, X8): its cash-flow switch and cushion. --}}
             <p class="muted small">Cash flow: {{ App\Plan\CashFlow\CashFlow::includes($account) ? 'counted, with a cushion of '.App\Money\Money::ofMinor($account->cushion_minor ?? 0)->format().(App\Plan\CashFlow\CashFlow::warns($account) ? ' and its warning on' : ' and its warning off') : 'not counted' }}. @if (App\Plan\CashFlow\CashFlow::includes($account))<a href="{{ route('cash-flow', ['account' => $account->id]) }}">See its cash flow</a>@else<x-change-link href="{{ route('cash-flow.choose') }}">Choose the accounts counted</x-change-link>@endif</p>
@@ -80,7 +82,7 @@
                 @if ($lastImport === null)
                     <strong class="word">None</strong><small class="stat-note">Typed in, no imports</small>
                 @else
-                    <strong class="word">{{ ucfirst(Show::relativeDay($lastImport->imported_at)) }}</strong><small class="stat-note"><a href="{{ route('imports.show', $lastImport) }}">{{ $lastImport->imported_at->setTimezone(config('app.timezone'))->format('g:i A') }}, {{ $lastImportAdded }} added</a></small>
+                    <strong class="word">{{ ucfirst(Show::relativeDay($lastImport->imported_at)) }}</strong><small class="stat-note"><a href="{{ route('imports.show', $lastImport) }}">{{ Anvil\Core\Clock::local($lastImport->imported_at)->format('g:i A') }}, {{ $lastImportAdded }} added</a></small>
                 @endif
             </div>
         </section>
@@ -91,7 +93,7 @@
 
         <div class="grid-2">
             <section class="panel" aria-labelledby="asof-title">
-                <div class="panel-heading"><div><p class="eyebrow">Any date</p><h2 id="asof-title">Balance on a date</h2></div></div>
+                <div class="panel-heading"><div><h2 id="asof-title">Balance on a date</h2></div></div>
                 <form class="stack" method="get" action="{{ route('accounts.show', $account) }}" novalidate>
                     @foreach (array_diff_key($query, ['on' => true]) as $name => $value)
                         <input type="hidden" name="{{ $name }}" value="{{ $value }}">
@@ -116,7 +118,7 @@
             </section>
 
             <section class="panel" aria-labelledby="imports-title">
-                <div class="panel-heading"><div><p class="eyebrow">Imports</p><h2 id="imports-title">Bank files for this account</h2></div></div>
+                <div class="panel-heading"><div><h2 id="imports-title">Bank files for this account</h2></div></div>
                 <dl class="facts">
                     <dt>Last import</dt>
                     <dd>
@@ -141,7 +143,7 @@
 
         @if ($statements !== [])
             <section class="panel" aria-labelledby="stmts-title">
-                <div class="panel-heading"><div><p class="eyebrow">{{ $account->name }}</p><h2 id="stmts-title">Statements reconciled</h2><p class="muted small">Reconciled to {{ Show::day($statements[0]['reconciliation']->statement_date) }}, at {{ $statements[0]['reconciliation']->closingBalance()->format() }}. {{ Show::count($notReconciled, 'transaction') }} not reconciled yet. Each statement starts where the one before ended.</p></div></div>
+                <div class="panel-heading"><div><h2 id="stmts-title">Statements reconciled</h2><p class="muted small">Reconciled to {{ Show::day($statements[0]['reconciliation']->statement_date) }}, at {{ $statements[0]['reconciliation']->closingBalance()->format() }}. {{ Show::count($notReconciled, 'transaction') }} not reconciled yet. Each statement starts where the one before ended.</p></div></div>
                 <div class="table-wrap">
                     <table class="stack-table">
                         <caption class="visually-hidden">{{ $account->name }}: each statement reconciled, newest first</caption>
@@ -153,7 +155,7 @@
                                     <td data-label="Statement">{{ Show::day($r->statement_date) }}@if ($r->isChangedSince()) <span class="status chip accent">Changed since</span>@endif</td>
                                     <td class="numeric" data-label="Closing balance"><span class="amount">{{ $r->closingBalance()->format() }}</span></td>
                                     <td class="numeric" data-label="Transactions">{{ $row['count'] }}</td>
-                                    <td data-label="Reconciled"><time datetime="{{ $r->finished_at?->toIso8601String() }}">{{ Show::shortDay($r->finished_at?->setTimezone(config('app.timezone'))) }}</time></td>
+                                    <td data-label="Reconciled"><time datetime="{{ $r->finished_at?->toIso8601String() }}">{{ Show::shortDay($r->finished_at === null ? null : Anvil\Core\Clock::local($r->finished_at)) }}</time></td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -164,11 +166,11 @@
 
         @if ($reconcileHistory !== [])
             <section class="panel" aria-labelledby="rhist-title">
-                <div class="panel-heading"><div><p class="eyebrow">History</p><h2 id="rhist-title">Reconciling {{ $account->name }}</h2><p class="muted small">Newest first.</p></div></div>
+                <div class="panel-heading"><div><h2 id="rhist-title">Reconciling {{ $account->name }}</h2><p class="muted small">Newest first.</p></div></div>
                 <ol class="history">
                     @foreach ($reconcileHistory as $item)
                         <li>
-                            <p class="when"><time datetime="{{ $item['when']->toIso8601String() }}">{{ Show::moment($item['when']) }}</time>@if ($item['who'] !== null) · {{ $item['who'] }}@endif</p>
+                            <p class="when"><time datetime="{{ $item['when']->toIso8601String() }}">{{ Show::moment($item['when']) }}</time>@if ($item['who'] !== null), {{ $item['who'] }}@endif</p>
                             <p>{{ $item['text'] }}</p>
                         </li>
                     @endforeach
@@ -177,7 +179,7 @@
         @endif
 
         <section class="panel" aria-labelledby="txns-title">
-            <div class="panel-heading"><div><p class="eyebrow">{{ $month === null ? 'All months' : ($months[$month] ?? Carbon\CarbonImmutable::createFromFormat('!Y-m', $month)->format('F Y')) }}</p><h2 id="txns-title">Transactions</h2></div></div>
+            <div class="panel-heading"><div><h2 id="txns-title">Transactions</h2></div></div>
 
             <form class="filters" method="get" action="{{ route('accounts.show', $account) }}" novalidate>
                 @if ($on !== null)

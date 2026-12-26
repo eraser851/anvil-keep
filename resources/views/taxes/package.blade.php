@@ -16,7 +16,8 @@
 @use('App\Taxes\PackageMaker')
 
 @section('title', 'Package for '.$year)
-@section('heading', 'Taxes')
+@section('eyebrow', 'Taxes')
+@section('heading', 'Package for '.$year)
 
 @section('content')
     @include('taxes.tabs')
@@ -47,7 +48,7 @@
         @endif
 
         <section class="panel stack" aria-labelledby="pk-head">
-            <div class="panel-heading"><div><p class="eyebrow">Tax year {{ $year }}</p><h2 id="pk-head">A package for your preparer</h2></div></div>
+            <div class="panel-heading"><div><h2 id="pk-head">A package for your preparer</h2></div></div>
 
             @if (! $anything)
                 <p id="pk-why">Nothing recorded for {{ $year }}: no tagged item, payment, document or sale.</p>
@@ -84,7 +85,7 @@
 
         @if ($data !== null)
             <section class="panel stack" aria-labelledby="pk-files">
-                <div class="panel-heading"><div><p class="eyebrow">What it will hold</p><h2 id="pk-files">Files</h2></div></div>
+                <div class="panel-heading"><div><h2 id="pk-files">What it will hold</h2></div></div>
                 <ul class="stack-sm" data-package-files>
                     <li>summary.pdf, {{ Show::count(1 + count(PackageData::SECTIONS), 'page') }} with every section</li>
                     @foreach (PackageData::SECTIONS as $key => $section)

@@ -27,8 +27,7 @@
     <div class="stack-lg form-narrow">
         @include('partials.status')
 
-        <section class="panel" aria-labelledby="edit">
-            <div class="panel-heading"><div><p class="eyebrow"><a href="{{ route('people.index') }}">Settings › People</a></p><h2 id="edit">{{ $name }}</h2></div></div>
+        <section class="panel" aria-label="Sign-in and role">
             <form method="post" action="{{ route('people.update', $person) }}" class="stack">
                 @csrf
                 @method('PUT')
@@ -43,7 +42,7 @@
 
         @if ($person->maySignIn())
             <section class="panel" aria-labelledby="code">
-                <div class="panel-heading"><div><p class="eyebrow">Forgotten password</p><h2 id="code">Make a new one-time code</h2></div></div>
+                <div class="panel-heading"><div><h2 id="code">Make a new one-time code</h2></div></div>
                 <div class="stack">
                     <p>Replaces {{ $first }}'s password with a new one-time code, signs {{ $first }} out everywhere, and shows you the code once.</p>
                     <form method="post" action="{{ route('people.code', $person) }}">
@@ -53,7 +52,7 @@
                 </div>
             </section>
             <section class="panel" aria-labelledby="off">
-                <div class="panel-heading"><div><p class="eyebrow">Turn off or remove</p><h2 id="off">Stop {{ $first }} signing in</h2></div></div>
+                <div class="panel-heading"><div><h2 id="off">Stop {{ $first }} signing in</h2></div></div>
                 <div class="stack">
                     <p>Turning off signs {{ $first }} out at once and stops them signing in, until you turn them on again with a new code. Removing does the same and moves them to “Removed”. Either way their name stays in the history beside everything they did.</p>
                     <div class="cluster">

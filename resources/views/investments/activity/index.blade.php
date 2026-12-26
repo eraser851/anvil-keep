@@ -9,8 +9,8 @@
 --}}
 
 @section('title', 'Activity')
-@section('heading', 'Plan')
 @section('eyebrow', 'Plan')
+@section('heading', 'Activity')
 
 @section('actions')
     <x-change-link class="button primary" href="{{ route('plan.investments.activity.create', array_filter(['account' => $filters['account']])) }}">Add activity</x-change-link>
@@ -65,10 +65,7 @@
             <section class="panel" aria-labelledby="act-title">
                 <div class="panel-heading">
                     <div>
-                        @if ($filters['account'] !== null)
-                            <p class="eyebrow">{{ $accounts->firstWhere('id', $filters['account'])?->name }}</p>
-                        @endif
-                        <h2 id="act-title">Activity</h2>
+                        <h2 id="act-title">{{ $filters['account'] === null ? 'All accounts' : $accounts->firstWhere('id', $filters['account'])?->name }}</h2>
                         <p class="muted small">The cash of a buy, a sale, a reinvestment or a cash in lieu is an investment leg: it is left out of Spending, the budget and Home's money in and out, as transfers are. Dividends and interest count as income; a stand-alone fee counts as spending. Each row shows the symbol on its date.</p>
                     </div>
                 </div>
@@ -101,12 +98,12 @@
                                         <td class="numeric" data-label="Quantity">{{ Show::quantity($row['quantity']) }}</td>
                                         <td class="numeric lead-cell" data-label="Cash">@forelse ($row['cash'] as $amount)<span class="amount">{{ $amount->formatSigned() }}</span>@if (! $loop->last)<br>@endif @empty<span class="muted">No cash</span>@endforelse</td>
                                         <td class="wide-cell" data-label="Lots">{{ $row['lots'] }}</td>
-                                        <td data-label="">
+                                        <td data-label=""><span class="cluster">
                                             <x-change-link href="{{ route('plan.investments.activity.edit', $row['edit_id']) }}">Change<span class="visually-hidden"> the {{ mb_strtolower($row['label']) }} of {{ Show::shortDay($row['date']) }}</span></x-change-link>
                                             @if ($row['sell'])
-                                                · <x-change-link href="{{ route('plan.investments.activity.lots', $row['id']) }}">Lots<span class="visually-hidden"> of the sale of {{ Show::shortDay($row['date']) }}</span></x-change-link>
+                                                <x-change-link href="{{ route('plan.investments.activity.lots', $row['id']) }}">Lots<span class="visually-hidden"> of the sale of {{ Show::shortDay($row['date']) }}</span></x-change-link>
                                             @endif
-                                        </td>
+                                        </span></td>
                                     </tr>
                                 @endforeach
                             </tbody>

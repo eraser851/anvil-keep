@@ -99,7 +99,7 @@
 
             @if ($effect !== [])
                 <section class="panel" aria-labelledby="effect-title">
-                    <div class="panel-heading"><div><p class="eyebrow">In {{ $transaction->date->format('F') }}</p><h2 id="effect-title">What the split changes</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="effect-title">What the split changes</h2></div></div>
                     <dl class="facts">
                         @foreach ($effect as $row)
                             <dt>{{ $row['category']->label() }}</dt><dd><span class="amount">{{ $row['now']->format() }}</span> <span class="muted">({{ $row['before']->format() }} before)</span></dd>
@@ -111,7 +111,7 @@
 
             @unless ($splitting || $readOnly)
                 <section class="panel" aria-labelledby="more-title">
-                    <div class="panel-heading"><div><p class="eyebrow">More</p><h2 id="more-title">Other changes</h2></div></div>
+                    <div class="panel-heading"><div><h2 id="more-title">Other changes</h2></div></div>
                     <div class="stack">
                         @if ($transfer)
                             <p>Unlinked, the two become ordinary transactions again, each needing a category.@if ($peer?->source === Transaction::OTHER_SIDE) The other side, which Keep added, is deleted.@endif</p>
@@ -138,11 +138,11 @@
         </div>
 
         <section class="panel" aria-labelledby="history-title">
-            <div class="panel-heading"><div><p class="eyebrow">History</p><h2 id="history-title">Changes to this transaction</h2><p class="muted small">Newest first. Every change is kept, including a delete.</p></div></div>
+            <div class="panel-heading"><div><h2 id="history-title">Changes to this transaction</h2><p class="muted small">Newest first. Every change is kept, including a delete.</p></div></div>
             <ol class="history">
                 @foreach ($history as $item)
                     <li>
-                        <p class="when"><time datetime="{{ $item['when']->toIso8601String() }}">{{ Show::moment($item['when']) }}</time>@if ($item['who'] !== null) · {{ $item['who'] }}@endif</p>
+                        <p class="when"><time datetime="{{ $item['when']->toIso8601String() }}">{{ Show::moment($item['when']) }}</time>@if ($item['who'] !== null), {{ $item['who'] }}@endif</p>
                         <p>{{ $item['text'] }}</p>
                     </li>
                 @endforeach

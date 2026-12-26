@@ -11,7 +11,6 @@
 @use('App\Support\Show')
 
 @section('title', 'Budget')
-@section('eyebrow', 'Budget')
 @section('heading', 'Budget')
 
 @section('actions')
@@ -87,7 +86,7 @@
         </section>
 
         <section class="panel" aria-labelledby="env-title">
-            <div class="panel-heading"><div><p class="eyebrow">{{ Month::label($month) }}</p><h2 id="env-title">Categories</h2></div><x-change-link href="{{ route('budget.setup', ['month' => $month]) }}">Edit amounts</x-change-link></div>
+            <div class="panel-heading"><div><h2 id="env-title">Categories</h2></div><x-change-link href="{{ route('budget.setup', ['month' => $month]) }}">Edit amounts</x-change-link></div>
             <div class="table-wrap">
                 <table class="budget-table stack-table">
                     <caption class="visually-hidden">{{ Month::label($month) }} in envelope mode: carried in, assigned, moved, spent and available</caption>
@@ -112,7 +111,7 @@
         </section>
 
         <section class="panel" aria-labelledby="moves-title">
-            <div class="panel-heading"><div><p class="eyebrow">History</p><h2 id="moves-title">Moves this year</h2></div></div>
+            <div class="panel-heading"><div><h2 id="moves-title">Moves this year</h2></div></div>
             @if ($yearMoves->isEmpty())
                 <p class="muted">No money was moved between categories in {{ substr($month, 0, 4) }}.</p>
             @else
@@ -120,7 +119,7 @@
                 <ol class="history">
                     @foreach ($yearMoves as $move)
                         <li>
-                            <p class="when"><time datetime="{{ Show::iso($move->date) }}">{{ Show::shortDay($move->date) }}</time>@if ($move->user_id !== null && isset($people[$move->user_id])) · {{ $people[$move->user_id] }}@endif</p>
+                            <p class="when"><time datetime="{{ Show::iso($move->date) }}">{{ Show::shortDay($move->date) }}</time>@if ($move->user_id !== null && isset($people[$move->user_id])), {{ $people[$move->user_id] }}@endif</p>
                             <p>Moved {{ $move->amount()->format() }} from {{ $move->from?->label() }} to {{ $move->to->label() }}@if ($move->memo !== null): <q>{{ $move->memo }}</q>@endif.</p>
                         </li>
                     @endforeach

@@ -14,7 +14,7 @@
     <div class="stack-lg form-narrow">
         @include('partials.status')
         <section class="panel stack" aria-labelledby="v-new">
-            <div class="panel-heading"><div><p class="eyebrow"><a href="{{ route('passphrase.show') }}">Settings › Documents passphrase</a></p><h2 id="v-new">Make a new recovery key?</h2></div></div>
+            <div class="panel-heading"><div><h2 id="v-new">Make a new recovery key?</h2></div></div>
             <p>The old key{{ $made === null ? '' : ', made '.App\Support\Show::shortDay(Anvil\Core\Clock::local($made)).',' }} stops working at once: throw away its printed sheet and its file. The passphrase stays the same, and the vault stays unlocked.</p>
             <p>The new one is shown once, on the next page. Print or save it before you leave that page.</p>
             <p class="key-loss">{{ App\Vault\Passphrase::KEY_LOSS }}</p>

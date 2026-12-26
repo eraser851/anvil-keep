@@ -12,7 +12,7 @@
 
 @section('title', 'Rules')
 @section('eyebrow', 'Spending')
-@section('heading', 'Spending')
+@section('heading', 'Rules')
 
 @section('actions')
     @if ($rules->isNotEmpty())
@@ -38,7 +38,7 @@
             <p class="lead">Rules run in this order on every import. For each change (the payee, the category, a transfer), the first rule that makes it wins. A rule never changes what you set yourself.</p>
 
             <section class="panel" aria-labelledby="rules-title">
-                <div class="panel-heading"><div><p class="eyebrow">{{ Show::count($rules->count(), 'rule') }}</p><h2 id="rules-title">Your rules</h2></div></div>
+                <div class="panel-heading"><div><h2 id="rules-title">Your rules</h2></div></div>
                 <ol class="rule-list">
                     @foreach ($rules as $rule)
                         <li @class(['off' => ! $rule->enabled])>

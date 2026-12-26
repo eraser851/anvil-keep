@@ -9,8 +9,8 @@
 @use('App\Plan\CashFlow\CashFlow')
 
 @section('title', 'Cash flow')
-@section('heading', 'Plan')
 @section('eyebrow', 'Plan')
+@section('heading', 'Cash flow')
 
 @section('content')
     @include('plan.tabs')
@@ -30,7 +30,7 @@
         @if ($accounts->isNotEmpty())
             @can('change-household')
             <section class="panel" aria-labelledby="cf-choose">
-                <div class="panel-heading"><div><p class="eyebrow">Cash flow</p><h2 id="cf-choose">Accounts counted</h2><p class="muted small">Archived accounts are never counted.</p></div></div>
+                <div class="panel-heading"><div><h2 id="cf-choose">Accounts counted</h2><p class="muted small">Archived accounts are never counted.</p></div></div>
                 <form method="post" action="{{ route('cash-flow.accounts') }}" class="stack">
                     @csrf
                     <fieldset class="choice-list">

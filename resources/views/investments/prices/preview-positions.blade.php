@@ -34,7 +34,7 @@
     <div class="stack-lg">
         @include('partials.status')
 
-        <p class="lead">{{ $pending->fileName }} · {{ Show::count($rowCount, 'row') }} · positions in {{ $account->name }} on {{ Show::shortDay($file->date) }}</p>
+        <p class="lead">{{ $pending->fileName }}, {{ Show::count($rowCount, 'row') }}, positions in {{ $account->name }} on {{ Show::shortDay($file->date) }}</p>
 
         @foreach ($differences as $d)
             <div class="notice warning" role="status"><strong>Keep has {{ $d['keep_quantity']->toPlainString() }} {{ $d['symbol'] }}, the file {{ $d['file_quantity'] }}.</strong> The file only checks: Keep never changes a lot to match it. Look for an activity that is missing or typed differently. <a href="{{ route('plan.investments.activity', ['account' => $account->id, 'security' => $d['security_id']]) }}">See {{ $d['symbol'] }}'s activity</a></div>
@@ -96,7 +96,7 @@
 
         @if ($file->skipped !== [])
             <section class="panel" aria-labelledby="ps-title">
-                <div class="panel-heading"><div><p class="eyebrow">Skipped</p><h2 id="ps-title">Rows not checked</h2></div></div>
+                <div class="panel-heading"><div><h2 id="ps-title">Rows not checked</h2></div></div>
                 <div class="table-wrap" role="region" aria-labelledby="ps-cap" tabindex="0">
                     <table class="imp-table two-line">
                         <caption id="ps-cap" class="visually-hidden">The rows of the file that are not checked, with the reason</caption>

@@ -3,8 +3,8 @@
 {{-- Plan › Debt with no loan or card owing money (Keep 0.4; mockup XM23). --}}
 
 @section('title', 'Debt')
-@section('heading', 'Plan')
 @section('eyebrow', 'Plan')
+@section('heading', 'Debt')
 
 @section('content')
     @include('plan.tabs')

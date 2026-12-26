@@ -15,8 +15,8 @@
 @use('App\Support\Show')
 
 @section('title', 'Cash flow')
-@section('heading', 'Plan')
 @section('eyebrow', 'Plan')
+@section('heading', 'Cash flow')
 
 @php
     $warnings = $projection->warnings();
@@ -97,10 +97,14 @@
                 <strong>{{ $overdue->count() }} expected dates haven't been seen, so each is assumed tomorrow, {{ Show::monthDay($overdue[0]->date) }}.</strong>
                 @can('change-household')For each: it was paid, or skip this one.@endcan
                 <ul class="due-list">
-                    @foreach ($overdue as $e)
-                        <li><span>{{ $e->item->name }} <span class="meta">{{ $e->since === $today ? 'due today' : 'since '.Show::monthDay($e->since) }} · {{ $e->amount->formatSigned() }}</span></span><x-change-link class="button secondary" href="{{ route('cash-flow.overdue', ['item' => $e->item->id, 'date' => $e->since]) }}">What happened<span class="visually-hidden"> to {{ $e->item->name }}, {{ Show::monthDay($e->since) }}</span></x-change-link></li>
+                    @foreach ($overdue as $i => $e)
+                        @if ($i === 3 && $overdue->count() > 4)
+                            </ul><details class="due-more"><summary>{{ $overdue->count() - 3 }} more</summary><ul class="due-list">
+                        @endif
+                        <li><span>{{ $e->item->name }} <span class="meta">{{ $e->since === $today ? 'due today' : 'since '.Show::monthDay($e->since) }}, {{ $e->amount->formatSigned() }}</span></span><x-change-link class="button secondary" href="{{ route('cash-flow.overdue', ['item' => $e->item->id, 'date' => $e->since]) }}">What happened<span class="visually-hidden"> to {{ $e->item->name }}, {{ Show::monthDay($e->since) }}</span></x-change-link></li>
                     @endforeach
                 </ul>
+                @if ($overdue->count() > 4)</details>@endif
             </div>
         @endif
 
@@ -210,7 +214,7 @@
             </section>
 
             <section class="panel" aria-labelledby="cf-line">
-                <div class="panel-heading"><div><p class="eyebrow">{{ $one->account->name }}</p><h2 id="cf-line">The line</h2></div></div>
+                <div class="panel-heading"><div><h2 id="cf-line">Cushion and warning</h2></div></div>
                 @cannot('change-household')
                     <p>The cushion is <strong class="amount">{{ $one->cushion->format() }}</strong>. The warning about this account is {{ $one->warns ? 'on' : 'off' }}.</p>
                 @endcannot

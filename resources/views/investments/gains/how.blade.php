@@ -17,8 +17,8 @@
 --}}
 
 @section('title', 'How Keep works out gains')
-@section('heading', 'Plan')
 @section('eyebrow', 'Plan')
+@section('heading', 'How Keep works out gains')
 
 @section('content')
     @include('investments.tabs')
@@ -29,7 +29,6 @@
         <section class="panel" aria-labelledby="gh-confirm">
             <div class="panel-heading">
                 <div>
-                    <p class="eyebrow">6 rules</p>
                     <h2 id="gh-confirm">Still to be confirmed</h2>
                     <p class="muted small">Keep follows each of these as written here, and each is worked out in one place in Keep. Each says where the rule was read; none has been confirmed by a tax preparer.</p>
                 </div>
@@ -69,7 +68,7 @@
         </section>
 
         <section class="panel" aria-labelledby="gh-term">
-            <div class="panel-heading"><div><p class="eyebrow">The holding period, worked</p><h2 id="gh-term">Month-end and leap-day dates</h2><p class="muted small">The anniversary is the last day a sale is still short term. Each row is worked out by the same code that gives every sale piece its term.</p></div></div>
+            <div class="panel-heading"><div><h2 id="gh-term">Month-end and leap-day dates</h2><p class="muted small">The anniversary is the last day a sale is still short term. Each row is worked out by the same code that gives every sale piece its term.</p></div></div>
             <div class="table-wrap" role="region" aria-labelledby="gh-term-cap" tabindex="0">
                 <table class="report-table two-line">
                     <caption id="gh-term-cap" class="visually-hidden">Acquired and sold dates, the one-year anniversary, and the term Keep gives</caption>
@@ -84,7 +83,7 @@
         </section>
 
         <section class="panel" aria-labelledby="gh-rules">
-            <div class="panel-heading"><div><p class="eyebrow">Keep's own rules</p><h2 id="gh-rules">How the rest is worked out</h2></div></div>
+            <div class="panel-heading"><div><h2 id="gh-rules">How the rest is worked out</h2></div></div>
             <ul class="stack">
                 <li>
                     <h3>Which lots a sale takes</h3>
@@ -150,7 +149,7 @@
         </section>
 
         <section class="panel" aria-labelledby="gh-not">
-            <div class="panel-heading"><div><p class="eyebrow">Not worked out</p><h2 id="gh-not">What Keep leaves out</h2></div></div>
+            <div class="panel-heading"><div><h2 id="gh-not">What Keep leaves out</h2></div></div>
             <ul>
                 <li><strong>Wash sales are not worked out.</strong> Keep does not adjust for wash sales or other rules that can change a gain. Your broker's year-end form may differ.</li>
                 <li>Keep has no activity for a merger or a spin-off, and does not estimate any tax.</li>

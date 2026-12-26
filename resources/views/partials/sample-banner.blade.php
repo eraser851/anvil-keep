@@ -9,7 +9,7 @@
 @endphp
 @if ($showSample)
     <div class="notice info sample-banner" role="status">
-        <p><strong>Sample data.</strong> You are looking around the Moreno household, made up to show what Keep does. Nothing here is yours.</p>
+        <p><strong>Sample data.</strong> The Moreno household is made up. Nothing here is yours.</p>
         @can('manage-household')
             <a class="button secondary" href="{{ route('sample.remove') }}">Remove sample data</a>
         @endcan

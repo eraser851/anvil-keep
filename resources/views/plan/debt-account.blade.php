@@ -21,7 +21,7 @@
 @endif
 <section class="panel" aria-labelledby="debt-title">
     <div class="panel-heading">
-        <div><p class="eyebrow">Debt</p><h2 id="debt-title">{{ $terms === null ? 'No terms yet' : 'Its terms, as you typed them' }}</h2></div>
+        <div><h2 id="debt-title">{{ $terms === null ? 'No debt terms yet' : 'Debt terms, as you typed them' }}</h2></div>
         @unless ($account->isArchived())<x-change-link href="{{ route('plan.debt.terms', [$account, 'back' => 'account']) }}">{{ $terms === null ? 'Add its terms' : 'Change' }}<span class="visually-hidden"> {{ $account->name }}'s terms</span></x-change-link>@endunless
     </div>
     @if ($terms === null)

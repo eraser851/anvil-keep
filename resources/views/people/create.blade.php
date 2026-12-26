@@ -19,8 +19,7 @@
             </div>
         @endif
 
-        <section class="panel" aria-labelledby="add">
-            <div class="panel-heading"><div><p class="eyebrow"><a href="{{ route('people.index') }}">Settings › People</a></p><h2 id="add">Add a person</h2></div></div>
+        <section class="panel" aria-label="The person">
             <form method="post" action="{{ route('people.store') }}" class="stack" novalidate>
                 @csrf
                 <x-anvil-ui::field name="name" label="Name" :value="old('name', '')" autocomplete="off" maxlength="120" help="As it should appear in the history." required />

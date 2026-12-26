@@ -16,7 +16,8 @@
 @use('App\Taxes\TagPurpose')
 
 @section('title', 'Charitable giving in '.$year)
-@section('heading', 'Taxes')
+@section('eyebrow', 'Taxes')
+@section('heading', 'Charitable giving in '.$year)
 
 @section('content')
     @include('taxes.tabs')
@@ -30,7 +31,7 @@
         <p class="muted small" data-sign-rule>Amounts are what was spent, given, withheld or paid. A refund shows with a minus and lowers its total.</p>
 
         <section class="panel stack" aria-labelledby="c-money" id="c-money-panel">
-            <div class="panel-heading"><div><p class="eyebrow">{{ Show::count($charitable['money']->count(), 'gift') }}</p><h2 id="c-money">Money given</h2><p class="muted small">“No document in the vault” is a mark, not a warning: it only says no document is linked.</p></div></div>
+            <div class="panel-heading"><div><h2 id="c-money">Money given</h2><p class="muted small">“No document in the vault” is a mark, not a warning: it only says no document is linked.</p></div></div>
             @if ($charitable['money']->isEmpty())
                 <p>No transaction with a Charitable giving tag counts in {{ $year }}.</p>
             @else
@@ -51,7 +52,7 @@
         </section>
 
         <section class="panel stack" aria-labelledby="c-goods">
-            <div class="panel-heading"><div><p class="eyebrow">Typed by you</p><h2 id="c-goods">Gifts not in money</h2></div></div>
+            <div class="panel-heading"><div><h2 id="c-goods">Gifts not in money</h2></div></div>
             @if ($charitable['goods']->isEmpty())
                 <p>No gift not in money typed for {{ $year }}.</p>
             @else
@@ -87,7 +88,7 @@
 
         @if ($charitable['by_recipient'] !== [])
             <section class="panel stack" aria-labelledby="c-rec">
-                <div class="panel-heading"><div><p class="eyebrow">Both together</p><h2 id="c-rec">By recipient</h2></div></div>
+                <div class="panel-heading"><div><h2 id="c-rec">By recipient</h2></div></div>
                 <div class="table-wrap">
                     <table class="stack-table" data-tax-list="together">
                         <caption class="visually-hidden">Charitable giving in {{ $year }} by recipient</caption>

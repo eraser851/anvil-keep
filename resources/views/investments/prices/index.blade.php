@@ -14,8 +14,8 @@
 --}}
 
 @section('title', 'Prices')
-@section('heading', 'Plan')
 @section('eyebrow', 'Plan')
+@section('heading', 'Prices')
 
 @if ($anyPrice)
     @section('actions')
@@ -41,7 +41,6 @@
             <section class="panel" aria-labelledby="pl-title">
                 <div class="panel-heading">
                     <div>
-                        <p class="eyebrow">Latest</p>
                         <h2 id="pl-title">The latest price of each</h2>
                         <p class="muted small">Typed by hand, from a price file, or set by a positions file. Keep makes no network call for prices.</p>
                     </div>
@@ -78,7 +77,6 @@
                 <section class="panel" aria-labelledby="ph-title">
                     <div class="panel-heading">
                         <div>
-                            <p class="eyebrow">History</p>
                             <h2 id="ph-title">{{ $chosen->symbol }}'s prices</h2>
                             <p class="muted small">Each price Keep has, oldest first, and each month end from the first to the last that has none.</p>
                         </div>
@@ -129,7 +127,7 @@
 
         @can('change-household')
         <section class="panel" aria-labelledby="pa-title">
-            <div class="panel-heading"><div><p class="eyebrow">By hand</p><h2 id="pa-title">Add a price</h2></div></div>
+            <div class="panel-heading"><div><h2 id="pa-title">Add a price</h2></div></div>
             @if ($securities->isEmpty())
                 <p class="muted">Add a security first: <x-change-link href="{{ route('plan.investments.securities.create') }}">add a security</x-change-link>. Symbols are yours; Keep doesn't look them up.</p>
             @else
@@ -137,7 +135,7 @@
                     @csrf
                     @include('investments.select', ['name' => 'security', 'label' => 'Security', 'options' => $choosable->mapWithKeys(fn ($s) => [$s->id => $s->label()])->all(), 'selected' => old('security', ''), 'placeholder' => 'Choose a security or coin'])
                     <x-anvil-ui::field name="date" label="Date" type="date" :value="old('date', $today)" />
-                    <x-anvil-ui::field name="price" label="Price" :value="old('price', '')" inputmode="decimal" autocomplete="off" help="Up to 12 decimal places." />
+                    <x-anvil-ui::field name="price" label="Price (up to 12 decimal places)" :value="old('price', '')" inputmode="decimal" autocomplete="off" />
                     <button type="submit" class="button secondary">Add the price</button>
                 </form>
             @endif

@@ -48,9 +48,9 @@
 
         @if ($history !== [])
             <section class="panel" aria-labelledby="year-title">
-                <div class="panel-heading"><div><p class="eyebrow">{{ $category->label() }}</p><h2 id="year-title">Month by month</h2></div></div>
+                <div class="panel-heading"><div><h2 id="year-title">Month by month</h2></div></div>
                 <div class="table-wrap">
-                    <table class="stack-table quiet-head">
+                    <table class="stack-table">
                         <caption class="visually-hidden">{{ $category->label() }}: each month with a budget</caption>
                         <thead><tr><th scope="col">Month</th><th scope="col" class="numeric">Budgeted</th><th scope="col" class="numeric">Carried in</th><th scope="col" class="numeric">Available</th><th scope="col" class="numeric">Spent</th><th scope="col" class="numeric">Carried out</th></tr></thead>
                         <tbody>
@@ -71,14 +71,14 @@
         @endif
 
         <section class="panel" aria-labelledby="tx-title">
-            <div class="panel-heading"><div><p class="eyebrow">{{ Month::name($month) }}</p><h2 id="tx-title">{{ $category->name }} transactions</h2></div><a href="{{ route('spending', ['category' => $category->id, 'month' => $month]) }}">In Spending</a></div>
+            <div class="panel-heading"><div><h2 id="tx-title">{{ $category->name }} transactions</h2></div><a href="{{ route('spending', ['category' => $category->id, 'month' => $month]) }}">In Spending</a></div>
             @if ($transactions->isEmpty())
                 <p class="muted">None in {{ Month::label($month) }}.</p>
             @else
                 <ul class="due-list">
                     @foreach ($transactions as $t)
                         @php $amount = $t->splits->isNotEmpty() ? App\Money\Money::sum($t->splits->where('category_id', $category->id)->map(fn ($l) => $l->amount())->all()) : $t->amount(); @endphp
-                        <li><span><time datetime="{{ Show::iso($t->date) }}">{{ Show::monthDay($t->date) }}</time> · <a href="{{ route('transactions.edit', $t) }}">{{ $t->payee }}</a>@if ($t->memo !== null) <span class="muted">{{ $t->memo }}</span>@endif @if ($t->splits->isNotEmpty())<span class="meta">Split</span>@endif</span><span class="amount">{{ $amount->formatSigned() }}</span></li>
+                        <li><span><time datetime="{{ Show::iso($t->date) }}">{{ Show::monthDay($t->date) }}</time>, <a href="{{ route('transactions.edit', $t) }}">{{ $t->payee }}</a>@if ($t->memo !== null) <span class="muted">{{ $t->memo }}</span>@endif @if ($t->splits->isNotEmpty())<span class="meta">Split</span>@endif</span><span class="amount">{{ $amount->formatSigned() }}</span></li>
                     @endforeach
                 </ul>
             @endif

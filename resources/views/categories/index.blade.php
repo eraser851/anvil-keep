@@ -15,7 +15,7 @@
     <div class="page-grid">
         <div class="stack-lg">
             <section class="panel" aria-labelledby="cats-title">
-                <div class="panel-heading"><div><p class="eyebrow">Starter set</p><h2 id="cats-title">Your categories</h2><p class="muted small">In groups, each money in or money out. Transfers between your accounts don't take a category.</p></div></div>
+                <div class="panel-heading"><div><h2 id="cats-title">Your categories</h2><p class="muted small">In groups, each money in or money out. Transfers between your accounts don't take a category.</p></div></div>
                 @if ($groups->isEmpty())
                     <p class="empty-state"><strong>No categories yet</strong>{{ Gate::allows('change-household') ? 'Add one with the form beside this list.' : 'The categories show here once there are some.' }}</p>
                 @endif
@@ -28,7 +28,7 @@
                         @endphp
                         @continue($active->isEmpty())
                         <section class="group" aria-labelledby="g-{{ $group->id }}">
-                            <h3 id="g-{{ $group->id }}">{{ $group->name }}@if ($groupKind !== null) <span class="status neutral chip">{{ $groupKind->label() }}</span>@endif</h3>
+                            <h3 id="g-{{ $group->id }}">{{ $group->name }}@if ($groupKind !== null) <span class="muted small">{{ $groupKind->label() }}</span>@endif</h3>
                             <div class="cat-wrap">
                                 <table class="stack-table cat-table quiet-head">
                                     <caption class="visually-hidden">{{ $group->name }}: its categories</caption>
@@ -129,7 +129,7 @@
         <div class="stack-lg">
             @can('change-household')
             <section class="panel" aria-labelledby="add-title">
-                <div class="panel-heading"><div><p class="eyebrow">New</p><h2 id="add-title">Add a category</h2></div></div>
+                <div class="panel-heading"><div><h2 id="add-title">Add a category</h2></div></div>
                 <form class="stack" method="post" action="{{ route('categories.store') }}" novalidate>
                     @csrf
                     <x-anvil-ui::field name="name" label="Name" :value="$values['name']" placeholder="For example, Pet care" autocomplete="off" maxlength="100" required />
@@ -157,7 +157,7 @@
 
             @can('change-household')
             <section class="panel" aria-labelledby="about-title">
-                <div class="panel-heading"><div><p class="eyebrow">How they work</p><h2 id="about-title">Retire, rename, delete</h2></div></div>
+                <div class="panel-heading"><div><h2 id="about-title">Retire, rename, delete</h2></div></div>
                 <ul class="stack-sm">
                     <li><strong>Rename</strong> changes the name everywhere, on old transactions too.</li>
                     <li><strong>Retire</strong> a category you no longer use. It stays on old transactions and in past months' totals; you just can't choose it for new ones.</li>

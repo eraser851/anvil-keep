@@ -15,7 +15,7 @@
         @include('partials.status')
         @include('passphrase.problems', ['labels' => ['passphrase' => 'Passphrase', 'understood' => 'Type “I understand”']])
         <section class="panel stack" aria-labelledby="v-stop">
-            <div class="panel-heading"><div><p class="eyebrow"><a href="{{ route('passphrase.show') }}">Settings › Documents passphrase</a></p><h2 id="v-stop">Turn the passphrase off?</h2></div></div>
+            <div class="panel-heading"><div><h2 id="v-stop">Turn the passphrase off?</h2></div></div>
             <p>The vault's key goes back to being kept with this install's own key, in the data folder. Backups made from then on carry it, inside their own encryption. The recovery key stops working.</p>
             <p class="key-loss">Anyone who can read the whole data folder could then open the documents again.</p>
             <form method="post" action="{{ route('passphrase.turn-off') }}" class="stack" novalidate>

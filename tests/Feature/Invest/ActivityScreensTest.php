@@ -196,7 +196,7 @@ class ActivityScreensTest extends TestCase
 
         // Its lots page: back to first in, first out, then chosen again there.
         $this->get(route('plan.investments.activity.lots', $sale->id))->assertOk()
-            ->assertSee('Sale of 20.000000 QRTZ on Apr 30, 2026 in Harborview Brokerage · net proceeds $1,170.05')->assertSee('Lots chosen');
+            ->assertSee('Sale of 20.000000 QRTZ on Apr 30, 2026 in Harborview Brokerage, net proceeds $1,170.05')->assertSee('Lots chosen');
         $this->post(route('plan.investments.activity.lots.store', $sale->id), ['action' => 'fifo'])->assertRedirect(route('plan.investments.activity'));
         $this->assertSame(0, DB::table('lot_picks')->where('sale_activity_id', $sale->id)->count());
         $this->assertSame([[$old, '20.000000']], DB::table('sale_pieces')->where('sale_activity_id', $sale->id)->get()->map(fn ($p) => [(int) $p->origin_activity_id, $p->quantity])->all());

@@ -9,6 +9,7 @@
 @use('App\Support\Show')
 
 @section('title', 'Overdue')
+@section('eyebrow', 'Plan')
 @section('heading', $item->name)
 
 @section('content')
@@ -23,7 +24,7 @@
         </div>
 
         <section class="panel stack" aria-labelledby="ov-title">
-            <div class="panel-heading"><div><p class="eyebrow">{{ $item->name }}</p><h2 id="ov-title">What happened to it?</h2></div></div>
+            <div class="panel-heading"><div><h2 id="ov-title">What happened to it?</h2></div></div>
             <form method="post" action="{{ route('cash-flow.overdue.store', $item) }}" class="stack" novalidate>
                 @csrf
                 <input type="hidden" name="date" value="{{ $date }}">

@@ -12,6 +12,7 @@
 @use('App\Support\Show')
 
 @section('title', $goal->name)
+@section('eyebrow', 'Plan')
 @section('heading', $goal->name)
 
 @section('content')
@@ -24,7 +25,7 @@
             <div class="notice warning" role="status">
                 <strong>{{ $goal->account->name }} holds {{ $earmarks['short']->format() }} less than its earmarks.</strong>
                 It holds {{ $earmarks['balance']->format() }}; its earmarks add up to {{ $earmarks['earmarks']->format() }}: {{ Show::list(array_map(fn ($p) => $p['goal']->name.' '.$p['amount']->format(), $earmarks['per'])) }}. Keep doesn't move or cut any earmark.
-                @can('change-household')<a href="#entries">Take some back</a> · @endcan<a href="{{ route('accounts.show', $goal->account) }}">See {{ $goal->account->name }}</a>
+                <div class="cluster">@can('change-household')<a href="#entries">Take some back</a> @endcan<a href="{{ route('accounts.show', $goal->account) }}">See {{ $goal->account->name }}</a></div>
             </div>
         @endif
 
@@ -48,7 +49,7 @@
             <p class="muted">{{ $goal->status === Goal::REACHED ? 'Marked as reached.' : 'Archived: it is not listed with the goals in use.' }}</p>
         @endif
 
-        <p class="lead">{{ $goal->isByHand() ? 'Recorded by hand: Keep can\'t check it against a balance' : $goal->moneyLabel() }} · started {{ Show::shortDay($goal->starts_on) }}@if ($goal->is_emergency) · the emergency fund @endif</p>
+        <p class="lead">{{ $goal->isByHand() ? 'Recorded by hand: Keep can\'t check it against a balance' : $goal->moneyLabel() }}, started {{ Show::shortDay($goal->starts_on) }}@if ($goal->is_emergency), the emergency fund @endif</p>
 
         <dl class="figure-row">
             <div><dt>Saved</dt><dd>{{ $figures->saved->format() }}<small>@if ($figures->target !== null){{ $figures->percent }}% of {{ $figures->target->format() }}@else No target @endif</small></dd></div>
@@ -77,7 +78,7 @@
         </p>
 
         <section class="panel" aria-labelledby="goal-chart-title">
-            <div class="panel-heading"><div><p class="eyebrow">Since the start</p><h2 id="goal-chart-title">Saved over time</h2></div></div>
+            <div class="panel-heading"><div><h2 id="goal-chart-title">Saved over time</h2></div></div>
             @include('plan.chart', [
                 'chart' => $chart,
                 'id' => 'goal',

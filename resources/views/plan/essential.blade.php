@@ -7,6 +7,7 @@
 --}}
 
 @section('title', 'Essential categories')
+@section('eyebrow', 'Plan')
 @section('heading', 'Essential categories')
 
 @section('content')
@@ -16,7 +17,7 @@
         @include('partials.status')
 
         <section class="panel stack" aria-labelledby="ess-title">
-            <div class="panel-heading"><div><p class="eyebrow">Emergency fund</p><h2 id="ess-title">{{ $first ? 'Mark your essential categories' : 'Your essential categories' }}</h2></div></div>
+            <div class="panel-heading"><div><h2 id="ess-title">{{ $first ? 'Mark your essential categories' : 'Your essential categories' }}</h2></div></div>
             <p>The gauge counts money out in the categories you mark, plus your recurring payments into loans (a car payment), because a loan payment is a transfer and never shows as spending. Card payments aren't added: a card's spending is already in its categories.</p>
             @if ($first)
                 <p><strong>A suggested set is ticked. Nothing is marked until you save,</strong> and a category you add later isn't essential until you mark it.</p>
