@@ -165,14 +165,15 @@ class RulesScreensTest extends TestCase
     {
         $this->buildTheHousehold();
 
-        $this->post(route('settings.payees'), ['tidy' => '0'])->assertRedirect(route('settings'));
+        $this->post(route('settings.payees'), ['tidy' => '0'])->assertRedirect(route('imports.index'));
         $this->at('2026-10-25 08:00');
         $this->importCsv('northfield-raw.csv', [['10/25/2026', 'STARBUCKS STORE 08812 OAKLAND CA', '4.10', '']]);
         $raw = Transaction::query()->where('date', '2026-10-25')->where('bank_text', 'STARBUCKS STORE 08812 OAKLAND CA')->sole();
         $this->assertSame(['STARBUCKS STORE 08812 OAKLAND CA', Transaction::BY_BANK], [$raw->payee, $raw->payeeSetBy()]);
 
-        $this->get(route('settings'))->assertSee('Tidy payee names')->assertSee('1 transaction still shows the bank\'s text as the payee.', false);
-        $this->post(route('settings.payees.tidy'))->assertRedirect(route('settings'))->assertSessionHas('status', 'Tidied 1 payee.');
+        $this->get(route('settings'))->assertSee('href="'.route('imports.index').'#payees-title"', false)->assertSee('Tidy payee names: off.');
+        $this->get(route('imports.index'))->assertSee('id="payees-title">Tidy payee names</h2>', false)->assertSee('1 transaction still shows the bank\'s text as the payee.', false);
+        $this->post(route('settings.payees.tidy'))->assertRedirect(route('imports.index'))->assertSessionHas('status', 'Tidied 1 payee.');
         $this->assertSame(['Starbucks', Transaction::BY_TIDY], [$raw->refresh()->payee, $raw->payeeSetBy()]);
         $this->assertSame('Costco', Transaction::query()->where('payee', 'Costco')->sole()->payee, 'a name you gave stays');
     }

@@ -226,8 +226,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | "navigation": the sidebar navigation of the shared layout: the five
-    | destinations, then Settings. "settings_navigation": the Settings pages
-    | this person may open, above each of them (Keep 0.7).
+    | destinations, then Settings. "settings_navigation": the way back to
+    | Settings, above each of its pages.
     |
     */
 

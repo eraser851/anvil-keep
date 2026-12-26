@@ -16,7 +16,9 @@
 @endphp
 
 @section('title', "What {$name} did")
-@section('eyebrow', 'Settings')
+@section('eyebrow')
+    <x-crumbs :trail="['Settings' => route('settings'), 'People' => route('people.index'), $name => route('people.edit', $person), 'What they did' => null]" />
+@endsection
 @section('heading', "What {$name} did")
 
 @section('content')

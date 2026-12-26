@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Platform;
 
+use Anvil\Platform\Backup\BackupRuns;
+use Anvil\Platform\SettingsStore;
 use App\Models\HouseholdPerson;
 use App\Models\User;
 use App\People\Role;
 use DOMElement;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Tests\Concerns\ParsesHtml;
 use Tests\Concerns\RunsOnEngines;
@@ -22,6 +25,13 @@ class SettingsOwnerAndAboutTest extends TestCase
 {
     use ParsesHtml;
     use RunsOnEngines;
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
 
     private function account(string $name, string $email): User
     {
@@ -48,7 +58,7 @@ class SettingsOwnerAndAboutTest extends TestCase
     {
         $this->actingAs($this->account('Dana Moreno', 'dana@example.test'));
 
-        $this->assertSame(['General', 'Appearance', 'Household', 'People', 'Security', 'Documents passphrase', 'Backups', 'Updates', 'Export', 'About'], $this->settingsLinks());
+        $this->assertSame(['General', 'Appearance', 'Household', 'People', 'Security', 'Documents passphrase', 'Backups', 'Imports', 'Updates', 'Export', 'About'], $this->settingsLinks());
 
         $this->get(route('general.edit'))->assertOk()->assertSee('<h1>General</h1>', false)->assertSee('Time zone');
         $this->get(route('branding.edit'))->assertOk();
@@ -72,20 +82,101 @@ class SettingsOwnerAndAboutTest extends TestCase
         $this->account('Dana Moreno', 'dana@example.test');
         $this->actingAs($this->account('Sam Moreno', 'sam@example.test'));
 
-        $this->assertSame(['Appearance', 'About'], $this->settingsLinks());
+        $this->assertSame(['Appearance', 'Imports', 'About'], $this->settingsLinks());
 
         $page = $this->get(route('settings'))->assertOk();
         $page->assertDontSee('href="'.route('general.edit').'"', false)
             ->assertDontSee('href="'.route('branding.edit').'"', false)
             ->assertDontSee('href="'.route('export.show').'"', false)
-            ->assertDontSee('href="'.route('security.edit').'"', false);
+            ->assertDontSee('href="'.route('security.edit').'"', false)
+            ->assertDontSee('Documents passphrase')
+            ->assertDontSee('No backups yet');
 
         foreach (['general.edit', 'security.edit', 'branding.edit', 'export.show'] as $name) {
             $this->get(route($name))->assertForbidden();
         }
 
-        // Keep's own household setting (tidy payee names) stays for every account.
-        $page->assertSee('Tidy payee names');
+        // Keep's own household setting (tidy payee names) stays for every account, on Imports.
+        $page->assertSee('Tidy payee names: on.');
+        $imports = $this->xpath($this->htmlDocument($this->get(route('imports.index'))->assertOk()->getContent()));
+        $this->assertSame(1, $imports->query('//section[@aria-labelledby="payees-title"]//form[@action="'.route('settings.payees').'"]')->length);
+    }
+
+    public function test_settings_is_one_list_and_each_of_its_pages_has_one_way_back(): void
+    {
+        $this->actingAs($this->account('Dana Moreno', 'dana@example.test'));
+        $luis = $this->account('Luis Moreno', 'luis@example.test');
+        $person = HouseholdPerson::query()->where('user_id', $luis->id)->sole();
+
+        // Settings itself: the list, and no second menu or way back above it.
+        $settings = $this->xpath($this->htmlDocument($this->get(route('settings'))->assertOk()->getContent()));
+        $this->assertSame(1, $settings->query('//main//nav')->length);
+        $this->assertSame(0, $settings->query('//main//a[@href="'.route('settings').'"]')->length);
+
+        $addresses = array_map(static fn (DOMElement $a): string => $a->getAttribute('href'), iterator_to_array($settings->query('//nav[@aria-label="Settings"]//a')));
+        $this->assertCount(11, $addresses);
+
+        foreach ($addresses as $address) {
+            $page = $this->xpath($this->htmlDocument($this->get($address)->assertOk()->getContent()));
+            $this->assertSame(0, $page->query('//nav[@aria-label="Settings"]')->length, $address);
+
+            // Imports is under Spending, with that area's own menu.
+            if (! str_starts_with($address, route('imports.index'))) {
+                $back = $page->query('//main//a[@href="'.route('settings').'"]');
+                $this->assertSame(1, $back->length, $address);
+                $this->assertSame('Back to Settings', trim($back->item(0)->textContent), $address);
+            }
+        }
+
+        // One further in: the trail in the small label above the heading is the way back.
+        foreach ([
+            route('people.create') => 'People',
+            route('people.edit', $person) => 'People',
+            route('people.history', $person) => 'People',
+            route('passphrase.create') => 'Documents passphrase',
+        ] as $address => $parent) {
+            $page = $this->xpath($this->htmlDocument($this->get($address)->assertOk()->getContent()));
+            $this->assertSame(1, $page->query('//main//a[@href="'.route('settings').'"]')->length, $address);
+            $trail = array_map(static fn (DOMElement $a): string => trim($a->textContent), iterator_to_array($page->query('//main//div[@class="topbar"]//p[@class="eyebrow"]//a')));
+            $this->assertSame(['Settings', $parent], array_slice($trail, 0, 2), $address);
+        }
+
+        // Every other page has neither, and a refused page keeps its one button.
+        $this->get(route('budget'))->assertOk()->assertDontSee('Back to Settings');
+        $this->actingAs($luis);
+        $refused = $this->xpath($this->htmlDocument($this->get(route('people.index'))->assertForbidden()->getContent()));
+        $this->assertSame(1, $refused->query('//main//a[@href="'.route('settings').'"]')->length);
+    }
+
+    public function test_the_list_says_in_words_what_needs_attention(): void
+    {
+        Carbon::setTestNow('2026-12-26 18:00:00');
+        app(SettingsStore::class)->write(['business' => ['name' => 'Moreno household', 'address' => null], 'timezone' => 'America/Chicago', 'currency' => 'USD']);
+        $this->actingAs($this->account('Dana Moreno', 'dana@example.test'));
+
+        $this->assertStringStartsWith('Off.', $this->line('Documents passphrase'));
+        $this->assertStringStartsWith('No backups yet.', $this->line('Backups'));
+
+        // In the words of the side rail's line, on the install's clock: 3 a.m. UTC on the 26th is the 25th there.
+        (new BackupRuns)->record(['at' => '2026-12-20T09:00:00Z', 'trigger' => 'scheduled', 'status' => 'verified', 'file' => 'a.anvilbak', 'bytes' => 10, 'error' => null]);
+        $this->assertStringStartsWith('Overdue: last backup 6 days ago', $this->line('Backups'));
+
+        (new BackupRuns)->record(['at' => '2026-12-26T03:00:00Z', 'trigger' => 'scheduled', 'status' => 'failed', 'file' => null, 'bytes' => null, 'error' => 'The disk is full.']);
+        $this->assertStringStartsWith('Backup failed Dec 25', $this->line('Backups'));
+
+        // It is the owner's alone.
+        $this->actingAs($this->account('Luis Moreno', 'luis@example.test'));
+        $this->get(route('settings'))->assertOk()->assertDontSee('Backup failed')->assertDontSee('Documents passphrase');
+    }
+
+    /** What the Settings list says under one of its pages. */
+    private function line(string $label): string
+    {
+        $xpath = $this->xpath($this->htmlDocument($this->get(route('settings'))->assertOk()->getContent()));
+        $line = $xpath->query('//nav[@aria-label="Settings"]//li[a[normalize-space()="'.$label.'"]]/p');
+        $this->assertSame(1, $line->length, $label);
+
+        return trim((string) preg_replace('/\s+/', ' ', $line->item(0)->textContent));
     }
 
     public function test_about_opens_in_keeps_shell_with_the_source_link_from_product_json(): void

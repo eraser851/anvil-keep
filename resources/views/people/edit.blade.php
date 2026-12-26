@@ -20,7 +20,9 @@
 @endphp
 
 @section('title', $name)
-@section('eyebrow', 'Settings')
+@section('eyebrow')
+    <x-crumbs :trail="['Settings' => route('settings'), 'People' => route('people.index'), $name => null]" />
+@endsection
 @section('heading', $name)
 
 @section('content')

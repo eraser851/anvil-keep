@@ -3,7 +3,9 @@
 {{-- Settings › People › Add a person (Keep 0.7, mockups person-add and person-add-used). The answer to this form is the page with the code (people.code). --}}
 
 @section('title', 'Add a person')
-@section('eyebrow', 'Settings')
+@section('eyebrow')
+    <x-crumbs :trail="['Settings' => route('settings'), 'People' => route('people.index'), 'Add a person' => null]" />
+@endsection
 @section('heading', 'Add a person')
 
 @section('content')

@@ -84,7 +84,7 @@ class PeoplePagesTest extends TestCase
 
         foreach (['dana' => 1, 'luis' => 0, 'sam' => 0] as $who => $count) {
             Auth::forgetGuards();
-            $xpath = $this->xpath($this->htmlDocument((string) $this->actingAs($this->users[$who])->get('/settings/about')->assertOk()->getContent()));
+            $xpath = $this->xpath($this->htmlDocument((string) $this->actingAs($this->users[$who])->get('/settings')->assertOk()->getContent()));
             $this->assertSame($count, $xpath->query($link)->length, $who);
             $this->assertStringContainsString(['dana' => 'Owner', 'luis' => 'Member', 'sam' => 'Viewer'][$who], $xpath->query('//aside')->item(0)->textContent);
         }

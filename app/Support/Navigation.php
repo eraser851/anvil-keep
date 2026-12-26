@@ -46,29 +46,32 @@ class Navigation
     }
 
     /**
-     * The Settings pages this person may open, in the order of the list above
-     * each of them (Keep 0.7, mockup people). The gates are those of the pages.
+     * The Settings pages this person may open, in the order Settings lists them
+     * (the UI audit of December 25, 2026), each with a line on what is there.
+     * The gates are those of the pages. Imports is Spending's page: Settings leads
+     * to the one setting on it, whether each new payee is tidied.
      *
-     * @return list<array{label: string, route: string, current: string}>
+     * @return list<array{label: string, href: string, about: string}>
      */
     public function settingsPages(): array
     {
         $pages = [
-            ['label' => 'General', 'route' => 'general.edit', 'current' => 'general.*', 'gate' => 'manage-general'],
-            ['label' => 'Appearance', 'route' => 'appearance.edit', 'current' => 'appearance.*', 'gate' => null],
-            ['label' => 'Household', 'route' => 'branding.edit', 'current' => 'branding.*', 'gate' => 'manage-branding'],
-            ['label' => 'People', 'route' => 'people.index', 'current' => 'people.*', 'gate' => 'manage-household'],
-            ['label' => 'Security', 'route' => 'security.edit', 'current' => 'security.*', 'gate' => 'manage-security'],
-            ['label' => 'Documents passphrase', 'route' => 'passphrase.show', 'current' => 'passphrase.*', 'gate' => 'manage-household'],
-            ['label' => 'Backups', 'route' => 'backups.show', 'current' => 'backups.*', 'gate' => 'manage-backups'],
-            ['label' => 'Updates', 'route' => 'updates.show', 'current' => 'updates.*', 'gate' => 'manage-updates'],
-            ['label' => 'Export', 'route' => 'export.show', 'current' => 'export.*', 'gate' => 'manage-export'],
-            ['label' => 'About', 'route' => 'about.show', 'current' => 'about.*', 'gate' => null],
+            ['General', route('general.edit'), 'The time zone.', 'manage-general'],
+            ['Appearance', route('appearance.edit'), 'Theme, light or dark, and fonts.', null],
+            ['Household', route('branding.edit'), 'Name, logo and accent color.', 'manage-branding'],
+            ['People', route('people.index'), 'Who can sign in, and what each may see and change.', 'manage-household'],
+            ['Security', route('security.edit'), 'The app lock: asks for your password after a time without use.', 'manage-security'],
+            ['Documents passphrase', route('passphrase.show'), 'For opening tax documents and attached files.', 'manage-household'],
+            ['Backups', route('backups.show'), 'Encrypted copies of everything in Keep.', 'manage-backups'],
+            ['Imports', route('imports.index').'#payees-title', 'Cleans up the bank\'s text.', null],
+            ['Updates', route('updates.show'), 'Install a newer version of the desktop app.', 'manage-updates'],
+            ['Export', route('export.show'), 'Everything in this install as one ZIP file.', 'manage-export'],
+            ['About', route('about.show'), 'This version, its license and its source code.', null],
         ];
 
         return array_values(array_map(
-            static fn (array $page): array => array_diff_key($page, ['gate' => null]),
-            array_filter($pages, static fn (array $page): bool => $page['gate'] === null || Gate::allows($page['gate'])),
+            static fn (array $page): array => ['label' => $page[0], 'href' => $page[1], 'about' => $page[2]],
+            array_filter($pages, static fn (array $page): bool => $page[3] === null || Gate::allows($page[3])),
         ));
     }
 

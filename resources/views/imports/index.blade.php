@@ -69,5 +69,27 @@
                 </div>
             </section>
         @endif
+
+        <section class="panel stack" aria-labelledby="payees-title">
+            <div class="panel-heading"><div><h2 id="payees-title">Tidy payee names</h2></div></div>
+            <p>On import, Keep cleans the bank's text into a payee: <q>COSTCO WHSE #0123 SAN LEANDRO CA</q> becomes <q>Costco Whse</q>. The bank's text is always kept beside it.</p>
+            @can('change-household')
+            <form class="stack-sm" method="post" action="{{ route('settings.payees') }}">
+                @csrf
+                <input type="hidden" name="tidy" value="0">
+                <label class="choice"><input type="checkbox" name="tidy" value="1" @checked($tidy)><span>Tidy each new payee</span></label>
+                <div class="form-actions"><button type="submit" class="button secondary">Save</button></div>
+            </form>
+            @if ($untidy > 0)
+                <form method="post" action="{{ route('settings.payees.tidy') }}">
+                    @csrf
+                    <p class="muted small">{{ App\Support\Show::count($untidy, 'transaction still shows', 'transactions still show') }} the bank's text as the payee. Existing payees change only if you ask; names you gave stay.</p>
+                    <div class="form-actions"><button type="submit" class="button secondary">Tidy {{ $untidy === 1 ? 'it' : 'those '.number_format($untidy) }}</button></div>
+                </form>
+            @endif
+            @else
+                <p>Each new payee is {{ $tidy ? 'tidied' : 'left as the bank wrote it' }}.</p>
+            @endcan
+        </section>
     </div>
 @endsection

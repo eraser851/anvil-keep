@@ -24,7 +24,7 @@ The small saves wait too, such as renaming a category, turning a rule on or off,
 What still does not wait:
 
 - A save that only adds something new: a transaction or a transfer, an account, a category or a group of them, a security, a goal and its entries, a one-time item, money moved between envelopes, an attached file, a tax payment or a gift not in money. It writes over nobody's work. Two people adding the same thing at the same moment add it twice, two categories of one name for instance: no key in the database stands against it, so neither is refused. The same file added twice at once is stored once, and both rows use it.
-- The choice on Settings to tidy payees, and what a file's columns mean and what a positions file last showed, remembered for the next file: the last one saved counts.
+- The choice on Spending › Imports to tidy payees, and what a file's columns mean and what a positions file last showed, remembered for the next file: the last one saved counts.
 - Renaming or deleting a group of categories, which no page does yet.
 - What Keep does by itself: adding the first categories and tax tags, looking for bills again after a save, and checking and tidying the vault's files.
 

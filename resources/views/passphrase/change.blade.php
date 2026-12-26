@@ -10,7 +10,9 @@
 @php($box = $withRecoveryKey ? 'recovery_key' : 'passphrase')
 
 @section('title', 'Change the passphrase')
-@section('eyebrow', 'Settings')
+@section('eyebrow')
+    <x-crumbs :trail="['Settings' => route('settings'), 'Documents passphrase' => route('passphrase.show'), 'Change the passphrase' => null]" />
+@endsection
 @section('heading', 'Documents passphrase')
 
 @section('content')

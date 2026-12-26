@@ -29,7 +29,9 @@ use App\Models\ImportRow;
 use App\Models\TaxTag;
 use App\Models\Transaction;
 use App\Models\User;
+use App\Payees\UntidyPayees;
 use App\Recurring\RecurringService;
+use App\Settings\HouseholdSettings;
 use App\Support\DateOnly;
 use App\Support\KeepException;
 use App\Support\Show;
@@ -69,7 +71,7 @@ class ImportController extends Controller
     // ---------------------------------------------------------------------
     // The imports history
 
-    public function index(): View
+    public function index(HouseholdSettings $settings, UntidyPayees $untidy): View
     {
         $imports = Import::query()->statementFiles()->orderByDesc('imported_at')->orderByDesc('id')->get();
         $perStatement = ImportRow::query()
@@ -87,6 +89,8 @@ class ImportController extends Controller
             'activityFiles' => Import::query()->activityFiles()->count(),
             'history' => $this->history,
             'perStatement' => $perStatement,
+            'tidy' => $settings->tidiesPayees(),
+            'untidy' => $untidy->all()->count(),
         ]);
     }
 

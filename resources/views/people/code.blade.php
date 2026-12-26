@@ -12,7 +12,9 @@
 @use('Anvil\Core\Clock')
 
 @section('title', 'One-time code')
-@section('eyebrow', 'Settings')
+@section('eyebrow')
+    <x-crumbs :trail="['Settings' => route('settings'), 'People' => route('people.index'), 'One-time code' => null]" />
+@endsection
 @section('heading', $heading)
 
 @section('content')

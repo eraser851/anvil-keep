@@ -13,7 +13,9 @@
 @php($count = count($older))
 
 @section('title', 'Remove the backups from before the passphrase')
-@section('eyebrow', 'Settings')
+@section('eyebrow')
+    <x-crumbs :trail="['Settings' => route('settings'), 'Documents passphrase' => route('passphrase.show'), 'Older backups' => null]" />
+@endsection
 @section('heading', 'Documents passphrase')
 
 @section('content')

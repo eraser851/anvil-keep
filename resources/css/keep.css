@@ -4343,9 +4343,45 @@ details.how > summary {
   }
 }
 
-/* Settings: the list of pages above each one, and tables whose cells are sentences. */
-.app-shell .settings-nav {
-  margin-bottom: 20px;
+/* Settings: its pages as one plain list, the way back above each of them, and tables whose
+   cells are sentences. */
+.settings-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings-list li {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-list li:first-child {
+  padding-top: 0;
+}
+
+.settings-list li:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.settings-list a {
+  display: inline-block;
+  padding-block: 2px;
+  font-weight: 600;
+}
+
+.settings-list p {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+
+.settings-list .state {
+  color: var(--ink);
+}
+
+.app-shell .settings-back {
+  margin: 0 0 20px;
 }
 
 .app-shell .wrap-table :is(th, td) {

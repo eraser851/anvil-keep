@@ -3,7 +3,9 @@
 {{-- Turning the passphrase on, step 1 of 2 (Keep 0.7, plan section C, H15; mockups vault-setup and vault-setup-short). Nothing is on until step 2. --}}
 
 @section('title', 'Choose a passphrase')
-@section('eyebrow', 'Settings')
+@section('eyebrow')
+    <x-crumbs :trail="['Settings' => route('settings'), 'Documents passphrase' => route('passphrase.show'), 'Choose a passphrase' => null]" />
+@endsection
 @section('heading', 'Documents passphrase')
 
 @section('content')

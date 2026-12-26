@@ -7,6 +7,7 @@ use Anvil\Platform\SettingsStore;
 use App\Accounts\AccountKind;
 use App\Models\RecurringItem;
 use App\Money\Money;
+use App\Reconcile\ReconciliationService;
 use App\Recurring\RecurringService;
 use App\Support\DateOnly;
 use App\Support\Month;
@@ -118,6 +119,17 @@ class LateEveningInChicagoTest extends TestCase
         $this->get(route('home'))->assertOk()
             ->assertSee('Today, Nov 13')
             ->assertSee('Balances as of today, November 13, 2026.');
+    }
+
+    public function test_home_says_an_unfinished_reconciliation_was_started_that_evening(): void
+    {
+        $account = $this->account('Everyday Checking', AccountKind::Checking, '1000', '2026-10-31');
+        $this->elevenAtNight();
+        app(ReconciliationService::class)->start($account, '2026-11-10', Money::of('1000'));
+
+        $this->get(route('home'))->assertOk()
+            ->assertSee('Started Nov 13, 2026')
+            ->assertDontSee('Started Nov 14, 2026');
     }
 
     public function test_a_reports_part_month_marker_is_the_local_month_and_day(): void

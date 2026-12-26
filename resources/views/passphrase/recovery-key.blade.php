@@ -10,7 +10,9 @@
 --}}
 
 @section('title', 'Your recovery key')
-@section('eyebrow', 'Settings')
+@section('eyebrow')
+    <x-crumbs :trail="['Settings' => route('settings'), 'Documents passphrase' => route('passphrase.show'), 'Your recovery key' => null]" />
+@endsection
 @section('heading', 'Documents passphrase')
 
 @section('content')

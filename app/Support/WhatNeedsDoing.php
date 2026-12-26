@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Anvil\Core\Clock;
 use App\Accounts\AccountKind;
 use App\Balances\Balances;
 use App\Budget\BudgetMonth;
@@ -94,7 +95,7 @@ final class WhatNeedsDoing
             $items[] = [
                 'what' => $open->account->name.': the reconciliation of the '.$open->statement_date->format('F').' statement isn\'t finished',
                 'href' => route('reconciliations.show', $open),
-                'detail' => 'Started '.Show::shortDay($open->started_at->setTimezone(config('app.timezone'))),
+                'detail' => 'Started '.Show::shortDay(Clock::local($open->started_at)),
             ];
         }
 

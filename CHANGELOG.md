@@ -117,6 +117,11 @@ The preview `0.4.0-preview.1` was built by the release workflow on December 14, 
 
 ### Changed
 
+- **Settings is one plain list (December 26, 2026; not released).** No figure, permission, address or stored value changed.
+  - **Settings** lists its pages with a line on each, in place of eleven cards under a menu of the same pages. The line also says whether the documents passphrase is on, how the last backup went, in the words of the side rail ("Backup failed Dec 25"; an overdue one says "Overdue"), and whether payee names are tidied. A person still sees only the pages they may open.
+  - **The menu above each Settings page is gone.** Each page has "Back to Settings" at its top, and a page further in (Add a person, Change the passphrase) has the trail other pages have: Settings / People / Add a person.
+  - **Tidy payee names** moved from Settings to Spending › Imports, where the names come in. Settings leads to it, under Imports.
+  - **Home's "Started" date** for an unfinished reconciliation is the day on the install's clock. It was read in UTC, a day late in the evening in the United States.
 - **The screens made simpler (December 25, 2026; not released).** No figure, rule or stored value changed.
   - **Every page names itself:** Rules, Subscriptions, Bills, each tab of Plan and Investments, and each page of Taxes have their own heading with the area above it, where all said "Spending", "Budget", "Plan" or "Taxes".
   - **Long lists open in place:** with more than four bills not seen yet, Home and Cash flow show the first three and the rest behind "13 more not seen yet"; Bills' "Not seen yet" tile names two and counts the others.

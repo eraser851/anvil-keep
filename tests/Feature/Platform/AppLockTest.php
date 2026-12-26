@@ -49,7 +49,7 @@ class AppLockTest extends TestCase
     {
         $settings = $this->xpath($this->htmlDocument($this->get(route('settings'))->assertOk()->getContent()));
         $this->assertSame(1, $settings->query('//nav[@aria-label="Settings"]//a[@href="'.route('security.edit').'"]')->length);
-        $this->assertSame(1, $settings->query('//a[@href="'.route('security.edit').'" and contains(@class, "button")]')->length);
+        $this->assertSame(1, $settings->query('//main//a[@href="'.route('security.edit').'"]')->length);
 
         $page = $this->xpath($this->htmlDocument($this->get(route('security.edit'))->assertOk()->assertSee('<h1>Security</h1>', false)->getContent()));
         $current = array_map(static fn (DOMElement $a): string => trim($a->textContent), iterator_to_array($page->query('//aside//nav[@aria-label="Main"]//a[@aria-current="page"]')));

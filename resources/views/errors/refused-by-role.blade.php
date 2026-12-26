@@ -12,6 +12,7 @@
 @section('title', $title)
 @section('eyebrow', $area)
 @section('heading', $title)
+@section('own-way-back', 'yes')
 
 @section('content')
     @if ($tab !== null)
