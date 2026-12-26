@@ -64,7 +64,7 @@ Plan › Debt works out a payoff schedule for the loans and cards you owe money 
 5. **The order:** snowball is the smallest starting balance first; avalanche is the highest regular rate first (the rate after any promotion); your own order is as you set it. The order is fixed at the start and never re-sorted. **Minimums only** is shown beside them as a baseline.
 6. **Never paid off:** a plan that has not ended after 600 months, or whose total owed has not fallen for 12 months in a row, stops there and says the debts are never paid off at that payment.
 
-The comparison gives, for each order, the months to debt-free, the month it happens, the interest and the total paid; the total owed by month is drawn as a chart with its sentence and table, and the schedule is listed month by month and debt by debt.
+The comparison gives, for each order, the months to debt-free, the month it happens, the interest and the total paid; the total owed by month is drawn as a chart with its sentence and a table that opens under it, and the schedule is listed month by month and debt by debt (the months after the twelfth open in place).
 
 **Tracking a plan you keep.** From month 1, each month once it has ended, for each debt:
 

@@ -247,13 +247,21 @@ function gaps() {
     const r = target.getBoundingClientRect();
     boxes.push({ el, target, r });
   }
+  // A bar fixed to the window lies over whichever rows are scrolled behind it, so its controls are
+  // measured against each other and the page's against the page's (what takes the focus is never
+  // left behind it: behaviours.cjs).
+  const layer = (el) => {
+    for (let a = el; a && a !== document.body; a = a.parentElement) if (getComputedStyle(a).position === 'fixed') return a;
+    return null;
+  };
+  for (const box of boxes) box.layer = layer(box.el);
   for (const box of boxes) {
     const { r } = box;
     if (r.width >= 23.5 && r.height >= 23.5) continue;
     // A smaller target passes when a 24 px circle on its centre touches no other target.
     const cx = r.left + r.width / 2; const cy = r.top + r.height / 2;
     const clash = boxes.some((other) => {
-      if (other === box || other.target === box.target) return false;
+      if (other === box || other.target === box.target || other.layer !== box.layer) return false;
       const o = other.r;
       const nx = Math.max(o.left, Math.min(cx, o.right)); const ny = Math.max(o.top, Math.min(cy, o.bottom));
       return Math.hypot(nx - cx, ny - cy) < 12;
@@ -285,4 +293,34 @@ function forcedMarks() {
   return out;
 }
 
-module.exports = { layout, focusState, gaps, forcedMarks };
+/**
+ * The contrast of a text in a bar that is fixed to the window, against the bar's own background.
+ *
+ * @param {string} selector
+ * @returns {number|null} the ratio, or null when it is not such a text, or what is behind it is not one solid color
+ */
+function barContrast(selector) {
+  const el = document.querySelector(selector);
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const rgba = (color) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data]; };
+  let behind = null;
+  let fixed = false;
+  for (let a = el; a && a !== document.body && !fixed; a = a.parentElement) {
+    const s = getComputedStyle(a);
+    if (s.opacity !== '1' || s.backgroundImage !== 'none') return null;
+    const color = rgba(s.backgroundColor);
+    if (behind === null && color[3] === 255) behind = color;
+    else if (behind === null && color[3] !== 0) return null;
+    fixed = s.position === 'fixed';
+  }
+  const text = el ? rgba(getComputedStyle(el).color) : null;
+  if (!fixed || behind === null || text[3] !== 255) return null;
+  const light = (c) => {
+    const [r, g, b] = c.slice(0, 3).map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [high, low] = [light(text), light(behind)].sort((x, y) => y - x);
+  return (high + 0.05) / (low + 0.05);
+}
+
+module.exports = { layout, focusState, gaps, forcedMarks, barContrast };

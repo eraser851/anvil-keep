@@ -15,15 +15,16 @@
 @section('content')
     @include('investments.tabs')
     <div class="stack-lg">
-        @include('investments.gains.tabs')
-
         @if (! $any)
-            <x-empty-state illustration="no-results" title="No sales yet">
+            <section class="panel" aria-label="Realized gains and losses">
+            <div class="panel-heading">@include('investments.gains.tabs')</div>
+            <x-empty-state illustration="no-results" title="No sales yet" plain>
                 When you record a sale, a trade or a network fee, each lot it uses becomes a piece here, with its gain or loss and its term.
                 <x-slot:actions>
                     <a class="button secondary" href="{{ route('plan.investments.gains.unrealized') }}">See unrealized gains</a>
                 </x-slot:actions>
             </x-empty-state>
+            </section>
         @else
             @include('investments.gains.wash-sales')
             <form class="controls" method="get" action="{{ route('plan.investments.gains') }}">
@@ -61,6 +62,7 @@
                     <div>
                         <h2 id="gr-title">Realized gains and losses</h2>
                         <p class="muted small">{{ App\Support\Show::count(count($rows), 'piece') }} from {{ App\Support\Show::count($sales, 'sale, trade or fee', 'sales, trades and fees') }}. A sale that used two lots has two pieces.</p>
+                        @include('investments.gains.tabs')
                     </div>
                     @if ($rows !== [])
                         <a class="button secondary" href="{{ route('plan.investments.gains.export', array_filter($filters)) }}">Export as CSV</a>

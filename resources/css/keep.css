@@ -314,6 +314,16 @@ td .cluster {
   flex-basis: 100%;
 }
 
+/* The line in the bar's place while nothing is ticked (with the page script). */
+.bulk-hint {
+  margin: 0 0 14px;
+}
+
+/* Opens and folds the bar's fields, only where the raised bar has little room (below). */
+.bulk-bar .bulk-fold {
+  display: none;
+}
+
 .bulk-bar .bulk-field {
   display: grid;
   gap: 4px;
@@ -331,6 +341,103 @@ td .cluster {
 
 .bulk-bar a {
   font-weight: 600;
+}
+
+/* With something ticked, the bar stands at the bottom of the window (class set by keep.js), so the
+   rows stay where they are. It never takes more than 60% of the window's height, and the page keeps
+   as much room under itself, and under whatever takes the focus, as the bar covers. */
+@media screen {
+  .app-shell .bulk-bar.is-raised {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: var(--sidebar-width);
+    z-index: 20;
+    gap: 8px 14px;
+    max-height: 60vh;
+    margin: 0;
+    padding: 10px clamp(24px, 3vw, 40px) 12px;
+    overflow-y: auto;
+    border-width: 2px 0 0;
+    border-color: var(--accent);
+    border-radius: 0;
+  }
+
+  .bulk-bar.is-raised .bulk-field {
+    flex: 1 1 9rem;
+    max-width: 16rem;
+  }
+
+  .bulk-bar.is-raised :is(select, input) {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .bulk-bar.is-raised .help {
+    flex: 1 1 24rem;
+    margin: 0;
+  }
+
+  .bulk-bar.is-raised a {
+    padding-block: 8px;
+  }
+
+  html:has(.bulk-bar.is-raised) {
+    scroll-padding-bottom: 14.5rem;
+  }
+
+  .page-wrap:has(.bulk-bar.is-raised) {
+    padding-bottom: 14.5rem;
+  }
+
+  @media (max-width: 1050px), (max-height: 640px) {
+    .bulk-bar.is-raised .bulk-fold {
+      display: inline-flex;
+    }
+
+    .bulk-bar.is-raised > strong {
+      flex: 1 1 calc(100% - 13rem);
+      align-self: center;
+    }
+
+    .bulk-bar.is-raised.is-folded > strong {
+      flex: 1 1 auto;
+    }
+
+    .bulk-bar.is-raised.is-folded :is(.bulk-field, .help) {
+      display: none;
+    }
+
+    .bulk-bar.is-raised .bulk-field {
+      flex: 1 1 max(calc(50% - 14px), 9.25rem);
+      width: auto;
+      max-width: none;
+    }
+
+    html:has(.bulk-bar.is-raised) {
+      scroll-padding-bottom: 9rem;
+    }
+
+    html:has(.bulk-bar.is-raised:not(.is-folded)) {
+      scroll-padding-bottom: calc(60vh + 8px);
+    }
+
+    .page-wrap:has(.bulk-bar.is-raised) {
+      padding-bottom: 9rem;
+    }
+
+    .page-wrap:has(.bulk-bar.is-raised:not(.is-folded)) {
+      padding-bottom: calc(60vh + 8px);
+    }
+  }
+
+  /* No rail beside the page on a phone. */
+  @media (max-width: 760px) {
+    .app-shell .bulk-bar.is-raised {
+      left: 0;
+      padding-inline: 14px;
+    }
+  }
 }
 
 .list-foot {
@@ -1474,6 +1581,67 @@ a.bill-state.paid {
   padding: 10px 0;
 }
 
+/* One day's overdue ones in cash flow's table and list: the summary stands where a name would,
+   and each amount ends where the Amount column does. */
+.day-more > summary {
+  padding: 2px 0;
+}
+
+.day-row > * {
+  vertical-align: top;
+}
+
+.day-more ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 400;
+}
+
+.day-more li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+}
+
+.app-shell .event-list ul li.day-fold {
+  display: block;
+}
+
+/* On paper what is folded is open, and the line that opens it is left out, but for the one that
+   names a day's rows. A browser that can't do this keeps the line (keep.js then opens the fold). */
+@media print {
+  :is(.due-more, .todo-more > details)::details-content {
+    display: block;
+    block-size: auto;
+    content-visibility: visible;
+  }
+
+  .due-more[open]:not(.day-more) > summary,
+  .todo-more > details[open] > summary {
+    display: none;
+  }
+
+  /* The opened list may run on to the next page, where a line is kept whole. */
+  .notice:has(.due-more) {
+    break-inside: auto;
+  }
+
+  .notice:has(.due-more) li,
+  .day-more li,
+  .chart svg {
+    break-inside: avoid;
+  }
+
+  @supports selector(::details-content) {
+    .due-more:not(.day-more) > summary,
+    .todo-more > details > summary {
+      display: none;
+    }
+  }
+}
+
 /* ---------- Reconciliation ---------- */
 
 .recon-figures {
@@ -2114,6 +2282,7 @@ kbd {
  * range under the printed line, and the charts in ink, money out still striped. */
 @media print {
   .subnav,
+  .bulk-hint,
   .bulk-bar {
     display: none;
   }
@@ -3823,7 +3992,19 @@ details.how > summary {
   }
 }
 
-/* Gains' views (Realized, Unrealized, the summary, Received coins) as links under the tabs. */
+/* Gains' views (Realized, Unrealized, the summary, Received coins) as links in a panel's heading;
+   the one shown is marked by its weight as well as by having no line under it. */
+.panel-heading nav[aria-label="Gains"] {
+  gap: 6px 18px;
+  margin-top: 10px;
+  font-size: 0.9rem;
+}
+
+.panel-heading nav[aria-label="Gains"] a[aria-current="page"] {
+  font-weight: 700;
+}
+
+/* A tax year's views as links under the tabs. */
 .view-links {
   display: flex;
   flex-wrap: wrap;
@@ -4027,7 +4208,7 @@ details.how > summary {
     min-width: 7.5rem;
   }
 
-  /* A tax year's views and Gains' views: small pills, the current one tinted. */
+  /* A tax year's views: small pills, the current one tinted. */
   .app-shell .view-links {
     gap: 8px;
   }

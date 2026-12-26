@@ -10,7 +10,7 @@ Every Taxes page opens with that line. The aim is modest: to gather through the 
 
 A tax tag is a label beside the category, meaning "I may want this at tax time". A transaction keeps its one category, and it can have any number of tags.
 
-- **Starting:** the first time you open Taxes, Keep offers a list of fifteen common tags, with none ticked. Tick the ones you want, make your own, or choose **Not now**. The list stays under **More from the starter list** on the Tags tab. Keep doesn't know whether any of them applies to you.
+- **Starting:** the first time you open Taxes, Keep offers a list of fifteen common tags, with none ticked. Tick the ones you want, make your own, or choose **Not now**. The list stays under **More from the starter list** on the Tags tab. Your tags are listed in the same order everywhere; **Change the order**, at the top of the Tags tab, shows Up and Down on each until you choose Done. Keep doesn't know whether any of them applies to you.
 - **A tag's purpose** (Medical, Charitable giving, Withholding, Estimated payment or Other) decides only where its total appears on the Year tab and in the package.
 - **Tagging:** on a transaction's page (the **Tax tags** boxes), on the ticked rows in Spending (the bulk bar's **Tag**, with **Add it** or **Remove it**), on a split transaction's lines (each line has its own boxes), by a category's **suggested tax tag**, and by a rule's **Add a tag**. A transfer, a trade's cash leg and a split transaction as a whole take no tag; on a split transaction, tag its lines.
 - **What added each tag** is shown with it: "by rule", "by category" or "by you". The import review has a **Tax tag** column that says which tag each new row will get and what adds it.

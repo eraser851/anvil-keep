@@ -17,7 +17,6 @@
 @section('content')
     @include('investments.tabs')
     <div class="stack-lg gains-print">
-        @include('investments.gains.tabs')
         @include('investments.gains.wash-sales')
         <p class="muted small">Tax year {{ $year }}, every investment account that isn't tax-advantaged. <strong>Not a tax form</strong>: it is shaped so a preparer can compare it with your broker's year-end form, which is the authority. Any difference is your preparer's to resolve.</p>
 
@@ -35,7 +34,7 @@
 
         <section class="panel" aria-labelledby="gs-title">
             <div class="panel-heading">
-                <div><p class="eyebrow">Tax year {{ $year }}</p><h2 id="gs-title">Short term and long term</h2></div>
+                <div><p class="eyebrow">Tax year {{ $year }}</p><h2 id="gs-title">Short term and long term</h2>@include('investments.gains.tabs')</div>
                 @if ($summary['counted'] !== [])
                     <a class="button secondary no-print" href="{{ route('plan.investments.gains.export', ['year' => $year, 'summary' => 1]) }}">Export as CSV</a>
                 @endif

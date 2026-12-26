@@ -117,6 +117,13 @@ The preview `0.4.0-preview.1` was built by the release workflow on December 14, 
 
 ### Changed
 
+- **Four more pages made simpler (December 26, 2026; not released).** No address, figure, rule or stored value changed.
+  - **The bar for ticked transactions** (Spending, and an account's page) comes up at the bottom of the window with the first tick, so the rows being ticked stay where they are, and goes when the last tick is cleared. Until then one quiet line stands in its place: "Tick transactions to sort them". On a narrow window its fields open with "Choose what to change". A screen reader hears the count once the ticking pauses. With scripts off the bar is open above the table, as it was.
+  - **Rules and tax tags** have Edit and Turn off (or Retire) on each row, and nothing else. "Change the order", at the top, shows Up and Down in their place until "Done"; each move says where the row stands now ("It is now number 2 of 14.").
+  - **Cash flow:** two or more overdue bills assumed for tomorrow are one row that opens in place, "20 expected dates not seen yet, assumed tomorrow", with the day's own figures beside it.
+  - **Debt:** the table behind the chart starts closed, and the chart's link to it opens it; the schedule shows its first twelve months, and "Show all 26 months" opens the rest. On paper everything is open.
+  - **Gains:** its five views are links in the first panel of each page, in place of a third row under the tabs.
+  - **Tests:** the browser test now also does what a person does with the bar and the folded tables, with the page script and without it (`tests/browser/behaviours.cjs`).
 - **Settings is one plain list (December 26, 2026; not released).** No figure, permission, address or stored value changed.
   - **Settings** lists its pages with a line on each, in place of eleven cards under a menu of the same pages. The line also says whether the documents passphrase is on, how the last backup went, in the words of the side rail ("Backup failed Dec 25"; an overdue one says "Overdue"), and whether payee names are tidied. A person still sees only the pages they may open.
   - **The menu above each Settings page is gone.** Each page has "Back to Settings" at its top, and a page further in (Add a person, Change the passphrase) has the trail other pages have: Settings / People / Add a person.

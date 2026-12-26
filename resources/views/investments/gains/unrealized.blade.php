@@ -17,7 +17,6 @@
 @section('content')
     @include('investments.tabs')
     <div class="stack-lg">
-        @include('investments.gains.tabs')
         @include('investments.holdings.filters', ['action' => route('plan.investments.gains.unrealized'), 'date' => $date, 'account' => $account, 'accounts' => $accounts])
 
         <section class="panel" aria-labelledby="gu-title">
@@ -25,6 +24,7 @@
                 <div>
                     <h2 id="gu-title">Unrealized gains and losses</h2>
                     <p class="muted small">Value less open basis, in dollars and as a percentage of the basis (one decimal). No yearly return and no comparison with an index.</p>
+                    @include('investments.gains.tabs')
                 </div>
             </div>
             @if ($on['accounts'] === [])

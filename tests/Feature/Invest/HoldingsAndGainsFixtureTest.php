@@ -20,6 +20,7 @@ use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\ParsesHtml;
 use Tests\Concerns\RunsOnEngines;
 use Tests\Support\BuildsThePlan;
 use Tests\Support\InvestFixture;
@@ -45,6 +46,7 @@ use Tests\TestCase;
 class HoldingsAndGainsFixtureTest extends TestCase
 {
     use BuildsThePlan;
+    use ParsesHtml;
     use RunsOnEngines;
 
     /** @var array{accounts: array<string, int>, securities: array<string, int>, activities: array<string, int>} */
@@ -229,6 +231,19 @@ class HoldingsAndGainsFixtureTest extends TestCase
             ->assertSee('Nothing sold in 2025 is left out.');
         $this->get(route('plan.investments.gains.received'))->assertOk()
             ->assertSeeInOrder(['Jul 31, 2026', 'Coin exchange', 'ETH', '0', '.001234567890123456', '$3.21', 'staking reward'], false);
+
+        // The five are links in a panel of each page (not a third row under the tabs), the page itself marked.
+        $views = ['plan.investments.gains' => 'Realized', 'plan.investments.gains.unrealized' => 'Unrealized', 'plan.investments.gains.summary' => 'Summary for a tax year', 'plan.investments.gains.received' => 'Received coins', 'plan.investments.gains.how' => 'How Keep works out gains'];
+        foreach ($views as $name => $label) {
+            $x = $this->xpath($this->htmlDocument($this->get(route($name))->assertOk()->getContent()));
+            $nav = $x->query('//section[contains(@class, "panel")]//nav[@aria-label="Gains"]');
+            $this->assertSame(1, $nav->length, $label);
+            $links = iterator_to_array($x->query('.//a', $nav->item(0)));
+            $this->assertSame(array_values($views), array_map(static fn ($a): string => trim($a->textContent), $links), $label);
+            $this->assertSame(array_map(static fn (string $n): string => route($n), array_keys($views)), array_map(static fn ($a): string => $a->getAttribute('href'), $links), $label);
+            $this->assertSame([$label], array_map(static fn ($a): string => trim($a->textContent), iterator_to_array($x->query('.//a[@aria-current="page"]', $nav->item(0)))));
+            $this->assertSame(2, $x->query('//nav[contains(@class, "subnav")]')->length, "{$label}: Plan's tabs and the investment tabs, no third row");
+        }
 
         // The CSV: one row per piece, formula-safe, amounts as numbers.
         $csv = $this->get(route('plan.investments.gains.export', ['year' => '2026', 'summary' => 1]))->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');

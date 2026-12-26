@@ -45,6 +45,9 @@
 // Windows contrast theme): every stop in the tab order still shows an outline, and
 // the chosen theme card and the current page keep their mark.
 //
+// And once in the run, what a few pages do (behaviours.cjs), with the page script and without it: the
+// bar for ticked transactions, and the debt schedule's folded tables.
+//
 // The app runs from this working tree: PHP's built-in server, SQLite and a new data
 // folder under the system's temporary folder (see app.cjs). It needs the front-end
 // build (npm run build), PHP with pdo_sqlite, and Chrome. Nothing is downloaded.
@@ -63,7 +66,8 @@ const { chromium } = require('playwright');
 const { AxeBuilder } = require('@axe-core/playwright');
 const App = require('./app.cjs');
 const { ServerLogs } = require('./server-logs.cjs');
-const { layout, focusState, gaps, forcedMarks } = require('./page-checks.cjs');
+const { layout, focusState, gaps, forcedMarks, barContrast } = require('./page-checks.cjs');
+const { tickedBar, foldedTables } = require('./behaviours.cjs');
 
 const ALL_THEMES = ['harbor', 'fern', 'clay', 'glacier', 'orchid', 'volt', 'saffron', 'lagoon', 'claret', 'pewter', 'lichen', 'linen', 'contrast', 'terminal', 'hearth', 'custom'];
 /** The presets with one mode only: the matrix draws them in dark only. */
@@ -192,7 +196,15 @@ async function check(w, name, cell, prepare) {
     }
   }
   for (const v of axe.incomplete.filter((x) => x.id === 'color-contrast')) {
-    for (const node of v.nodes) add({ ...where, rule: 'color-contrast (needs review)', source: 'axe-review', impact: 'review', help: v.help, target: node.target.join(' '), detail: (node.any[0] && node.any[0].message || '').slice(0, 200) });
+    for (const node of v.nodes) {
+      // axe can't judge text on a bar fixed over the page when its lines lie over different rows, though
+      // the bar hides them: measured here, against the bar's own color, and still a finding below 4.5:1.
+      const data = node.any[0] && node.any[0].data;
+      const ratio = data && data.messageKey === 'elmPartiallyObscuring' ? await w.page.evaluate(barContrast, node.target.join(' ')) : null;
+      if (ratio !== null && ratio >= 4.5) continue;
+      if (ratio !== null) add({ ...where, rule: 'color-contrast', source: 'bar', target: node.target.join(' '), detail: `${ratio.toFixed(2)}:1 on the bar it is in` });
+      else add({ ...where, rule: 'color-contrast (needs review)', source: 'axe-review', impact: 'review', help: v.help, target: node.target.join(' '), detail: (node.any[0] && node.any[0].message || '').slice(0, 200) });
+    }
   }
 
   const lay = await page.evaluate(layout);
@@ -249,6 +261,24 @@ async function each(w, name, cells, prepare) {
     }
   }
   w.state = `between page states, after "${name}"`;
+}
+
+/** What a page does (behaviours.cjs), once in the run, by the first worker; each thing that isn't so is a finding. */
+async function behaves(w, name, check) {
+  if (w.index !== 0 || !wanted(name)) return;
+  const cell = { theme: THEMES[0], mode: MODES[0], width: 1280 };
+  w.state = name;
+  await setLook(w, cell);
+  w.log = { console: [], errors: [], failed: [] };
+  let wrong;
+  try {
+    wrong = await check(w.page);
+  } catch (error) {
+    wrong = [`the check stopped: ${String(error.message).split('\n')[0]}`];
+  }
+  for (const what of [...wrong, ...w.log.errors]) add({ page: name, ...cell, rule: 'behaviour', source: 'behaviour', target: what.slice(0, 120), detail: what });
+  await w.page.emulateMedia({ media: null });
+  console.log(`${name}: ${wrong.length === 0 ? 'as it should be' : `${wrong.length} thing(s) not so`}`);
 }
 
 // ---------- Steps through the app ----------
@@ -524,6 +554,7 @@ async function worker(w, sync, app) {
   await each(w, 'an import', cells, at(`/imports/${ids.import}`));
   await each(w, 'rules', cells, at('/spending/rules'));
   await each(w, 'a rule', cells, at(`/spending/rules/${ids.rule}/edit`));
+  await each(w, 'rules, changing the order', cells, at('/spending/rules?order=1'));
   await each(w, 'rules, apply to the past', cells, at('/spending/rules/apply'));
   await each(w, 'subscriptions', cells, at('/spending/subscriptions'));
   await each(w, 'budget, October', cells, at('/budget?month=2026-10'));
@@ -555,6 +586,17 @@ async function worker(w, sync, app) {
     for (let i = 0; i < 3; i++) await boxes.nth(i).check({ force: true });
     return status;
   });
+  // The bar's fields fold on a narrow window: opened there (elsewhere they are there already).
+  await each(w, 'spending, three ticked, the fields open', cells, async (pg) => {
+    const status = await go(pg, '/spending?month=2026-10');
+    const boxes = pg.locator('table[data-bulk-table] tbody input[type="checkbox"]');
+    for (let i = 0; i < 3; i++) await boxes.nth(i).check({ force: true });
+    const fold = pg.locator('[data-bulk-fold]');
+    if (await fold.isVisible()) await fold.click();
+    return status;
+  });
+  await sync();
+  await behaves(w, 'spending, the bar for ticked transactions', (pg) => tickedBar(pg, '/spending?month=2026-10', 'Set from the bar'));
   await sync();
 
   // Keep 0.4, step 7: the fixture's goals on the sample; the gauge's first use, then with the
@@ -580,6 +622,11 @@ async function worker(w, sync, app) {
   await sync();
   const flow = JSON.parse(fs.readFileSync(path.join(app.data, 'browser-cash-flow.json'), 'utf8'));
   await each(w, 'plan: cash flow', cells, at('/plan/cash-flow'));
+  await each(w, 'plan: cash flow, the folds open', cells, async (pg) => {
+    const status = await go(pg, '/plan/cash-flow');
+    await pg.evaluate(() => document.querySelectorAll('main details').forEach((d) => { d.open = true; }));
+    return status;
+  });
   await each(w, 'plan: cash flow, Wallet cash', cells, at(`/plan/cash-flow?account=${flow.wallet}`));
   await each(w, 'plan: cash flow, 90 days added up', cells, at('/plan/cash-flow?account=all&days=90&shown=1&everyday=1'));
   await each(w, 'plan: cash flow, every day', cells, at('/plan/cash-flow?every=1'));
@@ -618,6 +665,12 @@ async function worker(w, sync, app) {
   await each(w, 'plan: debt, a new plan', cells, at(`/plan/debt?shown=1&extra=200.00&order=snowball&${ticked}`));
   await each(w, 'plan: debt, your own order', cells, at(`/plan/debt?shown=1&extra=200.00&order=custom&${ticked}&own[]=${debt.car}&own[]=${debt.visa}&own[]=${debt.mc}`));
   await each(w, 'plan: debt, the schedule', cells, at(`/plan/debt/schedule?shown=1&extra=200.00&order=snowball&${ticked}`));
+  await each(w, 'plan: debt, the schedule, the folds open', cells, async (pg) => {
+    const status = await go(pg, `/plan/debt/schedule?shown=1&extra=200.00&order=snowball&${ticked}`);
+    await pg.evaluate(() => document.querySelectorAll('main details').forEach((d) => { d.open = true; }));
+    return status;
+  });
+  await behaves(w, 'plan: debt, the folded tables', (pg) => foldedTables(pg, `/plan/debt/schedule?shown=1&extra=200.00&order=snowball&${ticked}`));
   await each(w, 'plan: an account, its debt terms', cells, at(`/accounts/${debt.visa}`));
   await each(w, 'plan: the statement\'s balance', cells, at(`/accounts/${debt.car}/statement-balance`));
   await each(w, 'plan: the statement\'s balance, worked out', cells, async (pg) => { await go(pg, `/accounts/${debt.car}/statement-balance`); return submit(pg, 'Work out the difference', { balance: '15000.00' }); });
@@ -720,6 +773,7 @@ async function worker(w, sync, app) {
   await sync();
   const tax = JSON.parse(fs.readFileSync(path.join(app.data, 'browser-taxes.json'), 'utf8'));
   await each(w, 'taxes: tags, with tags', cells, at('/taxes/tags?year=2026'));
+  await each(w, 'taxes: tags, changing the order', cells, at('/taxes/tags?year=2026&order=1'));
   await each(w, 'taxes: year, with totals', cells, at('/taxes?year=2026'));
   await each(w, 'taxes: year, an item counted in another year', cells, at(`/taxes?year=${tax.movedFrom}`));
   await each(w, 'taxes: a tag\'s list', cells, at(`/taxes/tags/${tax.medical}?year=2026`));
@@ -733,6 +787,17 @@ async function worker(w, sync, app) {
   await each(w, 'a category\'s tax tag', cells, at(`/categories/${tax.doctor}/tax-tag?from=2025-01-01`));
   await each(w, 'a rule that adds a tag', cells, at(`/spending/rules/${tax.rule}/edit`));
   await each(w, 'spending, one tax tag', cells, at(`/spending?tag=${tax.medical}&month=all`));
+  // The bar at its fullest: with tags there are two more fields and the sentence about them.
+  await each(w, 'spending, three ticked, with a tag to add', cells, async (pg) => {
+    const status = await go(pg, '/spending?month=2026-10');
+    const boxes = pg.locator('table[data-bulk-table] tbody input[type="checkbox"]');
+    for (let i = 0; i < 3; i++) await boxes.nth(i).check({ force: true });
+    const fold = pg.locator('[data-bulk-fold]');
+    if (await fold.isVisible()) await fold.click();
+    return status;
+  });
+  await behaves(w, 'spending, the bar with a tag to add', (pg) => tickedBar(pg, '/spending?month=2026-10', 'Set from the fuller bar'));
+  await sync();
   await each(w, 'categories, with tax tags', cells, at('/categories'));
   await each(w, 'import review, the tax tag column', cells, at(`/imports/pending/${tax.review}/review`));
   // Keep 0.6, step 8: the Payments tab and its forms, Medical, Charitable giving, Money in and Gains,

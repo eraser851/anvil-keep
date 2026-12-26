@@ -45,6 +45,35 @@ class BulkBarTest extends TestCase
         $this->assertStringNotContainsString(' selected`', $script);
     }
 
+    /** How it arrives and stays with no script; what the script makes of it is in tests/browser/behaviours.cjs. */
+    public function test_the_bar_arrives_open_above_the_table_with_the_quiet_line_hidden(): void
+    {
+        $account = $this->account();
+        $this->typed($account, '2026-03-02', '-4.50', 'BLUE BOTTLE');
+
+        foreach ([route('spending') => 'bulk', route('accounts.show', $account) => null] as $page => $id) {
+            $x = $this->xpath($this->htmlDocument($this->get($page)->assertOk()->getContent()));
+            $table = $x->query('//table[@data-bulk-table]');
+            $this->assertSame(1, $table->length, $page);
+            $form = $table->item(0)->getAttribute('data-bulk-table');
+            $this->assertNotSame('', $form);
+
+            // Open, before the table, named, and each row's box belongs to it.
+            $bar = $x->query('//form[@id="'.$form.'"][contains(@class, "bulk-bar")][@aria-label="Sort the ticked transactions"][not(@hidden)][following::table[@data-bulk-table="'.$form.'"]]');
+            $this->assertSame(1, $bar->length, $page);
+            $this->assertSame(1, $x->query('//table[@data-bulk-table]/tbody//input[@type="checkbox"][@form="'.$form.'"]')->length, $page);
+            $this->assertSame(1, $x->query('.//a[@data-bulk-clear][@href][normalize-space()="Clear selection"]', $bar->item(0))->length);
+
+            // The script's quiet line starts hidden; one polite live region, outside the bar, empty until something is ticked.
+            $hint = $x->query('//p[@data-bulk-hint="'.$form.'"]')->item(0);
+            $this->assertTrue($hint->hasAttribute('hidden'));
+            $this->assertSame('Tick transactions to sort them', trim($hint->textContent));
+            $said = $x->query('//*[@data-bulk-said="'.$form.'"][@role="status"][not(ancestor::form)]');
+            $this->assertSame(1, $said->length, $page);
+            $this->assertSame('', trim($said->item(0)->textContent));
+        }
+    }
+
     public function test_an_empty_field_changes_nothing_and_the_others_are_set_together(): void
     {
         $account = $this->account();

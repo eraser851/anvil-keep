@@ -103,6 +103,37 @@ class TaxTagListTest extends TestCase
         $this->assertSame(1, HistoryEntry::query()->where('subject_type', 'tax_tag')->where('action', 'tax_tag.deleted')->count());
     }
 
+    public function test_change_the_order_shows_up_and_down_in_place_of_edit_and_retire(): void
+    {
+        $tags = app(TagService::class);
+        $a = $tags->add('Medical and dental', TagPurpose::Medical);
+        $rows = function (array $query = []): array {
+            $x = $this->xpath($this->htmlDocument($this->get(route('taxes.tags', $query))->assertOk()->getContent()));
+
+            return array_map(static fn ($row): array => array_map(static fn ($n): string => trim(preg_replace('/\s+/', ' ', $n->textContent)), iterator_to_array($x->query('.//a | .//button', $row))), iterator_to_array($x->query('//td[contains(@class, "actions-cell")]')));
+        };
+
+        // One tag: nothing to put in order.
+        $this->get(route('taxes.tags', ['order' => 1]))->assertDontSee('Change the order');
+        $this->assertSame([['Edit Medical and dental', 'Delete Medical and dental']], $rows(['order' => 1]));
+
+        $tags->add('Charitable giving', TagPurpose::Charitable);
+        $c = $tags->add('Home office', TagPurpose::Other);
+        $tags->choose($this->typed($this->account(), '2026-03-02', '-30.00', 'Kaiser'), [$a->id]);
+        $this->get(route('taxes.tags', ['year' => 2025]))->assertSee('href="'.e(route('taxes.tags', ['year' => 2025, 'order' => 1])).'">Change the order</a>', false);
+        $this->assertSame([['Edit Medical and dental', 'Retire Medical and dental'], ['Edit Charitable giving', 'Delete Charitable giving'], ['Edit Home office', 'Delete Home office']], $rows());
+
+        $this->get(route('taxes.tags', ['year' => 2025, 'order' => 1]))->assertSee('href="'.route('taxes.tags', ['year' => 2025]).'">Done</a>', false)->assertDontSee('Change the order');
+        $this->assertSame([['Down: move Medical and dental down'], ['Up: move Charitable giving up', 'Down: move Charitable giving down'], ['Up: move Home office up']], $rows(['order' => 1]));
+
+        // A move goes back to the order view, in the year it was open on, and says where the tag stands.
+        $this->post(route('taxes.tags.move', $c), ['direction' => 'up', 'order' => '1', 'year' => '2025'])->assertRedirect(route('taxes.tags', ['year' => 2025, 'order' => 1]))
+            ->assertSessionHas('status', 'Moved Home office up.')->assertSessionHas('status_detail', 'It is now number 2 of 3.');
+        $this->post(route('taxes.tags.move', $c), ['direction' => 'up', 'order' => '1'])->assertRedirect(route('taxes.tags', ['order' => 1]))
+            ->assertSessionHas('status_detail', 'It is now number 1 of 3.');
+        $this->assertSame(['Home office', 'Medical and dental', 'Charitable giving'], $tags->all()->pluck('name')->all());
+    }
+
     public function test_the_year_shows_each_tags_total_by_the_sign_rule_with_a_refund_lowering_it(): void
     {
         $tags = app(TagService::class);

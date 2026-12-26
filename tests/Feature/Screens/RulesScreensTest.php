@@ -10,8 +10,10 @@ use App\Models\Transaction;
 use App\Money\Money;
 use App\Transactions\TransactionService;
 use Illuminate\Http\UploadedFile;
+use Tests\Concerns\ParsesHtml;
 use Tests\Concerns\RunsOnEngines;
 use Tests\Support\BuildsTheHousehold;
+use Tests\Support\HouseholdRoles;
 use Tests\TestCase;
 
 /**
@@ -24,6 +26,7 @@ use Tests\TestCase;
 class RulesScreensTest extends TestCase
 {
     use BuildsTheHousehold;
+    use ParsesHtml;
     use RunsOnEngines;
 
     private const HEADER = '"Transaction Date","Posted Date","Description","Debit","Credit","Balance","Check Number","Memo"';
@@ -145,6 +148,55 @@ class RulesScreensTest extends TestCase
         $this->delete(route('rules.destroy', $peets))->assertRedirect(route('rules.index'));
         $this->assertSame("Peet's", $peetsRow->refresh()->payee);
         $this->assertNull($peetsRow->payee_rule_id);
+    }
+
+    public function test_change_the_order_shows_up_and_down_in_place_of_edit_and_turn_off(): void
+    {
+        $users = HouseholdRoles::make();
+        $this->actingAs($users['dana']);
+        $add = fn (string $name) => $this->post(route('rules.store'), ['name' => $name, 'match_field' => Rule::PAYEE, 'match_op' => Rule::IS, 'match_text' => $name, 'set_payee' => $name.' tidied', 'enabled' => '1'])->assertRedirect(route('rules.index'));
+        $see = function (array $query = []): array {
+            $x = $this->xpath($this->htmlDocument($this->get(route('rules.index', $query))->assertOk()->getContent()));
+            $texts = static fn (string $q, $in = null): array => array_map(static fn ($n): string => trim(preg_replace('/\s+/', ' ', $n->textContent)), iterator_to_array($x->query($q, $in)));
+            $rows = [];
+            foreach ($x->query('//div[contains(@class, "row-actions")]') as $row) {
+                $rows[] = $texts('.//a | .//button', $row);
+            }
+
+            return [$texts('//header//a[contains(@class, "button")] | //div[contains(@class, "page-actions")]//a'), $rows, $x];
+        };
+
+        // One rule: nothing to put in order, and the address alone does not offer it.
+        $add('First');
+        $this->assertSame([['Edit First', 'Turn off First']], $see()[1]);
+        $this->assertSame([['Edit First', 'Turn off First']], $see(['order' => 1])[1]);
+        $this->get(route('rules.index'))->assertDontSee('Change the order');
+
+        $add('Second');
+        $add('Third');
+        [, $rows, $x] = $see();
+        $this->assertSame([['Edit First', 'Turn off First'], ['Edit Second', 'Turn off Second'], ['Edit Third', 'Turn off Third']], $rows);
+        $this->assertSame(1, $x->query('//a[@href="'.route('rules.index', ['order' => 1]).'"][normalize-space()="Change the order"]')->length);
+        $this->assertSame(0, $x->query('//a[normalize-space()="Done"]')->length);
+
+        // The order view: Up and Down only, no Up on the first, no Down on the last, and Done.
+        [, $rows, $x] = $see(['order' => 1]);
+        $this->assertSame([['Down: move First down'], ['Up: move Second up', 'Down: move Second down'], ['Up: move Third up']], $rows);
+        $this->assertSame(1, $x->query('//a[@href="'.route('rules.index').'"][normalize-space()="Done"]')->length);
+        $this->assertSame(0, $x->query('//a[normalize-space()="Change the order"]')->length);
+        $this->assertSame(4, $x->query('//form[contains(@action, "/move")]/input[@name="order"][@value="1"]')->length);
+
+        // A move goes back to the order view and says where the rule stands.
+        $third = Rule::query()->where('name', 'Third')->sole();
+        $this->post(route('rules.move', $third), ['direction' => 'up', 'order' => '1'])->assertRedirect(route('rules.index', ['order' => 1]))
+            ->assertSessionHas('status', 'Moved Third up.')->assertSessionHas('status_detail', 'It is now number 2 of 3.');
+        $this->get(route('rules.index', ['order' => 1]))->assertSeeInOrder(['Moved Third up.', 'It is now number 2 of 3.']);
+        $this->assertSame([['Down: move First down'], ['Up: move Third up', 'Down: move Third down'], ['Up: move Second up']], $see(['order' => 1])[1]);
+
+        // Someone who may only look is offered neither, whatever the address says.
+        $this->actingAs($users['sam']);
+        $this->assertSame([[], [], []], $see(['order' => 1])[1]);
+        $this->get(route('rules.index', ['order' => 1]))->assertDontSee('Change the order')->assertDontSee('>Done<', false);
     }
 
     public function test_categorizing_many_of_one_payee_at_once_offers_a_rule_too(): void

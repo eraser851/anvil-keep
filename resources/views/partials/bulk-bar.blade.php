@@ -6,16 +6,25 @@
       id          the form's id; the table names it in data-bulk-table
       categories  the choosable categories
       back        the address to come back to afterwards
+    That is how the page arrives, and how it stays with no script: the bar open above the table. With
+    the script, one quiet line stands in its place until something is ticked; then the bar is fixed to
+    the bottom of the window (is-raised), so the rows being ticked don't move, and the last tick
+    cleared takes it away. On a narrow or low window its fields fold behind "Choose what to change".
+    It stays before the table in the page's order, so it is a few steps back from the first rows.
     Keep 0.6 adds "Tag": one tax tag added to or removed from every ticked transaction, set by you.
 --}}
 @php
     $bulkTags = App\Models\TaxTag::query()->whereNull('retired_at')->orderBy('position')->orderBy('id')->get();
 @endphp
 @can('change-household')
-<form class="bulk-bar" id="{{ $id }}" method="post" action="{{ route('spending.categorize') }}" novalidate>
+<p class="bulk-hint muted" data-bulk-hint="{{ $id }}" hidden>Tick transactions to sort them</p>
+{{-- The one place that says the count aloud; outside the bar, which is hidden while nothing is ticked. --}}
+<p class="visually-hidden" role="status" data-bulk-said="{{ $id }}"></p>
+<form class="bulk-bar" id="{{ $id }}" aria-label="Sort the ticked transactions" method="post" action="{{ route('spending.categorize') }}" novalidate>
     @csrf
     <input type="hidden" name="back" value="{{ $back }}">
     <strong data-bulk-count data-bulk-none="Tick transactions to sort them">Tick transactions to sort them</strong>
+    <button type="button" class="button secondary bulk-fold" data-bulk-fold aria-expanded="true">Choose what to change</button>
     <div class="bulk-field">
         <label for="{{ $id }}-category">Category</label>
         <select id="{{ $id }}-category" name="category">
@@ -52,7 +61,7 @@
         <p class="help" id="{{ $id }}-tag-help">“Tag” adds or removes one tag on every ticked transaction, set “by you”. A split transaction is skipped (tag its lines on its page) and a transfer takes no tag; the result says how many were skipped and why.</p>
     @endif
     <button type="submit" class="button secondary" data-bulk-apply data-bulk-none="Apply to the ticked ones" @error('picked') aria-describedby="{{ $id }}-picked-error" @enderror>Apply to the ticked ones</button>
-    <a href="{{ $back }}">Clear selection</a>
+    <a href="{{ $back }}" data-bulk-clear>Clear selection</a>
     @error('picked')
         <p class="error" id="{{ $id }}-picked-error">{{ $message }}</p>
     @enderror

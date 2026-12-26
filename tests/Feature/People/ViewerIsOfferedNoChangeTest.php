@@ -47,6 +47,8 @@ class ViewerIsOfferedNoChangeTest extends TestCase
         'taxes/gains' => ['year=2025'],
         'budget' => ['month=2026-09', 'month=2031-01'],
         'plan/cash-flow' => ['days=90'],
+        'spending/rules' => ['order=1'],
+        'taxes/tags' => ['order=1'],
     ];
 
     /** How many rows of each kind a page is opened with. */

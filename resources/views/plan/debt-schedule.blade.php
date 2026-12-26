@@ -5,7 +5,8 @@
     monthly amount, debt-free, interest and paid in all; when each debt is paid off; the
     marked months and "never paid off"; the total owed as a chart with its sentence and
     table; and the schedule itself, per month and debt: the balance carried in, interest,
-    payment and the balance after, with the month's totals. For a plan being worked out
+    payment and the balance after, with the month's totals; its first twelve months, and the
+    rest opened in place. For a plan being worked out
     (draft, with "Keep this plan") or a kept one (plan; read-only once set aside).
       schedule, minimums, order, names, chart   DebtController::scheduleView()
       draft     App\Plan\Debt\Draft, or null
@@ -31,6 +32,8 @@
     $byKey = [];
     foreach ($schedule->debts as $d) $byKey[$d->key] = $d;
     $example = DebtController::example($schedule);
+    // The first twelve months are shown; the rest open in place, as a table that carries on.
+    $parts = array_values(array_filter([array_slice($schedule->months, 0, 12), array_slice($schedule->months, 12)]));
 @endphp
 
 @section('content')
@@ -95,11 +98,13 @@
                     <p class="muted small">Per month and debt: the balance carried in, the interest, the payment and the balance after.@if ($example !== null) {{ $example }}@endif</p>
                 </div>
             </div>
+            @foreach ($parts as $part)
+            @if ($loop->index === 1)<details class="due-more"><summary>Show all {{ count($schedule->months) }} months</summary>@endif
             <div class="table-wrap">
                 <table class="report-table sched-table">
-                    <caption class="visually-hidden">{{ $label }} schedule: each month and debt</caption>
+                    <caption class="visually-hidden">{{ $label }} schedule: each month and debt{{ count($parts) === 1 ? '' : ', '.Month::label($part[0]->month).' to '.Month::label($part[count($part) - 1]->month) }}</caption>
                     <thead><tr><th scope="col">Debt</th><th scope="col" class="numeric">Carried in</th><th scope="col" class="numeric">Interest</th><th scope="col" class="numeric">Paid</th><th scope="col" class="numeric">After</th></tr></thead>
-                    @foreach ($schedule->months as $m)
+                    @foreach ($part as $m)
                         <tbody>
                             <tr><th scope="rowgroup" colspan="5">{{ Month::label($m->month) }}@if ($m->isMarked()), marked: the minimums, {{ $m->minimums->format() }}, are {{ $m->overBy->format() }} more than {{ $m->budget->format() }} and are paid anyway @endif</th></tr>
                             @foreach ($m->lines as $key => $line)
@@ -122,6 +127,8 @@
                     @endforeach
                 </table>
             </div>
+            @if ($loop->index === 1)</details>@endif
+            @endforeach
         </section>
 
         @if ($draft !== null && $draft->canKeep())

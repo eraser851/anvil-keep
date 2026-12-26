@@ -5,7 +5,11 @@
 //    count and its button, marks the ticked rows, and the box in the heading
 //    ticks or clears every row on the page. With none ticked, the bar keeps
 //    its own words (data-bulk-none), never "0 selected", and counts "3 ticked"
-//    (Keep 0.3, WM24).
+//    (Keep 0.3, WM24). While none is ticked, one quiet line stands in the
+//    bar's place; while some are, the bar is fixed to the bottom of the window
+//    and the count is said once the ticking pauses.
+//  - A table folded under a chart opens when the chart's link to it is followed
+//    (data-opens-for), and what is folded prints open.
 //  - A split's lines (Keep 0.2): the sum under them follows what you type,
 //    "Left to split", "Short by" or "Over by", in the install's currency and
 //    its number of decimals, as the page gives them (data-currency-symbol and
@@ -27,10 +31,44 @@ function bulk(table) {
         return;
     }
 
+    const hint = document.querySelector(`[data-bulk-hint="${form}"]`);
+    const said = document.querySelector(`[data-bulk-said="${form}"]`);
+    const fold = bar.querySelector('[data-bulk-fold]');
+    const clear = bar.querySelector('[data-bulk-clear]');
     const count = bar.querySelector('[data-bulk-count]');
     const apply = bar.querySelector('[data-bulk-apply]');
     const boxes = Array.from(table.querySelectorAll('tbody input[type="checkbox"]'));
     const all = table.querySelector('thead input[type="checkbox"]');
+    // An answer that says what was wrong stays in sight, open above the table, until something is ticked.
+    let refused = bar.querySelector('.error') !== null;
+    let before = null;
+    let saying = 0;
+
+    // The bar comes, goes, or stays, with the count.
+    function place(ticked) {
+        refused = refused && ticked === 0;
+        bar.classList.toggle('is-raised', ticked > 0);
+        bar.hidden = ticked === 0 && !refused;
+
+        if (hint) {
+            hint.hidden = refused;
+        }
+
+        if (said && before !== null && before !== ticked) {
+            clearTimeout(saying);
+            saying = setTimeout(() => {
+                said.textContent = ticked === 0 ? 'None ticked' : `${ticked} ticked`;
+            }, 500);
+        }
+
+        before = ticked;
+    }
+
+    // Only a narrow or low window folds the fields (keep.css); elsewhere the class changes nothing.
+    function setFold(folded) {
+        bar.classList.toggle('is-folded', folded);
+        fold?.setAttribute('aria-expanded', String(!folded));
+    }
 
     function update() {
         let ticked = 0;
@@ -59,9 +97,30 @@ function bulk(table) {
             all.checked = ticked > 0 && ticked === boxes.length;
             all.indeterminate = ticked > 0 && ticked < boxes.length;
         }
+
+        place(ticked);
     }
 
-    boxes.forEach((box) => box.addEventListener('change', update));
+    boxes.forEach((box) => box.addEventListener('change', () => {
+        update();
+        // A row near the bottom of the window, now under the bar, moves just clear of it.
+        box.scrollIntoView({ block: 'nearest' });
+    }));
+
+    fold?.addEventListener('click', () => setFold(!bar.classList.contains('is-folded')));
+
+    clear?.addEventListener('click', (event) => {
+        const last = boxes.findLast((box) => box.checked) ?? boxes[0];
+
+        event.preventDefault();
+        bar.reset();
+        boxes.forEach((box) => {
+            box.checked = false;
+        });
+        update();
+        // The bar the link was in is gone: back to the last row that was ticked.
+        last?.focus();
+    });
 
     if (all) {
         all.hidden = false;
@@ -73,7 +132,40 @@ function bulk(table) {
         });
     }
 
+    setFold(!refused);
     update();
+    // Going back to the page, the browser may put the ticks back after this has run.
+    window.addEventListener('pageshow', update);
+}
+
+// A folded table that a link on the page leads to: the link's target is its heading, and following
+// it opens the table too. Without this the heading is still reached, with the fold right under it.
+function opensFor(details) {
+    const target = `#${details.dataset.opensFor}`;
+    const open = () => { details.open = true; };
+    const follow = () => {
+        if (window.location.hash === target) {
+            open();
+        }
+    };
+
+    document.querySelectorAll(`a[href="${target}"]`).forEach((link) => link.addEventListener('click', open));
+    window.addEventListener('hashchange', follow);
+    follow();
+}
+
+// What is folded prints open. keep.css does it where the browser can; this is for one that can't.
+function printsOpen() {
+    let opened = [];
+
+    window.addEventListener('beforeprint', () => {
+        opened = Array.from(document.querySelectorAll('.due-more:not([open]), .todo-more > details:not([open])'));
+        opened.forEach((details) => { details.open = true; });
+    });
+    window.addEventListener('afterprint', () => {
+        opened.forEach((details) => { details.open = false; });
+        opened = [];
+    });
 }
 
 // An amount typed in a split line in the currency's smallest unit: with two
@@ -254,6 +346,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-wait]').forEach(waits);
     document.querySelectorAll('[data-print]').forEach(prints);
     document.querySelectorAll('[data-bulk-table]').forEach(bulk);
+    document.querySelectorAll('[data-opens-for]').forEach(opensFor);
+    printsOpen();
     document.querySelectorAll('[data-split]').forEach(split);
     document.querySelectorAll('[data-pick-total]').forEach(picks);
     document.querySelectorAll('[data-tax-tick]').forEach(taxTick);

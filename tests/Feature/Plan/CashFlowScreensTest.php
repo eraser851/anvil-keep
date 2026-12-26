@@ -5,6 +5,8 @@ namespace Tests\Feature\Plan;
 use App\Accounts\AccountKind;
 use App\Models\PlannedItem;
 use App\Models\RecurringItem;
+use App\Plan\CashFlow\CashFlow;
+use App\Plan\CashFlow\Event;
 use App\Recurring\RecurringService;
 use Tests\Concerns\MakesSmallHouseholds;
 use Tests\Concerns\ParsesHtml;
@@ -125,6 +127,44 @@ class CashFlowScreensTest extends TestCase
         $this->get(route('planned.link', $registration))->assertOk()->assertSee('Car registration');
         $this->post(route('planned.store'), ['name' => 'School trip', 'date' => '2026-11-20', 'account' => $chk->id, 'direction' => 'out', 'amount' => '45.00'])->assertRedirect(route('bills.index'));
         $this->get(route('cash-flow', ['account' => $chk->id]))->assertSeeInOrder(['Nov 20, 2026', 'School trip', 'One-time', '−$45.00']);
+    }
+
+    public function test_two_or_more_overdue_on_a_day_are_one_row_that_opens_and_none_is_lost(): void
+    {
+        $this->buildThePlan();
+        $squash = static fn ($n): string => trim(preg_replace('/\s+/', ' ', $n->textContent));
+
+        // One overdue stays a row of its own.
+        $this->get(route('cash-flow'))->assertOk()->assertDontSee('day-more');
+
+        // Three weeks on with nothing imported: many are assumed tomorrow.
+        $this->at('2026-11-14 12:00');
+        $chk = $this->accounts['chk'];
+        $day = app(CashFlow::class)->project('2026-11-14')->account($chk->id)->days[0];
+        $waiting = array_values(array_filter($day['events'], static fn (Event $e): bool => $e->kind === Event::OVERDUE));
+        $others = array_values(array_filter($day['events'], static fn (Event $e): bool => $e->kind !== Event::OVERDUE));
+        $this->assertGreaterThan(3, count($waiting));
+
+        foreach ([['account' => $chk->id], ['account' => $chk->id, 'every' => 1]] as $query) {
+            $x = $this->xpath($this->htmlDocument($this->get(route('cash-flow', $query))->assertOk()->getContent()));
+
+            // The table's row: closed, saying how many, with the day's own figures outside the fold.
+            $row = $x->query('//table//tr[@class="day-row" or starts-with(@class, "day-row ")]');
+            $this->assertSame(1, $row->length);
+            $row = $row->item(0);
+            $this->assertSame(1, $x->query('.//details[not(@open)]', $row)->length);
+            $this->assertSame(count($waiting).' expected dates not seen yet, assumed tomorrow', $squash($x->query('.//summary', $row)->item(0)));
+            $this->assertSame([$day['everyday']->format(), $day['end']->format()], array_map($squash, iterator_to_array($x->query('./td[position() > 1]', $row))));
+
+            // Every one of them is there, in the table and in a phone's list, with its date and amount.
+            $want = array_map(static fn (Event $e): string => $e->name.$e->note().$e->amount->format(), $waiting);
+            $this->assertSame($want, array_map($squash, iterator_to_array($x->query('.//details//li', $row))));
+            $this->assertSame($want, array_map($squash, iterator_to_array($x->query('//ul[@class="event-list"]//li[@class="day-fold"]/details[not(@open)]//li'))));
+
+            // What else that day has follows it, in rows of its own.
+            $next = array_map($squash, iterator_to_array($x->query('./following-sibling::tr[position() <= '.count($others).'][@class="same-day"]/td[1]', $row)));
+            $this->assertSame(array_map(static fn (Event $e): string => $e->name.$e->note(), $others), $next);
+        }
     }
 
     public function test_with_no_account_included_it_asks_which(): void

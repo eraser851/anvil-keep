@@ -23,7 +23,6 @@
 @section('content')
     @include('investments.tabs')
     <div class="stack-lg">
-        @include('investments.gains.tabs')
         <p class="lead">How Keep does the arithmetic behind Holdings, a holding's page and Gains. It is not tax advice: your broker's year-end form is the authority, and how a rule applies to you is a question for a tax preparer.</p>
 
         <section class="panel" aria-labelledby="gh-confirm">
@@ -31,6 +30,7 @@
                 <div>
                     <h2 id="gh-confirm">Still to be confirmed</h2>
                     <p class="muted small">Keep follows each of these as written here, and each is worked out in one place in Keep. Each says where the rule was read; none has been confirmed by a tax preparer.</p>
+                    @include('investments.gains.tabs')
                 </div>
             </div>
             <ol class="stack">

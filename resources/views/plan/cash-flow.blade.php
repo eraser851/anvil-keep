@@ -5,13 +5,15 @@
     account (or all, added up), 30, 60 or 90 days, everyday spending on or off; the
     warning, a card with no payment item, an overdue bill assumed tomorrow; the chart
     with its sentence, the low point, and the days with something on them (every day on
-    request; on a phone, a list of the days); the account's cushion and warning; how it
+    request; on a phone, a list of the days; the overdue ones assumed tomorrow are one row that
+    opens in place, as the notice above lists them); the account's cushion and warning; how it
     is worked out. Arithmetic only: nothing here says what to do.
 --}}
 
 @use('App\Http\Controllers\CashFlowController')
 @use('App\Models\Account')
 @use('App\Accounts\AccountKind')
+@use('App\Plan\CashFlow\Event')
 @use('App\Support\Show')
 
 @section('title', 'Cash flow')
@@ -23,6 +25,9 @@
     $overdue = collect($projection->accounts)->flatMap(fn ($p) => $p->overdue())->unique(fn ($e) => $e->item?->id.'|'.$e->since)->values();
     $listed = collect($projection->accounts)->flatMap(fn ($p) => $p->overdueListed)->values();
     $rows = $one === null ? null : ($every ? $one->days : $one->eventDays());
+    // Two or more overdue ones assumed on a day are one row that opens in place; the day's other events follow it.
+    $assumed = fn (array $day): array => array_values(array_filter($day['events'], fn ($e) => $e->kind === Event::OVERDUE));
+    $others = fn (array $day): array => array_values(array_filter($day['events'], fn ($e) => $e->kind !== Event::OVERDUE));
 @endphp
 
 @section('content')
@@ -169,6 +174,33 @@
                                         $isLow = $day['date'] === $one->low['date'];
                                         $below = $one->warns && $day['end']->compareTo($one->cushion) < 0;
                                     @endphp
+                                    @if (count($waiting = $assumed($day)) > 1)
+                                        <tr @class(['day-row', 'row-low' => $isLow])>
+                                            <th scope="row">{{ Show::shortDay($day['date']) }}@if ($isLow) (lowest)@endif</th>
+                                            <td colspan="2">
+                                                <details class="due-more day-more">
+                                                    <summary>{{ count($waiting) }} expected dates not seen yet, assumed tomorrow</summary>
+                                                    <ul>
+                                                        @foreach ($waiting as $event)
+                                                            <li><span>{{ $event->name }}<span class="ev-note">{{ $event->note() }}</span></span><span class="amount">{{ $event->amount->format() }}</span></li>
+                                                        @endforeach
+                                                    </ul>
+                                                </details>
+                                            </td>
+                                            <td class="numeric"><span class="amount">{{ $day['everyday']->format() }}</span></td>
+                                            <td class="numeric"><span @class(['amount', 'below-line' => $below])>{{ $day['end']->format() }}</span></td>
+                                        </tr>
+                                        @foreach ($others($day) as $event)
+                                            <tr class="same-day">
+                                                <th scope="row"><span class="visually-hidden">{{ Show::shortDay($day['date']) }}</span></th>
+                                                <td>{{ $event->name }}@if ($event->note() !== null)<span class="ev-note">{{ $event->note() }}</span>@endif</td>
+                                                <td class="numeric"><span class="amount">{{ $event->amount->format() }}</span></td>
+                                                <td class="numeric"></td>
+                                                <td class="numeric"></td>
+                                            </tr>
+                                        @endforeach
+                                        @continue
+                                    @endif
                                     @forelse ($day['events'] as $i => $event)
                                         <tr @class(['row-low' => $isLow && $i === 0, 'same-day' => $i > 0])>
                                             <th scope="row">@if ($i === 0){{ Show::shortDay($day['date']) }}@if ($isLow) (lowest)@endif @else<span class="visually-hidden">{{ Show::shortDay($day['date']) }}</span>@endif</th>
@@ -201,7 +233,19 @@
                         <li>
                             <span class="ev-day"><span>{{ Show::shortDay($day['date']) }}@if ($day['date'] === $one->low['date']) (lowest)@endif</span><span @class(['amount', 'below-line' => $one->warns && $day['end']->compareTo($one->cushion) < 0])>{{ $day['end']->format() }}</span></span>
                             <ul>
-                                @foreach ($day['events'] as $event)
+                                @if ($folded = count($waiting = $assumed($day)) > 1)
+                                    <li class="day-fold">
+                                        <details class="due-more day-more">
+                                            <summary>{{ count($waiting) }} expected dates not seen yet, assumed tomorrow</summary>
+                                            <ul>
+                                                @foreach ($waiting as $event)
+                                                    <li><span>{{ $event->name }}<span class="ev-note">{{ $event->note() }}</span></span><span class="amount">{{ $event->amount->format() }}</span></li>
+                                                @endforeach
+                                            </ul>
+                                        </details>
+                                    </li>
+                                @endif
+                                @foreach ($folded ? $others($day) : $day['events'] as $event)
                                     <li><span>{{ $event->name }}@if ($event->note() !== null)<span class="ev-note">{{ $event->note() }}</span>@endif</span><span class="amount">{{ $event->amount->format() }}</span></li>
                                 @endforeach
                                 @if ($projection->everyday)

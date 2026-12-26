@@ -91,7 +91,24 @@ class DebtScreensTest extends TestCase
             ->assertSeeInOrder(['November 2026', 'Everyday Cash Mastercard', '$318.40', '$7.19', '$240.00', '$85.59', 'Oakline Home store card (promotional rate)', '$860.00', '$0.00', '$30.00', '$830.00'])
             ->assertSeeInOrder(['Travel Rewards Visa', '$1,284.57', '$24.27', '$35.00', '$1,273.84', 'Car loan', '$14,872.19', '$80.43', '$389.47', '$14,563.15', 'Nov 2026 in all', '$111.89', '$794.47', '$17,852.58'])
             ->assertSeeInOrder(['December 2028', 'Car loan (paid off)', '$122.98', '$0.67', '$123.65', '$0.00', 'Dec 2028 in all']);
-        $this->assertSame(26, $this->xpath($this->htmlDocument($schedule->getContent()))->query('//table[contains(@class, "sched-table")]/tbody')->length);
+        $x = $this->xpath($this->htmlDocument($schedule->getContent()));
+        $this->assertSame(26, $x->query('//table[contains(@class, "sched-table")]/tbody')->length);
+
+        // Its first twelve months are shown and the other fourteen open in place; none is there twice.
+        $months = static fn (string $where): array => array_map(static fn ($th): string => trim($th->textContent), iterator_to_array($x->query($where.'//table[contains(@class, "sched-table")]/tbody/tr[1]/th')));
+        $rest = '//details[not(@open)][summary[normalize-space()="Show all 26 months"]]';
+        $this->assertCount(14, $months($rest));
+        $this->assertSame(['November 2027', 'December 2028'], [$months($rest)[0], $months($rest)[13]]);
+        $this->assertCount(26, array_unique($months('')));
+        $this->assertSame('October 2027', $months('')[11]);
+
+        // The table behind the chart starts closed with all of its months in it; the chart's link goes to its heading, outside the fold.
+        $owed = $x->query('//details[@data-opens-for="owed-table"][not(@open)]');
+        $this->assertSame(1, $owed->length);
+        $this->assertSame('Show all 65 months', trim($x->query('./summary', $owed->item(0))->item(0)->textContent));
+        $this->assertSame(65, $x->query('.//tbody/tr', $owed->item(0))->length);
+        $this->assertSame(1, $x->query('//h2[@id="owed-table"][not(ancestor::details)]')->length);
+        $this->assertSame(1, $x->query('//a[@href="#owed-table"][normalize-space()="The table, with every value"]')->length);
 
         // Keeping it: the old plan is set aside and listed; tracking begins with November.
         $this->post(route('plan.debt.store'), $query)->assertRedirect(route('plan.debt'))

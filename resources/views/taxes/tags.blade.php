@@ -3,8 +3,9 @@
 {{--
     Taxes › Tags (Keep 0.6, plan section A; mockups tags, tags-empty, tags-name-used): the
     list in the order it shows everywhere, each tag's items and total in the year, how they
-    were tagged; Up and Down; Edit; Retire (a used tag is retired, never deleted, as a
-    category) or Delete (never used). The starter list is offered once, none ticked (Z3).
+    were tagged; Edit; Retire (a used tag is retired, never deleted, as a category) or Delete
+    (never used). "Change the order" (?order=1, as on Spending › Rules) shows Up and Down in
+    their place, and "Done" goes back. The starter list is offered once, none ticked (Z3).
     Then the categories that suggest a tag and the rules that add one (Z4), and "Make your own".
 --}}
 
@@ -13,6 +14,22 @@
 @section('title', 'Tax tags')
 @section('eyebrow', 'Taxes')
 @section('heading', 'Tax tags')
+
+@php
+    $canOrder = $tags->count() > 1 && Gate::allows('change-household');
+    $ordering = $canOrder && request()->boolean('order');
+    $inYear = request()->has('year') ? ['year' => $year] : [];
+@endphp
+
+@if ($canOrder)
+    @section('actions')
+        @if ($ordering)
+            <a class="button primary" href="{{ route('taxes.tags', $inYear) }}">Done</a>
+        @else
+            <a class="button secondary" href="{{ route('taxes.tags', $inYear + ['order' => 1]) }}">Change the order</a>
+        @endif
+    @endsection
+@endif
 
 @section('content')
     @include('taxes.tabs')
@@ -55,16 +72,14 @@
                                     <td data-label="How they were tagged">{{ $how === [] ? 'Not used in '.$year : implode(', ', $how) }}</td>
                                     <td class="actions-cell">
                                         <div class="row-actions one-line">
+                                            @if ($ordering)
                                             @unless ($loop->first)
-                                                @can('change-household')
-                                                <form method="post" action="{{ route('taxes.tags.move', $tag) }}">@csrf<input type="hidden" name="direction" value="up"><button type="submit" class="button secondary small">Up<span class="visually-hidden">: move {{ $tag->name }} up</span></button></form>
-                                                @endcan
+                                                <form method="post" action="{{ route('taxes.tags.move', $tag) }}">@csrf<input type="hidden" name="order" value="1">@if (request()->has('year'))<input type="hidden" name="year" value="{{ $year }}">@endif<input type="hidden" name="direction" value="up"><button type="submit" class="button secondary small">Up<span class="visually-hidden">: move {{ $tag->name }} up</span></button></form>
                                             @endunless
                                             @unless ($loop->last)
-                                                @can('change-household')
-                                                <form method="post" action="{{ route('taxes.tags.move', $tag) }}">@csrf<input type="hidden" name="direction" value="down"><button type="submit" class="button secondary small">Down<span class="visually-hidden">: move {{ $tag->name }} down</span></button></form>
-                                                @endcan
+                                                <form method="post" action="{{ route('taxes.tags.move', $tag) }}">@csrf<input type="hidden" name="order" value="1">@if (request()->has('year'))<input type="hidden" name="year" value="{{ $year }}">@endif<input type="hidden" name="direction" value="down"><button type="submit" class="button secondary small">Down<span class="visually-hidden">: move {{ $tag->name }} down</span></button></form>
                                             @endunless
+                                            @else
                                             <x-change-link class="button secondary small" href="{{ route('taxes.tags.edit', $tag) }}">Edit<span class="visually-hidden"> {{ $tag->name }}</span></x-change-link>
                                             @if ($tag->isRetired())
                                                 @can('change-household')
@@ -78,6 +93,7 @@
                                                 @can('change-household')
                                                 <form method="post" action="{{ route('taxes.tags.destroy', $tag) }}">@csrf @method('DELETE')<button type="submit" class="button danger small">Delete<span class="visually-hidden"> {{ $tag->name }}</span></button></form>
                                                 @endcan
+                                            @endif
                                             @endif
                                         </div>
                                     </td>

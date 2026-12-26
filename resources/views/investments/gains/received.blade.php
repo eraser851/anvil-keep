@@ -16,17 +16,19 @@
 @section('content')
     @include('investments.tabs')
     <div class="stack-lg">
-        @include('investments.gains.tabs')
-
         @if ($rows === [])
-            <x-empty-state illustration="no-results" title="Nothing received">
+            <section class="panel" aria-label="Received coins">
+            <div class="panel-heading">@include('investments.gains.tabs')</div>
+            <x-empty-state illustration="no-results" title="Nothing received" plain>
                 Coins from staking, rewards or an airdrop are listed here, each with the value you entered when it came in.
                 <x-slot:actions>
                     <x-change-link class="button secondary" href="{{ route('plan.investments.activity.form', 'received') }}">Record coins received</x-change-link>
                 </x-slot:actions>
             </x-empty-state>
+            </section>
         @else
             <section class="panel" aria-label="Received coins">
+                <div class="panel-heading">@include('investments.gains.tabs')</div>
                 <div class="table-wrap" role="region" aria-labelledby="rc-cap" tabindex="0">
                     <table class="piece-table two-line qf-18">
                         <caption id="rc-cap" class="visually-hidden">Each time coins were received, with the value entered</caption>

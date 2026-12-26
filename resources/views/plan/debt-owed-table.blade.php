@@ -1,6 +1,9 @@
 {{--
     The table behind the total-owed chart (Keep 0.4, X17): each month end, the plan chosen
-    and minimums only; "Paid off" once a schedule has ended.
+    and minimums only; "Paid off" once a schedule has ended. The chart above shows the same,
+    so the table starts closed. The chart's link goes to the heading (always on the page) and,
+    with the page script, opens the table too (data-opens-for); with no script the next stop
+    after the heading is the line that opens it. Open on paper (keep.css, print).
       schedule  the plan's App\Plan\Debt\Schedule
       minimums  minimums only, from the same debts
       label     the order's name
@@ -17,6 +20,8 @@
 @endphp
 <section class="panel" aria-labelledby="owed-table">
     <div class="panel-heading"><div><h2 id="owed-table">Total owed at each month end</h2></div></div>
+    <details class="due-more" data-opens-for="owed-table">
+    <summary>{{ $count === 1 ? 'Show the one month' : "Show all {$count} months" }}</summary>
     <div class="table-wrap">
         <table class="report-table owed-table">
             <caption class="visually-hidden">Total owed by month: {{ strtolower($label) }} and minimums only</caption>
@@ -28,4 +33,5 @@
             </tbody>
         </table>
     </div>
+    </details>
 </section>

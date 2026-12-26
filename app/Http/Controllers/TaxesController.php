@@ -219,7 +219,11 @@ class TaxesController extends Controller
         $up = $request->input('direction') === 'up';
         $this->tags->move($tag, $up ? 'up' : 'down');
 
-        return redirect()->route('taxes.tags')->with('status', "Moved {$tag->name} ".($up ? 'up.' : 'down.'));
+        // Moved from "Change the order": back to it, saying where the tag stands now.
+        $back = $request->boolean('order') ? array_filter(['year' => $request->integer('year'), 'order' => 1]) : [];
+
+        return redirect()->route('taxes.tags', $back)->with('status', "Moved {$tag->name} ".($up ? 'up.' : 'down.'))
+            ->with('status_detail', 'It is now number '.$tag->refresh()->position.' of '.TaxTag::query()->count().'.');
     }
 
     public function retire(TaxTag $tag): RedirectResponse

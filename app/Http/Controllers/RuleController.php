@@ -104,7 +104,10 @@ class RuleController extends Controller
     {
         $this->rules->move($rule, $request->input('direction') === 'up' ? 'up' : 'down');
 
-        return redirect()->route('rules.index')->with('status', "Moved {$rule->name} ".($request->input('direction') === 'up' ? 'up.' : 'down.'));
+        // Moved from "Change the order": back to it, saying where the rule stands now.
+        return redirect()->route('rules.index', $request->boolean('order') ? ['order' => 1] : [])
+            ->with('status', "Moved {$rule->name} ".($request->input('direction') === 'up' ? 'up.' : 'down.'))
+            ->with('status_detail', 'It is now number '.$rule->refresh()->position.' of '.Rule::query()->count().'.');
     }
 
     public function toggle(Rule $rule): RedirectResponse
