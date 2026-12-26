@@ -153,7 +153,7 @@
                                 @php $r = $row['reconciliation']; @endphp
                                 <tr>
                                     <td data-label="Statement">{{ Show::day($r->statement_date) }}@if ($r->isChangedSince()) <span class="status chip accent">Changed since</span>@endif</td>
-                                    <td class="numeric" data-label="Closing balance"><span class="amount">{{ $r->closingBalance()->format() }}</span></td>
+                                    <td class="numeric main-amount" data-label="Closing balance"><span class="amount">{{ $r->closingBalance()->format() }}</span></td>
                                     <td class="numeric" data-label="Transactions">{{ $row['count'] }}</td>
                                     <td data-label="Reconciled"><time datetime="{{ $r->finished_at?->toIso8601String() }}">{{ Show::shortDay($r->finished_at === null ? null : Anvil\Core\Clock::local($r->finished_at)) }}</time></td>
                                 </tr>

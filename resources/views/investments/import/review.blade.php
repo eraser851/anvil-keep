@@ -104,7 +104,7 @@
                                     <td data-label="Action">{{ $row['action'] === '' ? '—' : $row['action'] }}</td>
                                     <td data-label="Symbol">@if ($row['symbol'] === '')<span class="muted">—</span>@else<span class="sym">{{ $row['symbol'] }}</span>@endif</td>
                                     <td class="numeric" data-label="Quantity">@if ($row['quantity_text'] === '')<span class="muted">—</span>@else<span class="qty">{{ str_replace('-', '−', $row['quantity_text']) }}</span>@endif</td>
-                                    <td class="numeric lead-cell" data-label="{{ $moneyLabel }}">@if ($row['money'] !== null)<span class="amount">{{ $mapping->column('amount') !== null ? $row['money']->formatSigned() : $row['money']->format() }}</span>@elseif ($row['money_text'] === '')<span class="muted">None</span>@else{{ $row['money_text'] }}@endif</td>
+                                    <td class="numeric lead-cell main-amount" data-label="{{ $moneyLabel }}">@if ($row['money'] !== null)<span class="amount">{{ $mapping->column('amount') !== null ? $row['money']->formatSigned() : $row['money']->format() }}</span>@elseif ($row['money_text'] === '')<span class="muted">None</span>@else{{ $row['money_text'] }}@endif</td>
                                     <td class="wide-cell" data-label="">
                                         <span class="row-state">{{ $in ? ActivityKind::from($row['kind'])->label() : $row['reason'] }}</span>
                                         @foreach ($row['notes'] as $note)

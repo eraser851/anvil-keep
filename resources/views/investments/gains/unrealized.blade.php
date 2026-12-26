@@ -66,10 +66,10 @@
                         <thead><tr><th scope="col">Type</th><th scope="col" class="numeric">Value</th><th scope="col" class="numeric">Of the total</th></tr></thead>
                         <tbody>
                             @foreach ($allocation['rows'] as $r)
-                                <tr><th scope="row">{{ $r['label'] }}</th><td class="numeric lead-cell" data-label="Value"><span class="amount">{{ $r['value']->format() }}</span></td><td class="numeric" data-label="Of the total"><span class="pct">{{ $r['percent'] }}%</span></td></tr>
+                                <tr><th scope="row">{{ $r['label'] }}</th><td class="numeric lead-cell main-amount" data-label="Value"><span class="amount">{{ $r['value']->format() }}</span></td><td class="numeric" data-label="Of the total"><span class="pct">{{ $r['percent'] }}%</span></td></tr>
                             @endforeach
                         </tbody>
-                        <tfoot><tr class="total-row"><th scope="row">The investment accounts</th><td class="numeric lead-cell" data-label="Value"><span class="amount">{{ $allocation['total']->format() }}</span></td><td class="numeric" data-label="Of the total"><span class="pct">100.0%</span></td></tr></tfoot>
+                        <tfoot><tr class="total-row"><th scope="row">The investment accounts</th><td class="numeric lead-cell main-amount" data-label="Value"><span class="amount">{{ $allocation['total']->format() }}</span></td><td class="numeric" data-label="Of the total"><span class="pct">100.0%</span></td></tr></tfoot>
                     </table>
                 </div>
             @endif

@@ -46,9 +46,10 @@ return [
             // Keep 0.5, decision (bbbb): every transaction takes the write lock when it begins
             // (BEGIN IMMEDIATE), so two saves at the same instant wait their turn (the busy
             // timeout) instead of one failing with "database is locked" when both read and then
-            // write. Laravel applies it on PHP 8.4 and later only (SQLiteConnection); on PHP 8.3
-            // PDO begins a deferred transaction, and the try-and-undo paths still take the lock
-            // themselves (App\Invest\ActivityPreview::beginWriting()). MySQL and MariaDB never
+            // write. Laravel applies it on PHP 8.4 and later only (SQLiteConnection); on PHP 8.3 the
+            // platform's own connection takes the lock (WriteLockSqliteConnection), and the
+            // try-and-undo paths still take it themselves too
+            // (App\Invest\ActivityPreview::beginWriting()). MySQL and MariaDB never
             // read this: it is the SQLite connection's alone. On those two a save takes its turn by
             // locking one row first (App\Support\Saving, Keep 0.6).
             'transaction_mode' => 'IMMEDIATE',

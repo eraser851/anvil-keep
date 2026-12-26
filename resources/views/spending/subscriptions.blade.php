@@ -65,7 +65,7 @@
                                             @if ($item->payee !== null && $item->payee !== $item->name)<span class="sub-payee">{{ $item->payee }}</span>@endif
                                         </th>
                                         <td data-label="How often">{{ $item->rhythm->label() }}</td>
-                                        <td class="numeric" data-label="Amount"><span class="amount">{{ $item->amount()->abs()->format() }}</span></td>
+                                        <td class="numeric main-amount" data-label="Amount"><span class="amount">{{ $item->amount()->abs()->format() }}</span></td>
                                         <td class="numeric" data-label="A month"><span class="amount">{{ $s['monthly']->format() }}</span></td>
                                         <td class="numeric" data-label="A year"><span class="amount">{{ $s['annual']->format() }}</span></td>
                                         <td data-label="Next">@if ($item->next_date !== null)<time datetime="{{ Show::iso($item->next_date) }}">{{ Show::shortDay($item->next_date) }}</time>@endif</td>

@@ -74,7 +74,7 @@
                             <tr>
                                 <th scope="row">{{ Show::shortDay($row['day']) }}@if ($month === $report->partial)*@endif</th>
                                 @foreach ($row['groups'] as $group => $amount)<td class="numeric" data-label="{{ $group }}"><span class="amount">{{ $amount->format() }}</span></td>@endforeach
-                                <td class="numeric" data-label="Net worth"><strong class="amount">{{ $row['net']->format() }}</strong></td>
+                                <td class="numeric main-amount" data-label="Net worth"><strong class="amount">{{ $row['net']->format() }}</strong></td>
                                 <td class="numeric" data-label="Change"><span class="amount">{{ $row['change']->formatSigned() }}</span></td>
                             </tr>
                         @endforeach

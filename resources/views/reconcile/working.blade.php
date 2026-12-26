@@ -140,8 +140,8 @@
                                 <tr @class(['is-ticked' => $ticked])>
                                     <td class="col-tick" @unless ($mayChange) data-label="On the statement" @endunless>@if ($mayChange)<input type="checkbox" id="tick-{{ $t->id }}" name="ticked[]" value="{{ $t->id }}" @checked($ticked) aria-label="On the statement: {{ $t->payee }}, {{ Show::monthDay($t->date) }}, {{ $t->amount()->format() }}">@else{{ $ticked ? 'Ticked' : 'Not ticked' }}@endif</td>
                                     <td data-label="Date"><time datetime="{{ Show::iso($t->date) }}">{{ Show::monthDay($t->date) }}</time></td>
-                                    <td data-label="Payee"><span class="payee">{{ $t->payee }}</span>@if ($typedBy($t)) <span class="muted small">Typed by you</span>@endif</td>
-                                    <td class="numeric" data-label="Amount"><span class="amount">{{ $t->amount()->format() }}</span></td>
+                                    <td class="row-lead" data-label="Payee"><span class="payee">{{ $t->payee }}</span>@if ($typedBy($t)) <span class="muted small">Typed by you</span>@endif</td>
+                                    <td class="numeric main-amount" data-label="Amount"><span class="amount">{{ $t->amount()->format() }}</span></td>
                                 </tr>
                             @endforeach
                         </tbody>

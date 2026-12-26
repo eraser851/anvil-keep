@@ -68,9 +68,9 @@
                                     @php $t = $item instanceof App\Models\TransactionSplit ? $item->transaction : $item; @endphp
                                     <tr>
                                         <td data-label="Date"><time datetime="{{ Show::iso($t->date) }}">{{ Show::shortDay($t->date) }}</time></td>
-                                        <td data-label="Payee"><a href="{{ route('transactions.edit', $t) }}">{{ $t->payee }}</a>@if ($item instanceof App\Models\TransactionSplit) <span class="meta">line {{ $item->position }}</span>@endif</td>
+                                        <td class="row-lead" data-label="Payee"><a href="{{ route('transactions.edit', $t) }}">{{ $t->payee }}</a>@if ($item instanceof App\Models\TransactionSplit) <span class="meta">line {{ $item->position }}</span>@endif</td>
                                         <td data-label="Account">{{ $t->account->name }}</td>
-                                        <td data-label="Amount" class="numeric"><span class="amount">{{ App\Money\Money::ofMinor($item->amount_minor)->formatSigned() }}</span></td>
+                                        <td data-label="Amount" class="numeric main-amount"><span class="amount">{{ App\Money\Money::ofMinor($item->amount_minor)->formatSigned() }}</span></td>
                                     </tr>
                                 @endforeach
                             </tbody>

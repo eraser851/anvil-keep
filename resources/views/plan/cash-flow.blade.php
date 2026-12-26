@@ -291,7 +291,7 @@
                                 <tr @class(['row-low' => $day['date'] === $projection->allLow['date']])>
                                     <th scope="row">{{ Show::shortDay($day['date']) }}@if ($day['date'] === $projection->allLow['date']) (lowest)@endif</th>
                                     @foreach ($projection->accounts as $p)<td class="numeric" data-label="{{ $p->account->name }}"><span class="amount">{{ $p->days[$i]['end']->format() }}</span></td>@endforeach
-                                    <td class="numeric" data-label="Added up"><span class="amount">{{ $day['end']->format() }}</span></td>
+                                    <td class="numeric main-amount" data-label="Added up"><span class="amount">{{ $day['end']->format() }}</span></td>
                                 </tr>
                             @endforeach
                         </tbody>

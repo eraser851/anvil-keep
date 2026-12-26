@@ -159,7 +159,7 @@
                                     <th scope="row"><x-change-link :text="true" href="{{ route('planned.edit', $o) }}">{{ $o->name }}</x-change-link>@if ($o->category !== null)<span class="ends">{{ $o->category->label() }}</span>@elseif ($o->transferAccount !== null)<span class="ends">Transfer to {{ $o->transferAccount->name }}</span>@endif</th>
                                     <td data-label="Date"><time datetime="{{ Show::iso($o->date) }}">{{ Show::shortDay($o->date) }}</time></td>
                                     <td data-label="Account">{{ $o->account->name }}</td>
-                                    <td class="numeric" data-label="Amount"><span class="amount">{{ $o->amount()->formatSigned() }}</span></td>
+                                    <td class="numeric main-amount" data-label="Amount"><span class="amount">{{ $o->amount()->formatSigned() }}</span></td>
                                     <td data-label="Done">@if ($o->isDone())<span class="cluster"><a href="{{ route('transactions.edit', $o->transaction_id) }}">Paid {{ Show::monthDay($o->transaction?->date) }}</a>@can('change-household') <a href="{{ route('planned.link', $o) }}">Change<span class="visually-hidden"> the payment of {{ $o->name }}</span></a>@endcan</span>@else<x-change-link href="{{ route('planned.link', $o) }}">Link the payment<span class="visually-hidden"> of {{ $o->name }}</span></x-change-link>@endif</td>
                                 </tr>
                             @endforeach

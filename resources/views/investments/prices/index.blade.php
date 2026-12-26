@@ -55,14 +55,14 @@
                                 @if ($l === null)
                                     <tr class="is-flagged">
                                         <th scope="row"><span class="sym">{{ $s->symbol }}</span><span class="sec-name">{{ $s->name }}</span></th>
-                                        <td class="numeric lead-cell" data-label="Latest price"><span class="flag-mark chip warn">No price</span></td>
+                                        <td class="numeric lead-cell main-amount" data-label="Latest price"><span class="flag-mark chip warn">No price</span></td>
                                         <td data-label="On"><span class="muted">Never priced: valued at cost</span></td>
                                         <td data-label="From">—</td>
                                     </tr>
                                 @else
                                     <tr>
                                         <th scope="row"><span class="sym">{{ $s->symbol }}</span><span class="sec-name">{{ $s->name }}</span></th>
-                                        <td class="numeric lead-cell" data-label="Latest price"><span class="price">{{ $l['price']->format() }}</span></td>
+                                        <td class="numeric lead-cell main-amount" data-label="Latest price"><span class="price">{{ $l['price']->format() }}</span></td>
                                         <td data-label="On"><time datetime="{{ $l['date'] }}">{{ Show::shortDay($l['date']) }}</time></td>
                                         <td data-label="From">{{ Prices::sourceLabel($l['source']) }}</td>
                                     </tr>
@@ -104,14 +104,14 @@
                                         @if ($h['price'] === null)
                                             <tr class="is-flagged">
                                                 <th scope="row"><time datetime="{{ $h['date'] }}">{{ Show::shortDay($h['date']) }}</time></th>
-                                                <td class="numeric lead-cell" data-label="Price"><span class="flag-mark chip warn">None</span></td>
+                                                <td class="numeric lead-cell main-amount" data-label="Price"><span class="flag-mark chip warn">None</span></td>
                                                 <td data-label="From">Values on this day use {{ substr($h['uses'], 0, 4) === substr($h['date'], 0, 4) ? Show::monthDay($h['uses']) : Show::shortDay($h['uses']) }}'s</td>
                                                 <td data-label=""></td>
                                             </tr>
                                         @else
                                             <tr>
                                                 <th scope="row"><time datetime="{{ $h['date'] }}">{{ Show::shortDay($h['date']) }}</time></th>
-                                                <td class="numeric lead-cell" data-label="Price"><span class="price">{{ $h['price']->format() }}</span></td>
+                                                <td class="numeric lead-cell main-amount" data-label="Price"><span class="price">{{ $h['price']->format() }}</span></td>
                                                 <td data-label="From">{{ Prices::sourceLabel($h['source']) }}</td>
                                                 <td data-label=""><x-change-link href="{{ route('plan.investments.prices.edit', $h['id']) }}">Change<span class="visually-hidden"> the price of {{ Show::shortDay($h['date']) }}</span></x-change-link></td>
                                             </tr>

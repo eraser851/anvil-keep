@@ -32,8 +32,8 @@
                                 @php $t = $change['transaction']; @endphp
                                 <tr>
                                     <td data-label="Date"><time datetime="{{ Show::iso($t->date) }}">{{ Show::shortDay($t->date) }}</time></td>
-                                    <td data-label="Payee">{{ $t->payee }}</td>
-                                    <td data-label="Amount" class="amount">{{ $t->amount()->formatSigned() }}</td>
+                                    <td class="row-lead" data-label="Payee">{{ $t->payee }}</td>
+                                    <td data-label="Amount" class="amount main-amount">{{ $t->amount()->formatSigned() }}</td>
                                     <td data-label="Tag">{{ $change['tag']->name }}</td>
                                     <td data-label="Rule">{{ $change['rule']->name }}</td>
                                 </tr>

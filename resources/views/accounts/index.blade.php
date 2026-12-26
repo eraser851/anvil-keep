@@ -38,14 +38,14 @@
                         <thead><tr><th scope="col">Account</th><th scope="col">Last import</th><th scope="col" class="numeric">Transactions</th><th scope="col" class="numeric">Balance today</th></tr></thead>
                         @foreach ($groups as $group)
                             <tbody>
-                                <tr class="group-row"><th scope="rowgroup" colspan="3">{{ $group->label }}</th><td class="numeric amount">{{ $group->total->format() }}</td></tr>
+                                <tr class="group-row"><th scope="rowgroup" colspan="3">{{ $group->label }}</th><td class="numeric amount main-amount">{{ $group->total->format() }}</td></tr>
                                 @foreach ($group->accounts as $row)
                                     @php $account = $row['account']; @endphp
                                     <tr>
                                         <td><a class="account-name" href="{{ route('accounts.show', $account) }}">{{ $account->name }}</a>@include('partials.account-meta', ['account' => $account, 'lastImport' => null])</td>
                                         <td data-label="Last import">{{ isset($lastImports[$account->id]) ? Show::relativeMoment($lastImports[$account->id]) : 'Typed in, no imports' }}</td>
                                         <td class="numeric" data-label="Transactions">{{ number_format($counts[$account->id] ?? 0) }}</td>
-                                        <td class="numeric amount" data-label="Balance">{{ $row['balance']->format() }}@isset($row['holdings'])<span class="label-note">Cash {{ $row['cash']->format() }}, holdings {{ $row['holdings']->format() }}</span>@endisset</td>
+                                        <td class="numeric amount main-amount" data-label="Balance">{{ $row['balance']->format() }}@isset($row['holdings'])<span class="label-note">Cash {{ $row['cash']->format() }}, holdings {{ $row['holdings']->format() }}</span>@endisset</td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -73,7 +73,7 @@
                                         <td><a class="account-name" href="{{ route('accounts.show', $account) }}">{{ $account->name }}</a>@include('partials.account-meta', ['account' => $account, 'lastImport' => null, 'kind' => true])</td>
                                         <td data-label="Archived on">{{ Show::shortDay($account->archived_at) }}</td>
                                         <td class="numeric" data-label="Transactions">{{ number_format($counts[$account->id] ?? 0) }}</td>
-                                        <td class="numeric amount" data-label="Balance">{{ $archivedBalances[$account->id]->format() }}</td>
+                                        <td class="numeric amount main-amount" data-label="Balance">{{ $archivedBalances[$account->id]->format() }}</td>
                                         <td class="actions-cell">
                                             <div class="row-actions">
                                                 @can('change-household')

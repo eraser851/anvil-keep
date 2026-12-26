@@ -96,7 +96,7 @@
                                         @if ($filters['account'] === null)<td data-label="Account">{{ $row['account'] }}</td>@endif
                                         <td data-label="Security">@if ($row['symbol'] !== null)<span class="sym">{{ $row['symbol'] }}</span>@else<span class="muted">—</span>@endif</td>
                                         <td class="numeric" data-label="Quantity">{{ Show::quantity($row['quantity']) }}</td>
-                                        <td class="numeric lead-cell" data-label="Cash">@forelse ($row['cash'] as $amount)<span class="amount">{{ $amount->formatSigned() }}</span>@if (! $loop->last)<br>@endif @empty<span class="muted">No cash</span>@endforelse</td>
+                                        <td class="numeric lead-cell main-amount" data-label="Cash">@forelse ($row['cash'] as $amount)<span class="amount">{{ $amount->formatSigned() }}</span>@if (! $loop->last)<br>@endif @empty<span class="muted">No cash</span>@endforelse</td>
                                         <td class="wide-cell" data-label="Lots">{{ $row['lots'] }}</td>
                                         <td data-label=""><span class="cluster">
                                             <x-change-link href="{{ route('plan.investments.activity.edit', $row['edit_id']) }}">Change<span class="visually-hidden"> the {{ mb_strtolower($row['label']) }} of {{ Show::shortDay($row['date']) }}</span></x-change-link>

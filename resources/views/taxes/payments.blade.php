@@ -106,7 +106,7 @@
                                                     <span class="muted">Not linked</span>
                                                 @endif
                                             </td>
-                                            <td class="numeric" data-label="Amount">
+                                            <td class="numeric main-amount" data-label="Amount">
                                                 @if ($payment->isWaiting())
                                                     <x-change-link href="{{ route('taxes.payments.edit', $payment) }}">Record the payment<span class="visually-hidden">: {{ $payment->period }}</span></x-change-link>
                                                 @else
@@ -116,7 +116,7 @@
                                         </tr>
                                     @endforeach
                                 </tbody>
-                                <tfoot><tr class="total-row"><th scope="row">For {{ $year }}</th><td></td><td></td><td></td><td class="numeric" data-label="Total"><span class="amount" data-list-total>{{ $p['total']->format() }}</span></td></tr></tfoot>
+                                <tfoot><tr class="total-row"><th scope="row">For {{ $year }}</th><td></td><td></td><td></td><td class="numeric main-amount" data-label="Total"><span class="amount" data-list-total>{{ $p['total']->format() }}</span></td></tr></tfoot>
                             </table>
                         </div>
                         @php $late = $p['rows']->filter(fn ($r) => $r->paid_on !== null && (int) $r->paid_on->format('Y') !== $year)->values(); @endphp
@@ -172,10 +172,10 @@
                                 <thead><tr><th scope="col">Paid to</th><th scope="col">Note</th><th scope="col" class="numeric">Amount</th></tr></thead>
                                 <tbody>
                                     @foreach ($statements['rows'] as $s)
-                                        <tr data-amount-minor="{{ $s->amount_minor }}"><th scope="row" data-label="Paid to"><x-change-link :text="true" hint=": change it" href="{{ route('taxes.payments.edit', $s) }}">{{ $s->paid_to }}</x-change-link></th><td data-label="Note">{{ $s->note }}</td><td class="numeric" data-label="Amount"><span class="amount">{{ $s->amount()->format() }}</span></td></tr>
+                                        <tr data-amount-minor="{{ $s->amount_minor }}"><th scope="row" data-label="Paid to"><x-change-link :text="true" hint=": change it" href="{{ route('taxes.payments.edit', $s) }}">{{ $s->paid_to }}</x-change-link></th><td data-label="Note">{{ $s->note }}</td><td class="numeric main-amount" data-label="Amount"><span class="amount">{{ $s->amount()->format() }}</span></td></tr>
                                     @endforeach
                                 </tbody>
-                                <tfoot><tr class="total-row"><th scope="row">Typed from a statement</th><td></td><td class="numeric" data-label="Total"><span class="amount" data-list-total>{{ $statements['total']->format() }}</span></td></tr></tfoot>
+                                <tfoot><tr class="total-row"><th scope="row">Typed from a statement</th><td></td><td class="numeric main-amount" data-label="Total"><span class="amount" data-list-total>{{ $statements['total']->format() }}</span></td></tr></tfoot>
                             </table>
                         </div>
                     @endif
@@ -200,10 +200,10 @@
                                 <thead><tr><th scope="col">Month</th><th scope="col" class="numeric">Withheld</th></tr></thead>
                                 <tbody>
                                     @foreach ($withholding['by_month'] as $m)
-                                        <tr data-amount-minor="{{ $m['total']->minor() }}"><th scope="row">{{ \Carbon\CarbonImmutable::parse($m['month'].'-01')->format('F Y') }}</th><td class="numeric" data-label="Withheld"><span class="amount">{{ $m['total']->format() }}</span></td></tr>
+                                        <tr data-amount-minor="{{ $m['total']->minor() }}"><th scope="row">{{ \Carbon\CarbonImmutable::parse($m['month'].'-01')->format('F Y') }}</th><td class="numeric main-amount" data-label="Withheld"><span class="amount">{{ $m['total']->format() }}</span></td></tr>
                                     @endforeach
                                 </tbody>
-                                <tfoot><tr class="total-row"><th scope="row">Withheld in all</th><td class="numeric" data-label="Total"><span class="amount" data-list-total>{{ $withholding['total']->format() }}</span></td></tr></tfoot>
+                                <tfoot><tr class="total-row"><th scope="row">Withheld in all</th><td class="numeric main-amount" data-label="Total"><span class="amount" data-list-total>{{ $withholding['total']->format() }}</span></td></tr></tfoot>
                             </table>
                         </div>
                     </section>
@@ -225,11 +225,11 @@
                                         <th scope="row">{{ $line->memo ?? 'Line '.$line->position }}</th>
                                         <td data-label="Category">{{ $line->category?->label() ?? 'Needs a category' }}</td>
                                         <td data-label="Tax tag">@if ($names === [])<span class="muted">None</span>@else{{ implode(', ', $names) }}@endif</td>
-                                        <td class="numeric" data-label="Amount"><span class="amount">{{ $line->amount()->formatSigned() }}</span></td>
+                                        <td class="numeric main-amount" data-label="Amount"><span class="amount">{{ $line->amount()->formatSigned() }}</span></td>
                                     </tr>
                                 @endforeach
                             </tbody>
-                            <tfoot><tr class="total-row"><th scope="row">Deposited</th><td></td><td></td><td class="numeric" data-label="Deposited"><span class="amount">{{ $ex->amount()->formatSigned() }}</span></td></tr></tfoot>
+                            <tfoot><tr class="total-row"><th scope="row">Deposited</th><td></td><td></td><td class="numeric main-amount" data-label="Deposited"><span class="amount">{{ $ex->amount()->formatSigned() }}</span></td></tr></tfoot>
                         </table>
                     </div>
                     <p><a href="{{ route('transactions.edit', $ex) }}">Open this paycheck</a></p>

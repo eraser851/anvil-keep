@@ -68,7 +68,7 @@
                                     <td class="numeric" data-label="In the file"><span class="qty">{{ $p['file_quantity'] }}</span></td>
                                     <td class="numeric" data-label="In Keep">{{ Show::quantity($p['keep_quantity']) }}</td>
                                     <td data-label="Quantity">@if ($p['check'] === PositionsFile::DIFFERS)<span class="flag-mark chip warn">Differs</span>@else Same @endif</td>
-                                    <td class="numeric lead-cell" data-label="Price it sets">
+                                    <td class="numeric lead-cell main-amount" data-label="Price it sets">
                                         @if ($p['price'] === null)
                                             <span class="muted">{{ $p['price_note'] }}</span>
                                         @else
@@ -85,7 +85,7 @@
                                     <td class="numeric" data-label="In the file"><span class="muted">—</span></td>
                                     <td class="numeric" data-label="In Keep">{{ Show::quantity($m['quantity']) }}</td>
                                     <td data-label="Quantity"><span class="flag-mark chip warn">Differs</span></td>
-                                    <td class="numeric lead-cell" data-label="Price it sets"><span class="muted">None</span></td>
+                                    <td class="numeric lead-cell main-amount" data-label="Price it sets"><span class="muted">None</span></td>
                                 </tr>
                             @endforeach
                         </tbody>

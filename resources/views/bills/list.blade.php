@@ -12,8 +12,8 @@
             @forelse ($entries as $entry)
                 <tr>
                     <td data-label="Date"><time datetime="{{ Show::iso($entry['date']) }}">{{ Show::shortDay($entry['date']) }}</time></td>
-                    <td data-label="Item"><strong>{{ $entry['item']->name }}</strong> <span class="meta">{{ $entry['item']->kindLabel() }}</span></td>
-                    <td class="numeric" data-label="Expected"><span class="amount">@include('bills.expected', ['item' => $entry['item']])</span></td>
+                    <td class="row-lead" data-label="Item"><strong>{{ $entry['item']->name }}</strong> <span class="meta">{{ $entry['item']->kindLabel() }}</span></td>
+                    <td class="numeric main-amount" data-label="Expected"><span class="amount">@include('bills.expected', ['item' => $entry['item']])</span></td>
                     <td data-label="Status">@include('bills.state', ['entry' => $entry])</td>
                 </tr>
             @empty

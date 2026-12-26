@@ -40,7 +40,7 @@
                                     <td data-label="Account">{{ $r['account']->name }}</td>
                                     <td data-label="Coin"><span class="sym">{{ $r['symbol'] }}</span></td>
                                     <td class="numeric" data-label="Quantity">{{ Show::quantity($r['quantity']) }}</td>
-                                    <td class="numeric lead-cell" data-label="Value when received"><span class="amount">{{ $r['value']->format() }}</span></td>
+                                    <td class="numeric lead-cell main-amount" data-label="Value when received"><span class="amount">{{ $r['value']->format() }}</span></td>
                                     <td data-label="What it was">{{ $r['what'] === '' ? '—' : $r['what'] }}</td>
                                 </tr>
                             @endforeach

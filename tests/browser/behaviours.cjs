@@ -8,6 +8,9 @@
 //                 with no script it is open above the table and works
 //   foldedTables  the debt schedule's folds: the chart's link reaches the table and opens it, the
 //                 folds open by hand with no script, and everything folded is there on paper
+//   phoneLists    a list on a phone leads with the amount: at the top right, level with the row's name,
+//                 over nothing, its column's name under it, and still read in its own place in the row;
+//                 a ticked row keeps one tint under the pointer
 //
 // Each returns a list of sentences, one for each thing that is not so; an empty list is a pass.
 
@@ -203,4 +206,57 @@ async function foldedTables(page, url) {
   return wrong;
 }
 
-module.exports = { tickedBar, foldedTables };
+/** `lists` are pages whose lists stack on a phone; `ticked` is a page with a list that has a ticked row in it. */
+async function phoneLists(page, lists, ticked) {
+  const wrong = [];
+  const sure = (ok, what) => { if (!ok) wrong.push(what); };
+
+  for (const width of [768, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const url of lists) {
+      await page.goto(url, { waitUntil: 'load' });
+      const rows = await page.locator('main td.main-amount').evaluateAll((cells) => cells.filter((cell) => cell.checkVisibility()).map((cell) => {
+        const row = cell.parentElement;
+        const at = (el) => el.getBoundingClientRect();
+        const text = (el) => at(el).top + parseFloat(getComputedStyle(el).paddingTop);
+        const shown = [...row.children].filter((el) => el !== cell && el.checkVisibility() && at(el).width > 1);
+        const name = shown.filter((el) => !el.matches('.col-tick, .col-select')).sort((a, b) => at(a).top - at(b).top)[0];
+        const [a, r] = [at(cell), at(row)];
+        return {
+          words: row.innerText.replace(/\s+/g, ' ').slice(0, 50),
+          right: Math.abs(a.right - r.right) < 2,
+          level: Math.abs(text(cell) - text(name)) < 6,
+          clear: shown.every((el) => at(el).right <= a.left + 0.5 || at(el).left >= a.right - 0.5 || at(el).top >= a.bottom - 0.5 || at(el).bottom <= a.top + 0.5),
+          named: !cell.hasAttribute('data-label') || getComputedStyle(cell, '::before').content === JSON.stringify(cell.getAttribute('data-label')),
+        };
+      }));
+      const at = `${url} at ${width} px`;
+      sure(rows.length > 0, `${at}: there are rows with a main amount`);
+      for (const [key, what] of [['right', 'at the right'], ['level', 'level with the name'], ['clear', 'over nothing else'], ['named', "given its column's name"]]) {
+        const not = rows.filter((row) => !row[key]);
+        sure(not.length === 0, `${at}: the amount is ${what} (not so in ${not.length} of ${rows.length}: ${not[0]?.words})`);
+      }
+    }
+  }
+
+  // The row's colour and its cells', before the pointer is on it and after.
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const url of [lists[0], ticked]) {
+      await page.goto(url, { waitUntil: 'load' });
+      if (url === lists[0]) await page.locator('table[data-bulk-table] tbody input[type="checkbox"]').nth(2).check();
+      const row = page.locator('main tr:is(.is-selected, .is-ticked)').first();
+      const tints = () => row.evaluate((el) => [el, ...el.children].map((one) => getComputedStyle(one).backgroundColor).join(' '));
+      await row.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await page.mouse.move(1, 1);
+      const before = await tints();
+      await row.hover({ position: { x: 60, y: 8 } });
+      sure(await tints() === before, `${url} at ${width} px: a ticked row keeps its tint under the pointer`);
+    }
+  }
+  await page.mouse.move(1, 1);
+
+  return wrong;
+}
+
+module.exports = { tickedBar, foldedTables, phoneLists };

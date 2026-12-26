@@ -45,11 +45,11 @@
                                         <td data-label="Date"><time datetime="{{ $row->date }}">{{ Show::shortDay($row->date) }}</time></td>
                                         <th scope="row" data-label="Payee"><a href="{{ route('transactions.edit', $row->transaction_id) }}">{{ $row->payee }}</a>@if ($row->line_id !== null)<span class="memo">Split line{{ $row->line_memo !== null ? ': '.$row->line_memo : ' '.$row->line }}</span>@endif</th>
                                         <td data-label="Account">{{ $accounts[$row->account_id] ?? '' }}</td>
-                                        <td class="numeric" data-label="Amount"><span class="amount">{{ Money::ofMinor($row->amount_minor)->format() }}</span></td>
+                                        <td class="numeric main-amount" data-label="Amount"><span class="amount">{{ Money::ofMinor($row->amount_minor)->format() }}</span></td>
                                     </tr>
                                 @endforeach
                             </tbody>
-                            <tfoot><tr class="total-row"><th scope="row">{{ $g['label'] }}</th><td></td><td></td><td class="numeric" data-label="Total"><span class="amount" data-list-total>{{ $g['total']->format() }}</span></td></tr></tfoot>
+                            <tfoot><tr class="total-row"><th scope="row">{{ $g['label'] }}</th><td></td><td></td><td class="numeric main-amount" data-label="Total"><span class="amount" data-list-total>{{ $g['total']->format() }}</span></td></tr></tfoot>
                         </table>
                     </div>
                 </section>

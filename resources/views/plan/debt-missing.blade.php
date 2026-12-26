@@ -16,7 +16,7 @@
                 @foreach ($owed as $c)
                     <tr>
                         <td data-label="Debt"><a href="{{ route('accounts.show', $c['account']) }}">{{ $c['account']->name }}</a></td>
-                        <td class="numeric" data-label="Owed today"><span class="amount">{{ $c['owed']->format() }}</span></td>
+                        <td class="numeric main-amount" data-label="Owed today"><span class="amount">{{ $c['owed']->format() }}</span></td>
                         <td data-label="Terms">
                             @if ($c['terms'] === null)
                                 <x-change-link href="{{ route('plan.debt.terms', $c['account']) }}">Add its terms<span class="visually-hidden">: {{ $c['account']->name }}</span></x-change-link>

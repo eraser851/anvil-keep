@@ -62,7 +62,7 @@
             @endif
         </td>
     @endif
-    <td class="col-amount">
+    <td class="col-amount main-amount" data-label="Amount">
         @if ($transfer && ! $single)
             <span class="amount amount-transfer">{{ $t->amount()->formatUnsigned() }}</span>
         @else

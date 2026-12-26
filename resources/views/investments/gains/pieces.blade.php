@@ -23,10 +23,10 @@
                     <td class="numeric" data-label="Net proceeds"><span class="amount">{{ $p->proceeds->format() }}</span></td>
                     @if ($p->basis === null)
                         <td class="numeric" data-label="Basis"><span class="flag-mark chip warn">Basis missing</span></td>
-                        <td class="numeric lead-cell" data-label="Gain or loss"><span class="muted">Basis missing</span></td>
+                        <td class="numeric lead-cell main-amount" data-label="Gain or loss"><span class="muted">Basis missing</span></td>
                     @else
                         <td class="numeric" data-label="Basis"><span class="amount">{{ $p->basis->format() }}</span></td>
-                        <td class="numeric lead-cell" data-label="Gain or loss"><span class="amount">{{ $p->gain()->formatSigned() }}</span></td>
+                        <td class="numeric lead-cell main-amount" data-label="Gain or loss"><span class="amount">{{ $p->gain()->formatSigned() }}</span></td>
                     @endif
                     <td data-label="Term"><span class="term">{{ $p->term === Term::Long ? 'Long' : 'Short' }}</span></td>
                 </tr>

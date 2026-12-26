@@ -34,8 +34,8 @@
                                 <tr>
                                     <td class="col-tick"><input type="radio" name="transaction" value="{{ $row->id }}" id="tx-{{ $row->id }}" @checked($planned->transaction_id === $row->id) aria-label="Paid by {{ $row->payee }}, {{ Show::monthDay($row->date) }}, {{ $row->amount()->format() }}"></td>
                                     <td data-label="Date"><time datetime="{{ Show::iso($row->date) }}">{{ Show::monthDay($row->date) }}</time></td>
-                                    <td data-label="Payee"><span class="payee">{{ $row->payee }}</span></td>
-                                    <td class="numeric" data-label="Amount"><span class="amount">{{ $row->amount()->format() }}</span></td>
+                                    <td class="row-lead" data-label="Payee"><span class="payee">{{ $row->payee }}</span></td>
+                                    <td class="numeric main-amount" data-label="Amount"><span class="amount">{{ $row->amount()->format() }}</span></td>
                                 </tr>
                             @endforeach
                         </tbody>

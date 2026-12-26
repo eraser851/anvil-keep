@@ -40,11 +40,11 @@
                             <th scope="row"><a href="{{ route('accounts.show', $account) }}">{{ $account->name }}</a><span class="label-note">{{ implode(', ', array_filter([$account->institution, $account->last_four === null ? null : 'ending '.$account->last_four])) }}</span></th>
                             <td data-label="Whose"><span @class(['who-mark', 'shared' => $account->owner_user_id === null])>{{ $account->owner_user_id === null ? 'Shared' : $names[(string) $account->owner_user_id] }}</span></td>
                             <td data-label="Kind">{{ $account->kind->label() }}</td>
-                            <td class="numeric lead-cell" data-label="Balance"><span class="amount">{{ $row['balance']->format() }}</span>@isset($row['holdings'])<span class="label-note">Cash {{ $row['cash']->format() }}, holdings {{ $row['holdings']->format() }}</span>@endisset</td>
+                            <td class="numeric lead-cell main-amount" data-label="Balance"><span class="amount">{{ $row['balance']->format() }}</span>@isset($row['holdings'])<span class="label-note">Cash {{ $row['cash']->format() }}, holdings {{ $row['holdings']->format() }}</span>@endisset</td>
                         </tr>
                     @endforeach
                 </tbody>
-                <tfoot><tr class="total-row"><th scope="row">Total</th><td></td><td></td><td class="numeric lead-cell" data-label="Total"><span class="amount">{{ App\Money\Money::sum($rows->pluck('balance')->all())->format() }}</span></td></tr></tfoot>
+                <tfoot><tr class="total-row"><th scope="row">Total</th><td></td><td></td><td class="numeric lead-cell main-amount" data-label="Total"><span class="amount">{{ App\Money\Money::sum($rows->pluck('balance')->all())->format() }}</span></td></tr></tfoot>
             </table>
         </div>
         @if ($hasInvestments)

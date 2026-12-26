@@ -46,7 +46,7 @@
                         @foreach ($transaction->splits as $line)
                             <tr>
                                 <td data-label="Category">{{ $line->category?->label() ?? 'Needs a category' }}</td>
-                                <td data-label="Amount"><span class="amount">{{ ($transaction->amount()->isNegative() ? $line->amount()->negated() : $line->amount())->format() }}</span></td>
+                                <td class="main-amount" data-label="Amount"><span class="amount">{{ ($transaction->amount()->isNegative() ? $line->amount()->negated() : $line->amount())->format() }}</span></td>
                                 <td data-label="Memo">{{ (string) $line->memo !== '' ? $line->memo : 'None' }}</td>
                                 <td data-label="Tax tags">{{ ($tagging === null ? null : $tagging['lineLinks']->get($line->id))?->pluck('tag.name')->implode(', ') ?: 'None' }}</td>
                             </tr>

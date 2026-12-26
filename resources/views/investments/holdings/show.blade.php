@@ -108,7 +108,7 @@
                                     <th scope="row"><time datetime="{{ $lot->acquiredOn }}">{{ Show::shortDay($lot->acquiredOn) }}</time>@if ($row['origin'] !== '')<span class="label-note">{{ $row['origin'] }}</span>@endif</th>
                                     <td class="numeric" data-label="Quantity">{{ Show::quantity($lot->quantityOpen) }}</td>
                                     <td class="numeric" data-label="Basis">@if ($lot->basisOpen === null)<span class="flag-mark chip warn">Basis unknown</span>@else<span class="amount">{{ $lot->basisOpen->format() }}</span>@if ($average)<span class="label-note">Its share of the pool</span>@endif @endif</td>
-                                    <td class="numeric lead-cell" data-label="Value">@if ($row['value'] === null)<span class="muted">No price</span>@else<span class="amount">{{ $row['value']->format() }}</span>@endif</td>
+                                    <td class="numeric lead-cell main-amount" data-label="Value">@if ($row['value'] === null)<span class="muted">No price</span>@else<span class="amount">{{ $row['value']->format() }}</span>@endif</td>
                                     <td class="numeric" data-label="Gain or loss">@if ($row['gain'] === null)<span class="muted">—</span>@else<span class="amount">{{ $row['gain']->formatSigned() }}</span>@endif</td>
                                     <td data-label="Term">@if ($row['term'] === Term::Long)<span class="term">Long</span>@else<span class="term">Short</span>@endif<span class="label-note">One year on {{ Show::shortDay($row['anniversary']) }}</span></td>
                                 </tr>
@@ -119,7 +119,7 @@
                                 <th scope="row">The holding</th>
                                 <td class="numeric" data-label="Quantity">{{ Show::quantity($v->quantity) }}</td>
                                 <td class="numeric" data-label="Basis">@if ($v->basisOpen === null)<span class="flag-mark chip warn">Basis missing</span>@else<span class="amount">{{ $v->basisOpen->format() }}</span>@endif</td>
-                                <td class="numeric lead-cell" data-label="Value"><span class="amount">{{ $v->value->format() }}</span>@if ($v->price === null)<span class="label-note">At cost</span>@endif</td>
+                                <td class="numeric lead-cell main-amount" data-label="Value"><span class="amount">{{ $v->value->format() }}</span>@if ($v->price === null)<span class="label-note">At cost</span>@endif</td>
                                 <td class="numeric" data-label="Gain or loss">@if ($v->gain === null)<span class="muted">Not worked out</span>@else<span class="amount">{{ $v->gain->formatSigned() }}</span>@endif</td>
                                 <td data-label="Percent">@if ($v->gainPercent === null)<span class="muted">—</span>@else<span class="pct">{{ $v->gainPercent }}%</span>@endif</td>
                             </tr>
@@ -156,7 +156,7 @@
                                     <th scope="row">{{ Show::shortDay($m['date']) }}</th>
                                     <td class="numeric" data-label="Quantity">{{ Show::quantity($mv->quantity) }}</td>
                                     <td class="numeric" data-label="Price">@if ($mv->price === null)<span class="muted">No price</span>@else<span class="price">{{ $mv->price->format() }}</span>@if ($mv->oldPrice)<span class="label-note"><span class="flag-mark chip warn">Price from {{ Show::monthDay($mv->priceDate) }}</span></span>@endif @endif</td>
-                                    <td class="numeric lead-cell" data-label="Value"><span class="amount">{{ $mv->value->format() }}</span>@if ($mv->price === null && $mv->quantity->isPositive())<span class="label-note">At cost</span>@endif</td>
+                                    <td class="numeric lead-cell main-amount" data-label="Value"><span class="amount">{{ $mv->value->format() }}</span>@if ($mv->price === null && $mv->quantity->isPositive())<span class="label-note">At cost</span>@endif</td>
                                     <td class="numeric" data-label="Open basis">@if ($mv->basisOpen === null)<span class="flag-mark chip warn">Basis missing</span>@else<span class="amount">{{ $mv->basisOpen->format() }}</span>@endif</td>
                                 </tr>
                             @endforeach
@@ -182,7 +182,7 @@
                                 <td data-label="Kind">{{ $row['label'] }}</td>
                                 <td data-label="Security">@if ($row['symbol'] !== null)<span class="sym">{{ $row['symbol'] }}</span>@else<span class="muted">—</span>@endif</td>
                                 <td class="numeric" data-label="Quantity">{{ Show::quantity($row['quantity']) }}</td>
-                                <td class="numeric lead-cell" data-label="Cash">@forelse ($row['cash'] as $amount)<span class="amount">{{ $amount->formatSigned() }}</span>@if (! $loop->last)<br>@endif @empty<span class="muted">No cash</span>@endforelse</td>
+                                <td class="numeric lead-cell main-amount" data-label="Cash">@forelse ($row['cash'] as $amount)<span class="amount">{{ $amount->formatSigned() }}</span>@if (! $loop->last)<br>@endif @empty<span class="muted">No cash</span>@endforelse</td>
                                 <td class="wide-cell" data-label="Lots">{{ $row['lots'] }}</td>
                                 <td data-label=""><x-change-link href="{{ route('plan.investments.activity.edit', $row['edit_id']) }}">Change<span class="visually-hidden"> the {{ mb_strtolower($row['label']) }} of {{ Show::shortDay($row['date']) }}</span></x-change-link></td>
                             </tr>

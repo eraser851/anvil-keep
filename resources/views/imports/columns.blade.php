@@ -140,9 +140,9 @@
                                     <tr>
                                         @if ($row->row->isReadable())
                                             <td><time datetime="{{ $row->row->date }}">{{ Show::day($row->row->date) }}</time></td>
-                                            <td data-label="Payee"><span class="payee">{{ $row->row->bankText }}</span></td>
+                                            <td class="row-lead" data-label="Payee"><span class="payee">{{ $row->row->bankText }}</span></td>
                                             <td data-label="Memo">@if ($row->row->memo === null)<span class="muted">None</span>@else{{ $row->row->memo }}@endif</td>
-                                            <td class="numeric" data-label="Amount"><span class="amount">{{ $row->row->amount->formatSigned() }}</span></td>
+                                            <td class="numeric main-amount" data-label="Amount"><span class="amount">{{ $row->row->amount->formatSigned() }}</span></td>
                                         @else
                                             <td colspan="4" data-label="Row {{ $row->line() }}"><span class="status warning chip warn">Can't be read</span> {{ $row->reason ?? $row->row->problem }}</td>
                                         @endif

@@ -1715,8 +1715,20 @@ a.bill-state.paid {
   height: 24px;
 }
 
-.tick-table tr.is-ticked td {
+/* The tint is the row's, not its cells', so a stacked row has no gaps in it. */
+.tick-table tr.is-ticked {
   background: var(--accent-soft);
+}
+
+/* And it stays under the pointer (the shared rule tints a hovered row and each of its cells). */
+@media screen {
+  .app-shell tbody tr.is-selected:hover {
+    background: var(--accent-100);
+  }
+
+  .app-shell tbody tr:is(.is-selected, .is-ticked):hover > * {
+    background-color: transparent;
+  }
 }
 
 .help-list {
@@ -2701,7 +2713,8 @@ details.how > summary {
   border: 0;
 }
 
-:is(.inline-choices, .choice-list, .preset-list) > legend {
+/* The shared rule gives a legend its space when a choice follows it; here a field does (the recovery key's groups). */
+.choice-list > legend:has(+ .field) {
   margin-bottom: 6px;
 }
 
@@ -4608,15 +4621,11 @@ details.how > summary {
   overflow-wrap: anywhere;
 }
 
-/* A padlock beside its word: on a locked file, and on the button that locks the vault. */
+/* A padlock beside its word, on a locked file. */
 .locked-file {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-.app-shell .lock-button {
-  gap: 8px;
 }
 
 /* The recovery key's sheet: a page for the printer, with a bar above it that is not printed. */
@@ -4654,5 +4663,172 @@ details.how > summary {
   .pdf-doc {
     max-width: none;
     padding: 0;
+  }
+}
+
+/* ===== A list on a phone leads with the amount (td.main-amount; Books' docs/shared-platform.md, "Tables on a phone") =====
+   Where a list's rows stack, the row's main amount stands at the top right, beside the row's name, with
+   its column's name under it. The name is the row's heading, or the cell marked .row-lead, or the first
+   cell. Only the place on the screen changes: the cells are read in the order they have in the page. A
+   row with two amounts of equal weight names none. Screen only: paper stays as it was. */
+@media screen and (max-width: 1000px) {
+  .app-shell .stack-table tr:has(> .main-amount) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(60%);
+    column-gap: 10px;
+  }
+
+  .app-shell .stack-table tr:has(> .main-amount) > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .app-shell .stack-table tr:has(> .main-amount) > :empty {
+    display: none;
+  }
+
+  .app-shell .stack-table tr:has(> .main-amount) > :is(th[scope], .row-lead),
+  .app-shell .stack-table tr:has(> .main-amount):not(:has(> :is(th, .row-lead))) > :first-child {
+    grid-area: 1 / 1;
+    font-weight: 600;
+  }
+
+  .app-shell .stack-table tr:has(> .main-amount) > .row-lead::before,
+  .app-shell .stack-table tr:has(> .main-amount):not(:has(> :is(th, .row-lead))) > :first-child::before {
+    content: none;
+  }
+
+  .app-shell .stack-table tr:has(> .main-amount) > td.main-amount {
+    grid-area: 1 / 2;
+  }
+
+  .app-shell .stack-table tr:has(> .main-amount) > td :is(.meta, .help) {
+    font-weight: 400;
+  }
+
+  /* A group's name and its total, on one line. */
+  .app-shell .stack-table .group-row:has(> .main-amount) {
+    align-items: baseline;
+  }
+
+  .app-shell :is(.stack-table, .txn-table) td.main-amount {
+    display: grid;
+    align-content: start;
+    justify-items: end;
+    font-weight: 700;
+    text-align: right;
+    white-space: normal;
+  }
+
+  .app-shell :is(.stack-table, .txn-table) td.main-amount[data-label]::before {
+    content: attr(data-label);
+    order: 1;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  /* The balance under it says what it is, or it would read as the "Amount" it stands under. */
+  .app-shell .txn-table td.col-balance > .visually-hidden {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  /* A row to tick: its box at the left, level with the name. */
+  .app-shell .tick-table tr:has(> .col-tick > input) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) fit-content(60%);
+    column-gap: 10px;
+  }
+
+  .app-shell .tick-table tr:has(> .col-tick > input) > * {
+    grid-column: 2 / -1;
+  }
+
+  .app-shell .tick-table tr:has(> .col-tick > input) > .col-tick {
+    grid-area: 1 / 1 / span 3;
+  }
+
+  .app-shell .tick-table tr:has(> .col-tick > input) > .row-lead {
+    grid-area: 1 / 2;
+  }
+
+  .app-shell .tick-table tr:has(> .col-tick > input) > td.main-amount {
+    grid-area: 1 / 3;
+  }
+
+  /* A stacked row under the pointer is one tint, not a tint with its cells in another. */
+  .app-shell :is(.stack-table, .txn-table) tbody tr:hover > * {
+    background-color: transparent;
+  }
+}
+
+/* The tables behind the charts, and an investment list's, stack from 1050 px down. The row of an
+   investment list has its place for the amount already (.lead-cell): here it gets its column's name. */
+@media screen and (max-width: 1050px) {
+  .app-shell .report-table.stack-table tr:has(> .main-amount) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(60%);
+    column-gap: 10px;
+  }
+
+  .app-shell .report-table.stack-table tr:has(> .main-amount) > * {
+    grid-column: 1 / -1;
+  }
+
+  .app-shell .report-table.stack-table tr:has(> .main-amount) > th[scope="row"] {
+    grid-area: 1 / 1;
+  }
+
+  .app-shell .report-table.stack-table tr:has(> .main-amount) > td.main-amount {
+    grid-area: 1 / 2;
+  }
+
+  .app-shell :is(.two-line, .report-table.stack-table) td.main-amount {
+    display: grid;
+    align-content: start;
+    justify-items: end;
+    font-weight: 700;
+    text-align: right;
+    white-space: normal;
+  }
+
+  .app-shell :is(.two-line, .report-table.stack-table) td.main-amount[data-label]::before {
+    content: attr(data-label);
+    order: 1;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .app-shell .two-line td.main-amount > br {
+    display: none;
+  }
+
+  .app-shell :is(.two-line, .report-table.stack-table) tbody tr:hover > * {
+    background-color: transparent;
+  }
+}
+
+/* The activity form's preview stacks by its own width. */
+@media screen {
+  @container (max-width: 640px) {
+    .app-shell .preview-part .two-line td.main-amount {
+      display: grid;
+      align-content: start;
+      justify-items: end;
+    }
+
+    .app-shell .preview-part .two-line td.main-amount[data-label]::before {
+      content: attr(data-label);
+      order: 1;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
   }
 }

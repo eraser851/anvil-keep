@@ -65,7 +65,7 @@
                                             <td data-label="Tag">{{ $row['tag']->name }}@if ($row['tag']->isRetired()) <span class="meta">Retired</span>@endif</td>
                                             <td data-label="Purpose">{{ $purpose->label() }}</td>
                                             <td data-label="Items" class="numeric">{{ number_format($row['count']) }}</td>
-                                            <td data-label="Total" class="numeric"><a class="amount" href="{{ route('taxes.tags.show', [$row['tag'], 'year' => $year]) }}">{{ $row['total']->format() }}<span class="visually-hidden">: the items tagged {{ $row['tag']->name }}</span></a></td>
+                                            <td data-label="Total" class="numeric main-amount"><a class="amount" href="{{ route('taxes.tags.show', [$row['tag'], 'year' => $year]) }}">{{ $row['total']->format() }}<span class="visually-hidden">: the items tagged {{ $row['tag']->name }}</span></a></td>
                                         </tr>
                                     @endforeach
                                 @endforeach

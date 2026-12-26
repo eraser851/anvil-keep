@@ -32,7 +32,7 @@
                 @php $note = $notes[$row->line()] ?? null; @endphp
                 <tr>
                     <td data-label="Date"><time datetime="{{ $row->row->date }}">{{ Show::shortDay($row->row->date) }}</time></td>
-                    <td data-label="Payee">
+                    <td class="row-lead" data-label="Payee">
                         <span class="payee">{{ $note['payee'] ?? $row->row->bankText }}@if (($note['payee_rule'] ?? null) !== null) <span class="status neutral chip">By rule</span>@endif</span>
                         @if (($note['payee'] ?? null) !== $row->row->bankText)<span class="memo">{{ $row->row->bankText }}</span>@endif
                         @if ($row->row->memo !== null)<span class="memo">{{ $row->row->memo }}</span>@endif
@@ -99,7 +99,7 @@
                             @endforelse
                         </td>
                     @endif
-                    <td class="numeric" data-label="Amount"><span class="amount">{{ $row->row->amount->formatSigned() }}</span></td>
+                    <td class="numeric main-amount" data-label="Amount"><span class="amount">{{ $row->row->amount->formatSigned() }}</span></td>
                 </tr>
             @endforeach
         </tbody>

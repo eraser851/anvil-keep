@@ -172,7 +172,7 @@ Settings is one list of its pages, each with a line on what is there, and only t
 - **About** (for 0.3): the version, the license, a link to the source code, the main third-party parts with their licenses (and every one in the notices file a release carries), and, for the owner, the data folder and the program folder.
 - **Sign-in, setup and the page around everything:** the sign-in and setup forms beside a panel with Keep's icon and its one line (a compact header above the form on a phone); for people who manage backups, a quiet line under your name at the foot of the sidebar that says when the last backup was made, or that one failed or is overdue, with a link to Backups. The household's name, Theme, Mode, Lock now (while the app lock is on) and Sign out are in one line at the top of every page.
 - **Setup:** a setup wizard (with a setup code) that asks where the data is kept, makes the owner's account, asks the household's name, its time zone and the install's one currency.
-- **On a phone:** the sidebar gives way to a menu at the start of that top line, with the same links and who is signed in; Theme, Mode and Sign out stay beside it, and a backup that failed or is overdue stays in sight under the line.
+- **On a phone:** the sidebar gives way to a menu at the start of that top line, with the same links and who is signed in; Theme, Mode and Sign out stay beside it, and a backup that failed or is overdue stays in sight under the line. In a list, a row's main amount stands at the top right, beside its name.
 
 Built for 0.7 (see [Households](households.md)):
 

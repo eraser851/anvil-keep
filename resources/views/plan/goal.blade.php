@@ -98,7 +98,7 @@
                         @foreach ($figures->series as $s)
                             <tr>
                                 <th scope="row">{{ Show::shortDay($s['date']) }}@if ($s['today']) (today)@endif</th>
-                                <td class="numeric" data-label="Saved"><span class="amount">{{ $s['saved']->format() }}</span></td>
+                                <td class="numeric main-amount" data-label="Saved"><span class="amount">{{ $s['saved']->format() }}</span></td>
                                 @if ($figures->target !== null)<td class="numeric" data-label="Of the target">{{ $figures->percentOf($s['saved']) }}%</td>@endif
                                 @if ($goal->isEarmark())
                                     <td data-label="{{ $goal->account->name }}">@if ($s['short'] !== null)<span class="below-line">Held {{ $s['short']->format() }} less than its earmarks</span>@else<span class="muted">Covered</span>@endif</td>
@@ -123,7 +123,7 @@
                                     <td data-label="Date"><time datetime="{{ Show::iso($entry->date) }}">{{ Show::shortDay($entry->date) }}</time></td>
                                     <td data-label="Memo">{{ $entry->memo ?? '' }}</td>
                                     <td data-label="Where it came from">@if ($entry->transaction !== null)<a href="{{ route('transactions.edit', $entry->transaction) }}">Transfer {{ $entry->transaction->amount_minor > 0 ? 'from' : 'to' }} {{ $entry->transaction->peer?->account?->name ?? 'another account' }}, {{ Show::monthDay($entry->transaction->date) }}</a>@else<span class="muted">Typed by you</span>@endif</td>
-                                    <td class="numeric" data-label="Amount"><span class="amount">{{ $entry->amount()->formatSigned() }}</span></td>
+                                    <td class="numeric main-amount" data-label="Amount"><span class="amount">{{ $entry->amount()->formatSigned() }}</span></td>
                                     <td>@can('change-household')<form class="skip-form" method="post" action="{{ route('goals.entries.destroy', [$goal, $entry]) }}">@csrf @method('DELETE')<button type="submit" class="button secondary">Remove<span class="visually-hidden"> the entry of {{ $entry->amount()->formatSigned() }} on {{ Show::shortDay($entry->date) }}</span></button></form>@endcan</td>
                                 </tr>
                             @empty

@@ -68,7 +68,7 @@
                                     <td data-label="Tag"><strong>{{ $tag->name }}</strong>@if ($tag->note !== null)<span class="meta">{{ $tag->note }}</span>@endif @if ($tag->isRetired())<span class="meta">Retired: it stays on its items and in their totals.</span>@endif</td>
                                     <td data-label="Purpose">{{ $tag->purpose->label() }}</td>
                                     <td data-label="Items in {{ $year }}" class="numeric">{{ number_format($row['count'] ?? 0) }}</td>
-                                    <td data-label="Total in {{ $year }}" class="numeric"><a class="amount" href="{{ route('taxes.tags.show', [$tag, 'year' => $year]) }}">{{ ($row['total'] ?? App\Money\Money::zero())->format() }}<span class="visually-hidden">: the items tagged {{ $tag->name }} in {{ $year }}</span></a></td>
+                                    <td data-label="Total in {{ $year }}" class="numeric main-amount"><a class="amount" href="{{ route('taxes.tags.show', [$tag, 'year' => $year]) }}">{{ ($row['total'] ?? App\Money\Money::zero())->format() }}<span class="visually-hidden">: the items tagged {{ $tag->name }} in {{ $year }}</span></a></td>
                                     <td data-label="How they were tagged">{{ $how === [] ? 'Not used in '.$year : implode(', ', $how) }}</td>
                                     <td class="actions-cell">
                                         <div class="row-actions one-line">

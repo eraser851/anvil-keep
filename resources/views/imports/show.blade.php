@@ -71,7 +71,7 @@
                                 @foreach ($skipped->concat($kept)->sortBy('line') as $row)
                                     <tr>
                                         <td><span class="payee">{{ $row->bank_text }}</span><span class="meta">{{ Show::shortDay($row->date) }}, row {{ $row->line }}</span></td>
-                                        <td class="numeric" data-label="Amount"><span class="amount">{{ $row->amount()?->formatSigned() }}</span></td>
+                                        <td class="numeric main-amount" data-label="Amount"><span class="amount">{{ $row->amount()?->formatSigned() }}</span></td>
                                         <td class="actions-cell">
                                             <div class="row-actions">
                                                 @if ($row->status === App\Imports\RowStatus::DUPLICATE_KEPT)
@@ -129,7 +129,7 @@
                                             @foreach ($alreadyRows as $row)
                                                 <tr>
                                                     <td><span class="payee">{{ $row->bank_text }}</span><span class="meta">{{ Show::shortDay($row->date) }}, row {{ $row->line }}</span></td>
-                                                    <td class="numeric" data-label="Amount"><span class="amount">{{ $row->amount()?->formatSigned() }}</span></td>
+                                                    <td class="numeric main-amount" data-label="Amount"><span class="amount">{{ $row->amount()?->formatSigned() }}</span></td>
                                                     <td class="actions-cell">
                                                         <div class="row-actions">
                                                             @can('change-household')

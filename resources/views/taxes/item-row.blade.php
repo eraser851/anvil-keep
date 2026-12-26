@@ -36,5 +36,5 @@
     @isset($document)
         @include('taxes.document-cell', ['row' => $document])
     @endisset
-    <td class="numeric" data-label="Amount"><span class="amount">{{ Money::ofMinor($item->spent)->format() }}</span></td>
+    <td class="numeric main-amount" data-label="Amount"><span class="amount">{{ Money::ofMinor($item->spent)->format() }}</span></td>
 </tr>

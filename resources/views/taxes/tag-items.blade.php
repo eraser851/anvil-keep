@@ -78,7 +78,7 @@
                                     </th>
                                     <td data-label="Account">{{ $accounts[$item->account_id] ?? '' }}</td>
                                     <td data-label="Tagged">{{ $by }}</td>
-                                    <td class="numeric" data-label="Amount"><span class="amount">{{ Money::ofMinor(-$item->amount_minor)->format() }}</span></td>
+                                    <td class="numeric main-amount" data-label="Amount"><span class="amount">{{ Money::ofMinor(-$item->amount_minor)->format() }}</span></td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -88,7 +88,7 @@
                                 <td></td>
                                 <td></td>
                                 <td class="numeric" data-label="Items">{{ Show::count($items->count(), 'item') }}</td>
-                                <td class="numeric" data-label="Total"><span class="amount" data-tag-total>{{ $total->format() }}</span></td>
+                                <td class="numeric main-amount" data-label="Total"><span class="amount" data-tag-total>{{ $total->format() }}</span></td>
                             </tr>
                         </tfoot>
                     </table>

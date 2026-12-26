@@ -47,11 +47,11 @@
                                     <tr>
                                         <th scope="row"><a href="{{ route('taxes.medical', ['year' => $year, 'account' => $row['account_id']]) }}">{{ $row['name'] }}</a></th>
                                         <td class="numeric" data-label="Items">{{ number_format($row['count']) }}</td>
-                                        <td class="numeric" data-label="Total"><span class="amount">{{ $row['total']->format() }}</span></td>
+                                        <td class="numeric main-amount" data-label="Total"><span class="amount">{{ $row['total']->format() }}</span></td>
                                     </tr>
                                 @endforeach
                             </tbody>
-                            <tfoot><tr class="total-row"><th scope="row">Total</th><td class="numeric" data-label="Items">{{ number_format($medical['items']->count()) }}</td><td class="numeric" data-label="Total"><span class="amount">{{ $medical['total']->format() }}</span></td></tr></tfoot>
+                            <tfoot><tr class="total-row"><th scope="row">Total</th><td class="numeric" data-label="Items">{{ number_format($medical['items']->count()) }}</td><td class="numeric main-amount" data-label="Total"><span class="amount">{{ $medical['total']->format() }}</span></td></tr></tfoot>
                         </table>
                     </div>
                 </section>
@@ -68,7 +68,7 @@
                             <thead><tr><th scope="col">Payee</th><th scope="col" class="numeric">Items</th><th scope="col" class="numeric">Total</th></tr></thead>
                             <tbody>
                                 @foreach ($medical['by_payee'] as $row)
-                                    <tr><th scope="row">{{ $row['payee'] }}</th><td class="numeric" data-label="Items">{{ number_format($row['count']) }}</td><td class="numeric" data-label="Total"><span class="amount">{{ $row['total']->format() }}</span></td></tr>
+                                    <tr><th scope="row">{{ $row['payee'] }}</th><td class="numeric" data-label="Items">{{ number_format($row['count']) }}</td><td class="numeric main-amount" data-label="Total"><span class="amount">{{ $row['total']->format() }}</span></td></tr>
                                 @endforeach
                             </tbody>
                         </table>
@@ -94,7 +94,7 @@
                                     @include('taxes.item-row', ['item' => $item, 'ref' => $refs[$item->transaction_id.'|'.($item->line_id ?? '-')] ?? ''])
                                 @endforeach
                             </tbody>
-                            <tfoot><tr class="total-row"><th scope="row">Total</th><td></td><td></td><td></td><td class="numeric" data-label="Items">{{ Show::count($shown->count(), 'item') }}</td><td class="numeric" data-label="Total"><span class="amount" data-list-total>{{ $shownTotal->format() }}</span></td></tr></tfoot>
+                            <tfoot><tr class="total-row"><th scope="row">Total</th><td></td><td></td><td></td><td class="numeric" data-label="Items">{{ Show::count($shown->count(), 'item') }}</td><td class="numeric main-amount" data-label="Total"><span class="amount" data-list-total>{{ $shownTotal->format() }}</span></td></tr></tfoot>
                         </table>
                     </div>
                 @endif

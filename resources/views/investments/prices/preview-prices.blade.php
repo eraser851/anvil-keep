@@ -81,7 +81,7 @@
                                 <th scope="row">{{ $row['line'] }}</th>
                                 <td data-label="Date">@if ($row['date'] !== null)<time datetime="{{ $row['date'] }}">{{ Show::shortDay($row['date']) }}</time>@else{{ $row['date_text'] === '' ? '—' : $row['date_text'] }}@endif</td>
                                 <td data-label="Symbol"><span class="sym">{{ $row['symbol'] === '' ? '—' : $row['symbol'] }}</span></td>
-                                <td class="numeric lead-cell" data-label="Price">@if ($row['price'] !== null)<span class="price">{{ $row['price']->format() }}</span>@else{{ $row['price_text'] === '' ? '—' : $row['price_text'] }}@endif</td>
+                                <td class="numeric lead-cell main-amount" data-label="Price">@if ($row['price'] !== null)<span class="price">{{ $row['price']->format() }}</span>@else{{ $row['price_text'] === '' ? '—' : $row['price_text'] }}@endif</td>
                                 <td class="reason" data-label="">
                                     @if ($flagged)<span class="flag-mark chip warn">{{ $what($row) }}</span>@else{{ $what($row) }}@endif
                                     @if ($row['reason'] !== null)<span class="label-note">{{ $row['reason'] }}</span>@endif

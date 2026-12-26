@@ -41,7 +41,7 @@
                             <td class="numeric" data-label="Quantity">{{ Show::quantity($piece['quantity']) }}</td>
                             <td class="numeric" data-label="Net proceeds"><span class="amount">{{ $piece['proceeds'] }}</span></td>
                             <td class="numeric" data-label="Basis">@if ($piece['basis'] !== null)<span class="amount">{{ $piece['basis'] }}</span>@else<span class="muted">Missing</span>@endif</td>
-                            <td class="numeric lead-cell" data-label="Gain or loss">@if ($piece['gain'] !== null)<span class="amount">{{ $piece['gain'] }}</span>@else<span class="muted">Basis missing</span>@endif</td>
+                            <td class="numeric lead-cell main-amount" data-label="Gain or loss">@if ($piece['gain'] !== null)<span class="amount">{{ $piece['gain'] }}</span>@else<span class="muted">Basis missing</span>@endif</td>
                             <td data-label="Term">{{ $piece['term'] }}</td>
                         </tr>
                     @endforeach
@@ -66,7 +66,7 @@
                             <tr>
                                 <th scope="row"><time datetime="{{ $lot['acquired'] }}">{{ Show::shortDay($lot['acquired']) }}</time></th>
                                 <td class="numeric" data-label="Quantity">{{ Show::quantity($lot['quantity']) }}</td>
-                                <td class="numeric lead-cell show-label" data-label="Basis">@if ($lot['basis'] !== null)<span class="amount">{{ $lot['basis'] }}</span>@else<span class="muted">Unknown</span>@endif</td>
+                                <td class="numeric lead-cell main-amount show-label" data-label="Basis">@if ($lot['basis'] !== null)<span class="amount">{{ $lot['basis'] }}</span>@else<span class="muted">Unknown</span>@endif</td>
                             </tr>
                         @endforeach
                     </tbody>

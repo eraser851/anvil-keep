@@ -45,7 +45,7 @@
                                 @include('taxes.item-row', ['item' => $item, 'recipient' => true, 'ref' => $row['ref'] ?? '', 'document' => $row])
                             @endforeach
                         </tbody>
-                        <tfoot><tr class="total-row"><td></td><td></td><th scope="row">Money given</th><td></td><td></td><td class="numeric" data-label="Total"><span class="amount" data-list-total>{{ $charitable['given']->format() }}</span></td></tr></tfoot>
+                        <tfoot><tr class="total-row"><td></td><td></td><th scope="row">Money given</th><td></td><td></td><td class="numeric main-amount" data-label="Total"><span class="amount" data-list-total>{{ $charitable['given']->format() }}</span></td></tr></tfoot>
                     </table>
                 </div>
             @endif
@@ -69,11 +69,11 @@
                                     <th scope="row" data-label="Recipient"><x-change-link :text="true" hint=": change this gift" href="{{ route('taxes.gifts.edit', $gift) }}">{{ $gift->recipient }}</x-change-link>@if ($gift->tag->purpose !== TagPurpose::Charitable)<span class="memo">Under the tag {{ $gift->tag->name }} ({{ $gift->tag->purpose->label() }})</span>@endif</th>
                                     <td data-label="What">{{ $gift->description }}</td>
                                     @include('taxes.document-cell', ['row' => $row])
-                                    <td class="numeric" data-label="Value you stated"><span class="amount">{{ $gift->amount()->format() }}</span></td>
+                                    <td class="numeric main-amount" data-label="Value you stated"><span class="amount">{{ $gift->amount()->format() }}</span></td>
                                 </tr>
                             @endforeach
                         </tbody>
-                        <tfoot><tr class="total-row"><td></td><td></td><th scope="row">Not in money</th><td></td><td></td><td class="numeric" data-label="Total"><span class="amount" data-list-total>{{ $charitable['not_in_money']->format() }}</span></td></tr></tfoot>
+                        <tfoot><tr class="total-row"><td></td><td></td><th scope="row">Not in money</th><td></td><td></td><td class="numeric main-amount" data-label="Total"><span class="amount" data-list-total>{{ $charitable['not_in_money']->format() }}</span></td></tr></tfoot>
                     </table>
                 </div>
             @endif
@@ -95,10 +95,10 @@
                         <thead><tr><th scope="col">Recipient</th><th scope="col" class="numeric">Total</th></tr></thead>
                         <tbody>
                             @foreach ($charitable['by_recipient'] as $row)
-                                <tr data-amount-minor="{{ $row['total']->minor() }}"><th scope="row">{{ $row['recipient'] }}</th><td class="numeric" data-label="Total"><span class="amount">{{ $row['total']->format() }}</span></td></tr>
+                                <tr data-amount-minor="{{ $row['total']->minor() }}"><th scope="row">{{ $row['recipient'] }}</th><td class="numeric main-amount" data-label="Total"><span class="amount">{{ $row['total']->format() }}</span></td></tr>
                             @endforeach
                         </tbody>
-                        <tfoot><tr class="total-row"><th scope="row">Together</th><td class="numeric" data-label="Total"><span class="amount" data-list-total>{{ $charitable['together']->format() }}</span></td></tr></tfoot>
+                        <tfoot><tr class="total-row"><th scope="row">Together</th><td class="numeric main-amount" data-label="Total"><span class="amount" data-list-total>{{ $charitable['together']->format() }}</span></td></tr></tfoot>
                     </table>
                 </div>
             </section>

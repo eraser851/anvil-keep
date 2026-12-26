@@ -1,6 +1,6 @@
 # Branding and themes
 
-Status: built, from the shared design system that Anvil Books also uses (`packages/ui`, synced at Books `81772bb`). Keep 0.2, 0.3, 0.4, 0.5 and 0.6 are built in the repository and not released.
+Status: built, from the shared design system that Anvil Books also uses (`packages/ui`, synced at Books `668379f`). Keep 0.2, 0.3, 0.4, 0.5 and 0.6 are built in the repository and not released.
 
 ## Themes
 
@@ -12,7 +12,7 @@ Status: built, from the shared design system that Anvil Books also uses (`packag
 - **Custom:** pick an accent color, a sidebar color, a warm, neutral or cool tone, a heading font and the corners, and every other color is worked out, light and dark. If a color would be hard to read, it is adjusted until the text passes the contrast checks (WCAG 2.2 level AA), and the page says so.
 - **Follow Omarchy,** on a Linux desktop install where an Omarchy theme is found: a theme worked out from Omarchy's current colors by Custom's rules, so it always passes the checks.
 - **The accent ramp:** nine shades of each theme's accent (selected rows, the row under the pointer, the focus outline), worked out from the one accent and checked like everything else.
-- **One tag style in every theme** (for 0.3). A tag (such as "Sample data", "By rule" or "Needs a category") is one shared style: the words as written, in sentence case, at weight 600, after a small dot in the same color, and no capitals or letter-spacing added by the stylesheet. Only its colors come from the theme. Small capitals are kept for labels and table headings.
+- **One tag style in every theme** (for 0.3). A tag (such as "Sample data", "By rule" or "Needs a category") is one shared style: the words as written, in sentence case, at weight 600 (one that needs a look, such as "Needs a category", after a small dot in the same color), and no capitals or letter-spacing added by the stylesheet. Only its colors come from the theme. Small capitals are kept for labels and table headings.
 - **For everyone** (owner only): the install's theme, mode and fonts, or a copy of the owner's Custom colors, kept in `appearance.json` in the data folder.
 
 `php artisan anvil:contrast` checks every theme's text, focus, ramp and sidebar colors.

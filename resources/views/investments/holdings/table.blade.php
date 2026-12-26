@@ -44,10 +44,10 @@
                         <td class="numeric" data-label="Quantity">{{ Show::quantity($v->quantity) }}</td>
                         @if ($v->price === null)
                             <td class="numeric" data-label="Price"><span class="muted">No price</span><span class="label-note">At cost: never priced</span></td>
-                            <td class="numeric lead-cell" data-label="Value"><span class="amount">{{ $v->value->format() }}</span><span class="label-note">At cost</span></td>
+                            <td class="numeric lead-cell main-amount" data-label="Value"><span class="amount">{{ $v->value->format() }}</span><span class="label-note">At cost</span></td>
                         @else
                             <td class="numeric" data-label="Price"><span class="price">{{ $v->price->format() }}</span><span class="label-note">@if ($v->oldPrice)<span class="flag-mark chip warn">Price from {{ $day($v->priceDate) }}</span>@else{{ 'On '.$day($v->priceDate) }}@endif</span></td>
-                            <td class="numeric lead-cell" data-label="Value"><span class="amount">{{ $v->value->format() }}</span></td>
+                            <td class="numeric lead-cell main-amount" data-label="Value"><span class="amount">{{ $v->value->format() }}</span></td>
                         @endif
                         @if ($v->basisOpen === null)
                             <td class="numeric" data-label="Basis"><span class="flag-mark chip warn">Basis missing</span></td>
@@ -60,13 +60,13 @@
                         @endif
                     </tr>
                 @empty
-                    <tr><th scope="row"><span class="muted">Nothing held on {{ Show::shortDay($on['date']) }}</span></th><td></td><td></td><td class="numeric lead-cell" data-label="Value"><span class="amount">$0.00</span></td><td></td><td></td><td></td></tr>
+                    <tr><th scope="row"><span class="muted">Nothing held on {{ Show::shortDay($on['date']) }}</span></th><td></td><td></td><td class="numeric lead-cell main-amount" data-label="Value"><span class="amount">$0.00</span></td><td></td><td></td><td></td></tr>
                 @endforelse
                 @if ($row['holdings'] !== [])
                     <tr class="subtotal-row">
                         <th scope="row">Holdings in {{ $a->name }}@if ($missing !== [])<span class="label-note">{{ Show::list($missing) }}: basis missing, left out of the basis and gain</span>@endif</th>
                         <td></td><td></td>
-                        <td class="numeric lead-cell" data-label="Value"><span class="amount">{{ $row['value']->format() }}</span></td>
+                        <td class="numeric lead-cell main-amount" data-label="Value"><span class="amount">{{ $row['value']->format() }}</span></td>
                         <td class="numeric" data-label="Basis"><span class="amount">{{ $row['total']->basisOpen->format() }}</span></td>
                         <td class="numeric" data-label="Gain or loss"><span class="amount">{{ $row['total']->gain->formatSigned() }}</span></td>
                         <td class="numeric" data-label="Percent">{{ $pct($row['total']->gainPercent) }}</td>
@@ -79,7 +79,7 @@
                 <tr class="total-row">
                     <th scope="row">All investment accounts' holdings</th>
                     <td></td><td></td>
-                    <td class="numeric lead-cell" data-label="Value"><span class="amount">{{ $on['value']->format() }}</span></td>
+                    <td class="numeric lead-cell main-amount" data-label="Value"><span class="amount">{{ $on['value']->format() }}</span></td>
                     <td class="numeric" data-label="Basis"><span class="amount">{{ $on['total']->basisOpen->format() }}</span></td>
                     <td class="numeric" data-label="Gain or loss"><span class="amount">{{ $on['total']->gain->formatSigned() }}</span></td>
                     <td class="numeric" data-label="Percent">{{ $pct($on['total']->gainPercent) }}</td>

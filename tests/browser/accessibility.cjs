@@ -46,7 +46,8 @@
 // the chosen theme card and the current page keep their mark.
 //
 // And once in the run, what a few pages do (behaviours.cjs), with the page script and without it: the
-// bar for ticked transactions, and the debt schedule's folded tables.
+// bar for ticked transactions, the debt schedule's folded tables, and the lists that lead with the amount
+// on a phone.
 //
 // The app runs from this working tree: PHP's built-in server, SQLite and a new data
 // folder under the system's temporary folder (see app.cjs). It needs the front-end
@@ -67,7 +68,7 @@ const { AxeBuilder } = require('@axe-core/playwright');
 const App = require('./app.cjs');
 const { ServerLogs } = require('./server-logs.cjs');
 const { layout, focusState, gaps, forcedMarks, barContrast } = require('./page-checks.cjs');
-const { tickedBar, foldedTables } = require('./behaviours.cjs');
+const { tickedBar, foldedTables, phoneLists } = require('./behaviours.cjs');
 
 const ALL_THEMES = ['harbor', 'fern', 'clay', 'glacier', 'orchid', 'volt', 'saffron', 'lagoon', 'claret', 'pewter', 'lichen', 'linen', 'contrast', 'terminal', 'hearth', 'custom'];
 /** The presets with one mode only: the matrix draws them in dark only. */
@@ -877,6 +878,7 @@ async function worker(w, sync, app) {
   await sync();
   const r = JSON.parse(fs.readFileSync(path.join(app.data, 'browser-reconcile.json'), 'utf8'));
   await each(w, 'reconcile, working', cells, at(`/reconciliations/${r.open}`));
+  await behaves(w, 'lists on a phone', (pg) => phoneLists(pg, ['/spending?month=2026-10', '/budget/bills?month=2026-10&view=list', '/spending/subscriptions', '/accounts', `/reconciliations/${r.open}`], `/reconciliations/${r.open}`));
   await each(w, 'reconcile, what may be missing', cells, at(`/reconciliations/${r.open}?help=1`));
   await each(w, 'an account, reconciling', cells, at(`/accounts/${ids.checking}`));
   await each(w, 'home, a reconciliation unfinished', cells, at('/'));
